@@ -80,6 +80,7 @@ export * from "./schemas/node-flow-ai";
 export * from "./schemas/order";
 export const FLORENCE_OCR_ENDPOINT = "fal-ai/florence-2-large/ocr-with-region";
 
+export * from "./lib/flow-runs";
 export * from "./lib/node-flow-group-execution";
 export * from "./lib/node-flow-input";
 export * from "./lib/node-flow-references";

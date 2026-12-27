@@ -1,0 +1,625 @@
+import { createHash, randomUUID } from "node:crypto";
+import {
+  attachFlowResults,
+  buildNodeFlowSubmission,
+  canonicalFlowValue,
+  compactNodeFlowRun,
+  type FlowApproval,
+  type FlowRunList,
+  type FlowRunStatus,
+  type FlowStepPhase,
+  flowPlanDigest,
+  flowRunCaps,
+  flowStepMatches,
+  type NodeFlowDocument,
+  nodeFlowDocumentSchema,
+  planNodeFlowGroupExecution,
+} from "@repo/shared";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { db } from "../db";
+import { flowRuns, generationTasks, projects, flowRunSteps as steps } from "../db/schema";
+import { env } from "../env";
+import { getDefaultAIService } from "../middleware/services";
+import { prepareFlowImageGeneration } from "../routes/ai-images/generate";
+import { prepareFlowVideoGeneration } from "../routes/ai-images/video";
+import { getLockedBalanceMicroUsd } from "./balance-service";
+import { normalizeGenerationTaskResults } from "./generation-task-result-compat";
+import {
+  cancelGenerationTasks,
+  GenerationTaskSubmissionError,
+  submitGenerationTask,
+} from "./generation-task-service";
+import { lockUserForGenerationTx } from "./generation-task-service-helpers";
+import { appLogger } from "./logger";
+import { resolveMediaKeys, storeMediaKeys } from "./media-storage-normalize";
+import { refreshPricingTariffsIfStale } from "./pricing-tariffs-loader";
+import { publishRealtimeEvent } from "./realtime-bus";
+import { isSelfHostMode } from "./self-host-mode";
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type Run = typeof flowRuns.$inferSelect;
+type Step = typeof steps.$inferSelect;
+type Claim = { id: string; projectId: string; userId: string; lease: string };
+export type FlowCheckpoint = "prepared" | "admission" | "admitted" | "projected" | "finished";
+type Checkpoint = (point: FlowCheckpoint, id: string) => void | Promise<void>;
+const version = sql`${flowRuns.version}+1`;
+const due = sql`now()`;
+const active = and(isNull(flowRuns.finishedAt), isNotNull(flowRuns.dueAt));
+const satisfied: FlowStepPhase[] = ["succeeded", "partial", "skipped"];
+function reject(code: string, status: 400 | 402 | 404 | 409 = 409): never {
+  throw new GenerationTaskSubmissionError("Flow run could not continue", status, code);
+}
+
+function projectWhere(userId: string, projectId: string) {
+  return and(
+    eq(projects.id, projectId),
+    eq(projects.userId, userId),
+    eq(projects.editorType, "flow"),
+    isNull(projects.deletedAt),
+  );
+}
+async function lockDocument(tx: Tx, owner: { userId: string; projectId: string }) {
+  const [row] = await tx
+    .select({ data: projects.canvasData })
+    .from(projects)
+    .where(projectWhere(owner.userId, owner.projectId))
+    .for("update");
+  if (!row) return null;
+  return nodeFlowDocumentSchema.parse(resolveMediaKeys(row.data));
+}
+export async function hasActiveFlowTarget(
+  tx: Tx,
+  projectId: string,
+  nodeIds: string[],
+  since?: number,
+) {
+  if (!nodeIds.length) return false;
+  const [row] = await tx
+    .select({ id: steps.id })
+    .from(steps)
+    .innerJoin(flowRuns, eq(flowRuns.id, steps.runId))
+    .where(
+      and(
+        eq(flowRuns.projectId, projectId),
+        inArray(steps.nodeId, nodeIds),
+        since === undefined ? active : or(active, gt(flowRuns.sequence, since)),
+      ),
+    )
+    .limit(1);
+  return !!row;
+}
+
+export async function approveFlowRun(userId: string, input: FlowApproval) {
+  const hash = createHash("sha256").update(canonicalFlowValue(input)).digest("hex");
+  const { projectId, approvalId, groupId } = input;
+  await refreshPricingTariffsIfStale();
+  return db.transaction(async (tx) => {
+    const balance = await getLockedBalanceMicroUsd(tx, userId);
+    const doc = await lockDocument(tx, { userId, projectId });
+    if (!doc) reject("NOT_FOUND", 404);
+    const [prior] = await tx
+      .select({ id: flowRuns.id, hash: flowRuns.commandHash })
+      .from(flowRuns)
+      .where(
+        and(
+          eq(flowRuns.projectId, projectId),
+          eq(flowRuns.userId, userId),
+          eq(flowRuns.approvalId, approvalId),
+        ),
+      );
+    if (prior) {
+      if (prior.hash !== hash) reject("IDEMPOTENCY_KEY_REUSED");
+      return prior.id;
+    }
+    if (env.FLOW_SERVER_RUNS !== "true") reject("FLOW_DISABLED");
+    if (doc.revision !== input.revision) reject("FLOW_CHANGED");
+    const plan = planNodeFlowGroupExecution(doc, groupId, { billingEnabled: !isSelfHostMode() });
+    if (!plan?.canRun || (await flowPlanDigest(plan)) !== input.digest) reject("FLOW_CHANGED");
+    if (
+      plan.totalMicroUsd !== input.total ||
+      canonicalFlowValue(flowRunCaps(plan)) !== canonicalFlowValue(input.caps)
+    )
+      reject("QUOTE_CHANGED");
+    if (!isSelfHostMode() && balance < input.total) reject("INSUFFICIENT_BALANCE", 402);
+    if (
+      await hasActiveFlowTarget(
+        tx,
+        projectId,
+        plan.steps.map((s) => s.nodeId),
+        input.seen,
+      )
+    )
+      reject("FLOW_CHANGED");
+    const [run] = await tx
+      .insert(flowRuns)
+      .values({
+        userId,
+        projectId,
+        groupId,
+        approvalId,
+        commandHash: hash,
+        approvedMicroUsd: input.total,
+        snapshot: storeMediaKeys(doc),
+      })
+      .returning({ id: flowRuns.id });
+    await tx.insert(steps).values(
+      plan.steps.map((step, ordinal) => ({
+        runId: run.id,
+        nodeId: step.nodeId,
+        ordinal,
+        dependencies: step.upstreamNodeIds,
+        phase: step.runStatus === "succeeded" ? ("skipped" as const) : ("waiting" as const),
+        approvedMicroUsd: step.runStatus === "succeeded" ? 0 : step.microUsd!,
+      })),
+    );
+    return run.id;
+  });
+}
+
+export async function listFlowRuns(userId: string, projectId: string): Promise<FlowRunList> {
+  return db.transaction(
+    async (tx) => {
+      const [p] = await tx
+        .select({ revision: sql<number>`(${projects.canvasData}->>'revision')::int` })
+        .from(projects)
+        .where(projectWhere(userId, projectId));
+      if (!p) reject("NOT_FOUND", 404);
+      const runs = await tx
+        .select({
+          id: flowRuns.id,
+          groupId: flowRuns.groupId,
+          approvalId: flowRuns.approvalId,
+          sequence: flowRuns.sequence,
+          status: flowRuns.status,
+          reason: flowRuns.reason,
+          total: flowRuns.approvedMicroUsd,
+          version: flowRuns.version,
+          projectedRevision: flowRuns.projectedRevision,
+        })
+        .from(flowRuns)
+        .where(and(eq(flowRuns.projectId, projectId), eq(flowRuns.userId, userId)))
+        .orderBy(desc(isNull(flowRuns.finishedAt)), desc(flowRuns.sequence))
+        .limit(60);
+      const items = runs.length
+        ? await tx
+            .select({
+              runId: steps.runId,
+              nodeId: steps.nodeId,
+              phase: steps.phase,
+              attached: steps.attached,
+              receipt: steps.receipt,
+              errorCode: steps.errorCode,
+              charged: generationTasks.chargedMicroUsd,
+              reserved: sql<number>`coalesce(${generationTasks.reservedMicroUsd},0)`,
+              hidden: generationTasks.deletedAt,
+            })
+            .from(steps)
+            .leftJoin(
+              generationTasks,
+              and(
+                eq(generationTasks.id, steps.id),
+                eq(generationTasks.userId, userId),
+                eq(generationTasks.projectId, projectId),
+                eq(generationTasks.idempotencyKey, sql`${steps.submissionKey}::text`),
+              ),
+            )
+            .where(
+              inArray(
+                steps.runId,
+                runs.map((run) => run.id),
+              ),
+            )
+            .orderBy(asc(steps.ordinal))
+        : [];
+      return {
+        enabled: env.FLOW_SERVER_RUNS === "true",
+        revision: p.revision,
+        runs: runs.map((run) => ({
+          ...run,
+          steps: items
+            .filter((s) => s.runId === run.id)
+            .map(({ hidden, receipt, ...step }) => ({
+              ...step,
+              receipt: hidden ? null : resolveMediaKeys(receipt),
+            })),
+        })),
+      };
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  );
+}
+export async function stopFlowRun(userId: string, projectId: string, id: string) {
+  const scope = and(
+    eq(flowRuns.id, id),
+    eq(flowRuns.userId, userId),
+    eq(flowRuns.projectId, projectId),
+  );
+  const [owned] = await db
+    .select({ id: flowRuns.id })
+    .from(flowRuns)
+    .innerJoin(projects, eq(projects.id, flowRuns.projectId))
+    .where(and(scope, projectWhere(userId, projectId)));
+  if (!owned) reject("NOT_FOUND", 404);
+  await db
+    .update(flowRuns)
+    .set({ status: "stopping", lease: null, leaseUntil: null, dueAt: due, version })
+    .where(and(scope, eq(flowRuns.status, "active")));
+}
+
+function fence(c: Claim) {
+  return and(
+    eq(flowRuns.id, c.id),
+    eq(flowRuns.lease, c.lease),
+    gt(flowRuns.leaseUntil, sql`clock_timestamp()`),
+    active,
+  );
+}
+async function claimRun() {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({ id: flowRuns.id, projectId: flowRuns.projectId, userId: flowRuns.userId })
+      .from(flowRuns)
+      .where(
+        and(
+          lte(flowRuns.dueAt, due),
+          or(isNull(flowRuns.leaseUntil), lte(flowRuns.leaseUntil, due)),
+        ),
+      )
+      .orderBy(asc(flowRuns.dueAt), asc(flowRuns.sequence))
+      .limit(1)
+      .for("update", { skipLocked: true });
+    if (!row) return;
+    const lease = randomUUID();
+    await tx
+      .update(flowRuns)
+      .set({ lease, leaseUntil: sql`now()+interval '2 minutes'` })
+      .where(eq(flowRuns.id, row.id));
+    return { ...row, lease };
+  });
+}
+async function release(tx: Tx, c: Claim, delay = 0) {
+  await tx
+    .update(flowRuns)
+    .set({
+      lease: null,
+      leaseUntil: null,
+      dueAt: sql`now()+${delay} * interval '1 second'`,
+      version,
+    })
+    .where(fence(c));
+}
+function compatible(run: Run, doc: NodeFlowDocument, step: Step) {
+  const base = resolveMediaKeys(run.snapshot!);
+  const group = (graph: NodeFlowDocument) =>
+    graph.groups?.find((g) => g.id === run.groupId)?.nodeIds;
+  return (
+    canonicalFlowValue(group(base)) === canonicalFlowValue(group(doc)) &&
+    flowStepMatches(base, doc, step.nodeId)
+  );
+}
+
+async function finish(
+  tx: Tx,
+  run: Run,
+  doc: NodeFlowDocument | null,
+  all: Step[],
+  checkpoint?: Checkpoint,
+) {
+  const receipts = all.flatMap((s) =>
+    doc && s.receipt && flowStepMatches(resolveMediaKeys(run.snapshot!), doc, s.nodeId)
+      ? [resolveMediaKeys(s.receipt)]
+      : [],
+  );
+  const updated = doc && attachFlowResults(doc, receipts);
+  let projectedRevision: number | null = null;
+  let reviewRevision: number | undefined;
+  if (doc && updated && updated !== doc) {
+    projectedRevision = doc.revision + 1;
+    const attached = receipts
+      .filter((r) => updated.runs.some((a) => a.id === r.id))
+      .map((r) => r.id);
+    if (attached.length)
+      await tx
+        .update(steps)
+        .set({ attached: true })
+        .where(and(eq(steps.runId, run.id), inArray(steps.id, attached)));
+    const [saved] = await tx
+      .update(projects)
+      .set({
+        canvasData: storeMediaKeys({ ...updated, revision: projectedRevision }),
+        canvasRevision: sql`${projects.canvasRevision}+1`,
+        reviewRevision: sql`${projects.reviewRevision}+1`,
+        updatedAt: new Date(),
+      })
+      .where(projectWhere(run.userId, run.projectId))
+      .returning({ revision: projects.reviewRevision });
+    reviewRevision = saved.revision;
+  }
+  await checkpoint?.("projected", run.id);
+  const status: FlowRunStatus =
+    run.status === "stopping"
+      ? "stopped"
+      : run.reason
+        ? "review"
+        : all.every((s) => s.phase === "succeeded" || s.phase === "skipped")
+          ? "completed"
+          : all.some((s) => s.phase === "succeeded" || s.phase === "partial")
+            ? "partial"
+            : "failed";
+  await tx
+    .update(flowRuns)
+    .set({
+      status,
+      reason: run.reason,
+      projectedRevision,
+      snapshot: null,
+      finishedAt: new Date(),
+      dueAt: null,
+      lease: null,
+      leaseUntil: null,
+      version,
+    })
+    .where(eq(flowRuns.id, run.id));
+  return reviewRevision;
+}
+
+async function reconcile(tx: Tx, run: Run, step: Step) {
+  const [task] = await tx
+    .select()
+    .from(generationTasks)
+    .where(
+      and(
+        eq(generationTasks.id, step.id),
+        eq(generationTasks.idempotencyKey, step.submissionKey),
+        eq(generationTasks.userId, run.userId),
+        eq(generationTasks.projectId, run.projectId),
+      ),
+    );
+  if (!task || !step.submission) throw new Error("Missing admitted flow task");
+  if (task.status !== "succeeded" && task.status !== "failed" && task.status !== "cancelled")
+    return false;
+  const sub = step.submission;
+  const results =
+    task.deletedAt || task.reservationStatus === "refunded"
+      ? []
+      : (normalizeGenerationTaskResults(task.results) ?? []).filter(
+          (r) => r.mediaType === sub.request.kind,
+        );
+  const status = task.status === "succeeded" && !results.length ? "failed" : task.status;
+  const requested = sub.request.kind === "image" ? (sub.request.input.numberOfImages ?? 1) : 1;
+  step.phase = status === "succeeded" && results.length < requested ? "partial" : status;
+  step.errorCode = task.errorCode ?? (status === "failed" ? "GENERATION_FAILED" : null);
+  step.receipt = task.deletedAt
+    ? null
+    : compactNodeFlowRun({
+        ...sub,
+        status,
+        taskId: step.id,
+        stateVersion: task.stateVersion,
+        results,
+        ...(step.errorCode && { errorCode: step.errorCode }),
+      });
+  await tx
+    .update(steps)
+    .set({
+      phase: step.phase,
+      errorCode: step.errorCode,
+      receipt: storeMediaKeys(step.receipt),
+      submission: null,
+    })
+    .where(eq(steps.id, step.id));
+  return true;
+}
+
+async function prepare(c: Claim, checkpoint?: Checkpoint) {
+  return db.transaction(async (tx) => {
+    await lockUserForGenerationTx(tx, c.userId);
+    const doc = await lockDocument(tx, c);
+    const [run] = await tx.select().from(flowRuns).where(fence(c)).for("update");
+    if (!run) return;
+    const all = await tx
+      .select()
+      .from(steps)
+      .where(eq(steps.runId, run.id))
+      .orderBy(asc(steps.ordinal));
+    if (!doc) run.status = "stopping";
+    const admitted = all.find((s) => s.phase === "admitted");
+    if (admitted && !(await reconcile(tx, run, admitted))) {
+      await release(tx, c, 3);
+      return run.status === "stopping" ? { kind: "cancel" as const, id: admitted.id } : undefined;
+    }
+    const waiting = all.filter((s) => s.phase === "waiting" || s.phase === "prepared");
+    if (doc && waiting.some((s) => !compatible(run, doc, s))) run.reason = "FLOW_CHANGED";
+    for (const step of waiting) {
+      if (
+        run.status === "stopping" ||
+        run.reason ||
+        step.dependencies.some((id) => !satisfied.includes(all.find((s) => s.nodeId === id)!.phase))
+      ) {
+        step.phase = run.status === "stopping" ? "cancelled" : "blocked";
+        await tx
+          .update(steps)
+          .set({ phase: step.phase, submission: null })
+          .where(eq(steps.id, step.id));
+        continue;
+      }
+      if (!step.submission) {
+        const graph = resolveMediaKeys(run.snapshot!);
+        for (const prev of all) {
+          const output = prev.receipt?.results[0];
+          if (!output || !prev.receipt) continue;
+          const owner = graph.nodes.find((n) => n.id === prev.nodeId)!;
+          owner.media = {
+            id: output.mediaId,
+            url: resolveMediaKeys(output).url,
+            ...(prev.receipt.request.kind === "video" && {
+              duration: prev.receipt.request.input.duration,
+            }),
+          };
+        }
+        try {
+          step.submission = buildNodeFlowSubmission(
+            graph,
+            step.nodeId,
+            c.projectId,
+            step.id,
+            !isSelfHostMode(),
+          );
+        } catch {
+          step.phase = "failed";
+          await tx
+            .update(steps)
+            .set({ phase: "failed", errorCode: "FLOW_INVALID_INPUT" })
+            .where(eq(steps.id, step.id));
+          continue;
+        }
+        await tx
+          .update(steps)
+          .set({ phase: "prepared", submission: step.submission })
+          .where(eq(steps.id, step.id));
+      }
+      return { kind: "admit" as const, step };
+    }
+    const revision = await finish(tx, run, doc, all, checkpoint);
+    return { kind: "finished" as const, revision };
+  });
+}
+
+async function admit(c: Claim, step: Step, checkpoint?: Checkpoint) {
+  const req = step.submission!.request;
+  if (req.kind === "image-edit") reject("FLOW_INVALID_INPUT", 400);
+  const command =
+    req.kind === "image"
+      ? prepareFlowImageGeneration(req.input)(null)
+      : prepareFlowVideoGeneration(req.input)(null);
+  const result = await submitGenerationTask(
+    { ...command, aiService: getDefaultAIService(), userId: c.userId, source: "ui" },
+    {
+      taskId: step.id,
+      idempotencyKey: step.submissionKey,
+      approvedMicroUsd: step.approvedMicroUsd,
+      approvalIsCap: true,
+      beforeReserve: async (tx) => {
+        const doc = await lockDocument(tx, c);
+        const [run] = await tx.select().from(flowRuns).where(fence(c)).for("update");
+        if (run?.status !== "active") reject("STALE_LEASE");
+        if (!doc || !compatible(run, doc, step)) reject("FLOW_CHANGED");
+        const outstanding = await tx
+          .select({ id: steps.id })
+          .from(steps)
+          .innerJoin(flowRuns, eq(steps.runId, flowRuns.id))
+          .where(and(eq(flowRuns.userId, c.userId), active, eq(steps.phase, "admitted")))
+          .limit(4);
+        if (outstanding.length >= 4)
+          throw new GenerationTaskSubmissionError(
+            "Waiting for capacity",
+            429,
+            "ACTIVE_GENERATION_LIMIT_REACHED",
+          );
+        await tx.update(flowRuns).set({ version }).where(eq(flowRuns.id, c.id));
+        const [bound] = await tx
+          .update(steps)
+          .set({ phase: "admitted" })
+          .where(
+            and(
+              eq(steps.id, step.id),
+              eq(steps.runId, c.id),
+              eq(steps.phase, "prepared"),
+              eq(steps.approvedMicroUsd, step.approvedMicroUsd),
+            ),
+          )
+          .returning();
+        if (!bound || canonicalFlowValue(bound.submission) !== canonicalFlowValue(step.submission))
+          reject("STALE_LEASE");
+        await checkpoint?.("admission", step.id);
+      },
+    },
+  );
+  if (result.id !== step.id) reject("IDEMPOTENCY_KEY_REUSED");
+}
+
+async function afterAdmission(c: Claim, step: Step, error?: unknown) {
+  await db.transaction(async (tx) => {
+    const [run] = await tx.select().from(flowRuns).where(fence(c)).for("update");
+    if (!run) return;
+    const [stored] = await tx
+      .select({ phase: steps.phase })
+      .from(steps)
+      .where(eq(steps.id, step.id));
+    if (stored.phase === "admitted") return release(tx, c, 2);
+    const problem = error instanceof GenerationTaskSubmissionError ? error : null;
+    if (problem?.status === 429) return release(tx, c, 10);
+    if ((!problem || problem.status >= 500) && step.failures < 3) {
+      await tx
+        .update(steps)
+        .set({ failures: step.failures + 1 })
+        .where(eq(steps.id, step.id));
+      return release(tx, c, 5 * 2 ** step.failures);
+    }
+    const code = problem?.code ?? "FLOW_UNAVAILABLE";
+    appLogger.warn(
+      { event: "flow_admission_rejected", runId: c.id, stepId: step.id, code },
+      "Flow admission rejected",
+    );
+    if (problem?.status === 400) {
+      await tx
+        .update(steps)
+        .set({ phase: "failed", errorCode: code, submission: null })
+        .where(eq(steps.id, step.id));
+    } else await tx.update(flowRuns).set({ reason: code }).where(eq(flowRuns.id, c.id));
+    await release(tx, c);
+  });
+}
+
+export async function advanceFlowRun(checkpoint?: Checkpoint) {
+  const c = await claimRun();
+  if (!c) return false;
+  const action = await prepare(c, checkpoint);
+  if (action?.kind === "cancel")
+    await cancelGenerationTasks({ userId: c.userId, taskIds: [action.id] });
+  if (action?.kind === "finished") {
+    await checkpoint?.("finished", c.id);
+    if (action.revision !== undefined)
+      publishRealtimeEvent({
+        kind: "project_review",
+        projectId: c.projectId,
+        revision: action.revision,
+      });
+  }
+  if (action?.kind === "admit") {
+    await checkpoint?.("prepared", action.step.id);
+    try {
+      await admit(c, action.step, checkpoint);
+    } catch (error) {
+      await afterAdmission(c, action.step, error);
+      return true;
+    }
+    await checkpoint?.("admitted", action.step.id);
+    await afterAdmission(c, action.step);
+  }
+  return true;
+}
+
+export function startFlowSweep() {
+  let running: Promise<void> | undefined;
+  let stopped = false;
+  async function pass() {
+    for (let i = 0; i < 8 && !stopped; i++) if (!(await advanceFlowRun())) break;
+  }
+  function tick() {
+    if (!running && !stopped)
+      running = pass()
+        .catch((err) => appLogger.error({ err }, "Flow sweep failed"))
+        .finally(() => {
+          running = undefined;
+        });
+  }
+  const timer = setInterval(tick, env.FLOW_SERVER_RUNS === "true" ? 2500 : 30000);
+  timer.unref();
+  tick();
+  return async () => {
+    stopped = true;
+    clearInterval(timer);
+    await running;
+  };
+}

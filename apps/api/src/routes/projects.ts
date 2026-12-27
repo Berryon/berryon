@@ -3,6 +3,7 @@ import {
   type CanvasDelta,
   createProjectSchema,
   isNodeFlowDocument,
+  isNodeFlowRunActive,
   type ListProjects,
   listProjectsSchema,
   NODE_FLOW_FORMAT,
@@ -29,6 +30,7 @@ import { streamSSE } from "hono/streaming";
 import { db } from "../db";
 import { aiImages, projectFolders, projects } from "../db/schema";
 import { createProject } from "../lib/create-project";
+import { hasActiveFlowTarget } from "../lib/flow-runs";
 import { resolveMediaKeys, storeMediaKeys } from "../lib/media-storage-normalize";
 import { mediaCdnUrl } from "../lib/media-url";
 import { getSessionOrMock } from "../lib/mock-session";
@@ -599,6 +601,7 @@ const projectsRoute = new Hono()
 
       let canvasCondition: SQL | undefined;
       let flowVersion: number | undefined;
+      let activeTargets: string[] = [];
       if (updates.canvasData !== undefined) {
         if (isNodeFlowDocument(updates.canvasData)) {
           const parsed = nodeFlowStoredDocumentSchema.safeParse(updates.canvasData);
@@ -612,6 +615,8 @@ const projectsRoute = new Hono()
             return errors.badRequest(c, "Flow generation requests must belong to this project");
           }
           flowVersion = document.version;
+          if (document.version === 2)
+            activeTargets = document.runs.filter(isNodeFlowRunActive).map((r) => r.nodeId);
           if (document.revision === 0) return flowConflict(c, id, flowVersion);
           updates.canvasData = document;
           canvasCondition = and(
@@ -633,25 +638,36 @@ const projectsRoute = new Hono()
         updates.canvasData = storeMediaKeys(updates.canvasData);
       }
 
-      const update = db
-        .update(projects)
-        .set({
-          ...updates,
-          ...(updates.canvasData !== undefined
-            ? {
-                editorType: flowVersion !== undefined ? "flow" : "canvas",
-                canvasRevision: sql`${projects.canvasRevision} + 1`,
-              }
-            : {}),
-          updatedAt: new Date(),
-          reviewRevision: sql`${projects.reviewRevision} + 1`,
-        })
-        .where(and(eq(projects.id, id), isNull(projects.deletedAt), canvasCondition));
-      const [updatedProject] =
-        responseMode === "metadata"
+      const write = async (executor: Pick<typeof db, "update">) => {
+        const update = executor
+          .update(projects)
+          .set({
+            ...updates,
+            ...(updates.canvasData !== undefined
+              ? {
+                  editorType: flowVersion !== undefined ? "flow" : "canvas",
+                  canvasRevision: sql`${projects.canvasRevision} + 1`,
+                }
+              : {}),
+            updatedAt: new Date(),
+            reviewRevision: sql`${projects.reviewRevision} + 1`,
+          })
+          .where(and(eq(projects.id, id), isNull(projects.deletedAt), canvasCondition));
+        return responseMode === "metadata"
           ? await update.returning(projectMetadataColumns)
           : await update.returning();
-
+      };
+      const [updatedProject] = activeTargets.length
+        ? await db.transaction(async (tx) => {
+            await tx
+              .select({ id: projects.id })
+              .from(projects)
+              .where(eq(projects.id, id))
+              .for("update");
+            if (await hasActiveFlowTarget(tx, id, activeTargets)) return [];
+            return write(tx);
+          })
+        : await write(db);
       if (!updatedProject) {
         if (flowVersion !== undefined) return flowConflict(c, id, flowVersion);
         if (baseRevision !== undefined && updates.canvasData !== undefined) {

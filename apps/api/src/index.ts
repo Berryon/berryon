@@ -12,6 +12,7 @@ import { env } from "./env";
 import { sweepAgentRunCharges } from "./lib/agent-run-billing";
 import { ensureCloudSecurityReady } from "./lib/cloud-security-loader";
 import { deviceIdentityMiddleware } from "./lib/device-identity";
+import { startFlowSweep } from "./lib/flow-runs";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
 import { cleanupAbandonedMediaUploads } from "./lib/media-upload-cleanup";
 import { getSessionOrMock, isMockSessionEnabled } from "./lib/mock-session";
@@ -47,6 +48,7 @@ import checkoutRoute from "./routes/checkout";
 import devRoute from "./routes/dev";
 import exploreRoute from "./routes/explore";
 import feedbackRoute from "./routes/feedback";
+import flowRunsRoute from "./routes/flow-runs";
 import flowShowcasesRoute from "./routes/flow-showcases";
 import flowTemplatesRoute from "./routes/flow-templates";
 import generationClearanceRoute from "./routes/generation-clearance";
@@ -193,6 +195,7 @@ const generationBodyLimit = bodyLimit({
 });
 
 const appGenerationClearanceRoutes = [
+  "/api/flow-runs",
   "/api/ai-images/decompose",
   "/api/ai-images/edit-video",
   "/api/ai-images/edit-video/quote",
@@ -263,6 +266,7 @@ const app = baseApp
     return ok(c, { discord: Boolean(auth.options.socialProviders.discord) });
   })
   .route("/api/projects", projectsRoute)
+  .route("/api/flow-runs", flowRunsRoute)
   .route("/api/project-folders", projectFoldersRoute)
   .route("/api/project-review", projectReviewRoute)
   .route("/api/subjects", subjectsRoute)
@@ -326,6 +330,7 @@ async function startServer() {
   }
 }
 
+const stopFlowSweep = process.env.NODE_ENV !== "test" ? startFlowSweep() : undefined;
 let securityCleanup: Promise<void> | undefined;
 let securityCleanupTimer: ReturnType<typeof setInterval> | undefined;
 let uploadCleanup: Promise<unknown> | undefined;
@@ -421,6 +426,7 @@ if (process.env.NODE_ENV !== "test") {
 async function gracefulShutdown(signal: string) {
   appLogger.info({ signal }, "graceful shutdown started");
   isShuttingDown = true;
+  await stopFlowSweep?.();
   clearInterval(healthTimer);
   await healthSweep;
   clearInterval(questionRecoveryTimer);
