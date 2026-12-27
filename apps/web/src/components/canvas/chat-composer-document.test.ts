@@ -275,3 +275,48 @@ test("invalid pin nodes are dropped instead of sent", () => {
   assert.deepEqual(serialized.pins, []);
   assert.deepEqual(serialized.content, []);
 });
+
+test("retains structured inspiration in a restored mixed draft and counts edits as user input", () => {
+  const original = "Search for similar references.";
+  const intent = { kind: "similar", cardId: crypto.randomUUID() };
+  const marked = {
+    type: "text",
+    text: original,
+    marks: [{ type: "inspiration", attrs: { original, intent } }],
+  };
+  const doc = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "只看黑白。" },
+          marked,
+          { type: "text", text: "不用生图。" },
+        ],
+      },
+    ],
+  };
+  const { content } = serializeComposerDocument(JSON.parse(JSON.stringify(doc)));
+  assert.deepEqual(content, [
+    { type: "text", content: "只看黑白。" },
+    { type: "text", content: original, inspiration: intent },
+    { type: "text", content: "不用生图。" },
+  ]);
+  marked.text = "Search for similar 和纸 references.";
+  const edited = serializeComposerDocument(doc).content;
+  assert.equal(
+    edited
+      .flatMap((part) => (part.type === "text" && !part.inspiration ? [part.content] : []))
+      .join(""),
+    "只看黑白。和纸 不用生图。",
+  );
+  assert.equal(
+    edited.map((part) => (part.type === "text" ? part.content : "")).join(""),
+    `只看黑白。${marked.text}不用生图。`,
+  );
+  marked.text = "用中文回复。";
+  assert.deepEqual(serializeComposerDocument(doc).content, [
+    { type: "text", content: "只看黑白。用中文回复。不用生图。" },
+  ]);
+});

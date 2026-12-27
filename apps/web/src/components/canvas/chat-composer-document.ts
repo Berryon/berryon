@@ -1,4 +1,9 @@
-import { type AgentComposerPin, type AgentComposerSegment, isOfficialSkillId } from "@repo/shared";
+import {
+  type AgentComposerPin,
+  type AgentComposerSegment,
+  agentInspirationIntentSchema,
+  isOfficialSkillId,
+} from "@repo/shared";
 import type { JSONContent } from "@tiptap/core";
 import type { ComposerPinAttrs } from "@/stores/use-composer-pins";
 import type { ComposerReferenceAttrs } from "./chat-composer-reference-node";
@@ -140,6 +145,31 @@ function walkNode(
   pins: ComposerPinAttrs[],
 ) {
   if (node.type === "text") {
+    const attrs = node.marks?.find((mark) => mark.type === "inspiration")?.attrs;
+    if (node.text && typeof attrs?.original === "string") {
+      const intent = agentInspirationIntentSchema.safeParse(attrs.intent);
+      if (intent.success) {
+        const original = Array.from(attrs.original as string);
+        const current = Array.from(node.text);
+        let start = 0,
+          end = 0;
+        while (start < current.length && current[start] === original[start]) start++;
+        while (
+          end < Math.min(current.length, original.length) - start &&
+          current.at(-1 - end) === original.at(-1 - end)
+        )
+          end++;
+        const addPart = (part: string) => {
+          if (part) content.push({ type: "text", content: part, inspiration: intent.data });
+        };
+        if (start + end >= 4 || start + end === current.length) {
+          addPart(current.slice(0, start).join(""));
+          appendText(content, current.slice(start, current.length - end).join(""));
+          addPart(current.slice(current.length - end).join(""));
+          return;
+        }
+      }
+    }
     appendText(content, node.text ?? "");
     return;
   }
@@ -182,7 +212,7 @@ function findNode(node: JSONContent, type: string): JSONContent | undefined {
 function appendText(content: AgentComposerSegment[], text: string) {
   if (!text) return;
   const last = content.at(-1);
-  if (last?.type === "text") {
+  if (last?.type === "text" && !last.inspiration) {
     last.content += text;
     return;
   }

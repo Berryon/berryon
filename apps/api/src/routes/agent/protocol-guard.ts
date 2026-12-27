@@ -1,5 +1,9 @@
 import type { OutputProcessor } from "@mastra/core/processors";
-import { type AgentVisibleTextBoundary, stripKnownCanvasMetadata } from "./agent-visible-text";
+import {
+  type AgentVisibleTextBoundary,
+  metadataPlaceholders,
+  stripKnownCanvasMetadata,
+} from "./agent-visible-text";
 import {
   type CommittedConstraintAnchor,
   type DocumentReviewReceipts,
@@ -152,12 +156,7 @@ export function buildMastraProtocolProcessor(input: {
       const responseLanguage = input.getResponseLanguage?.();
       // Every correction restates the response language: a retry is where the model drifts most.
       const abort: typeof args.abort = (reason, options) =>
-        args.abort(
-          responseLanguage && reason
-            ? `${reason}\n${formatResponseLanguageDirective(responseLanguage)}`
-            : reason,
-          options,
-        );
+        args.abort(reason && withResponseLanguage(reason, responseLanguage), options);
       const toolNames = args.toolCalls?.map((tool) => tool.toolName) ?? [];
       const recordViolation = (code: string) => {
         if (code !== "OUTPUT_REVIEW_UNAVAILABLE" && toolNames.length)
@@ -209,12 +208,9 @@ export function buildMastraProtocolProcessor(input: {
           ) {
             recordViolation(code);
             if (code === "OUTPUT_REVIEW_UNAVAILABLE") input.onReviewUnavailable?.(calls);
-            abort(
-              code === "RESPONSE_LANGUAGE_MISMATCH" && responseLanguage
-                ? buildResponseLanguageCorrection(responseLanguage)
-                : buildAgentProtocolCorrectionText(code),
-              { retry: code !== "OUTPUT_REVIEW_UNAVAILABLE" && canRetryWithinLimit() },
-            );
+            abort(buildAgentProtocolCorrectionText(code, undefined, responseLanguage), {
+              retry: code !== "OUTPUT_REVIEW_UNAVAILABLE" && canRetryWithinLimit(),
+            });
           } else {
             input.documentReceipts?.record(
               calls.filter((call) => requiresDesignReview(call.toolName, constraints)),
@@ -303,6 +299,7 @@ export function stripServerGenerationTaskClaims(
   text: string,
   boundary: AgentVisibleTextBoundary = {},
 ): string {
+  const placeholders = metadataPlaceholders(text);
   const sanitized = text
     .split(/\r?\n/)
     .filter(
@@ -313,16 +310,16 @@ export function stripServerGenerationTaskClaims(
         !INTERNAL_TOOL_RUNTIME_ERROR_LINE.test(line),
     )
     .join("\n")
-    .replace(INTERNAL_SHAPE_ID, "该元素")
+    .replace(INTERNAL_SHAPE_ID, placeholders.element)
     .replace(INTERNAL_CANVAS_SCHEMA_LABEL, "")
     .replace(INTERNAL_TOOL_REFERENCE, "")
     .replace(CHINESE_BACKTICKED_INTERNAL_TOOL_NAME, "$1")
     .replace(BACKTICKED_INTERNAL_TOOL_NAME, "operation")
-    .replace(INTERNAL_TOOL_NAME, "该操作")
+    .replace(INTERNAL_TOOL_NAME, placeholders.action)
     .replace(INTERNAL_POSITION, "")
     .replace(INTERNAL_MOVE_POSITION, "$1完成")
     .trim();
-  return stripKnownCanvasMetadata(sanitized, boundary);
+  return stripKnownCanvasMetadata(sanitized, boundary, placeholders);
 }
 
 export function containsInternalCanvasMetadata(text: string): boolean {
@@ -429,16 +426,23 @@ export function buildProtocolCorrectionContent(
   }));
 }
 
+export function withResponseLanguage(text: string, language?: AgentResponseLanguage): string {
+  return language ? `${text}\n${formatResponseLanguageDirective(language)}` : text;
+}
+
 export function buildAgentProtocolCorrectionText(
   violation: AgentProtocolViolation,
   requiredToolName?: string,
+  responseLanguage?: AgentResponseLanguage,
 ): string {
   if (violation === "UNVERIFIED_TASK_STATE")
     return "Report only task status and charge amounts supported by the matching server receipt. Omit any unverified status or amount.";
   if (violation === "OUTPUT_REVIEW_UNAVAILABLE")
     return "The output could not be verified. Retry the step using the current tool and task records.";
   if (violation === "RESPONSE_LANGUAGE_MISMATCH")
-    return "Rewrite the conversational reply in the requested response language.";
+    return responseLanguage
+      ? buildResponseLanguageCorrection(responseLanguage)
+      : "Rewrite the conversational reply in the requested response language.";
   if (violation === "UNGROUNDED_DELIVERABLE_CLAIM")
     return `[System correction: The ledger owns all pack status. Do not infer progress, alignment, or fidelity. Reply exactly <message>${progressMarker}</message> for a delivery update.]`;
   if (violation === "MALFORMED_MESSAGE_ENVELOPE") {

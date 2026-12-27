@@ -91,6 +91,19 @@ try {
     const composer = page.locator("[data-agent-composer-input]").first();
     await composer.filter({ hasText: "Matte paper" }).waitFor();
     assert.ok((await composer.innerText()).includes("Matte paper"));
+    const readDraft = () =>
+      page.evaluate(
+        (key) => JSON.parse(localStorage.getItem(key) ?? "null"),
+        `berryon-chat-draft:${canvasId}`,
+      );
+    const draft = await readDraft();
+    const direction = draft.content
+      .flatMap((block) => block.content ?? [])
+      .find((node) => node.marks?.some((mark) => mark.type === "inspiration"));
+    assert.deepEqual(direction.marks.find((mark) => mark.type === "inspiration").attrs.intent, {
+      kind: "plan",
+      selections: [{ cardId: "11111111-1111-4111-8111-111111111103", role: "material" }],
+    });
     assert.equal(
       await composer.locator('[data-composer-skill="photo-to-oil-painting"]').count(),
       1,

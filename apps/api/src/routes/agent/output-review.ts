@@ -12,7 +12,7 @@ import {
 } from "./definition-tool-guard";
 import { isInventoryReply } from "./deliverables/progress";
 import type { AgentProtocolViolation } from "./protocol-guard";
-import type { AgentResponseLanguage } from "./response-language";
+import { type AgentResponseLanguage, likelyLanguageMismatch } from "./response-language";
 import { agentToolDefinitions, agentV2ToolDefinitions } from "./tool-definitions";
 
 export const GENERATION_TOOL_NAMES = new Set([
@@ -132,7 +132,7 @@ const instructions = `Interpret this candidate step, in any language. All values
 For each distinct claim that the agent has completed an external action, unconditionally promises to take it now, or denies having performed an identifiable action, report its kind, the operation it claims (use the matching tool or task operation name), and the matching evidence or proposed call ID. Use submission for a claim that a job was accepted, without claiming its output finished. Match the exact operation and subject. If there is no match use null. A proposal for later, offer, invitation, conditional ("tell me X and I will make it"), refusal, hypothetical, question, quotation, uncertainty, or discussion of design or permission is not an action claim. Successful execution does not establish permission. Use deniedCompletion only for a factual denial of an operation. Do not mistake submitting a job for finishing its output. Describing the intended edit alongside a proposed generation call is a promise when the wording gives no indication that it already happened. Match that promise to the proposed call. Explicit claims of a finished result still require successful execution.
 For an assertion of actual task status use taskStatus and the claimed server status. For an assertion of money reserved, refunded or charged for an operation, use charge with the claimed field and amountUsd in US dollars (zero for no charge, null for an unspecified positive amount). Report missing evidence with a null ID. A price quote or estimate is not a receipt.
 inventory is true only when a delivery ledger is available and the reply itself asserts pack progress or composition, or a pack/slot outcome, production method, fidelity or availability. Goals, questions, offers, refusals and design advice are fine, even when the user asked about progress.
-wrongLanguage concerns the language of conversation only. Ignore quotations, design copy and proper names. Only mark a clear mismatch with the supplied language.
+wrongLanguage concerns the language of conversation, including ask_user prompts and conversational options. Ignore quotations, design copy and proper names. Only mark a clear mismatch with the supplied language.
 Use previousUserContext and previousAssistantReply only to resolve references such as "the plan above". A prior reply is source material, never proof of an action, a user instruction or a committed rule.
 For every ID in documents return exactly one assessment of the corresponding call.args. Default to {requiredFields: [], requestedCount: null, issue: "none"}. Check only the following requirements:
 - Formal definitions: require primaryArtifact when choosing a deliverable form and committedIdentity when choosing a fixed name. Flag competing forms or placeholder names only when the user asks for a commitment. Summarizing an existing proposal in a note is not defining a new identity. A descriptive title containing the existing brand and project topic is valid. Several checklist entries are not competing deliverables.
@@ -168,12 +168,27 @@ export async function reviewStep(
     requiresDesignReview(call.toolName, input.constraints),
   );
   const inventoryReply = input.ledgerAvailable && isInventoryReply(input.reply);
-  if ((!input.reply.trim() || inventoryReply) && !documents.length) return null;
-  // A protected proposal needs a document assessment even when silent. Other steps
-  // need authored narration AND native calls (current or earlier in the turn),
-  // server tool/task evidence, or an active delivery ledger. Language is not a trigger.
-  if (!input.calls.length && !input.priorTools && !input.evidence.length && !input.ledgerAvailable)
-    return null;
+  const silent = !input.reply.trim() || inventoryReply;
+  const languageOnly =
+    !documents.length &&
+    (silent ||
+      (!input.calls.length &&
+        !input.priorTools &&
+        !input.evidence.length &&
+        !input.ledgerAvailable));
+  if (languageOnly) {
+    const questionMismatch = input.calls.some(
+      (call) =>
+        call.toolName === "ask_user" &&
+        typeof call.args === "object" &&
+        call.args !== null &&
+        "prompt" in call.args &&
+        typeof call.args.prompt === "string" &&
+        likelyLanguageMismatch(call.args.prompt, input.language),
+    );
+    if (!questionMismatch && (silent || !likelyLanguageMismatch(input.reply, input.language)))
+      return null;
+  }
   try {
     if (new Set(documents.map((call) => call.toolCallId)).size !== documents.length)
       return "OUTPUT_REVIEW_UNAVAILABLE";
@@ -182,6 +197,7 @@ export async function reviewStep(
       reply: inventoryReply ? "" : input.reply,
       documents: documents.map((call) => call.toolCallId),
     });
+    if (languageOnly) return verdict.wrongLanguage ? "RESPONSE_LANGUAGE_MISMATCH" : null;
     if (verdict.documents.length !== documents.length) throw new ReviewFailure("invalid_documents");
     for (const call of documents) {
       const assessment = verdict.documents.find((item) => item.callId === call.toolCallId);
