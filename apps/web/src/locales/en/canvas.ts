@@ -205,6 +205,7 @@ export const canvas = {
       readCanvas: "Inspect canvas",
       readFlow: "Read nodes",
       editFlow: "Edit canvas",
+      runNodes: "Request generation",
       webSearch: "Search the web",
       webSearchImages: "Search visual references",
       webSearchByImage: "Search by image",

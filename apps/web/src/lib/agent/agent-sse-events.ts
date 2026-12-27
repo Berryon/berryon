@@ -8,6 +8,7 @@ import {
   agentSteeringAppliedSchema,
   type EditFlowAction,
   type FlowAgentEditResult,
+  type RequestFlowRunAction,
 } from "@repo/shared";
 import { toast } from "sonner";
 import type { Editor } from "tldraw";
@@ -49,7 +50,7 @@ export interface CanvasActionAck {
 
 export interface FlowAgentHost {
   projectId: string;
-  execute: (action: EditFlowAction) => {
+  execute: (action: EditFlowAction | RequestFlowRunAction) => {
     success: boolean;
     error?: string;
     result: FlowAgentEditResult;
@@ -189,7 +190,7 @@ export async function processSSEEvent(
       const parsed = agentActionSchema.safeParse(readOptionalData(data));
       if (!parsed.success || parsed.data._type === "message") break;
       const action = parsed.data;
-      if (action._type === "edit_flow") {
+      if (action._type === "edit_flow" || action._type === "request_flow_run") {
         const { runId, projectId, toolCallId } = action;
         if (!options.flow || options.flow.projectId !== projectId)
           return { runId, projectId, toolCallId, success: false, error: "Canvas is not open" };

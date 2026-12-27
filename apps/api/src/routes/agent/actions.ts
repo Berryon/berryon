@@ -153,7 +153,7 @@ const actionsRoute = new Hono().post("/ack", zValidator("json", actionAckSchema)
   ) {
     return errors.badRequest(c, "Canvas observation does not match the dispatched tool");
   }
-  if (input.flowResult && callPayload.toolName !== "edit_flow") {
+  if (input.flowResult && !["edit_flow", "run_nodes"].includes(callPayload.toolName)) {
     return errors.badRequest(c, "Flow result does not match the dispatched tool");
   }
   const suppliedCanvasChange = validateCanvasChange(

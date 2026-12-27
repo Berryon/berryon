@@ -134,6 +134,7 @@ export interface NodeFlowOverlaysProps {
   batchHost: HTMLElement | null;
   batchOpen: boolean;
   readDocument?: () => NodeFlowDocument;
+  agentRun?: import("@/pages/node-flow/use-flow-agent-run").FlowAgentRunController;
   conflict?: boolean;
   /** Submits one node's generation; the batch queue panel drives it sequentially. */
   runNode: (
@@ -193,6 +194,7 @@ export function NodeFlowOverlays({
   batchHost,
   batchOpen,
   readDocument,
+  agentRun,
   conflict = false,
   runNode,
   openPlaylistId,
@@ -455,7 +457,7 @@ export function NodeFlowOverlays({
         open={batchOpen}
         container={batchHost}
       />
-      {FLOW_AGENT_ENABLED && ownerId && readDocument && (
+      {FLOW_AGENT_ENABLED && ownerId && readDocument && agentRun && (
         <NodeFlowAgentDrawer
           key={ownerId}
           projectId={projectId}
@@ -463,6 +465,7 @@ export function NodeFlowOverlays({
           nodeCount={document.nodes.length}
           editor={editor}
           readDocument={readDocument}
+          run={agentRun}
           open={chrome.agentOpen}
           locked={locked}
           onClose={() => dispatchChrome({ type: "close-agent" })}

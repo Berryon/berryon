@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test, { after, afterEach } from "node:test";
-import { createNodeFlowDocument } from "@repo/shared";
+import { createNodeFlowDocument, type FlowAgentRunReport } from "@repo/shared";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 
 const dom = installDomTestGlobals();
@@ -11,8 +11,13 @@ const { useFlowAgentChat } = await import("./use-flow-agent-chat");
 
 const originalFetch = globalThis.fetch;
 let historyRequests: string[] = [];
-globalThis.fetch = (async (input: RequestInfo | URL) => {
+let reports: unknown[] = [];
+globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
+  if (url.pathname.endsWith("/flow/chat")) {
+    reports.push(JSON.parse(String(init?.body)).runReport);
+    return Response.json({ success: true, data: { runId: "run", duplicate: true } });
+  }
   historyRequests.push(url.searchParams.get("projectId") ?? "");
   return Response.json({
     success: true,
@@ -33,6 +38,7 @@ globalThis.fetch = (async (input: RequestInfo | URL) => {
 afterEach(() => {
   cleanup();
   historyRequests = [];
+  reports = [];
   useAgentStore.setState({ activeProjectId: null, activeUserId: null, chatHistory: [] });
 });
 after(() => {
@@ -40,7 +46,13 @@ after(() => {
   dom.restore();
 });
 
-function renderChat(open: boolean) {
+const report: FlowAgentRunReport = {
+  type: "flow_run",
+  nodes: [{ nodeId: "a", title: "Shot 1", result: "failed", error: "Blocked" }],
+};
+
+function renderChat(open: boolean, pending: FlowAgentRunReport | null = null) {
+  let taken = false;
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return renderHook(
     (props: { projectId: string; open: boolean }) =>
@@ -49,6 +61,14 @@ function renderChat(open: boolean) {
         ownerId: "user",
         editor: { commit: () => false, graph: {} as never, selectedIds: [] },
         readDocument: createNodeFlowDocument,
+        run: {
+          submit: () => ({ error: "unused" }),
+          awaitingNodeIds: () => new Set<string>(),
+          report: taken ? null : pending,
+          takeReport: () => {
+            taken = true;
+          },
+        },
       }),
     {
       initialProps: { projectId: "one", open },
@@ -76,4 +96,11 @@ test("leaving the canvas stops the running turn", async () => {
   unmount();
   assert.equal(controller.signal.aborted, true);
   assert.equal(useAgentStore.getState().isWorking, false);
+});
+
+test("a finished run is reported to the Agent once", async () => {
+  renderChat(false, report);
+  await waitFor(() => assert.equal(reports.length, 1));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.deepEqual(reports, [report]);
 });

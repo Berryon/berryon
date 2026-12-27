@@ -8,6 +8,7 @@ const TOOL_ACTION_LABELS: Record<string, string> = {
   read_canvas: "查看画布",
   read_flow: "读取节点",
   edit_flow: "修改画布",
+  run_nodes: "申请生成",
   arrange_shapes: "排列元素",
   create_character: "创建角色",
   create_script: "创建脚本",

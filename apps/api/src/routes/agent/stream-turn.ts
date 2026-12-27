@@ -70,6 +70,7 @@ const TOOL_ONLY_COMPLETION_MESSAGES: Record<string, string> = {
   select_shape: "The element is selected.",
   update_script: "The script is updated.",
   edit_flow: "The canvas is updated.",
+  run_nodes: "The generation request is on the card.",
 };
 const TOOL_ONLY_COMPLETION_MESSAGES_ZH: Record<string, string> = {
   arrange_shapes: "画布元素已整理。",
@@ -79,6 +80,7 @@ const TOOL_ONLY_COMPLETION_MESSAGES_ZH: Record<string, string> = {
   select_shape: "元素已选中。",
   update_script: "文字卡片已更新。",
   edit_flow: "画布已更新。",
+  run_nodes: "生成请求已放到确认卡上。",
 };
 
 export type SSEStream = {

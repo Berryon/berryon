@@ -1,4 +1,9 @@
-import { type AgentContextInput, type AgentMessageSegment, mediaKeyFromUrl } from "@repo/shared";
+import {
+  type AgentContextInput,
+  type AgentMessageSegment,
+  type FlowAgentRunReport,
+  mediaKeyFromUrl,
+} from "@repo/shared";
 import type { AgentModelContentBlock, AgentTextMessage } from "../../lib/agent-model/types";
 import type { AgentPinPromptContext } from "./image-pins";
 import { type ImageRevision, uniqueLiveHead } from "./image-revisions";
@@ -534,6 +539,7 @@ export function formatHistoryMessageContent(
         return formatReferencesHistorySegment(segment);
       }
       if (role === "user" && segment.type === "pins") return formatPinsHistorySegment(segment);
+      if (role === "user" && segment.type === "flow_run") return formatFlowRunReport(segment);
       return "";
     })
     .filter((text) => text.trim().length > 0)
@@ -545,6 +551,22 @@ export function formatHistoryMessageContent(
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+export function formatFlowRunReport(
+  report: FlowAgentRunReport,
+  nameNode: (nodeId: string) => string = () => "",
+): string {
+  const nodes = report.nodes.map(({ nodeId, title, result, error }) =>
+    [nameNode(nodeId), JSON.stringify(title), result, error && `error=${JSON.stringify(error)}`]
+      .filter(Boolean)
+      .join(" "),
+  );
+  return [
+    "[Automatic canvas report after an approved generation. This is not a new user request.]",
+    ...nodes.map((node) => `- ${node}`),
+    ...(report.followUp ? [`Your planned next step: ${report.followUp}`] : []),
+  ].join("\n");
 }
 
 function formatReferencesHistorySegment(

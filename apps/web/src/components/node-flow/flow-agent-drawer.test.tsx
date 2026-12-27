@@ -8,6 +8,7 @@ import {
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 import { createNodeFlowNode } from "@/lib/node-flow";
 import { createNodeFlowHistory } from "@/lib/node-flow-history";
+import type { FlowAgentRunController } from "@/pages/node-flow/use-flow-agent-run";
 
 const dom = installDomTestGlobals();
 const { cleanup, render, fireEvent, waitFor, act } = await import("@testing-library/react");
@@ -30,6 +31,15 @@ const runId = "22222222-2222-4222-8222-222222222222";
 Object.assign(env, { VITE_DEV_MOCK_SESSION: true });
 const ownerId = getCurrentUserId()!;
 const originalFetch = globalThis.fetch;
+
+const run = {
+  request: null,
+  report: null,
+  autoBudgetMicroUsd: null,
+  billingEnabled: true,
+  takeReport: () => {},
+  awaitingNodeIds: () => new Set(),
+} as unknown as FlowAgentRunController;
 
 type Call = { path: string; body: unknown };
 let calls: Call[] = [];
@@ -85,6 +95,7 @@ function setup() {
           ownerId={ownerId}
           nodeCount={document.nodes.length}
           readDocument={() => document}
+          run={run}
           open
           onClose={() => {}}
           editor={{

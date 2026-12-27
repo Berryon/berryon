@@ -4,7 +4,7 @@ import {
   agentToolMetadataSchema,
 } from "@repo/shared";
 import { handleReadCanvas } from "./canvas-harness";
-import { flowToolDefinitions, handleEditFlow, handleReadFlow } from "./flow-tools";
+import { flowToolDefinitions, handleEditFlow, handleReadFlow, handleRunNodes } from "./flow-tools";
 import { handleInspectImage } from "./image-inspection";
 import { handleProjectFile } from "./project-file-store";
 import { handleSaveReferenceCard } from "./reference-cards";
@@ -48,6 +48,7 @@ const handlersByName: Record<string, AgentToolHandler> = {
   inspect_image: handleInspectImage,
   read_flow: handleReadFlow,
   edit_flow: handleEditFlow,
+  run_nodes: handleRunNodes,
 };
 
 function toRuntimeDefinition(definition: AgentToolDefinition): AgentRuntimeToolDefinition {

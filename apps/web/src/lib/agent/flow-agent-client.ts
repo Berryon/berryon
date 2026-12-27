@@ -1,4 +1,4 @@
-import type { FlowAgentChatRequest } from "@repo/shared";
+import type { FlowAgentChatRequest, FlowAgentRunReport } from "@repo/shared";
 import { isPaywallError } from "@repo/shared";
 import { env } from "@/env";
 import { i18n } from "@/i18n";
@@ -27,7 +27,7 @@ export class FlowAgentRequestError extends Error {
 
 export interface SendFlowAgentMessageInput {
   userId: string;
-  message: string;
+  message: string | FlowAgentRunReport;
   graph: FlowAgentChatRequest["graph"];
   host: FlowAgentHost;
 }
@@ -40,22 +40,24 @@ export async function sendFlowAgentMessage({
 }: SendFlowAgentMessageInput): Promise<"finished" | "duplicate"> {
   const { projectId } = host;
   const store = useAgentStore.getState();
-  const content = [{ type: "text" as const, content: message }];
+  const isReport = typeof message !== "string";
+  const fingerprint = isReport
+    ? JSON.stringify(message)
+    : createAgentSubmissionFingerprint({ content: [{ type: "text", content: message }] });
   const requestId = crypto.randomUUID();
   const controller = new AbortController();
   store.beginRequest(projectId, requestId, controller);
-  const userMessageId = store.addMessageSegments("user", content);
+  const userMessageId = store.addMessageSegments("user", [
+    isReport ? message : { type: "text", content: message },
+  ]);
   const assistantMessageId = store.addMessage("assistant", "");
   let accepted = false;
   const isActive = () => store.isActiveRequest(projectId, requestId);
   try {
     const body: FlowAgentChatRequest = {
       projectId,
-      clientSubmissionId: getAgentSubmissionId(
-        projectId,
-        createAgentSubmissionFingerprint({ content }),
-      ),
-      message,
+      clientSubmissionId: getAgentSubmissionId(projectId, fingerprint),
+      ...(isReport ? { runReport: message } : { message }),
       graph,
       uiLocale: i18n.resolvedLanguage ?? i18n.language,
     };

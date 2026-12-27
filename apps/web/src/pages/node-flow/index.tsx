@@ -67,6 +67,7 @@ import {
   nodeFlowUploadType,
 } from "./node-flow-upload-batch";
 import { createRailAddMenuHover } from "./rail-add-menu-hover";
+import { useFlowAgentRun } from "./use-flow-agent-run";
 import { useNodeFlow } from "./use-node-flow";
 import { useNodeFlowAgentPanel } from "./use-node-flow-agent-panel";
 import { useNodeFlowAudioNode } from "./use-node-flow-audio-node";
@@ -176,6 +177,11 @@ function NodeFlowEditor({
     flow,
     groupId: executionGroupId,
     onReconfirm: (id) => setExecutionGroupId((current) => current ?? id),
+    availableMicroUsd: billingEnabled ? account?.balanceMicroUsd : undefined,
+    billingEnabled,
+  });
+  const agentRun = useFlowAgentRun({
+    flow,
     availableMicroUsd: billingEnabled ? account?.balanceMicroUsd : undefined,
     billingEnabled,
   });
@@ -834,6 +840,7 @@ function NodeFlowEditor({
           batchHost={batchHost}
           batchOpen={batchOpen}
           readDocument={flow.readDocument}
+          agentRun={agentRun}
           conflict={flow.conflict}
         />
         {account?.isAdmin && (

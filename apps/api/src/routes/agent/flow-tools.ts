@@ -1,10 +1,14 @@
 import {
   type AgentToolDefinition,
+  type FlowAgentEditResult,
+  type FlowAgentRunReceipt,
   flowAgentNodeTypeSchema,
   flowAgentOperationsSchema,
+  formatBalanceUsd,
 } from "@repo/shared";
 import { z } from "zod";
 import type { FlowGraphSession } from "./flow-graph-session";
+import { type CopyLanguageHint, chineseCopyFor } from "./response-language";
 import { defineAgentTool } from "./tool-definitions";
 import type { AgentToolHandler } from "./tool-execution";
 import { emitCanvasAction } from "./tool-handler-events";
@@ -70,6 +74,37 @@ export const flowToolDefinitions: AgentToolDefinition[] = [
     parallelSafe: false,
     renderHint: { labelKey: "canvas.agent.tools.editFlow", icon: "pencil", resultCard: "canvas" },
   }),
+  defineAgentTool({
+    name: "run_nodes",
+    description:
+      "Ask to generate image and video nodes. Only for an explicit request to generate, never as a follow-up to building or editing. The canvas prices the request and shows the user an approval card; nothing is generated or charged until they approve, unless they set an automatic budget that covers it. Dependencies between the listed nodes run in order, so list a reference, its keyframes and their videos together when the user wants all of them. Nodes that already have a result are skipped unless regenerate is true.",
+    inputSchema: z.object({
+      nodeIds: z.array(z.string().min(1).max(64)).min(1).max(50).describe("Node ids such as n3."),
+      regenerate: z
+        .boolean()
+        .nullish()
+        .describe("true only when the user wants new results for nodes that already have one."),
+      followUp: z
+        .string()
+        .max(500)
+        .nullish()
+        .describe(
+          "The next step the user already asked for beyond these nodes. You are called again with the results. Leave it out when these nodes are everything the user asked to generate; never plan further stages, checks or videos on your own.",
+        ),
+      note: z
+        .string()
+        .max(300)
+        .nullish()
+        .describe(
+          "One or two sentences shown to the user with the request, in their language: what you changed first, or why nodes failed and what you fixed. Omit for a plain request. Do not mention the card or approval, and never say anything was requested, started or generated.",
+        ),
+    }),
+    execution: "client",
+    mutatesCanvas: true,
+    costsCredits: false,
+    parallelSafe: false,
+    renderHint: { labelKey: "canvas.agent.tools.runNodes", icon: "play", resultCard: "none" },
+  }),
 ];
 
 export const handleReadFlow: AgentToolHandler = async (tool, _stream, ctx) => {
@@ -105,3 +140,65 @@ export const handleEditFlow: AgentToolHandler = async (tool, stream, ctx) => {
   await emitCanvasAction(stream, { _type: "edit_flow", ...edit }, ctx, tool);
   return { status: "dispatched" };
 };
+
+export const handleRunNodes: AgentToolHandler = async (tool, stream, ctx) => {
+  const run = ctx.flowGraph?.resolveRun(z.array(z.string()).parse(tool.input.nodeIds)) ?? {
+    error: "This project has no node canvas.",
+  };
+  if ("error" in run) {
+    ctx.toolResultTexts.push({
+      toolCallId: tool.toolUseId,
+      text: `[run_nodes] Error: Nothing was requested. ${run.error}`,
+    });
+    return { status: "error", error: run.error, errorCode: "MODEL_FLOW_RUN_INVALID" };
+  }
+  const followUp = typeof tool.input.followUp === "string" ? tool.input.followUp.trim() : "";
+  await emitCanvasAction(
+    stream,
+    {
+      _type: "request_flow_run",
+      ...run,
+      regenerate: tool.input.regenerate === true,
+      ...(followUp && { followUp }),
+    },
+    ctx,
+    tool,
+  );
+  return { status: "dispatched" };
+};
+
+export function flowRunNotice(
+  graph: FlowGraphSession,
+  run: FlowAgentRunReceipt,
+  language: CopyLanguageHint,
+): string {
+  const chinese = chineseCopyFor(language);
+  const titles = graph.titles(run.nodeIds);
+  const shown = titles.slice(0, 6).join(chinese ? "、" : ", ");
+  const count = run.nodeIds.length;
+  const price = run.totalMicroUsd === null ? "" : formatBalanceUsd(run.totalMicroUsd);
+  if (chinese) {
+    const nodes = titles.length > 6 ? `${shown} 等 ${count} 个节点` : shown || `${count} 个节点`;
+    const cost = price && `，预计 ${price}`;
+    return run.state === "started"
+      ? `已在自动预算内开始生成：${nodes}${cost}。`
+      : `请在卡片上确认生成：${nodes}${cost}。确认后才会开始。`;
+  }
+  const nodes = titles.length > 6 ? `${shown} and ${count - 6} more` : shown || `${count} nodes`;
+  const cost = price && `, estimated ${price}`;
+  return run.state === "started"
+    ? `Generation started within your automatic budget: ${nodes}${cost}.`
+    : `Approve the generation on the card: ${nodes}${cost}. Nothing starts until you do.`;
+}
+
+export function describeFlowAcknowledgement(
+  toolName: string,
+  graph: FlowGraphSession,
+  result: FlowAgentEditResult,
+  error?: string,
+): string {
+  graph.update(result);
+  const canvas = `Current canvas: ${graph.describe()}`;
+  if (error) return `[${toolName}] Error: ${error}\n${canvas}`;
+  return `[${toolName}] Applied. New node ids: ${graph.describeCreated(result.created)}. ${canvas}`;
+}

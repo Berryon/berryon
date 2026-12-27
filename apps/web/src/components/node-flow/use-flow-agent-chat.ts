@@ -1,4 +1,4 @@
-import type { NodeFlowDocument } from "@repo/shared";
+import type { FlowAgentRunReport, NodeFlowDocument } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,8 +6,11 @@ import { agentMessageKeys, useAgentMessages } from "@/hooks/use-agent-messages";
 import type { FlowAgentHost } from "@/lib/agent/agent-sse-events";
 import { FlowAgentRequestError, sendFlowAgentMessage } from "@/lib/agent/flow-agent-client";
 import { commitFlowAgentEdit, snapshotFlowAgentGraph } from "@/lib/node-flow-agent-graph";
+import type { FlowAgentRunController } from "@/pages/node-flow/use-flow-agent-run";
 import type { NodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
 import { useAgentStore } from "@/stores/use-agent-store";
+
+const MAX_AUTOMATIC_TURNS = 6;
 
 export function flowAgentUndoGroup(runId: string) {
   return `flow-agent:${runId}`;
@@ -23,12 +26,14 @@ export function useFlowAgentChat({
   ownerId,
   editor,
   readDocument,
+  run,
   open,
 }: {
   projectId: string;
   ownerId: string;
   editor: Pick<NodeFlowEditor, "commit" | "graph" | "selectedIds">;
   readDocument: () => NodeFlowDocument;
+  run: Pick<FlowAgentRunController, "submit" | "report" | "takeReport" | "awaitingNodeIds">;
   open: boolean;
 }) {
   const { t } = useTranslation("nodeFlow");
@@ -36,8 +41,9 @@ export function useFlowAgentChat({
   const [error, setError] = useState<FlowAgentChatError | null>(null);
   const [opened, setOpened] = useState(open);
   if (open && !opened) setOpened(true);
-  const live = useRef({ editor, readDocument, t });
-  live.current = { editor, readDocument, t };
+  const live = useRef({ editor, readDocument, run, t });
+  live.current = { editor, readDocument, run, t };
+  const automaticTurns = useRef(0);
 
   const owned = useAgentStore(
     (state) => state.activeProjectId === projectId && state.activeUserId === ownerId,
@@ -62,6 +68,14 @@ export function useFlowAgentChat({
   const host: FlowAgentHost = {
     projectId,
     execute: (action) => {
+      const graph = () =>
+        snapshotFlowAgentGraph(live.current.readDocument(), live.current.editor.selectedIds);
+      if (action._type === "request_flow_run") {
+        const outcome = live.current.run.submit(action);
+        return "error" in outcome
+          ? { success: false, error: outcome.error, result: { graph: graph(), created: {} } }
+          : { success: true, result: { graph: graph(), created: {}, run: outcome.receipt } };
+      }
       const outcome = commitFlowAgentEdit(live.current.editor.commit, action, {
         group: flowAgentUndoGroup(action.runId),
         defaultTitle: (type) => live.current.t(`media.${type}`),
@@ -82,24 +96,18 @@ export function useFlowAgentChat({
       return {
         success: outcome.success,
         ...(outcome.success ? {} : { error: outcome.error }),
-        result: {
-          graph: snapshotFlowAgentGraph(
-            live.current.readDocument(),
-            live.current.editor.selectedIds,
-          ),
-          created,
-        },
+        result: { graph: graph(), created },
       };
     },
   };
 
-  const send = async (message: string): Promise<boolean> => {
+  const deliver = async (message: string | FlowAgentRunReport): Promise<boolean> => {
     setError(null);
     try {
       const outcome = await sendFlowAgentMessage({
         userId: ownerId,
         message,
-        graph: snapshotFlowAgentGraph(readDocument(), editor.selectedIds),
+        graph: snapshotFlowAgentGraph(readDocument(), editor.selectedIds, run.awaitingNodeIds()),
         host,
       });
       if (outcome === "duplicate")
@@ -116,12 +124,26 @@ export function useFlowAgentChat({
     }
   };
 
+  const deliverReport = useRef(deliver);
+  deliverReport.current = deliver;
+  const { report, takeReport } = run;
+  useEffect(() => {
+    if (!report || !owned || working) return;
+    takeReport();
+    if (automaticTurns.current >= MAX_AUTOMATIC_TURNS) return;
+    automaticTurns.current += 1;
+    void deliverReport.current(report);
+  }, [owned, report, takeReport, working]);
+
   return {
     messages: owned ? messages : [],
     working: owned && working,
     loadingHistory: history.isPending && opened,
     error,
-    send,
+    send: (message: string) => {
+      automaticTurns.current = 0;
+      return deliver(message);
+    },
     stop: () => useAgentStore.getState().interrupt(),
   };
 }
