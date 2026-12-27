@@ -112,6 +112,72 @@ describe("agent tool search and lazy skill loading", () => {
     expect(miss.available?.length).toBe(12);
   });
 
+  it("keeps legacy prompt free of lazy-discovery tools and includes full manuals", () => {
+    const legacyText = buildStaticSystemBlock({ lazyToolDiscovery: false }).text;
+    expect(legacyText).not.toContain("search_tools");
+    expect(legacyText).not.toContain("skill_search");
+    expect(legacyText).toContain("Video Prompt Best Practices");
+    expect(legacyText).toContain("Layer Decomposition");
+  });
+
+  it("indexes Chinese style aliases so skill_search finds style effects", async () => {
+    const skillTools = createSkillTools(resolveAgentSkills(getNativeSkills()));
+    const result = await skillTools.skill_search.execute?.({ query: "蜡笔" }, {} as never);
+    expect(String(result)).toContain("photo-to-crayon");
+  });
+
+  it("suppresses duplicate guidance after resume and unlocks all explicit tool requests", async () => {
+    const tools = await buildAllRequestTools();
+    const resumedState = createAgentToolSearchState({
+      requestToolNames: tools.map((tool) => tool.name),
+      includeAskUser: true,
+      includeNativeSkills: true,
+      initialLoadedTools: ["generate_video"],
+    });
+    const resumedSearch = resumedState.buildTool();
+    const videoResumed = (await resumedSearch.execute?.({ query: "video" }, {} as never)) as {
+      loaded: Array<{ name: string }>;
+      guidance?: string;
+    };
+    expect(videoResumed.loaded.map((item) => item.name)).toContain("generate_video");
+    expect(videoResumed.guidance).toBeUndefined();
+
+    const explicitState = createAgentToolSearchState({
+      requestToolNames: tools.map((tool) => tool.name),
+      includeAskUser: true,
+      includeNativeSkills: true,
+    });
+    const explicitSearch = explicitState.buildTool();
+    const eightTools = [
+      "web_fetch",
+      "decompose_image",
+      "generate_video",
+      "create_script",
+      "move_shape",
+      "select_shape",
+      "save_reference_card",
+      "fs_list",
+    ];
+    const unlockedAll = (await explicitSearch.execute?.({ tools: eightTools }, {} as never)) as {
+      loaded: Array<{ name: string }>;
+    };
+    expect(unlockedAll.loaded.map((item) => item.name)).toEqual(eightTools);
+
+    const singleExplicitState = createAgentToolSearchState({
+      requestToolNames: tools.map((tool) => tool.name),
+      includeAskUser: true,
+      includeNativeSkills: true,
+    });
+    const singleSearch = singleExplicitState.buildTool();
+    const singleResult = (await singleSearch.execute?.(
+      { tools: ["create_script"] },
+      {} as never,
+    )) as {
+      loaded: Array<{ name: string }>;
+    };
+    expect(singleResult.loaded.map((item) => item.name)).toEqual(["create_script"]);
+  });
+
   it("keeps style skills out of eager <available_skills> unless explicitly selected", () => {
     const allNames = getNativeSkills().map((skill) => skill.name);
     const eagerDefaultNames = getEagerNativeSkills().map((skill) => skill.name);

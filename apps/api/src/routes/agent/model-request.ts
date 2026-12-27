@@ -72,7 +72,7 @@ export function buildAgentSessionRequest(input: BuildAgentSessionRequestInput): 
   );
   const request = buildAgentModelSessionRequest({
     system: [
-      buildStaticSystemBlock(),
+      buildStaticSystemBlock({ lazyToolDiscovery: Boolean(input.enableCanvasHarness) }),
       ...buildTaskGuidanceBlocks(input.currentMessage, modelCanvasContext),
       ...(input.additionalSystemBlocks ?? []),
       ...(input.deliverableLedger ? [{ text: progressInstructions(input.deliverableLedger) }] : []),

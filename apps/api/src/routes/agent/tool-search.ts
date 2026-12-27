@@ -4,7 +4,7 @@ import { z } from "zod";
 export const SEARCH_TOOLS_NAME = "search_tools";
 export const SEARCH_TOOLS_LABEL_KEY = "canvas.agent.tools.searchTools";
 export const MIN_DEFERRED_TOOLS_FOR_LAZY_LOAD = 4;
-const MAX_UNLOCKED_TOOLS_PER_CALL = 6;
+const MAX_QUERY_UNLOCKED_TOOLS = 6;
 
 export const CORE_EAGER_TOOL_NAMES = new Set([
   "generate_image",
@@ -334,19 +334,23 @@ const DEFERRED_TOOL_MANUALS: Record<DeferredManualKey, string> = {
   ].join("\n"),
 };
 
+export const ALL_DEFERRED_TOOL_MANUALS = Object.values(DEFERRED_TOOL_MANUALS).join("\n\n");
+
 const searchToolsInputSchema = z.object({
   query: z
     .string()
     .max(200)
     .optional()
     .describe(
-      "Keywords or capability needed (English or Chinese, e.g. 'video', 'decompose layers', 'arrange layout', 'read url', 'project files').",
+      "Keywords or capability needed (English or Chinese); unlocks up to 6 matching tools including sibling group tools.",
     ),
   tools: z
     .array(z.string().min(1).max(64))
     .max(DEFERRED_TOOL_CATALOG.length)
     .optional()
-    .describe("Optional exact tool names to unlock directly."),
+    .describe(
+      "Optional exact deferred tool names to unlock directly (unlocks all specified valid tools without group expansion).",
+    ),
 });
 
 const CJK_PATTERN = /[\u3400-\u9fff]/;
@@ -433,7 +437,12 @@ export function createAgentToolSearchState(input: {
     return added;
   };
 
-  if (input.initialLoadedTools) unlock(input.initialLoadedTools);
+  if (input.initialLoadedTools) {
+    for (const name of unlock(input.initialLoadedTools)) {
+      const manualKey = CATALOG_BY_NAME.get(name)?.manualKey;
+      if (manualKey) emittedManuals.add(manualKey);
+    }
+  }
   if (input.requiredToolName) unlock([input.requiredToolName]);
 
   const summaryFor = (name: string) => CATALOG_BY_NAME.get(name)?.summary ?? name;
@@ -441,18 +450,25 @@ export function createAgentToolSearchState(input: {
   const matchTools = (query?: string, requestedTools?: string[]): string[] => {
     const ordered: string[] = [];
     const seen = new Set<string>();
-    const add = (name: string) => {
-      if (!deferredSet.has(name) || seen.has(name) || ordered.length >= MAX_UNLOCKED_TOOLS_PER_CALL)
-        return;
+    const addExplicit = (name: string) => {
+      if (!deferredSet.has(name) || seen.has(name)) return;
       seen.add(name);
       ordered.push(name);
     };
+    let queryAddedCount = 0;
+    const addFromQuery = (name: string) => {
+      if (!deferredSet.has(name) || seen.has(name) || queryAddedCount >= MAX_QUERY_UNLOCKED_TOOLS)
+        return;
+      seen.add(name);
+      ordered.push(name);
+      queryAddedCount += 1;
+    };
     const addWithGroup = (name: string) => {
-      add(name);
+      addFromQuery(name);
       const group = CATALOG_BY_NAME.get(name)?.group;
       if (!group) return;
       for (const candidate of deferredAvailable) {
-        if (CATALOG_BY_NAME.get(candidate)?.group === group) add(candidate);
+        if (CATALOG_BY_NAME.get(candidate)?.group === group) addFromQuery(candidate);
       }
     };
 
@@ -461,11 +477,11 @@ export function createAgentToolSearchState(input: {
         const needle = raw.trim().toLowerCase();
         if (!needle) continue;
         if (deferredSet.has(raw.trim())) {
-          add(raw.trim());
+          addExplicit(raw.trim());
           continue;
         }
         for (const candidate of deferredAvailable) {
-          if (candidate.toLowerCase().includes(needle)) add(candidate);
+          if (candidate.toLowerCase().includes(needle)) addExplicit(candidate);
         }
       }
     }
@@ -481,7 +497,7 @@ export function createAgentToolSearchState(input: {
         .sort((a, b) => b.score - a.score);
       for (const item of ranked) {
         addWithGroup(item.name);
-        if (ordered.length >= MAX_UNLOCKED_TOOLS_PER_CALL) break;
+        if (queryAddedCount >= MAX_QUERY_UNLOCKED_TOOLS) break;
       }
     }
 

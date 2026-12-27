@@ -14,7 +14,7 @@ import {
 } from "@repo/shared";
 import { loadDeliverableSkills } from "./deliverable-skills";
 import { registerSkillDefinitions } from "./skill-registration";
-import { getStyleFraming, getStyleRecipe, officialEffects } from "./style-catalog";
+import { chineseTitles, getStyleFraming, getStyleRecipe, officialEffects } from "./style-catalog";
 import { normalizeStyleSnapshot } from "./style-skill-contract";
 export type ProductSkillDefinition = AgentSkillDefinition;
 
@@ -161,12 +161,37 @@ function formatDeliverableSkillInstructions(skill: ProductSkillDefinition): stri
   ].join("\n");
 }
 
+function buildChineseSearchTerms(zhTitle: string | undefined): string {
+  const normalized = zhTitle?.trim();
+  if (!normalized) return "";
+  const terms = new Set<string>();
+  for (const match of normalized.matchAll(/[\u3400-\u9fff]+/g)) {
+    const phrase = match[0];
+    if (phrase.length >= 2) terms.add(phrase);
+    for (const size of [2, 3]) {
+      for (let i = 0; i + size <= phrase.length; i += 1) {
+        terms.add(phrase.slice(i, i + size));
+      }
+    }
+  }
+  return [...terms].join(" ");
+}
+
 export function toNativeSkill(skill: ProductSkillDefinition) {
   if (!skillIsEnabled(skill)) throw new Error("This skill is unavailable.");
+  const baseInstructions = formatDeliverableSkillInstructions(skill);
+  const zhTitle =
+    skill.category === "style" && skill.id in chineseTitles
+      ? chineseTitles[skill.id as AgentEffectSkillId]
+      : undefined;
+  const zhTerms = buildChineseSearchTerms(zhTitle);
+  const instructions = zhTerms
+    ? `${baseInstructions}\n\nChinese style keywords: ${zhTerms}`
+    : baseInstructions;
   return createSkill({
     name: skill.id,
     description: skill.description,
-    instructions: formatDeliverableSkillInstructions(skill),
+    instructions,
     references: skill.references,
     metadata: { version: skill.version, origin: "official" },
   });
