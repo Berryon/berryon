@@ -5,7 +5,11 @@ import type {
   LayerMetadata,
   TaggedImageTaskPayload,
 } from "@repo/shared";
-import { extractImageTaskPayload, extractVideoTaskPayload } from "@repo/shared";
+import {
+  extractImageTaskPayload,
+  extractVideoEditTaskPayload,
+  extractVideoTaskPayload,
+} from "@repo/shared";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, aiUsageHistory, generationTasks } from "../db/schema";
@@ -305,7 +309,8 @@ export async function finalizeGenerationTaskSuccess(
 
     const taggedVideo =
       task.type === "video_generate" ? extractVideoTaskPayload(task.requestPayload) : undefined;
-    const videoRequest = taggedVideo?.payload ?? (task.requestPayload as EditVideo);
+    const videoRequest =
+      taggedVideo?.payload ?? extractVideoEditTaskPayload(task.requestPayload).payload;
     const sourceVideo =
       task.type === "video_edit"
         ? await tx

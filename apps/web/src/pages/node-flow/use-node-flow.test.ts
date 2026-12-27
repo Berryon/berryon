@@ -1134,3 +1134,49 @@ test("cancelled edit retains its source and mask for an explicit retry", async (
   await reopened.render().run("new", { imageEdit: { retryId: doc.runs[0].id } });
   assert.deepEqual(reopened.submittedInputs, [imageEdit.request]);
 });
+
+test("two tabs recover the same extension key after a lost response", async () => {
+  const initialDocument = structuredClone(setup().render().document);
+  const videoUrl = "https://cdn.berryon.ai/source.mp4";
+  initialDocument.nodes.push(
+    createNodeFlowNode(
+      "video",
+      { x: 0, y: 0 },
+      { id: "clip", media: { url: videoUrl, id: "clip" } },
+    ),
+  );
+  const first = setup({
+    initialDocument,
+    submit: async () => {
+      throw new Error("lost response");
+    },
+  });
+  const request = {
+    kind: "video-edit",
+    approvedMicroUsd: 960000,
+    input: {
+      projectId,
+      videoUrl,
+      inputWidth: 640,
+      inputHeight: 360,
+      frames: 120,
+      inputDuration: 5,
+      prompt: "Continue",
+      model: "happywan",
+      tool: "extend",
+      seconds: 3,
+      resolution: "720p",
+    },
+  } as const;
+  const intent = { sourceId: "clip", title: "Extend", request, onInsert: () => {} };
+  const flow = first.render();
+  await Promise.all([1, 2].map(() => flow.run("extended", { imageEdit: intent })));
+  assert.equal(first.submittedKeys.length, 1);
+  for (const tab of [1, 2]) {
+    const reopened = setup({ initialDocument: structuredClone(first.snapshots[0]) });
+    await reopened.render().run("extended", { approvedMicroUsd: tab });
+    assert.deepEqual(reopened.submittedCaps, [960000]);
+    assert.deepEqual(reopened.submittedKeys, first.submittedKeys);
+    assert.deepEqual(reopened.submittedInputs, [request]);
+  }
+});

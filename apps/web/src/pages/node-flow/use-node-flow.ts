@@ -675,14 +675,14 @@ export function useNodeFlow(
         beforePost();
         const { request, id } = attempt;
         const submit = (approvedMicroUsd: number) =>
-          request.kind === "image-edit"
+          request.kind === "image-edit" || request.kind === "video-edit"
             ? submitNodeFlowImageEdit(request, id, { approvedMicroUsd, beforePost })
             : request.kind === "image"
               ? submitImageTask(request.input, id, { approvedMicroUsd, beforePost })
               : submitVideoTask(request.input, id, { approvedMicroUsd, beforePost });
         // A self-host request never authorizes a platform balance debit.
         const cap = billingEnabled
-          ? request.kind === "image-edit"
+          ? request.kind === "image-edit" || request.kind === "video-edit"
             ? request.approvedMicroUsd
             : (approval.approvedMicroUsd ?? quoteNodeFlowRequest(request))
           : 0;
@@ -710,7 +710,7 @@ export function useNodeFlow(
           )
             throw error;
           beforePost();
-          if (request.kind === "image-edit" && attempt) {
+          if ((request.kind === "image-edit" || request.kind === "video-edit") && attempt) {
             attempt = { ...attempt, request: { ...request, approvedMicroUsd: price } };
             setRun(attempt);
             if (!(await save())) throw new Error(t("saveFailed"));

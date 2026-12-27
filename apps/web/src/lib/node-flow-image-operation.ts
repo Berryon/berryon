@@ -3,7 +3,9 @@ import {
   type NodeFlowImageDraft,
   type NodeFlowImageEdit,
   type NodeFlowSubmission,
+  type NodeFlowVideoEdit,
   nodeFlowImageEditSchema,
+  nodeFlowVideoEditSchema,
 } from "@repo/shared";
 import {
   assertNodeFlowCapacity,
@@ -28,7 +30,7 @@ export type ImageEditIntent =
       sourceId: string;
       signal?: AbortSignal;
       title: string;
-      request: FlowImageToolRequest;
+      request: FlowImageToolRequest | NodeFlowVideoEdit;
       onInsert: (before: NodeFlowDocument, after: NodeFlowDocument) => void;
     }
   | { retryId: string };
@@ -41,14 +43,14 @@ export function prepareNodeFlowImageEdit(
   id: string = crypto.randomUUID(),
 ) {
   let graph = document;
-  let request: NodeFlowImageEdit;
+  let request: NodeFlowImageEdit | NodeFlowVideoEdit;
   let inputs: NodeFlowSubmission["inputs"];
   if ("retryId" in intent) {
     const previous = getNodeFlowRun(document, nodeId);
     if (
       !previous ||
       previous.id !== intent.retryId ||
-      previous.request.kind !== "image-edit" ||
+      (previous.request.kind !== "image-edit" && previous.request.kind !== "video-edit") ||
       (previous.status !== "failed" &&
         previous.status !== "cancelled" &&
         !(previous.status === "succeeded" && !previous.results.length))
@@ -59,13 +61,17 @@ export function prepareNodeFlowImageEdit(
     if (!previous.taskId) id = previous.id;
   } else {
     if (intent.signal?.aborted) throw new Error("runFailed");
-    const { input } = intent.request;
+    const type = intent.request.kind === "video-edit" ? "video" : "image";
+    const url =
+      intent.request.kind === "video-edit"
+        ? intent.request.input.videoUrl
+        : intent.request.input.imageData;
     const source = document.nodes.find((n) => n.id === intent.sourceId);
     if (
-      source?.type !== "image" ||
+      source?.type !== type ||
       !source.media ||
-      source.media.url !== input.imageData ||
-      input.projectId !== projectId ||
+      source.media.url !== url ||
+      intent.request.input.projectId !== projectId ||
       isNodeFlowNodeLocked(document, source.id) ||
       document.nodes.some((n) => n.id === nodeId)
     )
@@ -74,7 +80,7 @@ export function prepareNodeFlowImageEdit(
       x: source.position.x + getNodeFlowNodeSize(source).width + 80,
       y: source.position.y,
     };
-    const target = createNodeFlowNode("image", position, {
+    const target = createNodeFlowNode(type, position, {
       id: nodeId,
       title: intent.title,
       count: 1,
@@ -102,8 +108,25 @@ export function prepareNodeFlowImageEdit(
     if (intent.request.kind === "preset") {
       return { graph, run: createNodeFlowRun(graph, nodeId, projectId, id) };
     }
-    request = nodeFlowImageEditSchema.parse(intent.request);
-    inputs = [{ nodeId: source.id, media: { ...source.media } }];
+    request =
+      intent.request.kind === "video-edit"
+        ? nodeFlowVideoEditSchema.parse(intent.request)
+        : nodeFlowImageEditSchema.parse(intent.request);
+    inputs = [
+      {
+        nodeId: source.id,
+        media: { ...source.media },
+        ...(type === "video" && { mediaType: type }),
+      },
+    ];
+    if (request.kind === "video-edit") {
+      for (const image of request.input.referenceImages ?? []) {
+        const ref = document.nodes.find((n) => n.type === "image" && n.media?.url === image);
+        if (!ref?.media) throw new Error("missingReference");
+        inputs.push({ nodeId: ref.id, mediaType: "image", media: { ...ref.media } });
+        graph.edges.push({ id: crypto.randomUUID(), source: ref.id, target: nodeId });
+      }
+    }
   }
   if (request.input.projectId !== projectId) throw new Error("missingReference");
   const run: NodeFlowSubmission = {

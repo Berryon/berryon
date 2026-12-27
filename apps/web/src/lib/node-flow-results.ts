@@ -11,6 +11,7 @@ import {
   nodeFlowDocumentSchema,
   nodeFlowNodeSchema,
   nodeFlowRunMediaType,
+  videoEditDuration,
 } from "@repo/shared";
 import { getNodeFlowNodeSize, isNodeFlowNodeLocked } from "./node-flow";
 import { resolveNodeFlowImageGeneration } from "./node-flow-image-settings";
@@ -45,6 +46,9 @@ export function getNodeFlowResultBatches(
       media.push({
         id,
         url: result.url,
+        ...(run.request.kind === "video-edit" && {
+          duration: videoEditDuration(run.request.input),
+        }),
         ...(run.request.kind === "video" && { duration: run.request.input.duration }),
         ...(result.width !== undefined && { width: result.width }),
         ...(result.height !== undefined && { height: result.height }),
@@ -68,7 +72,11 @@ export function getNodeFlowResultCount(document: NodeFlowDocument, nodeId: strin
 type GenerationSubmission = NodeFlowSubmission & NodeFlowRun;
 
 function isGenerationSubmission(run: NodeFlowRunRecord): run is GenerationSubmission {
-  return run.request.kind !== "image-edit" && isNodeFlowSubmission(run);
+  return (
+    run.request.kind !== "image-edit" &&
+    run.request.kind !== "video-edit" &&
+    isNodeFlowSubmission(run)
+  );
 }
 
 function runReferenceImages(run: GenerationSubmission): string[] {
@@ -194,7 +202,7 @@ export function restoreNodeFlowResultDraft(
   node: NodeFlowNode,
   run: NodeFlowRunRecord,
 ): NodeFlowNode["draft"] | null {
-  if (run.request.kind === "image-edit") return node.draft;
+  if (run.request.kind === "image-edit" || run.request.kind === "video-edit") return node.draft;
   if (!isGenerationSubmission(run))
     return restoreFinishedDraft(node, run, getNodeFlowReferences(document, node.id));
   const parts =
@@ -214,7 +222,7 @@ export function restoreNodeFlowAppliedResultDraft(
   node: NodeFlowNode,
   run: NodeFlowRunRecord,
 ): NodeFlowNode["draft"] | null {
-  if (run.request.kind === "image-edit") return node.draft;
+  if (run.request.kind === "image-edit" || run.request.kind === "video-edit") return node.draft;
   if (!isGenerationSubmission(run))
     return restoreFinishedDraft(node, run, getNodeFlowReferences(document, node.id), true);
   let parts = run.promptParts;
@@ -250,7 +258,7 @@ function restoreResultSettings(
   run: NodeFlowRunRecord,
   promptParts: NodeFlowPromptPart[] | undefined,
 ): NodeFlowNode["draft"] | null {
-  if (run.request.kind === "image-edit") return node.draft;
+  if (run.request.kind === "image-edit" || run.request.kind === "video-edit") return node.draft;
   const { promptParts: _promptParts, ...previous } = node.draft;
   const draft = { ...previous, ...(promptParts !== undefined && { promptParts }) };
   if (run.request.kind === "video") {

@@ -225,7 +225,10 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   ) : (
     <FlowIcon name="run-submit" />
   );
-  if (run?.request.kind === "image-edit" && lifecycle.kind !== "succeeded") {
+  if (
+    (run?.request.kind === "image-edit" || run?.request.kind === "video-edit") &&
+    lifecycle.kind !== "succeeded"
+  ) {
     const cost = costLabel(run.request.approvedMicroUsd);
     return (
       <div
@@ -236,7 +239,11 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
         data-run-status={lifecycle.kind}
       >
         <div className="flex flex-wrap items-center gap-3 p-4 text-sm">
-          <strong>{t(`aiEdit.${run.request.operation}`)}</strong>
+          <strong>
+            {run.request.kind === "video-edit"
+              ? t(`videoTools.${run.request.input.tool}`)
+              : t(`aiEdit.${run.request.operation}`)}
+          </strong>
           {cost && <span>{cost}</span>}
           {lifecycle.labelKey && (
             <span className="text-muted-foreground">{t(lifecycle.labelKey)}</span>

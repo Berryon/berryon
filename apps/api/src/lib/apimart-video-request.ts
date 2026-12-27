@@ -174,7 +174,11 @@ export interface ApimartVideoGenerationBody {
 export interface ApimartVideoEditBody {
   model: string;
   prompt: string;
-  video_url: string;
+  video_url?: string;
+  video_urls?: string[];
+  omni_reference_task_type?: "extend" | "edit";
+  duration?: number;
+  audio?: boolean;
   resolution?: string;
   image_urls?: string[];
 }
@@ -439,9 +443,24 @@ export function buildApimartVideoEditBody(
   params: EditVideoParams,
   media: ResolvedVideoEditMedia,
 ): ApimartVideoEditBody {
-  if (isCatalogVideoModelId(params.model)) {
+  if (isCatalogVideoModelId(params.model))
     throw new Error("Catalog video models support text-to-video only");
+  if (params.model === "happywan") {
+    const extend = params.tool === "extend";
+    return {
+      model: params.model,
+      video_urls: [media.videoUrl],
+      resolution: "720P",
+      omni_reference_task_type: params.tool,
+      prompt: extend
+        ? `Extend 视频1 forward only. Continue the motion after the last frame. ${params.prompt}`
+        : `Edit 视频1. Keep timing, camera motion and subject movement. ${params.prompt}`,
+      duration: extend ? params.seconds : -1,
+      audio: true,
+      ...(media.referenceImageUrls?.length && { image_urls: media.referenceImageUrls }),
+    };
   }
+  if (params.model !== "happy-horse") throw new Error("Unsupported APIMart video tool");
   const config = getModelConfig(params.model);
   const body: ApimartVideoEditBody = {
     model: config.model,

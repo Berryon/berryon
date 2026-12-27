@@ -186,7 +186,10 @@ export class CompositeAIService implements IAIService {
   }
 
   async editVideo(params: EditVideoParams): Promise<GenerateVideoResult> {
-    return this.resolveForModel(params.model ?? DEFAULT_VIDEO_EDIT_MODEL).editVideo(params);
+    return this.resolveForModel(
+      params.model ?? DEFAULT_VIDEO_EDIT_MODEL,
+      "tool" in params,
+    ).editVideo(params);
   }
 
   estimateVideoMicroUsd(params: GenerateVideoParams): number {

@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { useAssetDropZone, useAssetUpload } from "@/components/assets/asset-upload";
 import { FlowShowcasePublishDialog } from "@/components/flow-showcase/flow-showcase-publish-dialog";
 import { NODE_FLOW_NODE_TYPES, NodeFlowUIProvider } from "@/components/node-flow";
+import type { SubmitMediaEdit } from "@/components/node-flow/context";
 import { NODE_FLOW_EDGE_TYPES } from "@/components/node-flow/edges";
 import {
   FLOW_AGENT_ENABLED,
@@ -449,6 +450,20 @@ function NodeFlowEditor({
       : flow.titleSaving || flow.saving || flow.dirty
         ? "saving"
         : "saved";
+  const submitEdit: SubmitMediaEdit = async (sourceId, title, request, signal) => {
+    const nodeId = crypto.randomUUID();
+    const outcome = await flow.run(nodeId, {
+      approvedMicroUsd: request.approvedMicroUsd,
+      imageEdit: {
+        sourceId,
+        title,
+        request,
+        signal,
+        onInsert: (before, after) => editor.recordImageEdit(nodeId, before, after),
+      },
+    });
+    return Boolean(outcome.runId);
+  };
   // biome-ignore format: keep the image-edit provider wrapper without reindenting the editor JSX
   return (
     <NodeFlowImageEditProvider editor={editor} document={flow.document}>
@@ -503,17 +518,8 @@ function NodeFlowEditor({
             reorderNodeFlowReferences(document, nodeId, activeEdgeId, overEdgeId),
           ),
         onUncommittedDraftChange: flow.onUncommittedDraftChange,
-        onImageEdit: async (sourceId, title, request, signal) => {
-          const nodeId = crypto.randomUUID();
-          const outcome = await flow.run(nodeId, {
-            approvedMicroUsd: request.approvedMicroUsd,
-            imageEdit: {
-              sourceId, title, request, signal,
-              onInsert: (before, after) => editor.recordImageEdit(nodeId, before, after),
-            },
-          });
-          return Boolean(outcome.runId);
-        },
+        onImageEdit: submitEdit,
+        onVideoEdit: submitEdit,
         onRetryImageEdit: (nodeId, retryId) => {
           void flow.run(nodeId, { imageEdit: { retryId } });
         },

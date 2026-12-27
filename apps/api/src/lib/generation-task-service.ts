@@ -48,6 +48,7 @@ import { prepareMuseReferenceVideos } from "./muse-reference-videos";
 import { rateTableVersion, refreshPricingTariffsIfStale } from "./pricing-tariffs-loader";
 import { evaluateTaskReferenceImages } from "./reference-image-preparation";
 import { recordSecurityEvent } from "./security-audit";
+import { pinToolClip } from "./video-tools";
 
 export { cancelGenerationTasks } from "./generation-task-cancellation";
 
@@ -351,6 +352,10 @@ async function submitGenerationTaskInternal(
   ) {
     await assertKlingLongImageReferenceFiles(input.request.referenceImages ?? []);
   }
+  const pinnedClip =
+    input.type === "video_edit" && "tool" in input.request
+      ? await pinToolClip(input.userId, input.request)
+      : undefined;
   let preparedInputUrls = await evaluateTaskReferenceImages(input);
   let museRequest: GenerateVideoTaskRequest | undefined;
   if (prepareMuse && input.type === "video_generate") {
@@ -476,6 +481,7 @@ async function submitGenerationTaskInternal(
   let executionSpec: GenerationExecutionSpec | null = null;
   if (
     executionEngine === "cloudflare_workflow" ||
+    pinnedClip ||
     museRequest ||
     (preparedInput.type === "video_generate" && isCatalogVideoModelId(preparedInput.request.model))
   ) {
@@ -483,7 +489,9 @@ async function submitGenerationTaskInternal(
       const compiled =
         museRequest && preparedInput.type === "video_generate"
           ? { ...preparedInput, request: museRequest }
-          : preparedInput;
+          : pinnedClip && preparedInput.type === "video_edit"
+            ? { ...preparedInput, request: { ...preparedInput.request, videoUrl: pinnedClip } }
+            : preparedInput;
       executionSpec = compileGenerationExecutionSpec(compiled, provider, { tariffs });
     } catch (error) {
       throw new GenerationTaskSubmissionError(
@@ -544,7 +552,7 @@ async function submitGenerationTaskInternal(
         }),
       };
       if (
-        (source === "marketing_tool" || (source === "ui" && prepareMuse)) &&
+        (source === "marketing_tool" || (source === "ui" && (prepareMuse || pinnedClip))) &&
         !isSelfHostMode() &&
         microUsdToReserve > 0 &&
         options?.approvedMicroUsd === undefined
@@ -563,7 +571,7 @@ async function submitGenerationTaskInternal(
           ? microUsdToReserve > options.approvedMicroUsd
           : microUsdToReserve !== options.approvedMicroUsd)
       ) {
-        if (!options.approvalIsCap)
+        if (!options.approvalIsCap && !pinnedClip)
           throw new GenerationTaskSubmissionError("Slot price changed", 409, "QUOTE_CHANGED");
         throw new GenerationTaskSubmissionError(
           "Price changed. Please confirm again.",

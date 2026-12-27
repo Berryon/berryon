@@ -1,5 +1,5 @@
-import { FrameCornersIcon, SparkleIcon } from "@phosphor-icons/react";
-import type { NodeFlowMedia, NodeFlowNode, NodeFlowRunRecord } from "@repo/shared";
+import { ArrowsOutIcon, FilmStripIcon, FrameCornersIcon, SparkleIcon } from "@phosphor-icons/react";
+import type { NodeFlowMedia, NodeFlowNode, NodeFlowRunRecord, VideoToolInput } from "@repo/shared";
 import {
   Handle,
   type NodeProps,
@@ -51,6 +51,7 @@ import { NodeFlowTextAiPanel } from "./text-ai-panel";
 import { NodeFlowTextEditor } from "./text-editor";
 import { NodeFlowTextBody } from "./text-node";
 import { NodeFlowVideoPlayer } from "./video-player";
+import { VideoToolDialog } from "./video-tool-dialog";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./nodes.css";
 import "./pin-badge.css";
@@ -147,6 +148,7 @@ function MediaTools({ node, onPreview }: { node: NodeFlowNode; onPreview: () => 
   const { t } = useTranslation("nodeFlow");
   const ui = useNodeFlowUI();
   const imageEdit = useNodeFlowImageEdit();
+  const [videoTool, setVideoTool] = useState<VideoToolInput["tool"] | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [cropOpen, setCropOpen] = useState(false);
   const [resizeOpen, setResizeOpen] = useState(false);
@@ -171,6 +173,19 @@ function MediaTools({ node, onPreview }: { node: NodeFlowNode; onPreview: () => 
     !isNodeFlowNodeLocked(ui.document, node.id);
   return (
     <>
+      {videoTool && node.type === "video" && node.media && ui.projectId && ui.onVideoEdit && (
+        <VideoToolDialog
+          key={node.media.url + videoTool}
+          nodeId={node.id}
+          videoUrl={node.media.url}
+          tool={videoTool}
+          projectId={ui.projectId}
+          nodes={ui.document.nodes}
+          disabled={ui.disabled || isNodeFlowNodeLocked(ui.document, node.id)}
+          onSubmit={ui.onVideoEdit}
+          onClose={() => setVideoTool(null)}
+        />
+      )}
       {editOpen && imageSource && ui.projectId && ui.onImageEdit && (
         <FlowImageEditDialog
           key={imageSource.nodeId + imageSource.url}
@@ -252,6 +267,35 @@ function MediaTools({ node, onPreview }: { node: NodeFlowNode; onPreview: () => 
             </>
           )}
         </div>
+        {node.type === "video" &&
+          node.media &&
+          ui.onVideoEdit &&
+          ui.projectId &&
+          (["extend", "edit", "upscale"] as const).map((tool) => {
+            const Icon = { extend: FilmStripIcon, edit: SparkleIcon, upscale: ArrowsOutIcon }[tool];
+            const label = t(`videoTools.${tool}`);
+            return (
+              <FlowTooltip key={tool} label={label}>
+                <span className="nf-media-tool-anchor">
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="nf-media-tool"
+                    disabled={ui.disabled || isNodeFlowNodeLocked(ui.document, node.id)}
+                    aria-label={label}
+                    aria-haspopup="dialog"
+                    onClick={(event) => {
+                      event.currentTarget.focus({ preventScroll: true });
+                      setVideoTool(tool);
+                    }}
+                  >
+                    <Icon aria-hidden />
+                  </Button>
+                </span>
+              </FlowTooltip>
+            );
+          })}
         {node.type === "video" && node.media && (
           <FlowTooltip label={t("media.trim")}>
             <span className="nf-media-tool-anchor">

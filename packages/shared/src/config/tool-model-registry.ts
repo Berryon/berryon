@@ -16,6 +16,7 @@ export type ToolModelCategory =
 
 export type ToolModelId =
   | "bria-ad-delayer"
+  | "fal-ai/seedvr/upscale/video"
   | "fal-ai/seedvr/upscale/image"
   | "bria-rmbg-2.0"
   | "fal-ai/recraft/vectorize"
@@ -37,6 +38,12 @@ export const TOOL_MODEL_REGISTRY: Record<ToolModelId, ToolModelEntry> = {
     provider: "fal",
     category: "decompose",
     displayName: "Bria AD Delayer",
+  },
+  "fal-ai/seedvr/upscale/video": {
+    id: "fal-ai/seedvr/upscale/video",
+    provider: "fal",
+    category: "upscale",
+    displayName: "SeedVR2 Video Upscale",
   },
   "fal-ai/seedvr/upscale/image": {
     id: "fal-ai/seedvr/upscale/image",
