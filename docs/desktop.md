@@ -7,10 +7,10 @@ single cross-platform desktop application—no Docker, external PostgreSQL, or S
 ## Architecture Overview
 
 - **Electron Main Process** (`apps/desktop/src/main/index.ts`):
-  - Enforces a single-instance lock so only one process opens the local database directory.
+  - Enforces one instance per user profile. The backend also holds an exclusive transaction on the workspace’s .berryon-lock.sqlite file using Node’s built-in SQLite. The OS releases this lock when the backend exits.
   - Generates and encrypts `BETTER_AUTH_SECRET` and `BYOK_ENCRYPTION_KEY` via Electron's OS-backed `safeStorage` (Keychain / DPAPI / libsecret).
   - Starts and supervises the local backend inside an Electron `utilityProcess`.
-  - Injects a per-launch `X-Berryon-Desktop-Token` header on loopback requests via `session.webRequest`, blocking unrelated local processes or browser tabs from accessing the local API.
+  - Injects a per-launch `X-Berryon-Desktop-Token` header on requests from the app and its media previews to the local backend via `session.webRequest`, blocking unrelated local processes or browser tabs from accessing the local API.
   - Pauses background generation task claiming on laptop sleep (`powerMonitor`) to prevent duplicate provider submissions on wake.
 - **Backend Utility Process** (`apps/desktop/src/backend/entry.ts` → `apps/api/src/desktop-runtime.ts`):
   - Serves the compiled SPA (`apps/web/build/client`), `/api/*`, `/media/*` (with HTTP `Range` 206 support), and signed local uploads (`/api/local-storage/upload`) on `127.0.0.1` using a persisted preferred port (default `43117`).
@@ -75,6 +75,27 @@ By default, all local projects, PGlite database files, and media are stored unde
 - **Linux**: `~/.config/Berryon/workspace-data`
 
 Use **File → Open Workspace Data Folder** in the desktop menu to inspect or back up your files.
+
+## Database backups and recovery
+
+Berryon saves database copies in `database-backups` next to `pgdata` in the selected
+workspace. At startup it runs a PostgreSQL checkpoint before copying, while the app
+and worker are still offline. It keeps three startup copies and one copy from before
+the latest schema upgrade. A new workspace gets its first copy after initialization.
+Copies include database records and project layouts. Back up the workspace’s `media`
+folder separately. Keep a copy on another disk in case the drive fails.
+
+A temporary directory becomes a backup only after the copy finishes. Berryon skips
+the copy and logs a warning if there is less free space than the database size plus
+128 MiB. On slow or full drives, make a separate backup with Berryon closed before
+upgrading. PGlite 0.6.3 accepts PostgreSQL’s `fsync=on`, but its Node filesystem
+does not issue a host sync for each commit. A power failure can still lose data.
+
+If Berryon cannot open the database, choose **Quit** to leave it in place or
+**Restore Backup** to use the latest available copy. Check the date first.
+Changes since that backup will be missing. Berryon keeps the original as
+`pgdata.damaged-<time>-<id>` and leaves the backup intact. If no backup is
+available, quit and preserve the workspace before attempting manual recovery.
 
 ## Interrupted generations
 

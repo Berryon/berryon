@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  allowedNavigation,
   attachDesktopTokenHook,
+  type DesktopRequest,
   isAllowedExternalUrl,
   isSameDesktopOrigin,
   isTrustedIpcSender,
@@ -30,7 +32,7 @@ describe("desktop security helpers", () => {
   it("attaches desktop token only for matching origin and revokes cleanly", () => {
     let registered:
       | ((
-          details: { url: string; requestHeaders: Record<string, string> },
+          details: DesktopRequest,
           callback: (response: { requestHeaders?: Record<string, string> }) => void,
         ) => void)
       | null = null;
@@ -47,13 +49,23 @@ describe("desktop security helpers", () => {
       },
     };
 
-    const dispose = attachDesktopTokenHook(fakeSession, "http://127.0.0.1:43117", "tok-123");
+    const dispose = attachDesktopTokenHook(
+      fakeSession,
+      "http://127.0.0.1:43117",
+      "tok-123",
+      new Map([
+        [1, "app"],
+        [2, "preview"],
+      ]),
+    );
     expect(registered).not.toBeNull();
 
     let headers: Record<string, string> | undefined;
     registered!(
       {
         url: "http://127.0.0.1:43117/api/projects",
+        webContentsId: 1,
+        frame: { url: "http://127.0.0.1:43117/app" },
         requestHeaders: { Accept: "application/json" },
       },
       (res) => {
@@ -68,6 +80,35 @@ describe("desktop security helpers", () => {
     });
     expect(otherHeaders?.["X-Berryon-Desktop-Token"]).toBeUndefined();
 
+    const origin = "http://127.0.0.1:43117";
+    const hasToken = (overrides: Partial<DesktopRequest>) => {
+      let value: string | undefined;
+      registered!(
+        { url: `${origin}/api/events`, webContentsId: 1, requestHeaders: {}, ...overrides },
+        (res) => {
+          value = res.requestHeaders?.["X-Berryon-Desktop-Token"];
+        },
+      );
+      return value === "tok-123";
+    };
+    expect(hasToken({ webContentsId: 99, resourceType: "mainFrame" })).toBe(false);
+    expect(hasToken({ resourceType: "mainFrame", initiatorOrigin: "https://evil.test" })).toBe(
+      false,
+    );
+    expect(hasToken({ frame: { url: "https://evil.test" } })).toBe(false);
+    expect(hasToken({ resourceType: "mainFrame", frame: { url: "https://evil.test" } })).toBe(
+      false,
+    );
+    expect(hasToken({})).toBe(false);
+    expect(hasToken({ resourceType: "mainFrame", url: `${origin}/examples/` })).toBe(true);
+    expect(hasToken({ frame: { url: `blob:${origin}/worker` } })).toBe(true);
+    expect(hasToken({ initiatorOrigin: origin, resourceType: "xhr" })).toBe(true);
+    expect(
+      hasToken({ webContentsId: 2, url: `${origin}/media/a.mp4`, resourceType: "mainFrame" }),
+    ).toBe(true);
+    expect(hasToken({ webContentsId: 2, frame: { url: `${origin}/media/a.mp4` } })).toBe(false);
+    expect(allowedNavigation("https://other.test", origin, "preview")).toBe(false);
+    expect(allowedNavigation(`${origin}/app`, origin, undefined)).toBe(false);
     dispose();
     expect(registered).toBeNull();
   });

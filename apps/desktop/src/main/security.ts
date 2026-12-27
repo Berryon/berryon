@@ -88,6 +88,41 @@ export function validateDesktopSettingsPatch(input: unknown): DesktopSettingsPat
   return patch;
 }
 
+type WindowKind = "app" | "preview";
+export function allowedNavigation(url: string, origin: string, kind: WindowKind | undefined) {
+  if (!kind || !isSameDesktopOrigin(url, origin)) return false;
+  const target = new URL(url);
+  return target.protocol === "http:" && (kind === "app" || target.pathname.startsWith("/media/"));
+}
+
+export interface DesktopRequest {
+  url: string;
+  webContentsId?: number;
+  initiatorOrigin?: string;
+  resourceType?: string;
+  frame?: { url: string; parent?: unknown } | null;
+  requestHeaders: Record<string, string>;
+}
+
+function trustedRequest(
+  details: DesktopRequest,
+  origin: string,
+  windows: ReadonlyMap<number, WindowKind>,
+) {
+  const kind = windows.get(details.webContentsId ?? -1);
+  if (!allowedNavigation(details.url, origin, kind)) return false;
+  if (details.initiatorOrigin !== undefined && details.initiatorOrigin !== origin) return false;
+  if (details.resourceType === "mainFrame") {
+    const source = details.frame?.url;
+    return (
+      !details.frame?.parent &&
+      (!source || source === "about:blank" || isSameDesktopOrigin(source, origin))
+    );
+  }
+  if (details.frame) return isSameDesktopOrigin(details.frame.url, origin);
+  return details.initiatorOrigin === origin;
+}
+
 export interface WebRequestSessionLike {
   webRequest: {
     onBeforeSendHeaders(listener: null): void;
@@ -95,7 +130,7 @@ export interface WebRequestSessionLike {
       filter: { urls: string[] },
       listener:
         | ((
-            details: { url: string; requestHeaders: Record<string, string> },
+            details: DesktopRequest,
             callback: (response: { requestHeaders?: Record<string, string> }) => void,
           ) => void)
         | null,
@@ -107,13 +142,17 @@ export function attachDesktopTokenHook(
   session: WebRequestSessionLike,
   origin: string,
   token: string,
+  windows: ReadonlyMap<number, WindowKind>,
 ): () => void {
   const normalizedOrigin = new URL(origin).origin;
   session.webRequest.onBeforeSendHeaders(
     { urls: [`${normalizedOrigin}/*`] },
     (details, callback) => {
       const requestHeaders = { ...details.requestHeaders };
-      if (isSameDesktopOrigin(details.url, normalizedOrigin)) {
+      for (const key of Object.keys(requestHeaders)) {
+        if (key.toLowerCase() === DESKTOP_TOKEN_HEADER.toLowerCase()) delete requestHeaders[key];
+      }
+      if (trustedRequest(details, normalizedOrigin, windows)) {
         requestHeaders[DESKTOP_TOKEN_HEADER] = token;
       }
       callback({ requestHeaders });

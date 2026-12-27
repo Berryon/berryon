@@ -77,11 +77,36 @@ export function resolveBackendResources(): BackendResources {
   };
 }
 
-export async function launchBackendProcess(params: {
+export class RestoreDeclined extends Error {}
+
+class StartupFailure extends Error {
+  constructor(
+    message: string,
+    readonly backup?: string,
+  ) {
+    super(message);
+  }
+}
+
+interface LaunchOptions {
+  confirmRestore: (date: Date) => Promise<boolean>;
   options: DesktopRuntimeOptions;
   logsDir: string;
   onUnexpectedExit: (code: number) => void;
-}): Promise<StartedBackend> {
+}
+
+export async function launchBackendProcess(params: LaunchOptions): Promise<StartedBackend> {
+  try {
+    return await start(params);
+  } catch (error) {
+    if (!(error instanceof StartupFailure) || !error.backup) throw error;
+    if (!(await params.confirmRestore(new Date(Number(error.backup.split("-")[0])))))
+      throw new RestoreDeclined();
+    return start(params, error.backup);
+  }
+}
+
+async function start(params: LaunchOptions, restore?: string): Promise<StartedBackend> {
   mkdirSync(params.logsDir, { recursive: true });
   const logFile = path.join(params.logsDir, "backend.log");
   rotateBackendLogIfNeeded(logFile);
@@ -102,6 +127,12 @@ export async function launchBackendProcess(params: {
   });
 
   let expectedShutdown = false;
+  let exited = false;
+  child.once("exit", () => {
+    exited = true;
+    logStream.end();
+  });
+  logStream.on("error", (error) => console.error(error));
 
   const ready = await new Promise<{
     port: number;
@@ -109,14 +140,19 @@ export async function launchBackendProcess(params: {
     dataDir: string;
     mediaDir: string;
   }>((resolve, reject) => {
-    const timeout = setTimeout(() => {
+    const timedOut = () => {
       expectedShutdown = true;
       child.kill();
       reject(new Error("Timed out waiting for Berryon desktop backend to start"));
-    }, 30_000);
+    };
+    let timeout = setTimeout(timedOut, 30_000);
+    let failure: StartupFailure | undefined;
 
     const onMessage = (message: Record<string, unknown>) => {
-      if (message.type === "ready") {
+      if (message.type === "preparing-database") {
+        clearTimeout(timeout);
+        timeout = setTimeout(timedOut, 30 * 60_000);
+      } else if (message.type === "ready") {
         clearTimeout(timeout);
         child.off("message", onMessage);
         resolve({
@@ -128,7 +164,11 @@ export async function launchBackendProcess(params: {
       } else if (message.type === "error") {
         clearTimeout(timeout);
         child.off("message", onMessage);
-        reject(new Error(String(message.message ?? "Backend failed to initialize")));
+        failure = new StartupFailure(
+          String(message.message ?? "Backend failed to initialize"),
+          typeof message.backup === "string" ? message.backup : undefined,
+        );
+        child.kill();
       }
     };
 
@@ -136,12 +176,13 @@ export async function launchBackendProcess(params: {
     child.once("exit", (code) => {
       clearTimeout(timeout);
       if (!expectedShutdown) {
-        reject(new Error(`Berryon backend exited during startup with code ${code}`));
+        reject(failure ?? new Error(`Berryon backend exited during startup with code ${code}`));
       }
     });
 
     child.postMessage({
       type: "init",
+      restore,
       options: {
         ...params.options,
         webDistDir: params.options.webDistDir ?? resources.webDistDir,
@@ -154,7 +195,6 @@ export async function launchBackendProcess(params: {
   });
 
   child.on("exit", (code) => {
-    logStream.end();
     if (!expectedShutdown) {
       params.onUnexpectedExit(code);
     }
@@ -162,7 +202,7 @@ export async function launchBackendProcess(params: {
 
   const pauseWorker = () =>
     new Promise<void>((resolve) => {
-      if (expectedShutdown) {
+      if (expectedShutdown || exited) {
         resolve();
         return;
       }
@@ -179,20 +219,20 @@ export async function launchBackendProcess(params: {
     });
 
   const resumeWorker = () => {
-    if (!expectedShutdown) {
+    if (!expectedShutdown && !exited) {
       child.postMessage({ type: "resume-worker" });
     }
   };
 
   const setAllowLocalByok = (enabled: boolean) => {
-    if (!expectedShutdown) {
+    if (!expectedShutdown && !exited) {
       child.postMessage({ type: "set-allow-local-byok", enabled });
     }
   };
 
   const shutdown = () =>
     new Promise<void>((resolve) => {
-      if (expectedShutdown) {
+      if (expectedShutdown || exited) {
         resolve();
         return;
       }
@@ -206,8 +246,8 @@ export async function launchBackendProcess(params: {
       let postKillTimer: ReturnType<typeof setTimeout> | undefined;
       const forceKillTimer = setTimeout(() => {
         child.kill();
-        postKillTimer = setTimeout(finish, 2000);
-      }, 10_000);
+        postKillTimer = setTimeout(finish, 500);
+      }, 4000);
 
       child.once("exit", () => {
         clearTimeout(forceKillTimer);

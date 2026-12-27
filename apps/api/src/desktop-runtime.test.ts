@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { type DesktopRuntimeHandle, startDesktopRuntime } from "./desktop-runtime";
 import { DESKTOP_TOKEN_HEADER } from "./lib/desktop-security";
 
@@ -240,6 +240,34 @@ describe("desktop-runtime", () => {
     expect(reFetched.status).toBe(200);
     expect(Buffer.from(await reFetched.arrayBuffer()).equals(tinyPng)).toBe(true);
   }, 30_000);
+
+  it("closes without waiting for an agent recovery turn", async () => {
+    const dataDir = mkdtempSync(path.join(tmpdir(), "berryon-quit-"));
+    tempDirs.push(dataDir);
+    const recovery = await import("./routes/agent/question-continuation");
+    const worker = await import("./worker");
+    const turn = vi
+      .spyOn(recovery, "recoverAgentQuestions")
+      .mockImplementation(() => new Promise(() => {}));
+    vi.spyOn(worker, "startWorker").mockImplementation(
+      (_env, { signal } = {}) =>
+        new Promise<void>((resolve) => signal?.addEventListener("abort", () => resolve())),
+    );
+    try {
+      const handle = await startDesktopRuntime({
+        dataDir,
+        preferredPort: 0,
+        betterAuthSecret: "desktop-test-auth-secret-at-least-32-chars",
+        byokEncryptionKey: "desktop-test-byok-secret-at-least-32-chars",
+        desktopAuthToken: "desktop-test-token-1234567890",
+        enableWorker: true,
+      });
+      expect(turn).toHaveBeenCalledOnce();
+      await handle.shutdown();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  }, 10000);
 
   it("rejects startup when desktopAuthToken is missing or too short", async () => {
     const rootDir = mkdtempSync(path.join(tmpdir(), "berryon-desktop-tok-"));

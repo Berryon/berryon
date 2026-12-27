@@ -1,12 +1,5 @@
 import crypto from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  unlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   app,
@@ -27,7 +20,7 @@ import type {
   SaveFileResult,
   UpdateStatusEvent,
 } from "../shared/types";
-import { launchBackendProcess, type StartedBackend } from "./backend-manager";
+import { launchBackendProcess, RestoreDeclined, type StartedBackend } from "./backend-manager";
 import {
   applyDesktopSettingsPatch,
   loadDesktopConfig,
@@ -35,83 +28,26 @@ import {
   saveDesktopConfig,
 } from "./config";
 import { installDesktopMenu } from "./menu";
-import { loadOrCreateDesktopSecrets } from "./secrets";
+import { createCloseGuard, createQuitController } from "./quit";
+import { unlockSecrets } from "./secrets";
 import {
+  allowedNavigation,
   attachDesktopTokenHook,
   isAllowedExternalUrl,
-  isSameDesktopOrigin,
   isTrustedIpcSender,
   validateDesktopSettingsPatch,
 } from "./security";
 import { createDesktopUpdater, type DesktopUpdater } from "./updater";
 
 const MAX_SAVE_FILE_BYTES = 512 * 1024 * 1024;
-const WORKSPACE_LOCK_FILENAME = ".berryon-desktop.lock";
 
 let mainWindow: BrowserWindow | null = null;
 let backend: StartedBackend | null = null;
 let disposeTokenHook: (() => void) | null = null;
 let desktopConfig: DesktopConfig;
-let isQuitting = false;
-let backendStopped = false;
+
 let updater: DesktopUpdater | null = null;
 let lastChosenDataDir: string | null = null;
-let activeWorkspaceLockPath: string | null = null;
-
-function isProcessAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function acquireWorkspaceLock(dataDir: string): string {
-  mkdirSync(dataDir, { recursive: true });
-  const lockPath = path.join(dataDir, WORKSPACE_LOCK_FILENAME);
-  if (existsSync(lockPath)) {
-    try {
-      const existing = JSON.parse(readFileSync(lockPath, "utf8")) as { pid?: number };
-      if (
-        typeof existing.pid === "number" &&
-        existing.pid !== process.pid &&
-        isProcessAlive(existing.pid)
-      ) {
-        throw new Error(
-          `Another Berryon instance (PID ${existing.pid}) is already using workspace folder: ${dataDir}`,
-        );
-      }
-    } catch (error) {
-      if (error instanceof Error && error.message.includes("already using workspace folder")) {
-        throw error;
-      }
-    }
-  }
-  writeFileSync(lockPath, `${JSON.stringify({ pid: process.pid, startedAt: Date.now() })}\n`, {
-    mode: 0o600,
-  });
-  return lockPath;
-}
-
-function releaseWorkspaceLock(): void {
-  if (!activeWorkspaceLockPath) return;
-  try {
-    if (existsSync(activeWorkspaceLockPath)) {
-      const existing = JSON.parse(readFileSync(activeWorkspaceLockPath, "utf8")) as {
-        pid?: number;
-      };
-      if (existing.pid === process.pid) {
-        unlinkSync(activeWorkspaceLockPath);
-      }
-    }
-  } catch {
-    return;
-  } finally {
-    activeWorkspaceLockPath = null;
-  }
-}
-
 function assertTrustedIpc(event: Electron.IpcMainInvokeEvent): void {
   const allowedOrigin = backend?.origin ?? "";
   const expectedId = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents.id : null;
@@ -153,6 +89,23 @@ function isWindowBoundsVisible(bounds: NonNullable<DesktopConfig["windowBounds"]
   });
 }
 
+const windows = new Map<number, "app" | "preview">();
+
+app.on("web-contents-created", (_event, contents) => {
+  const id = contents.id;
+  const guard = (event: { url: string; isMainFrame: boolean; preventDefault: () => void }) => {
+    const kind = windows.get(id);
+    if (allowedNavigation(event.url, backend?.origin ?? "", kind)) return;
+    event.preventDefault();
+    if (kind === "app" && event.isMainFrame && isAllowedExternalUrl(event.url))
+      void shell.openExternal(event.url);
+  };
+  contents.on("will-frame-navigate", guard);
+  contents.on("will-redirect", guard);
+  contents.setWindowOpenHandler(() => ({ action: "deny" }));
+  contents.once("destroyed", () => windows.delete(id));
+});
+
 function createMainWindow(origin: string, configDir: string): BrowserWindow {
   const bounds = desktopConfig.windowBounds;
   const useSavedPosition = bounds !== undefined && isWindowBoundsVisible(bounds);
@@ -178,17 +131,42 @@ function createMainWindow(origin: string, configDir: string): BrowserWindow {
     win.show();
   });
 
+  const guard = createCloseGuard(
+    () => {
+      if (!win.isDestroyed()) win.close();
+    },
+    () => {
+      const discard =
+        dialog.showMessageBoxSync(win, {
+          type: "warning",
+          message: "Some changes have not been saved.",
+          buttons: ["Keep Open", quit.pending ? "Quit Without Saving" : "Close Without Saving"],
+          defaultId: 0,
+          cancelId: 0,
+        }) === 1;
+      if (!discard) quit.cancel();
+      return discard;
+    },
+  );
+  win.webContents.on("will-prevent-unload", (event) => {
+    if (guard.blocked()) event.preventDefault();
+  });
   win.on("close", () => {
-    if (!win.isDestroyed()) {
+    if (guard.closing() && !win.isDestroyed()) {
       desktopConfig = {
         ...desktopConfig,
         windowBounds: win.getBounds(),
       };
-      saveDesktopConfig(configDir, desktopConfig);
+      try {
+        saveDesktopConfig(configDir, desktopConfig);
+      } catch (error) {
+        console.error(error);
+      }
     }
   });
 
   win.on("closed", () => {
+    guard.reset();
     if (mainWindow === win) {
       mainWindow = null;
     }
@@ -205,26 +183,9 @@ function createMainWindow(origin: string, configDir: string): BrowserWindow {
     ]).popup({ window: win });
   });
 
-  win.webContents.on("will-navigate", (event, targetUrl) => {
-    if (!isSameDesktopOrigin(targetUrl, origin)) {
-      event.preventDefault();
-      if (isAllowedExternalUrl(targetUrl)) {
-        void shell.openExternal(targetUrl);
-      }
-    }
-  });
-
-  win.webContents.on("will-redirect", (event, targetUrl) => {
-    if (!isSameDesktopOrigin(targetUrl, origin)) {
-      event.preventDefault();
-      if (isAllowedExternalUrl(targetUrl)) {
-        void shell.openExternal(targetUrl);
-      }
-    }
-  });
-
+  windows.set(win.webContents.id, "app");
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (isSameDesktopOrigin(url, origin)) {
+    if (allowedNavigation(url, origin, "app")) {
       if (new URL(url).pathname.startsWith("/media/")) {
         const previewWin = new BrowserWindow({
           width: 1080,
@@ -238,6 +199,8 @@ function createMainWindow(origin: string, configDir: string): BrowserWindow {
             webSecurity: true,
           },
         });
+        previewWin.webContents.on("will-prevent-unload", (event) => event.preventDefault());
+        windows.set(previewWin.webContents.id, "preview");
         void previewWin.loadURL(url);
         return { action: "deny" };
       }
@@ -359,8 +322,8 @@ function registerIpcHandlers(params: {
         patch.proxyMode === undefined &&
         patch.customProxyUrl === undefined &&
         patch.customDataDir === undefined;
+      saveDesktopConfig(params.configDir, next);
       desktopConfig = next;
-      saveDesktopConfig(params.configDir, desktopConfig);
       if (patch.allowLocalByokUrls !== undefined && backend) {
         backend.setAllowLocalByok(desktopConfig.allowLocalByokUrls);
       }
@@ -370,8 +333,7 @@ function registerIpcHandlers(params: {
 
   ipcMain.handle("desktop:relaunch", async (event) => {
     assertTrustedIpc(event);
-    app.relaunch();
-    app.quit();
+    quit.request("relaunch");
   });
 
   ipcMain.handle("desktop:check-updates", async (event) => {
@@ -381,7 +343,7 @@ function registerIpcHandlers(params: {
 
   ipcMain.handle("desktop:install-update", (event) => {
     assertTrustedIpc(event);
-    updater?.installUpdate();
+    if (app.isPackaged) quit.request("install");
   });
 }
 
@@ -406,29 +368,22 @@ async function boot() {
   mkdirSync(logsDir, { recursive: true });
 
   desktopConfig = loadDesktopConfig(configDir);
-  let secrets: ReturnType<typeof loadOrCreateDesktopSecrets>;
-  let secretsRecovered = false;
-  try {
-    secrets = loadOrCreateDesktopSecrets(configDir, safeStorage);
-  } catch {
-    const secretsFile = path.join(configDir, "desktop-secrets.json");
-    if (existsSync(secretsFile)) {
-      renameSync(secretsFile, path.join(configDir, `desktop-secrets.corrupt-${Date.now()}.json`));
-    }
-    secrets = loadOrCreateDesktopSecrets(configDir, safeStorage);
-    secretsRecovered = true;
-  }
-  const dataDir = resolveDesktopDataDir(configDir, desktopConfig);
-  try {
-    activeWorkspaceLockPath = acquireWorkspaceLock(dataDir);
-  } catch (error) {
-    dialog.showErrorBox(
-      "Berryon Workspace Already Open",
-      error instanceof Error ? error.message : String(error),
-    );
+  const secrets = await unlockSecrets(configDir, safeStorage, async () => {
+    const { response } = await dialog.showMessageBox({
+      type: "warning",
+      message: "Berryon could not unlock your keys.",
+      detail: "Allow access and retry. Resetting will stop your saved API keys from working.",
+      buttons: ["Retry", "Quit", "Reset Keys"],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    return response === 0 ? "retry" : response === 2 ? "reset" : "quit";
+  });
+  if (!secrets) {
     app.quit();
     return;
   }
+  const dataDir = resolveDesktopDataDir(configDir, desktopConfig);
   const desktopAuthToken = crypto.randomBytes(32).toString("hex");
   const proxyUrl = await resolveProxyForBackend(desktopConfig);
 
@@ -441,7 +396,7 @@ async function boot() {
 
   installDesktopMenu({
     openExamples: () => {
-      if (!backend) return;
+      if (!backend || quit.pending) return;
       if (!mainWindow || mainWindow.isDestroyed()) {
         mainWindow = createMainWindow(backend.origin, configDir);
       }
@@ -462,7 +417,7 @@ async function boot() {
       }
     },
     navigateHome: () => {
-      if (!backend) return;
+      if (!backend || quit.pending) return;
       if (!mainWindow || mainWindow.isDestroyed()) {
         mainWindow = createMainWindow(backend.origin, configDir);
       }
@@ -490,6 +445,17 @@ async function boot() {
 
   try {
     backend = await launchBackendProcess({
+      confirmRestore: async (date) => {
+        const { response } = await dialog.showMessageBox({
+          type: "warning",
+          message: "Berryon could not open your database.",
+          detail: `Restore the backup from ${date.toLocaleString()}? Later changes will be missing. Your original database will be kept.`,
+          buttons: ["Quit", "Restore Backup"],
+          defaultId: 0,
+          cancelId: 0,
+        });
+        return response === 1;
+      },
       logsDir,
       options: {
         dataDir,
@@ -504,7 +470,7 @@ async function boot() {
       onUnexpectedExit: (code) => {
         disposeTokenHook?.();
         disposeTokenHook = null;
-        if (!isQuitting) {
+        if (!quit.pending) {
           dialog.showErrorBox(
             "Berryon Backend Stopped",
             `The local Berryon service exited unexpectedly (code ${code}).\n\nLogs: ${path.join(logsDir, "backend.log")}`,
@@ -515,10 +481,7 @@ async function boot() {
     });
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    dialog.showErrorBox(
-      "Berryon Failed to Start",
-      `Could not initialize the local Berryon service:\n\n${detail}\n\nLogs: ${path.join(logsDir, "backend.log")}`,
-    );
+    if (!(error instanceof RestoreDeclined)) dialog.showErrorBox("Berryon Failed to Start", detail);
     app.quit();
     return;
   }
@@ -532,6 +495,7 @@ async function boot() {
     session.defaultSession,
     backend.origin,
     desktopAuthToken,
+    windows,
   );
 
   session.defaultSession.on("will-download", (_event, item) => {
@@ -542,6 +506,10 @@ async function boot() {
     item.setSavePath(path.join(autoDownloadDir, safeName));
   });
 
+  powerMonitor.on("shutdown", (event?: Electron.Event) => {
+    event?.preventDefault();
+    app.quit();
+  });
   powerMonitor.on("suspend", () => {
     void backend?.pauseWorker();
   });
@@ -551,49 +519,59 @@ async function boot() {
 
   mainWindow = createMainWindow(backend.origin, configDir);
 
-  if (secretsRecovered) {
-    dialog.showMessageBox(mainWindow, {
-      type: "warning",
-      title: "Local Encryption Keys Reset",
-      message:
-        "Berryon could not decrypt the previous local encryption keys and backed them up before regenerating new keys. Please re-enter any saved API keys in Settings.",
-    });
-  }
-
   if (app.isPackaged) {
     void updater.checkForUpdates();
   }
 
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0 && backend) {
+    if (!quit.pending && BrowserWindow.getAllWindows().length === 0 && backend) {
       mainWindow = createMainWindow(backend.origin, configDir);
     }
   });
 }
 
-app.on("before-quit", (event) => {
-  if (backendStopped) return;
-  event.preventDefault();
-  if (isQuitting) return;
-  isQuitting = true;
-  try {
+const quit = createQuitController({
+  closeWindows() {
+    const open = BrowserWindow.getAllWindows();
+    for (const win of open) {
+      if (win.isDestroyed()) continue;
+      if (win === mainWindow) win.close();
+      else win.destroy();
+    }
+    return open.length > 0;
+  },
+  async stopBackend() {
     disposeTokenHook?.();
-  } catch {
     disposeTokenHook = null;
-  }
-  disposeTokenHook = null;
-  void (backend ? backend.shutdown() : Promise.resolve()).finally(() => {
+    await backend?.shutdown();
     backend = null;
-    backendStopped = true;
-    releaseWorkspaceLock();
+  },
+  finish(action) {
+    if (action === "relaunch") app.relaunch();
+    if (action === "install" && updater) {
+      updater.installUpdate();
+      setTimeout(() => app.quit(), 5000).unref();
+      return;
+    }
     app.quit();
-  });
+  },
+});
+
+app.on("before-quit", (event) => {
+  if (quit.stopped) return;
+  event.preventDefault();
+  quit.request("quit");
 });
 
 app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") {
-    app.quit();
-  }
+  if (quit.pending) quit.windowsClosed();
+  else if (process.platform !== "darwin") app.quit();
 });
 
-void boot();
+void boot().catch((error) => {
+  dialog.showErrorBox(
+    "Berryon Failed to Start",
+    error instanceof Error ? error.message : String(error),
+  );
+  app.quit();
+});

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { DesktopConfig, DesktopSettingsPatch, WindowBounds } from "../shared/types";
 
@@ -34,10 +34,16 @@ function sanitizeBounds(value: unknown): WindowBounds | undefined {
 export function loadDesktopConfig(configDir: string): DesktopConfig {
   const filePath = path.join(configDir, CONFIG_FILENAME);
   const defaults = defaultDesktopConfig();
-  if (!existsSync(filePath)) return defaults;
 
   try {
     const parsed = JSON.parse(readFileSync(filePath, "utf8")) as Record<string, unknown>;
+    if (
+      !parsed ||
+      typeof parsed !== "object" ||
+      Array.isArray(parsed) ||
+      (parsed.customDataDir !== undefined && typeof parsed.customDataDir !== "string")
+    )
+      throw new Error("Invalid settings");
     const proxyMode =
       parsed.proxyMode === "direct" || parsed.proxyMode === "custom" ? parsed.proxyMode : "system";
     return {
@@ -54,15 +60,28 @@ export function loadDesktopConfig(configDir: string): DesktopConfig {
         : {}),
       windowBounds: sanitizeBounds(parsed.windowBounds),
     };
-  } catch {
-    return defaults;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return defaults;
+    throw new Error(`Cannot read settings. Check this file and reopen Berryon.\n${filePath}`, {
+      cause: error,
+    });
   }
 }
 
 export function saveDesktopConfig(configDir: string, config: DesktopConfig): void {
   mkdirSync(configDir, { recursive: true });
   const filePath = path.join(configDir, CONFIG_FILENAME);
-  writeFileSync(filePath, `${JSON.stringify(config, null, 2)}\n`, "utf8");
+  const temp = `${filePath}.tmp-${crypto.randomUUID()}`;
+  try {
+    writeFileSync(temp, `${JSON.stringify(config, null, 2)}\n`, {
+      mode: 0o600,
+      flush: true,
+      flag: "wx",
+    });
+    renameSync(temp, filePath);
+  } finally {
+    rmSync(temp, { force: true });
+  }
 }
 
 export function applyDesktopSettingsPatch(

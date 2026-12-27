@@ -14,6 +14,7 @@
       "types": "./dist/apps/api/src/client.d.ts",
       "default": "./dist/apps/api/src/client.js"
     },
+    "./desktop-backup": "./src/db/desktop-backup.ts",
     "./desktop-runtime": {
       "types": "./src/desktop-runtime.ts",
       "default": "./src/desktop-runtime.ts"

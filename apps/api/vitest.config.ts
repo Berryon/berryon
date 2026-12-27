@@ -48,6 +48,7 @@ const unitTests = [
   "generation-runtime-dispatch",
   "generation-task-result-compat",
   "generation-video-validation",
+  "local-storage",
   "media-provider-coverage.property",
   "public-media-by-key",
   "generation-workflow-capabilities",
@@ -86,6 +87,7 @@ const unitTests = [
 
 unitTests.push(
   "src/test/desktop-worker.test.ts",
+  "src/db/desktop-backup.test.ts",
   "src/db/dev-preflight.test.ts",
   "src/middleware/cors.test.ts",
   "src/middleware/request-integrity.test.ts",

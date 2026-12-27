@@ -481,10 +481,6 @@ export async function startDesktopRuntime(
       shutdownController.abort();
       desktopControl.resume();
       await activeRun;
-      await Promise.allSettled([
-        questionRecoveryInFlight ?? Promise.resolve(),
-        uploadCleanupInFlight ?? Promise.resolve(),
-      ]);
       server.closeIdleConnections?.();
       await new Promise<void>((resolve) => {
         const forceTimer = setTimeout(() => {

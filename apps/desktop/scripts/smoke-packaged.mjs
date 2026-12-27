@@ -4,6 +4,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { checkPage } from "./smoke-page.mjs";
 
 const START_TIMEOUT_MS = 45_000;
 const releaseDir = path.resolve(import.meta.dirname, "../release");
@@ -69,7 +70,11 @@ async function probe() {
     const page = pages.find(
       ({ type, url }) => type === "page" && url.startsWith(`http://127.0.0.1:${appPort}/`),
     );
-    return health.status === 403 && page?.title ? page : null;
+    return health.status === 403 &&
+      page?.webSocketDebuggerUrl &&
+      (await checkPage(page.webSocketDebuggerUrl))
+      ? page
+      : null;
   } catch {
     return null;
   }
@@ -82,7 +87,8 @@ try {
     page = await probe();
     if (!page) await sleep(250);
   }
-  if (!page) throw new Error(`Packaged app did not open its window.\n${output.slice(-8000)}`);
+  if (!page)
+    throw new Error(`Packaged app did not render a signed-in workspace.\n${output.slice(-8000)}`);
   console.log(`[desktop:smoke] "${page.title}" at ${page.url} in ${Date.now() - startedAt} ms`);
 } finally {
   if (isRunning()) {
@@ -90,7 +96,7 @@ try {
       execFileSync("taskkill", ["/pid", String(child.pid), "/T", "/F"]);
     } else {
       child.kill("SIGTERM");
-      await Promise.race([exited, sleep(15_000)]);
+      await Promise.race([exited, sleep(15_000, undefined, { ref: false })]);
       if (isRunning()) child.kill("SIGKILL");
     }
     await exited;

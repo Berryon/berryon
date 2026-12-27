@@ -1,0 +1,78 @@
+import { EventEmitter } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, expect, it, vi } from "vitest";
+import { launchBackendProcess, RestoreDeclined } from "./backend-manager";
+
+const fork = vi.hoisted(() => vi.fn());
+vi.mock("electron", () => ({ app: { isPackaged: false }, utilityProcess: { fork } }));
+const dirs: string[] = [];
+afterEach(() => {
+  vi.useRealTimers();
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+function setup() {
+  const logsDir = mkdtempSync(path.join(tmpdir(), "berryon-manager-"));
+  dirs.push(logsDir);
+  const child = Object.assign(new EventEmitter(), {
+    postMessage: vi.fn(),
+    kill: vi.fn(() => child.emit("exit", 1)),
+  });
+  fork.mockReturnValue(child);
+  const options = {
+    dataDir: logsDir,
+    betterAuthSecret: "",
+    byokEncryptionKey: "",
+    desktopAuthToken: "",
+  };
+  const params = {
+    options,
+    logsDir,
+    onUnexpectedExit: vi.fn(),
+    confirmRestore: vi.fn(async () => false),
+  };
+  return { params, child };
+}
+it("allows long upgrades and never waits for an already exited backend", async () => {
+  vi.useFakeTimers();
+  const { params, child } = setup();
+  const pending = launchBackendProcess(params);
+  child.emit("message", { type: "preparing-database" });
+  vi.advanceTimersByTime(120000);
+  expect(child.kill).not.toHaveBeenCalled();
+  child.emit("message", { type: "ready" });
+  const backend = await pending;
+  child.emit("exit", 1);
+  expect(params.onUnexpectedExit).toHaveBeenCalledWith(1);
+  await backend.shutdown();
+  expect(child.postMessage).toHaveBeenCalledTimes(1);
+});
+it.each([true, false])(
+  "requires explicit approval to restart with a backup (%s)",
+  async (approve) => {
+    const { params, child } = setup();
+    params.confirmRestore.mockResolvedValue(approve);
+    const pending = launchBackendProcess(params);
+    const next = setup().child;
+    child.emit("message", {
+      type: "error",
+      message: "damaged",
+      backup: "1750000000000-startup-name",
+    });
+    if (approve) {
+      await vi.waitFor(() =>
+        expect(next.postMessage).toHaveBeenCalledWith(
+          expect.objectContaining({ restore: "1750000000000-startup-name" }),
+        ),
+      );
+      next.emit("message", { type: "ready" });
+      await pending;
+      next.emit("exit", 0);
+    } else {
+      await expect(pending).rejects.toThrow(RestoreDeclined);
+      expect(next.postMessage).not.toHaveBeenCalled();
+    }
+    expect(params.confirmRestore).toHaveBeenCalledOnce();
+  },
+);

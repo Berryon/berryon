@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { linkSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -41,4 +41,22 @@ describe("desktop config", () => {
     expect(reloaded.proxyMode).toBe("custom");
     expect(reloaded.customProxyUrl).toBe("http://127.0.0.1:7890");
   });
+});
+
+it("replaces the settings file atomically and refuses to discard a broken workspace path", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "berryon-config-"));
+  try {
+    const file = path.join(dir, "desktop-config.json");
+    const old = path.join(dir, "old");
+    const config = loadDesktopConfig(dir);
+    saveDesktopConfig(dir, { ...config, customDataDir: "/custom" });
+    linkSync(file, old);
+    saveDesktopConfig(dir, config);
+    expect(readFileSync(old, "utf8")).toContain("/custom");
+    writeFileSync(file, '{"customDataDir":"/custom"');
+    expect(() => loadDesktopConfig(dir)).toThrow(/settings/);
+    expect(readFileSync(file, "utf8")).toContain("/custom");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

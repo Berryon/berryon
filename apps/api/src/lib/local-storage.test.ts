@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import * as fs from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createSignedLocalUploadUrl,
   ensureLocalStorageRoot,
@@ -16,6 +17,11 @@ import {
   normalizeLocalStorageKey,
   verifySignedLocalUploadParams,
 } from "./local-storage";
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const original = await importOriginal<typeof import("node:fs/promises")>();
+  return { ...original, link: vi.fn(original.link), writeFile: vi.fn(original.writeFile) };
+});
 
 describe("local-storage", () => {
   const dirs: string[] = [];
@@ -34,9 +40,46 @@ describe("local-storage", () => {
   }
 
   afterEach(() => {
+    vi.mocked(fs.link).mockReset();
+    vi.mocked(fs.writeFile).mockReset();
     for (const dir of dirs.splice(0)) {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it.each(["ENOTSUP", "EPERM"])("preserves the only winner on %s", async (code) => {
+    const env = makeEnv();
+    vi.mocked(fs.link).mockRejectedValue(Object.assign(new Error(code), { code }));
+    const uploads = ["first", "second", "third"].map((value) => ({
+      key: "key",
+      data: Buffer.from(value),
+      contentType: "text/plain",
+      onlyIfAbsent: true,
+    }));
+    const results = await Promise.all(uploads.map((options) => localUpload(options, env)));
+    expect(results.filter((r) => r.created)).toHaveLength(1);
+    expect(await fs.readFile(path.join(env.LOCAL_STORAGE_ROOT!, "key"))).toEqual(
+      uploads[results.findIndex((r) => r.created)]!.data,
+    );
+    expect(await fs.readdir(env.LOCAL_STORAGE_ROOT!)).toHaveLength(2);
+  });
+
+  it.each([false, true])("cleans partial writes on full disk (sidecar %s)", async (sidecar) => {
+    const env = makeEnv();
+    const actual = await vi.importActual<typeof fs>("node:fs/promises");
+    if (sidecar) vi.mocked(fs.writeFile).mockImplementationOnce(actual.writeFile);
+    vi.mocked(fs.writeFile).mockImplementationOnce(async (file) => {
+      await actual.writeFile(file, "partial");
+      throw new Error("ENOSPC");
+    });
+    await expect(
+      localUpload({ key: "key", data: Buffer.from("data"), contentType: "text/plain" }, env),
+    ).rejects.toThrow("ENOSPC");
+    expect(
+      (await fs.readdir(env.LOCAL_STORAGE_ROOT!, { recursive: true })).some((name) =>
+        name.includes(".tmp-"),
+      ),
+    ).toBe(false);
   });
 
   it("rejects path traversal and Windows reserved names", () => {
