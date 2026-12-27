@@ -150,8 +150,22 @@ describe("POST /flow/chat", () => {
       .where(eq(agentMessages.projectId, projectId))
       .orderBy(asc(agentMessages.createdAt));
     expect(messages.map((message) => message.role)).toEqual(["user", "assistant"]);
-    expect(messages[0]?.content).toEqual([{ type: "text", content: "Make shot 3 a night scene" }]);
+    expect(messages[0]?.content).toMatchObject([
+      { type: "text", content: "Make shot 3 a night scene", conversationLanguage: { tag: "en" } },
+    ]);
     expect(JSON.stringify(messages[1]?.content)).toContain("Shot 3 is now at night.");
+  });
+
+  it("keeps a requested reply language when the next message is in another one", async () => {
+    const { model, post } = createApp(() => "<message>好的，画布上有两个镜头。</message>");
+    const edit = () => {
+      throw new Error("No edit expected");
+    };
+    await drive(post, await post("/chat", body("Please reply in Chinese from now on")), edit);
+    await drive(post, await post("/chat", body("What shots are on the canvas?")), edit);
+    const last = JSON.stringify(model.doStreamCalls.at(-1)?.prompt.at(-1));
+    expect(last).toContain("What shots are on the canvas?");
+    expect(last).toContain("Response language: Chinese");
   });
 
   it("shows the model the current canvas after a rejected edit so it can retry", async () => {

@@ -1,4 +1,5 @@
 import "./output-review.test-support";
+import { InMemoryStore } from "@mastra/core/storage";
 import { MastraLanguageModelV2Mock } from "@mastra/core/test-utils/llm-mock";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
@@ -14,7 +15,9 @@ import { type EmitActionContext, emitPreparedToolAction, prepareToolAction } fro
 import type { MastraAgentLanguageModel } from "./mastra-model";
 import { runMastraAgentRuntime } from "./mastra-runtime";
 import { recoverMastraRuntimeOutput } from "./mastra-runtime-recovery";
+import type { RunMastraAgentRuntimeParams } from "./mastra-runtime-types";
 import { availableImageReferences, resolveSelectedReferenceImages } from "./prompt-messages";
+import { languageRequestedInAnswer } from "./response-language";
 import {
   applyPendingSteering,
   prepareSteeringMessages,
@@ -762,5 +765,198 @@ describe("steering input boundary", () => {
       }),
     ).toEqual([]);
     expect(steering.api.markApplied).not.toHaveBeenCalled();
+  });
+});
+
+describe("resolved response language at runtime", () => {
+  const chinese = { tag: "zh", name: "Chinese", source: "history" as const };
+  const german = { tag: "de", name: "German", source: "explicit" as const };
+  const run = {
+    runId: "11111111-1111-4111-8111-111111111111",
+    projectId: "project",
+    userId: "user",
+    aiService,
+  };
+  function scriptedAdapter(
+    texts: string[],
+    inputs: Parameters<AgentModelSession["streamTurn"]>[0][] = [],
+  ): AgentModelAdapter {
+    const base = legacyAdapter(() => {});
+    return {
+      ...base,
+      createSession: () => ({
+        streamTurn: (input) => {
+          inputs.push(input);
+          const text = texts.shift();
+          if (text === undefined) throw new Error("provider connection lost");
+          return {
+            async *[Symbol.asyncIterator]() {
+              if (text) yield { type: "text_delta" as const, text };
+            },
+            final: async () => ({
+              finishReason: "stop" as const,
+              toolCalls: [],
+              usage: null,
+              requestHash: "test",
+              timing: { firstChunkMs: 1, totalMs: 1 },
+            }),
+          };
+        },
+      }),
+    };
+  }
+
+  it("restates the language in every legacy correction", async () => {
+    const inputs: Parameters<AgentModelSession["streamTurn"]>[0][] = [];
+    await runAgentRuntime({
+      ...run,
+      stream: stream(),
+      adapter: scriptedAdapter(["<message>Unclosed", "<message>Gut.</message>"], inputs),
+      request: { ...request(), responseLanguage: german },
+      userMessage: "ok",
+    });
+    expect(inputs[1].userMessage).toContain("[Response language: German.");
+  });
+
+  it("writes the legacy empty reply and failure in the resolved language", async () => {
+    const empty = stream();
+    const params = {
+      ...run,
+      request: { ...request(), responseLanguage: chinese },
+      userMessage: "ok",
+    };
+    await runAgentRuntime({ ...params, stream: empty, adapter: scriptedAdapter([""]) });
+    expect(JSON.stringify(empty.writeSSE.mock.calls)).toContain("这次没有生成回复");
+
+    const failed = stream();
+    await runAgentRuntime({ ...params, stream: failed, adapter: scriptedAdapter([]) });
+    const error = failed.writeSSE.mock.calls.find(([event]) => event.event === "error")?.[0];
+    expect(JSON.parse(error!.data).message).toBe("这次没有完成，请重试。");
+    expect(failAgentRun).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: "provider connection lost",
+        assistantSegments: [{ type: "text", content: "这次没有完成，请重试。" }],
+      }),
+    );
+  });
+
+  it("follows the language of a steer but not the text of an inspiration card", () => {
+    const input = steer();
+    input.referenceImages = [];
+    input.persistedContent = [{ type: "text", content: "背景换成深蓝色，标题放大一点" }];
+    const language = (message: PreparedAgentSteerInput) =>
+      prepareSteeringMessages("project", [message], [], undefined, german).responseLanguage;
+    const previous = { ...german, source: "history" as const };
+    expect(
+      prepareSteeringMessages("project", [input], [], undefined, previous).responseLanguage?.tag,
+    ).toBe("zh");
+    expect(language(input)).toEqual(german);
+    const card = {
+      ...input,
+      persistedContent: [
+        {
+          type: "text",
+          content: "Make a design plan with the first image",
+          inspiration: { kind: "similar", cardId: crypto.randomUUID() },
+        },
+      ] satisfies PreparedAgentSteerInput["persistedContent"],
+    };
+    expect(
+      prepareSteeringMessages("project", [card], [], undefined, previous).responseLanguage,
+    ).toEqual(previous);
+  });
+
+  it("keeps the language when an empty reply is retried on a trimmed history", async () => {
+    const prompts: string[] = [];
+    const model = new MastraLanguageModelV2Mock({
+      doStream: async (options) => {
+        prompts.push(JSON.stringify(options.prompt));
+        return modelResponse();
+      },
+    });
+    await recoverMastraRuntimeOutput({
+      model: model as unknown as MastraAgentLanguageModel,
+      identity,
+      request: { ...request(), responseLanguage: german },
+      runId: run.runId,
+      signal: new AbortController().signal,
+      tools: {},
+      toolRecords: [],
+      iterations: [],
+      fullOutput: {
+        messages: [{ role: "user", content: "ok" }],
+        steps: [],
+        text: "",
+        finishReason: "stop",
+      } as unknown as Parameters<typeof recoverMastraRuntimeOutput>[0]["fullOutput"],
+      stepResults: [],
+      finalText: "",
+      finalViolation: null,
+      protocolProcessorInput: { getRequiredToolName: () => undefined, violations: [] },
+      stopAfterIteration: () => false,
+      firstChunkAt: null,
+      previousIterationAt: performance.now(),
+    });
+    expect(prompts[0]).toContain("[Response language: German.");
+  });
+
+  it("only treats a clear request inside an answer as a language change", () => {
+    expect(languageRequestedInAnswer("Navy blue. Please reply in English")?.tag).toBe("en");
+    expect(languageRequestedInAnswer("深蓝色，请用中文回答")?.tag).toBe("zh");
+    for (const answer of ["English", "in English please", "Just do it", "中文", ["English"]])
+      expect(languageRequestedInAnswer(answer)).toBeNull();
+  });
+
+  it.each([
+    ["深蓝色，请用中文回答", "zh"],
+    ["Navy blue for the whole poster", "de"],
+  ])("resumes a question answered with %s in %s", async (answer, expected) => {
+    const prompts: string[] = [];
+    const model = new MastraLanguageModelV2Mock({
+      doStream: async (options) => {
+        prompts.push(JSON.stringify(options.prompt));
+        return prompts.length === 1
+          ? modelResponse("tool-calls", {
+              toolCallId: "ask-1",
+              toolName: "ask_user",
+              args: JSON.stringify({ kind: "text", prompt: "Welche Farbe?" }),
+            })
+          : modelResponse();
+      },
+    });
+    const storage = new InMemoryStore();
+    const onSuspend = vi.fn(async (_suspension: unknown) => undefined);
+    const initial: AgentModelSessionRequest = { ...request(), responseLanguage: german };
+    const params = {
+      ...run,
+      identity,
+      model: model as unknown as MastraAgentLanguageModel,
+      request: initial,
+      userMessage: "Mach ein Poster.",
+    };
+    await runMastraAgentRuntime({
+      ...params,
+      stream: stream(),
+      questions: { storage, onSuspend } as RunMastraAgentRuntimeParams["questions"],
+    });
+    expect(onSuspend).toHaveBeenCalledOnce();
+    await runMastraAgentRuntime({
+      ...params,
+      stream: stream(),
+      questions: {
+        storage,
+        onSuspend,
+        resume: {
+          toolCallId: "ask-1",
+          question: { kind: "text", prompt: "Welche Farbe?" },
+          answer,
+          stepOffset: 1,
+          priorSegments: [],
+        },
+      } as RunMastraAgentRuntimeParams["questions"],
+    });
+    expect(failAgentRun).not.toHaveBeenCalled();
+    expect(initial.responseLanguage?.tag).toBe(expected);
+    expect(prompts.at(-1)!.includes("[Response language: Chinese")).toBe(expected === "zh");
   });
 });

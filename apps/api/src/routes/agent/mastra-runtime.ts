@@ -95,7 +95,11 @@ import {
   extractCommittedConstraintAnchors,
   MAX_AGENT_PROTOCOL_CORRECTIONS,
 } from "./protocol-guard";
-import { usesChineseCopy } from "./response-language";
+import {
+  formatResponseLanguageDirective,
+  languageRequestedInAnswer,
+  usesChineseCopy,
+} from "./response-language";
 import {
   applyPendingSteering,
   selectedSkillBlock,
@@ -150,6 +154,9 @@ export async function runMastraAgentRuntime({
   const logCtx = { sessionId: projectId, runId, projectId, engine: "mastra" };
   const turnLogs: TurnLog[] = [];
   const resume = questions?.resume;
+  if (resume?.question.kind === "text") {
+    request.responseLanguage = languageRequestedInAnswer(resume.answer) ?? request.responseLanguage;
+  }
   let awaitingResumeEntry = Boolean(resume?.begin);
   const assistantSegments: AgentMessageSegment[] = [...(resume?.priorSegments ?? [])];
   const brandSegments =
@@ -598,7 +605,7 @@ export async function runMastraAgentRuntime({
     }
     const protocolProcessor = buildMastraProtocolProcessor(protocolProcessorInput);
     const questionGuard = questions
-      ? guardQuestionStep(protocolProcessor, batch, tracker)
+      ? guardQuestionStep(protocolProcessor, batch, tracker, () => request.responseLanguage)
       : undefined;
     const previousMessages = request.initialMessages
       .slice(-5, -1)
@@ -653,6 +660,11 @@ export async function runMastraAgentRuntime({
           .filter((block) => block.text !== originalLedgerBlock)
           .map((block) => block.text),
         NATIVE_TOOL_INSTRUCTION,
+        ...(resume && request.responseLanguage
+          ? [
+              `The user has resumed the conversation. This replaces earlier language instructions until the user changes them again. ${formatResponseLanguageDirective(request.responseLanguage)}`,
+            ]
+          : []),
         ...(questions
           ? [
               "When decisions require user input, send one ask_user call per independent question. You can ask several in one step. After their answers arrive, use a new step to issue actions with the chosen inputs.",

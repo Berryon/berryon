@@ -329,7 +329,11 @@ export const actionStatusSchema = z.object({
   webSearch: z
     .object({
       mode: agentWebSearchModeSchema.optional(),
-      cardLanguage: z.enum(["zh", "en"]).optional(),
+      cardLanguage: z.enum(["en", "zh"]).optional(),
+      referenceLocale: z
+        .string()
+        .regex(/^[a-z]{2,3}$/)
+        .optional(),
       cards: z.array(inspirationCardSchema).max(4).optional(),
       sources: z.array(agentWebSearchSourceSchema).max(5),
       retrievedAt: z.iso.datetime(),
@@ -345,7 +349,33 @@ export const actionStatusSchema = z.object({
 
 // --- Persisted chat message segment schemas ---
 
+const conversationLanguage = z
+  .object({
+    tag: z.string().regex(/^(?:[a-z]{2,3}|und-Latn)$/),
+    explicit: z.boolean(),
+  })
+  .optional();
+
+export const agentInspirationIntentSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("similar"), cardId: z.uuid() }),
+  z.object({
+    kind: z.literal("plan"),
+    selections: z
+      .array(
+        z.object({
+          cardId: z.uuid(),
+          role: z.enum(["light", "composition", "palette", "material"]),
+        }),
+      )
+      .min(1)
+      .max(4),
+  }),
+]);
+export type AgentInspirationIntent = z.infer<typeof agentInspirationIntentSchema>;
+
 export const agentMessageTextSegmentSchema = z.object({
+  inspiration: agentInspirationIntentSchema.optional(),
+  conversationLanguage,
   type: z.literal("text"),
   content: z.string(),
 });
@@ -365,6 +395,7 @@ export const agentMessageReferenceItemSchema = z.object({
 });
 
 export const agentMessageReferencesSegmentSchema = z.object({
+  conversationLanguage,
   type: z.literal("references"),
   items: z.array(agentMessageReferenceItemSchema).min(1).max(16),
 });
@@ -407,6 +438,7 @@ export const agentComposerReferenceItemSchema = z.object({
 });
 
 export const agentComposerTextSegmentSchema = z.object({
+  inspiration: agentInspirationIntentSchema.optional(),
   type: z.literal("text"),
   content: z.string().max(10_000),
 });
@@ -422,6 +454,7 @@ export const agentComposerSkillSegmentSchema = z.object({
 });
 
 export const agentMessageSkillSegmentSchema = z.object({
+  conversationLanguage,
   type: z.literal("skill"),
   skill: agentSkillMetadataSchema,
   source: z.enum(["user_selected", "inherited"]).optional(),
@@ -465,7 +498,7 @@ export const agentMessageSegmentSchema = z.discriminatedUnion("type", [
   agentMessageBrandKitSegmentSchema,
   agentMessageErrorSegmentSchema,
   agentMessageSkillSegmentSchema,
-  agentMessagePinsSegmentSchema,
+  agentMessagePinsSegmentSchema.extend({ conversationLanguage }),
   flowAgentRunReportSchema,
 ]);
 

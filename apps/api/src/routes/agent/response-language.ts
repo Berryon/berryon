@@ -3,6 +3,8 @@
  * The shared output reviewer checks the language of the conversational reply.
  */
 
+import type { AgentMessageSegment } from "@repo/shared";
+
 export type ResponseLanguageSource = "explicit" | "current" | "history" | "ui" | "default";
 
 export interface AgentResponseLanguage {
@@ -110,19 +112,40 @@ const ZH_LANGUAGE_WORDS =
   "中文|汉语|漢語|普通话|普通話|简体中文|繁体中文|繁體中文|英文|英语|英語|日文|日语|日語|韩文|韩语|韓語|韓文|西班牙语|法语|法文|德语|德文|葡萄牙语|意大利语|俄语";
 const EXPLICIT_REQUEST_PATTERNS = [
   new RegExp(
-    `\\b(?:reply|respond|answer|speak|talk|chat|communicate|continue)\\b[^.!?\\n]{0,40}?\\bin\\s+(${EN_LANGUAGE_WORDS})\\b`,
+    `(?:^|[.!?,;，。！？\\n])\\s*(?:(?:please|from now on|can you|could you|always|now)\\s+)*(?:reply|respond|answer|chat|communicate|continue|speak)\\s+(?:(?:to me|with me|only|back|please)\\s+)*in\\s+(${EN_LANGUAGE_WORDS})\\b`,
     "iu",
   ),
-  new RegExp(`\\b(?:switch|change)\\s+(?:back\\s+)?to\\s+(${EN_LANGUAGE_WORDS})\\b`, "iu"),
+  new RegExp(
+    `\\b(?:switch|change)\\s+(?:our|your|the)\\s+(?:replies|response language|chat|conversation)\\s+to\\s+(${EN_LANGUAGE_WORDS})\\b`,
+    "iu",
+  ),
   new RegExp(
     `^\\s*(?:please\\s+)?(?:in\\s+)?(${EN_LANGUAGE_WORDS})(?:\\s+please)?\\s*[.!]?\\s*$`,
     "iu",
   ),
   new RegExp(
-    `(?:用|使用|改用|换成|換成|切换(?:到|成)?|切換(?:到|成)?)\\s*(${ZH_LANGUAGE_WORDS})\\s*(?:来|來)?\\s*(?:和我|跟我|与我|與我|给我|給我)?\\s*(?:回答|回复|回覆|交流|对话|對話|聊天?|说话|說話|说|說|沟通|溝通)`,
+    `(?:^|[，。！？,.;!\\n])(?:之后|接下来|接下來|今后|以後|以后|从现在起|從現在起|请|請|你|能否|可以|麻烦|麻煩|都|一直|只|还|還|还是|還是|继续|繼續|跟我|和我|给我|給我|[ \t])*(?:用|使用|改用|换成|換成|切换(?:到|成)?|切換(?:到|成)?)\\s*(${ZH_LANGUAGE_WORDS})\\s*(?:来|來)?\\s*(?:和我|跟我|与我|與我|给我|給我)?\\s*(?:回答|回复|回覆|交流|对话|對話|聊天?|说话|說話|说|說|沟通|溝通)`,
     "u",
   ),
-  new RegExp(`(?:^|请|請|你|能|可以|麻烦|麻煩)\\s*(?:说|說|讲|講)\\s*(${ZH_LANGUAGE_WORDS})`, "u"),
+  new RegExp(
+    `(?:^|[，。！？,.;!\\n])\\s*(?:请|請|你|能|可以|麻烦|麻煩)*\\s*(?:说|說|讲|講)\\s*(${ZH_LANGUAGE_WORDS})`,
+    "u",
+  ),
+];
+
+const NATIVE_REPLY_REQUESTS: [string, RegExp][] = [
+  ["ja", /日本語で(?:返信|返事|回答|答えて|話して|お願いします)/u],
+  ["ko", /한국어로\s*(?:답|대답|응답|말해|부탁)/u],
+  ["es", /\b(?:responde|respóndeme|contesta) en español\b/iu],
+  ["fr", /\b(?:réponds|répondez)(?:-moi)? en français\b/iu],
+  ["de", /\b(?:antworte|antworten Sie)(?: mir)?(?: bitte)? auf Deutsch\b/iu],
+  ["pt", /\b(?:responda|responde) em português\b/iu],
+  ["it", /\b(?:rispondi|rispondimi) in italiano\b/iu],
+  ["nl", /\b(?:antwoord|reageer)(?: graag)? in het Nederlands\b/iu],
+  ["ru", /(?:ответь|отвечай|отвечайте|ответьте) (?:по-русски|на русском)/iu],
+  ["ar", /(?:أجب|رد|أرجو الرد) (?:باللغة العربية|بالعربية)/u],
+  ["th", /ตอบ(?:กลับ)?เป็นภาษาไทย/u],
+  ["he", /(?:ענה|תענה|השב|תעני) בעברית/u],
 ];
 
 const QUOTED_SPANS =
@@ -194,8 +217,11 @@ export function detectTextLanguage(
 
 /** Find an explicit "reply in X" / "用X回答" request. */
 export function detectExplicitLanguageRequest(text: string): AgentResponseLanguage | null {
+  const instructions = stripNonInstructionText(text);
+  for (const [tag, pattern] of NATIVE_REPLY_REQUESTS)
+    if (pattern.test(instructions)) return language(tag, "explicit");
   for (const pattern of EXPLICIT_REQUEST_PATTERNS) {
-    const named = pattern.exec(text)?.[1];
+    const named = pattern.exec(instructions)?.[1];
     if (!named) continue;
     const tag = NAMED_LANGUAGES.find(([, matcher]) => matcher.test(named.trim()))?.[0];
     if (tag) return language(tag, "explicit");
@@ -225,21 +251,33 @@ export function resolveAgentResponseLanguage(input: {
   currentText: string;
   priorUserTexts?: readonly string[];
   uiLocale?: string;
+  previous?: AgentResponseLanguage;
 }): AgentResponseLanguage {
   const prior = [...(input.priorUserTexts ?? [])].reverse();
   for (const text of [input.currentText, ...prior]) {
     const explicit = detectExplicitLanguageRequest(text);
     if (explicit) return explicit;
   }
+  if (input.previous?.source === "explicit") return input.previous;
   const current = detectTextLanguage(input.currentText, "current");
-  if (current?.name) return current;
   const history =
-    prior.map((text) => detectTextLanguage(text, "history")).find((lang) => lang?.name) ?? null;
+    prior.map((text) => detectTextLanguage(text, "history")).find((lang) => lang?.name) ??
+    input.previous ??
+    null;
   const ui = languageFromLocale(input.uiLocale);
   if (current) {
-    const latinWords = input.currentText.match(/\p{Script=Latin}+/gu)?.length ?? 0;
+    const latinWords =
+      stripNonInstructionText(input.currentText).match(/\p{Script=Latin}+/gu)?.length ?? 0;
+    if (history?.name && isLatinScript(current) && latinWords <= SHORT_REPLY_WORDS) return history;
+    if (
+      history?.tag === "ja" &&
+      current.tag === "zh" &&
+      /^[\p{Script=Han}\s\p{P}\d]{1,8}$/u.test(input.currentText)
+    )
+      return history;
+    if (current.name) return current;
     if (latinWords <= SHORT_REPLY_WORDS) return history ?? ui ?? current;
-    if (isLatinScript(history)) return history!;
+    if (history?.name) return history;
     if (isLatinScript(ui)) return ui!;
     return current;
   }
@@ -251,13 +289,9 @@ export function continueResponseLanguage(
   previous: AgentResponseLanguage | undefined,
   text: string,
 ): AgentResponseLanguage | undefined {
-  const explicit = detectExplicitLanguageRequest(text);
-  if (explicit) return explicit;
-  if (previous?.source === "explicit") return previous;
-  const latinWords = text.match(/\p{Script=Latin}+/gu)?.length ?? 0;
-  const detected = detectTextLanguage(text);
-  if (!detected || (!detected.name && latinWords <= SHORT_REPLY_WORDS)) return previous;
-  return detected;
+  if (!previous && !detectTextLanguage(text) && !detectExplicitLanguageRequest(text))
+    return undefined;
+  return resolveAgentResponseLanguage({ currentText: text, previous });
 }
 
 /** The per-turn directive placed right after the current user request. */
@@ -291,4 +325,117 @@ export function chineseCopyFor(hint: CopyLanguageHint): boolean {
 export function buildResponseLanguageCorrection(lang: AgentResponseLanguage): string {
   const target = lang.name ?? "the language of the current user request";
   return `[System correction: Your <message> used the wrong conversational language. The response language for this conversation is ${target}. Write the same reply in ${target}, keeping the same decisions and tool calls.]`;
+}
+
+export function likelyLanguageMismatch(reply: string, target: AgentResponseLanguage | undefined) {
+  if (!target?.name) return false;
+  const prose = stripNonInstructionText(
+    reply.replace(/<\/?message>|\x60\x60\x60[\s\S]*?\x60\x60\x60/gu, " "),
+  );
+  if ((prose.match(/\p{L}/gu)?.length ?? 0) < 12) return false;
+  const detected = detectTextLanguage(prose);
+  return Boolean(
+    detected?.name &&
+      detected.tag !== target.tag &&
+      !(target.tag === "ja" && detected.tag === "zh"),
+  );
+}
+
+export function languageInput(content: AgentMessageSegment[]): string {
+  return content
+    .flatMap((segment) => {
+      if (segment.type === "text" && !segment.inspiration) return [segment.content];
+      if (segment.type === "pins")
+        return segment.items.flatMap((pin) => (pin.note ? [pin.note] : []));
+      return [];
+    })
+    .join("\n");
+}
+
+const BARE_LATIN_LANGUAGE = /^\s*(?:please\s+)?(?:in\s+)?\p{L}+(?:\s+please)?\s*[.!]?\s*$/iu;
+
+export function languageRequestedInAnswer(answer: unknown): AgentResponseLanguage | null {
+  if (typeof answer !== "string") return null;
+  if (/\p{Script=Latin}/u.test(answer) && BARE_LATIN_LANGUAGE.test(answer)) return null;
+  return detectExplicitLanguageRequest(answer);
+}
+
+export function languageHistory(
+  messages: readonly { role: string; userId: string; content: AgentMessageSegment[] }[],
+  userId: string,
+) {
+  return messages.flatMap<AgentMessageSegment[]>((m) => {
+    if (m.userId !== userId) return [];
+    if (m.role === "user") return [m.content];
+    if (m.role !== "assistant") return [];
+    return m.content.flatMap((segment) => {
+      if (
+        segment.type !== "question" ||
+        segment.question.status !== "answered" ||
+        segment.question.question.kind !== "text"
+      )
+        return [];
+      const answer = segment.question.answer;
+      return typeof answer === "string" && languageRequestedInAnswer(answer)
+        ? [[{ type: "text" as const, content: answer }]]
+        : [];
+    });
+  });
+}
+
+export function conversationLanguage(
+  current: AgentMessageSegment[],
+  history: AgentMessageSegment[][],
+  uiLocale?: string,
+): AgentResponseLanguage {
+  const currentText = languageInput(current.filter((s) => s.type !== "pins"));
+  const recent: string[] = [];
+  for (let i = history.length - 1; i >= 0; i--) {
+    const first = history[i][0];
+    if (first && "conversationLanguage" in first && first.conversationLanguage) {
+      const { tag, explicit } = first.conversationLanguage;
+      let previous = language(tag, explicit ? "explicit" : "history");
+      for (const text of recent.reverse())
+        previous = continueResponseLanguage(previous, text) ?? previous;
+      return resolveAgentResponseLanguage({
+        currentText,
+        previous,
+        uiLocale,
+      });
+    }
+    const text = languageInput(history[i].filter((s) => s.type !== "pins"));
+    if (text.trim()) recent.push(text);
+  }
+  if (!currentText.trim() && !recent.length) {
+    const note = languageInput(current);
+    if (!detectExplicitLanguageRequest(note))
+      return resolveAgentResponseLanguage({ currentText: note, uiLocale });
+  }
+  return resolveAgentResponseLanguage({
+    currentText,
+    priorUserTexts: recent.reverse(),
+    uiLocale,
+  });
+}
+
+export function withConversationLanguage(
+  content: AgentMessageSegment[],
+  resolved: AgentResponseLanguage,
+): AgentMessageSegment[] {
+  const [first, ...rest] = content;
+  if (
+    !first ||
+    (first.type !== "text" &&
+      first.type !== "skill" &&
+      first.type !== "pins" &&
+      first.type !== "references")
+  )
+    return content;
+  return [
+    {
+      ...first,
+      conversationLanguage: { tag: resolved.tag, explicit: resolved.source === "explicit" },
+    },
+    ...rest,
+  ];
 }

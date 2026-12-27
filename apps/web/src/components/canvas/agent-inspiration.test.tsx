@@ -13,6 +13,7 @@ test("the user can combine roles without a live thumbnail, insert once and desel
   const i18n = createInstance();
   await i18n.init({ lng: "en", resources: { en: { canvas } } });
   const applied: string[] = [];
+  const intents: unknown[] = [];
   const notes = {
     label: "Studio",
     light: "Side light",
@@ -32,7 +33,8 @@ test("the user can combine roles without a live thumbnail, insert once and desel
   const view = render(
     <I18nextProvider i18n={i18n}>
       <InspirationComposer.Provider
-        value={(text) => {
+        value={(text, intent) => {
+          intents.push(intent);
           applied.push(text);
           return true;
         }}
@@ -49,6 +51,15 @@ test("the user can combine roles without a live thumbnail, insert once and desel
   fireEvent.click(view.getAllByRole("button", { name: "Color" })[1]);
   assert.equal(applied.length, 0);
   fireEvent.click(button("Add direction to prompt"));
+  assert.deepEqual(intents, [
+    {
+      kind: "plan",
+      selections: [
+        { cardId: cards[0].id, role: "light" },
+        { cardId: cards[1].id, role: "palette" },
+      ],
+    },
+  ]);
   assert.match(applied[0], /Side light.*Azure/);
   assert.doesNotMatch(applied[0], /https|Offset/);
   fireEvent.click(button("Autumn"));
@@ -109,6 +120,30 @@ test("Chinese follow-ups keep the selected card and role in an English UI, inclu
     assert.equal(applied.length, 2);
     cleanup();
   }
+  const view = render(
+    <I18nextProvider i18n={i18n}>
+      <InspirationComposer.Provider
+        value={(text, intent) => {
+          assert.equal(intent.kind, "similar");
+          assert.match(text, /画像 1.*生成はしない/);
+          return true;
+        }}
+      >
+        <AgentInspiration
+          search={{
+            referenceLocale: "ja",
+            cards: [{ id: crypto.randomUUID(), sourceIndex: 0, notes }],
+            sources: [source],
+            retrievedAt: new Date().toISOString(),
+          }}
+        />
+      </InspirationComposer.Provider>
+    </I18nextProvider>,
+  );
+  fireEvent.click(view.getByRole("button", { name: "Preview 极简海报" }));
+  fireEvent.click(await view.findByRole("button", { name: "Find similar" }));
+  assert.ok(view.getByText("Added to your draft. Review before sending."));
+  cleanup();
   await new Promise((resolve) => setTimeout(resolve, 0));
   dom.restore();
 });
