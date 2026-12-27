@@ -265,14 +265,18 @@ export function AppHeader({
                   {t("common:legal.terms")}
                 </a>
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={handleSignOut}
-                className={cn("focus:bg-accent focus:text-foreground")}
-              >
-                <SignOut className="mr-2 h-4 w-4" />
-                {t("app:header.signOut")}
-              </DropdownMenuItem>
+              {!env.VITE_DESKTOP_MODE && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={handleSignOut}
+                    className={cn("focus:bg-accent focus:text-foreground")}
+                  >
+                    <SignOut className="mr-2 h-4 w-4" />
+                    {t("app:header.signOut")}
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
