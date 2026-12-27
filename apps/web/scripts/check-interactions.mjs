@@ -235,6 +235,13 @@ try {
     profile.isAdmin = true;
     await page.goto(`${origin}/flows/${flowId}`);
     await checkTemplatePublishing(true);
+    const share = button("Share");
+    await share.click();
+    await dialog.getByRole("switch", { name: "Link access" }).waitFor();
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    assert.equal(await share.evaluate((el) => document.activeElement === el), true);
+    console.log("PASS Flow share dialog returns focus on Escape");
     const node = (id) => page.locator(`.react-flow__node[data-id="${id}"]`);
     await node("first").click({ position: { x: 35, y: 50 } });
     await node("second").click({ button: "right", position: { x: 40, y: 180 } });
