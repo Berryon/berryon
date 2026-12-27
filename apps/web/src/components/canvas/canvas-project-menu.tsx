@@ -111,7 +111,7 @@ function BalanceReadout({ balanceMicroUsd }: { balanceMicroUsd: number | null | 
   );
 }
 
-function ByokKeysTrigger() {
+function ByokKeysTrigger({ compact }: { compact: boolean }) {
   const { t } = useTranslation("canvas");
   return (
     <button
@@ -122,7 +122,7 @@ function ByokKeysTrigger() {
       className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
     >
       <KeyIcon aria-hidden="true" className="h-3.5 w-3.5 text-primary" />
-      <span className="hidden sm:inline">{t("shortcutsMenus.byokKeys")}</span>
+      {compact ? null : <span className="hidden sm:inline">{t("shortcutsMenus.byokKeys")}</span>}
     </button>
   );
 }
@@ -292,7 +292,7 @@ export function CanvasProjectMenu({
       <SaveStatusText isSaving={isSaving} saveStatus={saveStatus} onSave={onSave} />
       <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-border" />
       {isSelfHost ? (
-        <ByokKeysTrigger />
+        <ByokKeysTrigger compact={variant === "embedded"} />
       ) : billingEnabled ? (
         <BalanceReadout balanceMicroUsd={balanceMicroUsd} />
       ) : null}

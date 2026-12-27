@@ -31,6 +31,12 @@ describe("desktop-runtime", () => {
     mkdirSync(webDir, { recursive: true });
     writeFileSync(path.join(webDir, "index.html"), "<!doctype html><div id='root'>desktop</div>");
 
+    mkdirSync(path.join(webDir, "examples"));
+    writeFileSync(path.join(webDir, "examples", "crayon.svg"), "<svg>web</svg>");
+    const examplesDir = path.join(rootDir, "examples");
+    mkdirSync(examplesDir);
+    writeFileSync(path.join(examplesDir, "index.html"), "<h1>samples</h1>");
+
     const token = "desktop-test-token-1234567890";
     const handle = await startDesktopRuntime({
       dataDir: path.join(rootDir, "data"),
@@ -39,6 +45,7 @@ describe("desktop-runtime", () => {
       byokEncryptionKey: "desktop-test-byok-secret-at-least-32-chars",
       desktopAuthToken: token,
       webDistDir: webDir,
+      examplesDir,
       enableWorker: false,
     });
     handles.push(handle);
@@ -62,6 +69,17 @@ describe("desktop-runtime", () => {
     });
     expect(html.status).toBe(200);
     expect(await html.text()).toContain("desktop");
+
+    for (const [route, body] of [
+      ["/examples/", "<h1>samples</h1>"],
+      ["/examples/crayon.svg", "<svg>web</svg>"],
+    ]) {
+      const res = await fetch(`${handle.origin}${route}`, {
+        headers: { [DESKTOP_TOKEN_HEADER]: token },
+      });
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe(body);
+    }
 
     const login = await fetch(`${handle.origin}/api/auth/sign-in/local-workspace`, {
       method: "POST",

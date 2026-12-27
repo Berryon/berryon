@@ -281,7 +281,7 @@ export async function startDesktopRuntime(
     const webDistDir = options.webDistDir ? path.resolve(options.webDistDir) : undefined;
 
     if (examplesDir && existsSync(examplesDir)) {
-      hostApp.on(["GET", "HEAD"], "/examples/*", async (c) => {
+      hostApp.on(["GET", "HEAD"], "/examples/*", async (c, next) => {
         const subPath = c.req.path.replace(/^\/examples\/?/, "") || "index.html";
         const direct = safeResolveUnder(examplesDir, subPath);
         if (direct) {
@@ -294,7 +294,7 @@ export async function startDesktopRuntime(
           );
           if (indexRes) return indexRes;
         }
-        return c.notFound();
+        return next();
       });
       hostApp.on(["GET", "HEAD"], "/examples", async (c) => {
         const res = await serveFileResponse(
