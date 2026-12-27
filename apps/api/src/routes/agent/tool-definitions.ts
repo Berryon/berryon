@@ -62,7 +62,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "web_search",
     description:
-      "Search public pages (text, default) or design references (text_to_image) by public keywords. Only on explicit user request, use image_to_image with an active pinNumber or a selected/attached referenceId plus optional region. Sends the image or local crop to DeepSeek. Returns up to five attributed excerpts, no image files.",
+      "Search public pages (text, default) or design references (text_to_image) by public keywords. Only on explicit user request, use image_to_image with an active pinNumber or a selected/attached referenceId plus optional region. Sends the image or local crop to DeepSeek. Returns up to five attributed excerpts. For visual exploration, use alternateQuery for a distinct second direction. Curated cards appear in chat and are not canvas assets.",
     inputSchema: webSearchInputSchema,
     execution: "server",
     mutatesCanvas: false,

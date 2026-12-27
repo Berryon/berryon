@@ -272,6 +272,40 @@ export const agentWebSearchSourceSchema = z.object({
   imageAlt: z.string().min(1).max(240).optional(),
 });
 
+export const inspirationImageUrlSchema = z
+  .string()
+  .max(4096)
+  .regex(/^https:\/\/search-image\.deepseeksvc\.com\/image\/[a-zA-Z0-9_][a-zA-Z0-9_.~-]*$/);
+export const inspirationPreviewsSchema = z
+  .array(
+    z.object({
+      id: z.uuid(),
+      url: inspirationImageUrlSchema,
+    }),
+  )
+  .max(4);
+
+const visualNote = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .regex(/^[^<>\r\n]+$/);
+export const inspirationNotesSchema = z.object({
+  label: visualNote.max(48),
+  light: visualNote,
+  composition: visualNote,
+  palette: visualNote,
+  material: visualNote,
+});
+export type InspirationNotes = z.infer<typeof inspirationNotesSchema>;
+export const inspirationCardSchema = z.object({
+  id: z.uuid(),
+  sourceIndex: z.number().int().min(0).max(4),
+  notes: inspirationNotesSchema,
+});
+export type InspirationCard = z.infer<typeof inspirationCardSchema>;
+
 export const actionStatusSchema = z.object({
   type: z.string(),
   label: z.string(),
@@ -287,6 +321,7 @@ export const actionStatusSchema = z.object({
   webSearch: z
     .object({
       mode: agentWebSearchModeSchema.optional(),
+      cards: z.array(inspirationCardSchema).max(4).optional(),
       sources: z.array(agentWebSearchSourceSchema).max(5),
       retrievedAt: z.iso.datetime(),
     })

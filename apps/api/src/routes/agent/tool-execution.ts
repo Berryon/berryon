@@ -60,6 +60,7 @@ export interface EmitActionContext {
   trustedUserText?: string;
   copySources?: string[];
   verifyCopy?: VerifyCopy;
+  curateImages?: import("./inspiration").CurateImages;
   reviewOutput?: import("./output-review").ReviewOutput;
   documentReceipts?: import("./definition-tool-guard").DocumentReviewReceipts;
   clearRequiredTool?: (toolName: string) => void;

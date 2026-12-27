@@ -44,6 +44,7 @@ import {
   getAgentTaskResultGridClass,
   getAgentTaskResultTileClass,
 } from "./agent-generation-task-layout";
+import { AgentInspiration } from "./agent-inspiration";
 import { AgentMessageErrorCard } from "./agent-message-error-card";
 import { AgentMessageModeLabel } from "./agent-message-mode-label";
 import { AgentMessageRoleLabel } from "./agent-message-role-label";
@@ -754,6 +755,13 @@ export const MessageBubble = memo(function MessageBubble({
     <div data-chat-message-role="assistant" className="flex w-full flex-col items-start gap-2">
       <AgentMessageRoleLabel working={isWorking} />
       {assistantDetail ?? (processTrace ? <AgentProcessTrace trace={processTrace} /> : null)}
+      {processActions.map((action) =>
+        action.type === "web_search" &&
+        action.status === "success" &&
+        action.webSearch?.cards?.length ? (
+          <AgentInspiration key={action.toolCallId} search={action.webSearch} />
+        ) : null,
+      )}
       {isWorking && !processTrace ? (
         <Shimmer className="px-1 text-xs text-muted-foreground">
           {t("agentEvents.process.responding")}
