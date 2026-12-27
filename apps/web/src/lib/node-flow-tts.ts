@@ -1,4 +1,5 @@
 import {
+  type AudioClipInput,
   defaultTtsVoiceId,
   getTtsModelConfig,
   listTtsVoices,
@@ -95,7 +96,16 @@ export function quoteNodeFlowTtsMicroUsd(model: TtsModelId, textLength: number):
 }
 
 /** Canonical identity of a generation attempt; any payload change means a different request. */
-export function nodeFlowTtsAttemptSignature(input: NodeFlowVoiceoverInput): string {
+export function nodeFlowTtsAttemptSignature(
+  input: NodeFlowVoiceoverInput | AudioClipInput,
+): string {
+  if ("durationSeconds" in input)
+    return JSON.stringify([
+      input.model,
+      input.text,
+      input.durationSeconds,
+      input.model === "music" && input.instrumental,
+    ]);
   return JSON.stringify([input.model, input.text, input.voiceId, input.speed]);
 }
 
@@ -106,7 +116,7 @@ export function nodeFlowTtsAttemptSignature(input: NodeFlowVoiceoverInput): stri
  */
 export function nextNodeFlowTtsAttempt(
   pending: NodeFlowTtsAttempt | null,
-  input: NodeFlowVoiceoverInput,
+  input: NodeFlowVoiceoverInput | AudioClipInput,
   createKey: () => string = () => crypto.randomUUID(),
 ): NodeFlowTtsAttempt {
   const signature = nodeFlowTtsAttemptSignature(input);
@@ -122,11 +132,16 @@ export function nextNodeFlowTtsAttempt(
  * text plus a second generic toast.
  */
 export async function generateNodeFlowVoiceover(
-  input: NodeFlowVoiceoverInput,
+  input: NodeFlowVoiceoverInput | AudioClipInput,
   requestKey: string,
   ownerId: string,
 ): Promise<NodeFlowVoiceoverAsset> {
-  return unwrap(
-    quietApi.api.tts.generate.$post({ json: { ...input, requestKey } }, accountRequest(ownerId)),
-  );
+  for (let poll = 0; poll < 150; poll++) {
+    const result = await unwrap(
+      quietApi.api.tts.generate.$post({ json: { ...input, requestKey } }, accountRequest(ownerId)),
+    );
+    if (!("pending" in result)) return result;
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+  }
+  throw new Error("Audio generation still pending");
 }

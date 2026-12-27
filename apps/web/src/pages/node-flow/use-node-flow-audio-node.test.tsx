@@ -159,7 +159,7 @@ test("generateTts starts a new attempt when the payload changes", async () => {
   const calls = stubTts(2);
   const { hook } = renderAudioNodeHook(audioDocument());
   const input = {
-    model: "kokoro",
+    model: "kokoro" as const,
     text: "Hello",
     voiceId: "af_heart",
     speed: 1,
@@ -195,7 +195,7 @@ function stubTtsFailure(status: number, code: string, details?: Record<string, u
 }
 
 const TTS_INPUT = {
-  model: "kokoro",
+  model: "kokoro" as const,
   text: "Hello",
   voiceId: "af_heart",
   speed: 1,
@@ -227,8 +227,8 @@ test("a 429 shows the localized retry-after wait and keeps the key for the retry
     await hook.result.current.generateTts("audio-1", TTS_INPUT);
   });
   assert.deepEqual(errors, [
-    "Too many voiceover requests. Try again in 13s.",
-    "Too many voiceover requests. Try again in 13s.",
+    "Too many audio requests. Try again in 13s.",
+    "Too many audio requests. Try again in 13s.",
   ]);
   assert.equal(updates.length, 0);
   assert.equal(calls[0]?.body.requestKey, calls[1]?.body.requestKey);
@@ -246,7 +246,7 @@ test("a 429 without retryAfterSeconds falls back to the generic wait copy", asyn
   await act(async () => {
     await hook.result.current.generateTts("audio-1", TTS_INPUT);
   });
-  assert.deepEqual(errors, ["Too many voiceover requests. Try again shortly."]);
+  assert.deepEqual(errors, ["Too many audio requests. Try again shortly."]);
 });
 
 test("a 402 insufficient balance opens the top-up dialog with localized copy", async () => {
@@ -260,7 +260,7 @@ test("a 402 insufficient balance opens the top-up dialog with localized copy", a
   await act(async () => {
     await hook.result.current.generateTts("audio-1", TTS_INPUT);
   });
-  assert.deepEqual(errors, ["Not enough balance for this voiceover. Top up and try again."]);
+  assert.deepEqual(errors, ["Not enough balance for this audio. Top up and try again."]);
   assert.equal(updates.length, 0);
   assert.equal(useRechargeStore.getState().isOpen, true);
 });
@@ -302,4 +302,26 @@ test("terminal retry-limit and deleted-asset failures rotate requestKey so the n
     assert.notEqual(calls[0]?.body.requestKey, calls[1]?.body.requestKey);
     mock.restoreAll();
   }
+});
+
+test("a timed clip retries the same key and writes its playable asset to the node", async () => {
+  const calls = stubTts(1);
+  const { hook, updates } = renderAudioNodeHook(audioDocument());
+  const input = {
+    model: "effect",
+    text: "Rain",
+    durationSeconds: 2,
+    approvedMicroUsd: 4800,
+  } as const;
+  for (let i = 0; i < 2; i++)
+    await act(async () => {
+      await hook.result.current.generateTts("audio-1", input);
+    });
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[0].body, { ...input, requestKey: calls[1].body.requestKey });
+  assert.equal(updates.length, 1);
+  assert.deepEqual(updates[0].patch, {
+    media: { id: "asset-tts-1", url: "https://media.berryon.ai/tts.wav", duration: 2 },
+    title: "tts.wav",
+  });
 });

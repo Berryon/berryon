@@ -381,3 +381,117 @@ it("retains voiceover audio and skips failure writes on a cleanup lock timeout",
   );
   expect(await db.select().from(ttsRequests)).toMatchObject([{ status: "pending" }]);
 });
+
+async function setupMusic(balance = 75000) {
+  const { id, storage } = await setup(balance);
+  vi.stubEnv("APIMART_API_KEY", "test");
+  const taskId = "task_01M24YMN4EV04M84R5QYM77R1E";
+  const transport = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(
+      Response.json({ code: 200, data: [{ task_id: taskId, status: "submitted" }] }),
+    );
+  vi.stubGlobal("fetch", transport);
+  const services = createMockServices();
+  const app = new Hono()
+    .use("*", servicesMiddleware({ ...services, r2Service: storage }))
+    .route("/", ttsRoute);
+  const post = (patch: Record<string, unknown> = {}) =>
+    app.request("/generate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        model: "music",
+        text: "Warm piano",
+        instrumental: true,
+        durationSeconds: 30,
+        requestKey: "music-1",
+        approvedMicroUsd: 75000,
+        ...patch,
+      }),
+    });
+  return { post, transport, id, taskId, storage };
+}
+
+it("admits and moderates once, polls without consuming retries, then reuses a failed download", async () => {
+  const { id, post, transport, taskId, storage } = await setupMusic();
+  const policy = await import("../lib/generation-task-service-helpers");
+  const review = vi.spyOn(policy, "assertGenerationPromptModerated").mockResolvedValue();
+  expect((await post({ approvedMicroUsd: 74999 })).status).toBe(409);
+  expect(transport).not.toHaveBeenCalled();
+  expect((await post()).status).toBe(202);
+  expect((await post({ instrumental: false })).status).toBe(409);
+  expect((await post({ approvedMicroUsd: 1 })).status).toBe(409);
+  for (let i = 0; i < 4; i++) {
+    transport.mockResolvedValueOnce(
+      Response.json({ code: 200, data: { id: taskId, status: "processing" } }),
+    );
+    expect((await post()).status).toBe(202);
+  }
+  transport
+    .mockResolvedValueOnce(
+      Response.json({
+        code: 200,
+        data: {
+          id: taskId,
+          status: "completed",
+          result: { music: [{ duration: 119.8, audio_url: "https://example.com/result.mp3" }] },
+        },
+      }),
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockResolvedValueOnce(new Response("audio", { headers: { "content-type": "audio/mpeg" } }));
+  expect((await post()).status).toBe(502);
+  expect(await getBalanceMicroUsd(id)).toBe(75000);
+  const response = await post();
+  const body = await response.json();
+  expect(body).toMatchObject({
+    success: true,
+    data: { durationSeconds: 120, mimeType: "audio/mpeg" },
+  });
+  expect(await (await post()).json()).toEqual(body);
+  expect(review).toHaveBeenCalledExactlyOnceWith({ prompt: "Warm piano" });
+  expect(transport.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+  expect(storage.getUploadCalls()).toHaveLength(1);
+  expect(await getBalanceMicroUsd(id)).toBe(0);
+  expect(await db.select().from(balanceLedger)).toHaveLength(1);
+});
+
+it("fails closed before synthesis when the generation policy blocks a clip", async () => {
+  const { post, transport } = await setupMusic();
+  const policy = await import("../lib/generation-task-service-helpers");
+  vi.spyOn(policy, "assertGenerationPromptModerated").mockRejectedValue(new Error("blocked"));
+  expect((await post()).status).toBe(403);
+  expect(transport).not.toHaveBeenCalled();
+  expect(await db.select().from(balanceLedger)).toHaveLength(0);
+});
+
+it("checks balance before submitting a clip", async () => {
+  const { post, transport } = await setupMusic(74999);
+  expect((await post()).status).toBe(402);
+  expect(transport).not.toHaveBeenCalled();
+});
+
+it("does not repeat a submission with an ambiguous response", async () => {
+  const { post, transport } = await setupMusic();
+  transport.mockReset().mockRejectedValueOnce(new Error("connection lost"));
+  expect((await post()).status).toBe(502);
+  expect((await post()).status).toBe(429);
+  expect(transport).toHaveBeenCalledOnce();
+  expect(await db.select().from(balanceLedger)).toHaveLength(0);
+});
+
+it("serializes duplicate polls and rejects a second reservation while music is running", async () => {
+  const { post, transport, taskId } = await setupMusic();
+  expect((await post()).status).toBe(202);
+  expect((await post({ requestKey: "music-2" })).status).toBe(402);
+  let duplicateStatus: number | undefined;
+  transport.mockImplementationOnce(async () => {
+    duplicateStatus = (await post()).status;
+    return Response.json({ code: 200, data: { id: taskId, status: "failed" } });
+  });
+  expect((await post()).status).toBe(502);
+  expect(duplicateStatus).toBe(202);
+  expect(transport).toHaveBeenCalledTimes(2);
+  expect(await db.select().from(balanceLedger)).toHaveLength(0);
+});

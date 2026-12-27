@@ -166,7 +166,7 @@ export function NodeFlowTimeline({
   const plan = useMemo(() => buildNodeFlowTimeline(document), [document]);
   const beginChange = useVoiceoverChanges(plan.shots, beginVoiceoverChange);
   const candidateShots = useMemo(() => getNodeFlowTimelineCandidateShots(document), [document]);
-  const voiceoverAudioNodes = useMemo(() => getNodeFlowVoiceoverCandidates(document), [document]);
+  const audioNodes = useMemo(() => getNodeFlowVoiceoverCandidates(document), [document]);
   // Persisted on the timeline so the choice survives a reload.
   const exportQuality = plan.exportQuality ?? NODE_FLOW_TIMELINE_DEFAULT_EXPORT_QUALITY;
   const totalSeconds = formatSeconds(plan.totalSeconds);
@@ -297,8 +297,24 @@ export function NodeFlowTimeline({
 
   const changeMusicTrack = (value: string) => {
     const track = NODE_FLOW_MUSIC_TRACKS.find((option) => option === value);
-    if (!track) return;
-    commitTimeline((current) => setNodeFlowTimelineAudio(current, { musicTrack: track }));
+    const saved = commitTimeline((current) => {
+      if (track)
+        return setNodeFlowTimelineAudio(current, {
+          musicTrack: track,
+          musicUrl: null,
+          musicName: null,
+        });
+      const node = current.nodes.find(
+        (entry) => entry.type === "audio" && `node:${entry.id}` === value,
+      );
+      return node?.media?.url
+        ? setNodeFlowTimelineAudio(current, {
+            musicUrl: node.media.url,
+            musicName: node.title.trim() || t("timeline.untitledAudio"),
+          })
+        : current;
+    });
+    setMusicUploadError(!saved);
   };
 
   const changeMusicVolume = (percent: number) =>
@@ -466,7 +482,7 @@ export function NodeFlowTimeline({
                     uploadAudio={onUploadAudio}
                     beginChange={beginChange}
                     apply={applyTimelineUpdate}
-                    audioNodes={voiceoverAudioNodes}
+                    audioNodes={audioNodes}
                   />
                 </span>
               </span>
@@ -555,36 +571,44 @@ export function NodeFlowTimeline({
         <div className="nf-timeline-audio flex flex-col gap-2">
           <div className="nf-timeline-footer-row">
             <span className="nf-timeline-transition-label">{t("timeline.audioTitle")}</span>
-            <span className="nf-timeline-transition">
+            <span className="nf-timeline-transition min-w-0 flex-wrap justify-end">
               <select
-                className="h-[26px] rounded-full border border-border bg-background px-2 text-xs text-foreground disabled:opacity-50"
+                className="h-[26px] max-w-[10rem] rounded-full border border-border bg-background px-2 text-xs text-foreground disabled:opacity-50"
                 data-timeline-music="true"
                 aria-label={t("timeline.audioTitle")}
-                value={audio.musicTrack}
-                disabled={Boolean(customMusicUrl)}
+                value={customMusicUrl ? "custom" : audio.musicTrack}
+                disabled={musicUploading}
                 onChange={(event) => changeMusicTrack(event.target.value)}
               >
+                {customMusicUrl && (
+                  <option value="custom" data-timeline-music-custom="true">
+                    {audioDisplayName(customMusicUrl, audio.musicName ?? null)}
+                  </option>
+                )}
                 {NODE_FLOW_MUSIC_TRACKS.map((track) => (
                   <option key={track} value={track}>
                     {t(MUSIC_TRACK_LABEL_KEYS[track] ?? "timeline.musicNone")}
                   </option>
                 ))}
+                {audioNodes.length > 0 && (
+                  <optgroup label={t("audioNode.pickMusic")}>
+                    {audioNodes.map((node) => (
+                      <option key={node.nodeId} value={`node:${node.nodeId}`}>
+                        {node.title || t("timeline.untitledAudio")}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
               {customMusicUrl ? (
-                <>
-                  <span className="nf-timeline-transition-label">{t("timeline.customMusic")}</span>
-                  <span className="nf-timeline-shot-duration" data-timeline-music-custom="true">
-                    {audioDisplayName(customMusicUrl, audio.musicName ?? null)}
-                  </span>
-                  <button
-                    type="button"
-                    className="nf-timeline-transition-option"
-                    data-timeline-music-clear="true"
-                    onClick={clearCustomMusic}
-                  >
-                    {t("timeline.removeMusic")}
-                  </button>
-                </>
+                <button
+                  type="button"
+                  className="nf-timeline-transition-option"
+                  data-timeline-music-clear="true"
+                  onClick={clearCustomMusic}
+                >
+                  {t("timeline.removeMusic")}
+                </button>
               ) : (
                 <>
                   <button

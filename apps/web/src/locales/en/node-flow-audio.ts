@@ -36,12 +36,19 @@ export const audio = {
 };
 
 export const audioNode = {
+  mode: { voice: "Voice", music: "Music", effect: "Sound effect" },
+  description: "Description",
+  length: "Target length",
+  instrumental: "Instrumental",
+  musicExample: "Warm piano and brushed drums, slow and spacious",
+  effectExample: "Distant thunder rolling over a forest",
+  pickMusic: "Music from audio node",
   hint: "Billed per character from your balance. With your own key or a self-hosted deployment, your provider bills you directly.",
   selfHostHint: "You use your own API key. Your provider determines the final charge.",
   estimatedCost: "Estimated cost: {{cost}}",
-  insufficientBalance: "Not enough balance for this voiceover. Top up and try again.",
-  rateLimited: "Too many voiceover requests. Try again shortly.",
-  retryAfter: "Too many voiceover requests. Try again in {{seconds}}s.",
+  insufficientBalance: "Not enough balance for this audio. Top up and try again.",
+  rateLimited: "Too many audio requests. Try again shortly.",
+  retryAfter: "Too many audio requests. Try again in {{seconds}}s.",
   title: "Audio node",
   empty: "No audio yet",
   generate: "Generate audio",

@@ -25,6 +25,7 @@ function readRetryAfterSeconds(details: unknown): number | null {
 export const TERMINAL_TTS_ATTEMPT_CODES = new Set([
   "TTS_ATTEMPTS_EXHAUSTED",
   "TTS_ASSET_MISSING",
+  "AUDIO_TASK_FAILED",
   "TTS_REQUEST_KEY_MISMATCH",
 ]);
 

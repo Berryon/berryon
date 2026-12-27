@@ -36,12 +36,19 @@ export const audio = {
 };
 
 export const audioNode = {
+  mode: { voice: "配音", music: "音乐", effect: "音效" },
+  description: "描述",
+  length: "目标时长",
+  instrumental: "纯音乐",
+  musicExample: "温暖的钢琴与轻柔的鼓刷声，节奏舒缓",
+  effectExample: "远处的雷声在林间回荡",
+  pickMusic: "从音频节点选择配乐",
   hint: "按字符从余额中计费；使用自带密钥或自部署时，由你的服务商直接计费。",
   selfHostHint: "使用自己的 API 密钥，费用以服务商账单为准。",
   estimatedCost: "预计费用：{{cost}}",
-  insufficientBalance: "余额不足，无法生成配音。请充值后重试。",
-  rateLimited: "配音请求过于频繁，请稍后再试。",
-  retryAfter: "配音请求过于频繁，请 {{seconds}} 秒后再试。",
+  insufficientBalance: "余额不足，无法生成音频。请充值后重试。",
+  rateLimited: "音频请求过于频繁，请稍后再试。",
+  retryAfter: "音频请求过于频繁，请 {{seconds}} 秒后再试。",
   title: "音频节点",
   empty: "暂无音频",
   generate: "生成音频",
