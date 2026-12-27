@@ -39,9 +39,6 @@ export const canvas = {
     select: "Select reference",
     remove: "Deselect",
     similar: "Find similar",
-    more: "Search for more visual references like these. Do not generate yet. Visual traits: “{{description}}”",
-    prompt:
-      "Keep my subject and draft a design plan using these visual traits. Do not generate yet. {{brief}}",
     added: "Added to your draft. Review before sending.",
     busy: "Wait for the current action to finish and switch to Agent mode.",
   },

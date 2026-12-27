@@ -309,17 +309,22 @@ export function buildMastraTools(input: {
                 });
               }
             };
-            await emitStatus();
+            // Research handlers announce pending only after reserving budget and skipping duplicates.
+            const research = toolSpec.name === "web_search" || toolSpec.name === "web_fetch";
+            if (!research) await emitStatus();
             try {
-              // This boundary owns tool lifecycle status, including canvas acknowledgements.
               const toolStream: SSEStream = {
                 get aborted() {
                   return input.stream.aborted;
                 },
-                writeSSE: (event) =>
-                  event.event === "action_status"
-                    ? Promise.resolve()
-                    : input.stream.writeSSE(event),
+                writeSSE: async (event) => {
+                  if (
+                    event.event !== "action_status" ||
+                    (research && JSON.parse(event.data).status === "pending")
+                  ) {
+                    await input.stream.writeSSE(event);
+                  }
+                },
               };
               const previousRecovery = input.emitCtx.referenceRecovery;
               let status = await emitPreparedToolAction(prepared.action, toolStream, input.emitCtx);
