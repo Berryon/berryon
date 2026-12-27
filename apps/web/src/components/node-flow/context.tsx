@@ -2,7 +2,6 @@ import type {
   NodeFlowDocument,
   NodeFlowGroupColor,
   NodeFlowImageDraft,
-  NodeFlowImageEdit,
   NodeFlowMedia,
   NodeFlowNode,
 } from "@repo/shared";
@@ -12,6 +11,7 @@ import type {
   ApplyFlowAgentOperationsResult,
   FlowAgentApplicableOperation,
 } from "@/lib/node-flow-agent-plan";
+import type { FlowImageToolRequest } from "@/lib/node-flow-image-operation";
 import type { NodeFlowImagePreferencePatch } from "@/lib/node-flow-image-preferences";
 import type { NodeFlowAutoLayoutMode } from "@/lib/node-flow-layout-types";
 import type { NodeFlowResultPreviewSnapshot } from "@/lib/node-flow-result-preview";
@@ -92,7 +92,7 @@ export interface NodeFlowUIContextValue {
   onImageEdit?: (
     sourceId: string,
     title: string,
-    request: NodeFlowImageEdit,
+    request: FlowImageToolRequest,
     signal: AbortSignal,
   ) => Promise<boolean>;
   onRetryImageEdit?: (nodeId: string, runId: string) => void;

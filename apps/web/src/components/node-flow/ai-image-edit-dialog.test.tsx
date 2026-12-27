@@ -53,6 +53,7 @@ test("outpaint freezes original pixels and the displayed approval once, preservi
           closed = true;
         }}
         onSubmit={async (_source, _title, request) => {
+          assert.equal(request.kind, "image-edit");
           submitted.push(request);
           return gate;
         }}

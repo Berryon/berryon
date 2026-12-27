@@ -1,5 +1,6 @@
 import {
   type NodeFlowDocument,
+  type NodeFlowImageDraft,
   type NodeFlowImageEdit,
   type NodeFlowSubmission,
   nodeFlowImageEditSchema,
@@ -8,17 +9,26 @@ import {
   assertNodeFlowCapacity,
   beginNodeFlowRun,
   createNodeFlowNode,
+  createNodeFlowRun,
   getNodeFlowNodeSize,
   getNodeFlowRun,
   isNodeFlowNodeLocked,
 } from "./node-flow";
+
+export type FlowImageToolRequest =
+  | NodeFlowImageEdit
+  | {
+      kind: "preset";
+      approvedMicroUsd: number;
+      input: { projectId: string; imageData: string; image: NodeFlowImageDraft; prompt: string };
+    };
 
 export type ImageEditIntent =
   | {
       sourceId: string;
       signal?: AbortSignal;
       title: string;
-      request: NodeFlowImageEdit;
+      request: FlowImageToolRequest;
       onInsert: (before: NodeFlowDocument, after: NodeFlowDocument) => void;
     }
   | { retryId: string };
@@ -49,12 +59,13 @@ export function prepareNodeFlowImageEdit(
     if (!previous.taskId) id = previous.id;
   } else {
     if (intent.signal?.aborted) throw new Error("runFailed");
-    request = nodeFlowImageEditSchema.parse(intent.request);
+    const { input } = intent.request;
     const source = document.nodes.find((n) => n.id === intent.sourceId);
     if (
       source?.type !== "image" ||
       !source.media ||
-      source.media.url !== request.input.imageData ||
+      source.media.url !== input.imageData ||
+      input.projectId !== projectId ||
       isNodeFlowNodeLocked(document, source.id) ||
       document.nodes.some((n) => n.id === nodeId)
     )
@@ -67,6 +78,10 @@ export function prepareNodeFlowImageEdit(
       id: nodeId,
       title: intent.title,
       count: 1,
+      ...(intent.request.kind === "preset" && {
+        image: intent.request.input.image,
+        prompt: intent.request.input.prompt.trim(),
+      }),
     });
     const size = getNodeFlowNodeSize(target);
     for (const node of [...document.nodes].sort((a, b) => a.position.y - b.position.y)) {
@@ -84,6 +99,10 @@ export function prepareNodeFlowImageEdit(
       nodes: [...document.nodes, { ...target, position }],
       edges: [...document.edges, { id: crypto.randomUUID(), source: source.id, target: nodeId }],
     };
+    if (intent.request.kind === "preset") {
+      return { graph, run: createNodeFlowRun(graph, nodeId, projectId, id) };
+    }
+    request = nodeFlowImageEditSchema.parse(intent.request);
     inputs = [{ nodeId: source.id, media: { ...source.media } }];
   }
   if (request.input.projectId !== projectId) throw new Error("missingReference");

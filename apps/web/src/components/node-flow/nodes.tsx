@@ -239,18 +239,16 @@ function MediaTools({ node, onPreview }: { node: NodeFlowNode; onPreview: () => 
                   </Button>
                 </span>
               </FlowTooltip>
-              <span className="nf-media-tool-anchor">
-                <NodeFlowImageMoreMenu
-                  source={imageSource}
-                  disabled={!canEditImage}
-                  onSplit={async (grid) => {
-                    // Return the real pipeline promise: the menu keeps its splitting state (and
-                    // blocks a second split) until the uploads and the batch insert finish.
-                    if (!imageSource) return;
-                    await imageEdit?.splitImageToGrid(imageSource, grid);
-                  }}
-                />
-              </span>
+              <NodeFlowImageMoreMenu
+                source={imageSource}
+                disabled={!canEditImage}
+                onSplit={async (grid) => {
+                  // Return the real pipeline promise: the menu keeps its splitting state (and
+                  // blocks a second split) until the uploads and the batch insert finish.
+                  if (!imageSource) return;
+                  await imageEdit?.splitImageToGrid(imageSource, grid);
+                }}
+              />
             </>
           )}
         </div>
