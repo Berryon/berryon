@@ -34,7 +34,12 @@ export function useFlowAgentChat({
   editor: Pick<NodeFlowEditor, "commit" | "graph" | "selectedIds" | "getNewNodeDraft">;
   readDocument: () => NodeFlowDocument;
   run: Pick<FlowAgentRunController, "submit" | "report" | "takeReport" | "awaitingNodeIds"> &
-    Partial<Pick<FlowAgentRunController, "serverRuns" | "startedHere" | "waiting" | "refresh">>;
+    Partial<
+      Pick<
+        FlowAgentRunController,
+        "serverRuns" | "startedHere" | "waiting" | "refresh" | "media" | "running"
+      >
+    >;
   open: boolean;
 }) {
   const { t } = useTranslation("nodeFlow");
@@ -76,11 +81,19 @@ export function useFlowAgentChat({
   }, [finished, open, working, queryClient, projectId]);
   const host: FlowAgentHost = {
     projectId,
-    execute: (action) => {
+    execute: async (action, isActive) => {
       const graph = () =>
         snapshotFlowAgentGraph(live.current.readDocument(), live.current.editor.selectedIds);
-      if (action._type === "request_flow_run") {
-        const outcome = live.current.run.submit(action);
+      if (action._type === "request_flow_run" || action._type === "request_flow_media") {
+        const { run } = live.current;
+        const outcome =
+          run.running || run.media?.busy
+            ? { error: "An earlier request is still running." }
+            : action._type === "request_flow_run"
+              ? run.submit(action)
+              : ((await run.media?.submit(action, isActive)) ?? {
+                  error: "Media edits are unavailable.",
+                });
         return "error" in outcome
           ? { success: false, error: outcome.error, result: { graph: graph(), created: {} } }
           : { success: true, result: { graph: graph(), created: {}, run: outcome.receipt } };
@@ -119,7 +132,11 @@ export function useFlowAgentChat({
       const outcome = await sendFlowAgentMessage({
         userId: ownerId,
         message,
-        graph: snapshotFlowAgentGraph(readDocument(), editor.selectedIds, run.awaitingNodeIds()),
+        graph: snapshotFlowAgentGraph(
+          readDocument(),
+          editor.selectedIds,
+          new Set([...run.awaitingNodeIds(), ...(run.media?.awaitingNodeIds ?? [])]),
+        ),
         host,
       });
       if (outcome === "duplicate")

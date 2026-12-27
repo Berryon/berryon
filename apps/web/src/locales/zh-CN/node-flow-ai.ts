@@ -49,7 +49,21 @@ export const nodeFlowAi = {
       characterSheet: "写一段角色设定，连接 2 张不同姿态的图片",
       voiceoverBranch: "给选中的节点补上脚本和配音节点",
     },
+    media: {
+      changed: "编辑内容或价格已变更，请重新确认。",
+      dismiss: "暂不编辑",
+      title: "编辑素材",
+      approve: "确认编辑 {{cost}}",
+      blocked: "素材或余额已变化，请重新申请编辑。",
+      done: "已完成",
+      close: "关闭",
+    },
     steps: {
+      edit_media: {
+        running: "正在准备素材编辑…",
+        done: "已准备好素材编辑请求",
+        failed: "无法准备素材编辑请求",
+      },
       edit_flow: {
         running: "正在修改画布…",
         done: "画布已更新",

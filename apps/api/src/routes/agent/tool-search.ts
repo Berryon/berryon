@@ -15,6 +15,7 @@ export const CORE_EAGER_TOOL_NAMES = new Set([
   "list_models",
   "edit_flow",
   "run_nodes",
+  "edit_media",
   "web_search",
   "ask_user",
   SEARCH_TOOLS_NAME,

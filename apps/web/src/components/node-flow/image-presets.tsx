@@ -29,6 +29,55 @@ const angles = {
 } as const;
 const directions = ["topLeft", "above", "topRight", "left", "front", "right", "back"] as const;
 
+export function buildImagePreset(
+  id: Preset,
+  t: import("i18next").TFunction<"nodeFlow">,
+  {
+    horizontal = 45,
+    vertical = 0,
+    distance = 100,
+    direction = "topLeft",
+    temperature = 4500,
+    strength = 70,
+    description = "",
+    draft,
+  }: {
+    horizontal?: number;
+    vertical?: number;
+    distance?: number;
+    direction?: (typeof directions)[number];
+    temperature?: number;
+    strength?: number;
+    description?: string;
+    draft?: string;
+  },
+) {
+  const image = { model: NANO_BANANA_3_MODEL_ID, ...presets[id] };
+  const view = (Object.keys(angles) as (keyof typeof angles)[]).find(
+    (key) => angles[key][0] === horizontal && angles[key][1] === vertical,
+  );
+  const prompt =
+    id === "angle"
+      ? t("aiEdit.anglePrompt", {
+          view: view ? t(`aiEdit.${view}`) : t("aiEdit.custom"),
+          horizontal,
+          vertical,
+          distance,
+        })
+      : id === "relight"
+        ? t("aiEdit.relightPrompt", {
+            lighting:
+              description.trim() ||
+              t("aiEdit.lighting", {
+                direction: t(`aiEdit.${direction}`),
+                temperature,
+                strength,
+              }),
+          })
+        : (draft ?? t(`aiEdit.${id}Prompt`));
+  return { image, prompt, view };
+}
+
 export function ImageRange({
   label,
   value,
@@ -81,29 +130,16 @@ export function useImagePreset(operation: NodeFlowImageEdit["operation"] | Prese
   const [drafts, setDrafts] = useState<Partial<Record<Preset, string>>>({});
   if (!Object.hasOwn(presets, operation)) return null;
   const id = operation as Preset;
-  const image = { model: NANO_BANANA_3_MODEL_ID, ...presets[id] };
-  const view = (Object.keys(angles) as (keyof typeof angles)[]).find(
-    (key) => angles[key][0] === horizontal && angles[key][1] === vertical,
-  );
-  const prompt =
-    id === "angle"
-      ? t("aiEdit.anglePrompt", {
-          view: view ? t(`aiEdit.${view}`) : t("aiEdit.custom"),
-          horizontal,
-          vertical,
-          distance,
-        })
-      : id === "relight"
-        ? t("aiEdit.relightPrompt", {
-            lighting:
-              description.trim() ||
-              t("aiEdit.lighting", {
-                direction: t(`aiEdit.${direction}`),
-                temperature,
-                strength,
-              }),
-          })
-        : (drafts[id] ?? t(`aiEdit.${id}Prompt`));
+  const { image, prompt, view } = buildImagePreset(id, t, {
+    horizontal,
+    vertical,
+    distance,
+    direction,
+    temperature,
+    strength,
+    description,
+    draft: drafts[id],
+  });
   const controls = (
     <div className="grid min-w-0 content-center gap-3">
       <div className="text-xs text-muted-foreground">

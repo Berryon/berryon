@@ -400,6 +400,7 @@ export function buildMastraTools(input: {
                         input.emitCtx.flowGraph,
                         acknowledgement.flowResult.run,
                         input.request.responseLanguage ?? input.emitCtx.userMessage,
+                        toolSpec.name === "edit_media",
                       );
                       input.finishWithMessage?.(
                         typeof note === "string" && note.trim()

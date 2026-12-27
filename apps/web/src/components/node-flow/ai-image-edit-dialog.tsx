@@ -1,9 +1,6 @@
 import {
-  expandImageSchema,
   MAX_NODE_FLOW_PROMPT_LENGTH,
   type NodeFlowImageEdit,
-  quoteExpandMicroUsd,
-  quoteFixedOperationMicroUsd,
   quoteNanoBanana3InpaintMicroUsd,
 } from "@repo/shared";
 import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
@@ -25,7 +22,6 @@ import {
 } from "@/components/canvas/studio-mask-utils";
 import {
   buildUpscaleOptionSections,
-  buildUpscaleSubmissionSpec,
   type UpscaleChoice,
 } from "@/components/canvas/use-toolbar-upscale-utils";
 import { CdnImage } from "@/components/common/cdn-image";
@@ -36,7 +32,7 @@ import { uploadInpaintMask } from "@/lib/generation-task-submissions";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import type { NodeFlowImageEditSource } from "@/lib/node-flow-image-edit-types";
 import type { FlowImageToolRequest } from "@/lib/node-flow-image-operation";
-import { resolveNodeFlowImageGeneration } from "@/lib/node-flow-image-settings";
+import { buildImageEdit } from "@/lib/node-flow-media-requests";
 import { isEditableKeyboardTarget } from "@/lib/overlay-keyboard";
 import type { NodeFlowUIContextValue } from "./context";
 import { useNodeFlowDialogReturnFocus } from "./dialog-return-focus";
@@ -101,7 +97,6 @@ export function FlowImageEditDialog({
   const width = operation === "expand" ? geometry.targetWidth : dims.width;
   const height = operation === "expand" ? geometry.targetHeight : dims.height;
   const base = { projectId, imageData: source.url };
-  const expand = { ...base, ...geometry, prompt: prompts.expand.trim() || undefined };
   const sections =
     operation === "upscale"
       ? buildUpscaleOptionSections({
@@ -111,29 +106,29 @@ export function FlowImageEditDialog({
         })
       : [];
   const option = sections.flatMap((s) => s.options).find((o) => o.value === upscale);
-  const invalid = masked
-    ? !mask.aspectRatioValid
-    : operation === "expand"
-      ? !expandImageSchema.safeParse(expand).success
-      : operation === "upscale" && (!option || option.disabled);
+  const prepared =
+    !masked && dimensions
+      ? buildImageEdit({
+          operation,
+          base,
+          geometry,
+          prompt: prompts.expand,
+          option,
+          preset,
+          billingEnabled,
+        })
+      : null;
+  const invalid = masked ? !mask.aspectRatioValid : !prepared;
   const price = () => {
+    if (!masked) return prepared?.approvedMicroUsd ?? null;
     if (!billingEnabled) return 0;
     if (invalid || !dimensions) return null;
     try {
-      if (preset)
-        return resolveNodeFlowImageGeneration(
-          { draft: { prompt: preset.prompt, image: preset.image, count: 1 } },
-          1,
-        ).microUsd;
-      if (operation === "upscale") return option?.approvedMicroUsd ?? null;
-      if (operation === "expand") return quoteExpandMicroUsd(geometry).microUsd;
-      if (masked)
-        return quoteNanoBanana3InpaintMicroUsd({
-          inputWidth: dims.width,
-          inputHeight: dims.height,
-          extraReferenceCount: 0,
-        }).microUsd;
-      return quoteFixedOperationMicroUsd("background-remove").microUsd;
+      return quoteNanoBanana3InpaintMicroUsd({
+        inputWidth: dims.width,
+        inputHeight: dims.height,
+        extraReferenceCount: 0,
+      }).microUsd;
     } catch {
       return null;
     }
@@ -172,47 +167,25 @@ export function FlowImageEditDialog({
     setBusy(true);
     setError("");
     try {
-      const common = { kind: "image-edit" as const, approvedMicroUsd };
       let request: FlowImageToolRequest;
-      switch (operation) {
-        case "remove-background":
-          request = { ...common, operation, input: base };
-          break;
-        case "upscale":
-          request = {
-            ...common,
-            operation,
-            input: buildUpscaleSubmissionSpec(upscale, base).request,
-          };
-          break;
-        case "expand":
-          request = { ...common, operation, input: expand };
-          break;
-        case "repaint":
-        case "erase": {
-          const blob = await renderMaskStrokesToPngBlob(strokes, dims.width, dims.height);
-          if (!blob) throw new Error(t("aiEdit.maskHint"));
-          if (controller.signal.aborted) return;
-          const maskData = await uploadInpaintMask(projectId, blob);
-          request = {
-            ...common,
-            operation,
-            input: {
-              ...base,
-              maskData,
-              prompt:
-                operation === "erase" ? DEFAULT_INPAINT_REMOVAL_PROMPT : prompts.repaint.trim(),
-            },
-          };
-          break;
-        }
-        default:
-          if (!preset) return;
-          request = {
-            kind: "preset",
-            approvedMicroUsd,
-            input: { ...base, prompt: preset.prompt, image: preset.image },
-          };
+      if (masked) {
+        const blob = await renderMaskStrokesToPngBlob(strokes, dims.width, dims.height);
+        if (!blob) throw new Error(t("aiEdit.maskHint"));
+        if (controller.signal.aborted) return;
+        const maskData = await uploadInpaintMask(projectId, blob);
+        request = {
+          kind: "image-edit",
+          approvedMicroUsd,
+          operation,
+          input: {
+            ...base,
+            maskData,
+            prompt: operation === "erase" ? DEFAULT_INPAINT_REMOVAL_PROMPT : prompts.repaint.trim(),
+          },
+        };
+      } else {
+        if (!prepared) return;
+        request = prepared;
       }
       if (controller.signal.aborted) return;
       const inserted = await onSubmit(

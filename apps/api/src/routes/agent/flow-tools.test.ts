@@ -5,6 +5,7 @@ import { FlowMediaViews } from "./flow-media-views";
 import {
   flowRunNotice,
   handleEditFlow,
+  handleEditMedia,
   handleInspectMedia,
   handleReadFlow,
   handleRunNodes,
@@ -45,6 +46,7 @@ describe("flow tools", () => {
       "list_models",
       "edit_flow",
       "run_nodes",
+      "edit_media",
     ]);
     expect(JSON.stringify(tools)).not.toContain("oneOf");
   });
@@ -182,5 +184,52 @@ describe("flow tools", () => {
     expect(flowRunNotice(ctx.flowGraph, { ...receipt, totalMicroUsd: null }, "Run it")).toBe(
       "Approve the generation on the card: Shot 1. Nothing starts until you do.",
     );
+  });
+});
+
+it("proposes independent media edits together and refuses missing, manual and wrong-type edits", async () => {
+  const { ctx, writeSSE } = setup();
+  const mediaUrl = "https://img.berryon.ai/source";
+  ctx.flowGraph = new FlowGraphSession({
+    nodes: [
+      { id: "image", type: "image", revision: "1", mediaUrl },
+      { id: "clip", type: "video", revision: "2", mediaUrl },
+      { id: "empty", type: "image", revision: "3" },
+      { id: "text", type: "text", revision: "4" },
+    ],
+    edges: [],
+    selectedNodeIds: [],
+  });
+  const submit = (...edits: unknown[]) =>
+    handleEditMedia(
+      { name: "edit_media", toolUseId: "call", input: { edits, followUp: null } },
+      { writeSSE },
+      ctx,
+    );
+  for (const [nodeId, operation, reason] of [
+    ["n1", "erase", "mask"],
+    ["n1", "extend", "Images:"],
+    ["n2", "angle", "Videos:"],
+    ["n3", "upscale", "no media"],
+    ["n4", "upscale", "text"],
+    ["n9", "edit", "Unknown"],
+  ]) {
+    expect(await submit({ nodeId, operation })).toMatchObject({ status: "error" });
+    expect(ctx.toolResultTexts.at(-1)?.text).toContain(reason);
+  }
+  expect(writeSSE).not.toHaveBeenCalled();
+  expect(
+    await submit(
+      { nodeId: "n1", operation: "turnaround", factor: null },
+      { nodeId: "n2", operation: "extend", seconds: 5 },
+    ),
+  ).toEqual({ status: "dispatched" });
+  expect(JSON.parse(writeSSE.mock.calls[0]![0].data)).toMatchObject({
+    _type: "request_flow_media",
+    edits: [
+      { nodeId: "image", operation: "turnaround" },
+      { nodeId: "clip", operation: "extend", seconds: 5 },
+    ],
+    expectedRevisions: { image: "1", clip: "2" },
   });
 });

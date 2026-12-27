@@ -52,7 +52,21 @@ export const nodeFlowAi = {
       characterSheet: "Create a character brief that feeds 2 pose images",
       voiceoverBranch: "Add a script and a voiceover node to my selected nodes",
     },
+    media: {
+      changed: "The request or price changed. Review and approve again.",
+      dismiss: "Not now",
+      title: "Edit media",
+      approve: "Approve edits {{cost}}",
+      blocked: "The source or balance changed. Request a new estimate.",
+      done: "Done",
+      close: "Close",
+    },
     steps: {
+      edit_media: {
+        running: "Preparing media edits…",
+        done: "Media edits priced",
+        failed: "Could not prepare the edits",
+      },
       edit_flow: {
         running: "Editing the canvas…",
         done: "Canvas updated",

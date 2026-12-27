@@ -567,7 +567,11 @@ export async function runMastraAgentRuntime({
       documentReceipts,
       getEvidence: () =>
         actionEvidence(
-          [...assistantSegments, ...currentActionSegments()],
+          [
+            ...(flowGraph?.report ? [flowGraph.report] : []),
+            ...assistantSegments,
+            ...currentActionSegments(),
+          ],
           emitCtx.taskSummaries,
           new Map(toolRecords.map(({ tool }) => [tool.toolUseId, tool.input])),
         ),

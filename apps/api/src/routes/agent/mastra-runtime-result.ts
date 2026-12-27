@@ -482,7 +482,8 @@ export function buildAgentVisibleTextBoundary(
 ): AgentVisibleTextBoundary {
   const canvasMutations = toolRecords.filter(
     ({ tool, status }) =>
-      status.mutatesCanvas === true && !["edit_flow", "run_nodes"].includes(tool.name),
+      status.mutatesCanvas === true &&
+      !["edit_flow", "run_nodes", "edit_media"].includes(tool.name),
   );
   const verifiedCompletionText =
     canvasMutations.length > 0 && canvasMutations.every(({ status }) => status.status === "success")

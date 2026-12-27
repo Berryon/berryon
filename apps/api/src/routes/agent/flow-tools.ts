@@ -2,9 +2,13 @@ import {
   type AgentToolDefinition,
   type FlowAgentEditResult,
   type FlowAgentRunReceipt,
+  type FlowMediaEdit,
   flowAgentNodeTypeSchema,
   flowAgentOperationsSchema,
+  flowMediaEditSchema,
+  flowMediaOperations,
   formatBalanceUsd,
+  MAX_FLOW_MEDIA_EDITS,
 } from "@repo/shared";
 import { z } from "zod";
 import type { FlowGraphSession } from "./flow-graph-session";
@@ -69,6 +73,24 @@ function parseOperations(input: unknown) {
     }),
   );
 }
+
+const supportedMedia =
+  "Images: remove-background, upscale, expand, angle, relight, storyboard (nine shots), turnaround (three views). Videos: extend, edit, upscale. Repaint and erase require a mask painted by the user.";
+const mediaInput = z.object({
+  edits: z
+    .array(
+      flowMediaEditSchema.extend({
+        operation: z.string().describe(flowMediaOperations.join(", ")),
+      }),
+    )
+    .min(1)
+    .max(MAX_FLOW_MEDIA_EDITS),
+  followUp: z
+    .string()
+    .max(500)
+    .nullish()
+    .describe("Only a further step the user explicitly asked for after these edits succeed."),
+});
 
 export const flowToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
@@ -154,7 +176,67 @@ export const flowToolDefinitions: AgentToolDefinition[] = [
     parallelSafe: false,
     renderHint: { labelKey: "canvas.agent.tools.runNodes", icon: "play", resultCard: "none" },
   }),
+  defineAgentTool({
+    name: "edit_media",
+    description: `Propose edits to existing media, one new connected result per edit. Put all independent edits in one call for one price and approval. Use node ids such as n3. ${supportedMedia}`,
+    inputSchema: mediaInput,
+    execution: "client",
+    mutatesCanvas: true,
+    costsCredits: false,
+    parallelSafe: false,
+    renderHint: { labelKey: "canvas.agent.tools.editFlow", icon: "pencil", resultCard: "none" },
+  }),
 ];
+
+export const handleEditMedia: AgentToolHandler = async (tool, stream, ctx) => {
+  const fail = (reason: string) => {
+    const error = `${reason} ${supportedMedia}`;
+    ctx.toolResultTexts.push({
+      toolCallId: tool.toolUseId,
+      text: `[edit_media] Error: Nothing was requested. ${error}`,
+    });
+    return { status: "error" as const, error, errorCode: MODEL_FLOW_EDIT_INVALID };
+  };
+  if (!ctx.flowGraph) return fail("No canvas.");
+  const input = mediaInput.safeParse(tool.input);
+  if (!input.success)
+    return fail(`Send 1 to ${MAX_FLOW_MEDIA_EDITS} edits with nodeId and operation.`);
+  const edits: FlowMediaEdit[] = [];
+  const revisions = new Map<string, string>();
+  for (const raw of input.data.edits) {
+    const parsed = flowMediaEditSchema.safeParse(withoutNulls(raw));
+    if (!parsed.success) return fail("Unsupported operation.");
+    const edit = parsed.data;
+    const [{ node }] = ctx.flowGraph.findMedia([edit.nodeId]);
+    if (!node) return fail(`Unknown node ${edit.nodeId}.`);
+    const video = node.type === "video";
+    if (
+      (!video && node.type !== "image") ||
+      (edit.operation !== "upscale" && video !== ["edit", "extend"].includes(edit.operation))
+    )
+      return fail(`${edit.nodeId} is a ${node.type} node.`);
+    if (!node.mediaUrl) return fail(`${edit.nodeId} has no media yet.`);
+    if (node.running) return fail(`${edit.nodeId} is running.`);
+    const resolved = { ...edit, nodeId: node.id };
+    if (edits.some((item) => JSON.stringify(item) === JSON.stringify(resolved)))
+      return fail("Duplicate edit.");
+    edits.push(resolved);
+    revisions.set(node.id, node.revision);
+  }
+  const followUp = input.data.followUp?.trim();
+  await emitCanvasAction(
+    stream,
+    {
+      _type: "request_flow_media",
+      edits,
+      expectedRevisions: Object.fromEntries(revisions),
+      ...(followUp && { followUp }),
+    },
+    ctx,
+    tool,
+  );
+  return { status: "dispatched" };
+};
 
 export const handleReadFlow: AgentToolHandler = async (tool, _stream, ctx) => {
   const result = ctx.flowGraph?.read(z.array(z.string()).parse(tool.input.nodeIds));
@@ -264,6 +346,7 @@ export function flowRunNotice(
   graph: FlowGraphSession,
   run: FlowAgentRunReceipt,
   language: CopyLanguageHint,
+  media = false,
 ): string {
   const chinese = chineseCopyFor(language);
   const titles = graph.titles(run.nodeIds);
@@ -273,12 +356,20 @@ export function flowRunNotice(
   if (chinese) {
     const nodes = titles.length > 6 ? `${shown} 等 ${count} 个节点` : shown || `${count} 个节点`;
     const cost = price && `，预计 ${price}`;
+    if (media)
+      return run.state === "started"
+        ? `已在自动预算内开始编辑${nodes}${cost}。结果会保存在新节点中。`
+        : `请在卡片上确认编辑${nodes}${cost}。确认后才会开始，原素材会保留。`;
     return run.state === "started"
       ? `已在自动预算内开始生成：${nodes}${cost}。`
       : `请在卡片上确认生成：${nodes}${cost}。确认后才会开始。`;
   }
   const nodes = titles.length > 6 ? `${shown} and ${count - 6} more` : shown || `${count} nodes`;
   const cost = price && `, estimated ${price}`;
+  if (media)
+    return run.state === "started"
+      ? `Started editing ${nodes} within your automatic budget${cost}. Results will appear in new nodes.`
+      : `Approve the edits to ${nodes} on the card${cost}. Your originals will stay in place.`;
   return run.state === "started"
     ? `Generation started within your automatic budget: ${nodes}${cost}.`
     : `Approve the generation on the card: ${nodes}${cost}. Nothing starts until you do.`;
@@ -293,5 +384,7 @@ export function describeFlowAcknowledgement(
   graph.update(result);
   const canvas = `Current canvas: ${graph.describe()}`;
   if (error) return `[${toolName}] Error: ${error}\n${canvas}`;
+  if (toolName === "edit_media" && result.run)
+    return `[edit_media] ${result.run.state === "started" ? "Started within the automatic budget" : "Waiting for approval"}. No finished result yet.`;
   return `[${toolName}] Applied. New node ids: ${graph.describeCreated(result.created)}. ${canvas}`;
 }

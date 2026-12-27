@@ -97,7 +97,8 @@ export function createFlowChatRoute({
       return errors.badRequest(c, "The Flow Agent works in node canvas projects only");
 
     const clientSubmissionId = continueRunId ?? submission;
-    if (browserReport && env.FLOW_SERVER_RUNS === "true")
+    const savedByServer = browserReport?.nodes.some(({ operation }) => !operation);
+    if (savedByServer && env.FLOW_SERVER_RUNS === "true")
       return errors.badRequest(c, "Continue from the saved report");
     let runReport = browserReport;
     if (continueRunId) {
