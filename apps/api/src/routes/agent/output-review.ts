@@ -160,6 +160,15 @@ function reviewFailureReason(error: unknown) {
   return "request_failed";
 }
 
+const GENERATION_CLAIM = /generat|render|^run|video_edit|decompose|create_character/i;
+
+function describesFlowEdit(action: string, evidence: readonly ActionEvidence[]): boolean {
+  return (
+    !GENERATION_CLAIM.test(action) &&
+    evidence.some((item) => item.action === "edit_flow" && item.status === "success")
+  );
+}
+
 export async function reviewStep(
   input: Omit<ReviewInput, "documents">,
   review: ReviewOutput,
@@ -221,7 +230,8 @@ export async function reviewStep(
           return "COMPLETION_CLAIM_WITHOUT_TOOL";
       } else {
         const succeeded =
-          result && result.status === (result.source === "task" ? "succeeded" : "success");
+          (result && result.status === (result.source === "task" ? "succeeded" : "success")) ||
+          (claim.kind === "completion" && describesFlowEdit(claim.action, input.evidence));
         if (claim.kind === "completion" && !succeeded) {
           const [call] = input.calls;
           if (
