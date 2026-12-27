@@ -187,6 +187,7 @@ writeFileSync(
       main: "./dist/main/index.cjs",
       author: "Berryon Contributors",
       license: "AGPL-3.0-only",
+      homepage: "https://github.com/Berryon/berryon",
       repository: "https://github.com/Berryon/berryon",
       dependencies: Object.fromEntries(topLevelDeps.entries()),
     },

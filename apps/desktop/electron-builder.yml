@@ -50,6 +50,7 @@ nsis:
   perMachine: false
 linux:
   executableName: berryon
+  maintainer: Berryon <support@berryon.ai>
   icon: resources/icon.png
   category: Graphics
   target:
