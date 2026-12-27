@@ -28,6 +28,7 @@ function Location() {
 
 async function openMenu(isAdmin: boolean, selfHostMode: boolean, mobile = false) {
   let closed = 0;
+  let feedbackOpened = 0;
   const view = render(
     <I18nextProvider i18n={i18n}>
       <MemoryRouter>
@@ -44,7 +45,9 @@ async function openMenu(isAdmin: boolean, selfHostMode: boolean, mobile = false)
             closed++;
           }}
           onOpenSettings={() => {}}
-          onOpenFeedback={() => {}}
+          onOpenFeedback={() => {
+            feedbackOpened++;
+          }}
           onSignOut={() => {}}
         />
         <Location />
@@ -56,6 +59,7 @@ async function openMenu(isAdmin: boolean, selfHostMode: boolean, mobile = false)
   return {
     view,
     closed: () => closed,
+    feedbackOpened: () => feedbackOpened,
     item: (name: string) => view.getByRole("menuitem", { name }),
   };
 }
@@ -86,4 +90,23 @@ test("Admin is one direct link after Settings, with mobile focus restoration", a
     assert.equal(view.container.querySelector("output")?.textContent, "/admin restore"),
   );
   assert.equal(closed(), 1);
+});
+
+test("hosted feedback opens the in-app dialog", async () => {
+  const { item, feedbackOpened } = await openMenu(false, false);
+  const feedback = item("Feedback");
+  assert.equal(feedback.getAttribute("href"), null);
+  fireEvent.click(feedback);
+  await waitFor(() => assert.equal(feedbackOpened(), 1));
+});
+
+test("self-hosted feedback opens a GitHub issue in a new tab", async () => {
+  const { item, feedbackOpened, closed } = await openMenu(false, true);
+  const feedback = item("Feedback");
+  assert.equal(feedback.getAttribute("href"), "https://github.com/Berryon/berryon/issues/new");
+  assert.equal(feedback.getAttribute("target"), "_blank");
+  assert.equal(feedback.getAttribute("rel"), "noopener noreferrer");
+  fireEvent.click(feedback);
+  assert.equal(closed(), 1);
+  assert.equal(feedbackOpened(), 0);
 });

@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { env } from "@/env";
-import { getCommunityLink } from "@/lib/community-link";
+import { FEEDBACK_ISSUES_URL, getCommunityLink } from "@/lib/community-link";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { siteUrl } from "@/site/lib/routes";
@@ -211,10 +211,25 @@ export function SidebarAccountMenu({
           </DropdownMenuSub>
         )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelectAfterClose={handleOpenFeedback}>
-          <ChatDots aria-hidden={true} />
-          {t("sidebar.feedback")}
-        </DropdownMenuItem>
+        {selfHostMode ? (
+          <DropdownMenuItem asChild>
+            <a
+              href={FEEDBACK_ISSUES_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onBeforeAction}
+            >
+              <ChatDots aria-hidden={true} />
+              {t("sidebar.feedback")}
+              <SidebarIcon name="out" className="ml-auto opacity-60" />
+            </a>
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem onSelectAfterClose={handleOpenFeedback}>
+            <ChatDots aria-hidden={true} />
+            {t("sidebar.feedback")}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild>
           <a
             href={communityLink.href}

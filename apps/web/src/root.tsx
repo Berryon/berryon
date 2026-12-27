@@ -38,6 +38,8 @@ const PublicPaymentDialogs = lazy(() =>
   })),
 );
 
+const IS_SELF_HOST = import.meta.env?.VITE_SELF_HOST_MODE === "true";
+
 export async function loader() {
   await i18nReady;
   return null;
@@ -98,7 +100,9 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         {isReview || isFallback ? <meta name="referrer" content="no-referrer" /> : null}
         <meta name="theme-color" content={isMarketing ? "#F7F6F4" : "#09090B"} />
-        <link rel="preconnect" href="https://assets.berryon.ai" crossOrigin="anonymous" />
+        {IS_SELF_HOST ? null : (
+          <link rel="preconnect" href="https://assets.berryon.ai" crossOrigin="anonymous" />
+        )}
         {(isMarketing || pathname === "/login") && (
           <link rel="preconnect" href="https://challenges.cloudflare.com" />
         )}
@@ -119,8 +123,12 @@ export function Layout({ children }: { children: ReactNode }) {
           </>
         ) : (
           <>
-            <link rel="preconnect" href="https://api.berryon.ai" crossOrigin="anonymous" />
-            <link rel="preconnect" href="https://cdn.berryon.ai" />
+            {IS_SELF_HOST ? null : (
+              <>
+                <link rel="preconnect" href="https://api.berryon.ai" crossOrigin="anonymous" />
+                <link rel="preconnect" href="https://cdn.berryon.ai" />
+              </>
+            )}
             <link
               rel="preload"
               href={interFontUrl}

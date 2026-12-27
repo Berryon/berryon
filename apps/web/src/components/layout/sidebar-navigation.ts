@@ -6,6 +6,7 @@ export interface SidebarNavItem {
   href: string;
   icon: SidebarIconName;
   badge?: string;
+  outsideRouter?: boolean;
 }
 
 interface SidebarNavGroup {
@@ -17,6 +18,7 @@ interface SidebarNavGroup {
 type SidebarLabelKey =
   | "sidebar.home"
   | "sidebar.explore"
+  | "sidebar.examples"
   | "sidebar.groups.workspaces"
   | "sidebar.design"
   | "sidebar.video"
@@ -29,9 +31,11 @@ type SidebarLabelKey =
 export function buildSidebarNavGroups({
   t,
   canUseVideo,
+  selfHostMode,
 }: {
   t: (key: SidebarLabelKey) => string;
   canUseVideo: boolean;
+  selfHostMode: boolean;
 }): SidebarNavGroup[] {
   const workspaces: SidebarNavItem[] = [
     { title: t("sidebar.design"), href: ROUTES.PROJECTS, icon: "design" },
@@ -49,7 +53,14 @@ export function buildSidebarNavGroups({
       id: "main",
       items: [
         { title: t("sidebar.home"), href: ROUTES.HOME, icon: "home" },
-        { title: t("sidebar.explore"), href: ROUTES.EXPLORE, icon: "explore" },
+        selfHostMode
+          ? {
+              title: t("sidebar.examples"),
+              href: "/examples/",
+              icon: "examples",
+              outsideRouter: true,
+            }
+          : { title: t("sidebar.explore"), href: ROUTES.EXPLORE, icon: "explore" },
       ],
     },
     { id: "workspaces", title: t("sidebar.groups.workspaces"), items: workspaces },
