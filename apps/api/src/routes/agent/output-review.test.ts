@@ -302,6 +302,7 @@ it("renders composition and inventory markers solely from the ledger", () => {
       {
         slotKey: "a",
         name: "Poster",
+        chineseName: "宣传海报",
         state: "ready" as const,
         filename: "poster.png",
         dependsOn: [],
@@ -314,6 +315,11 @@ it("renders composition and inventory markers solely from the ledger", () => {
   expect(renderInventory([pack], composition, "中文")).toContain("poster.png 的合成记录");
   expect(renderInventory([], composition, "English")).toContain("do not establish");
   expect(renderInventory([pack])).toContain("1 of 1 files available");
+  const chinese = { tag: "zh", name: "Chinese", source: "history" as const };
+  expect(renderInventory([pack], undefined, chinese)).toContain("共 1 个文件，1 个可用");
+  expect(renderInventory([pack], undefined, chinese)).toContain("已就绪");
+  expect(renderInventory([pack], undefined, chinese)).toContain("宣传海报");
+  expect(renderInventory([], undefined, chinese)).toBe("尚未提交任何交付文件。");
   for (const reply of ["Ready [Deliverable inventory]", "已就绪 [Deliverable composition]"])
     expect(needsInventoryCorrection(reply, [pack])).toBe(true);
   for (const reply of ["Design a progress bar", "画一个进度条"])
@@ -360,4 +366,33 @@ it.each([
     await reviewStep({ ...empty, priorTools: "read", language, reply: mixed }, review),
   ).toBeNull();
   expect(review).toHaveBeenLastCalledWith(expect.objectContaining({ language, reply: mixed }));
+});
+
+it("checks likely language drift on plain replies and silent questions without reviewing ordinary copy", async () => {
+  const language = { tag: "zh", name: "Chinese", source: "explicit" as const };
+  const review = vi.fn<ReviewOutput>(async () => ({ ...verdict, claims: [], wrongLanguage: true }));
+  for (const reply of [
+    "设计标题「Everything changes in the morning」",
+    "请保留原本的配色，标题建议用英文。",
+    "OK",
+  ]) {
+    expect(await reviewStep({ ...empty, language, reply }, review)).toBeNull();
+  }
+  expect(review).not.toHaveBeenCalled();
+  const mismatch = "Would you like me to show you more options?";
+  expect(
+    await reviewStep({ ...empty, language, reply: `<message>${mismatch}</message>` }, review),
+  ).toBe("RESPONSE_LANGUAGE_MISMATCH");
+  expect(
+    await reviewStep(
+      {
+        ...empty,
+        language,
+        reply: "",
+        calls: [{ toolCallId: "ask", toolName: "ask_user", args: { prompt: mismatch } }],
+      },
+      review,
+    ),
+  ).toBe("RESPONSE_LANGUAGE_MISMATCH");
+  expect(review).toHaveBeenCalledTimes(2);
 });

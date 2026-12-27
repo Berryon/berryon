@@ -1,4 +1,8 @@
-import { type AgentRunState, agentInsufficientBalanceSchema } from "@repo/shared";
+import {
+  type AgentRunState,
+  agentInsufficientBalanceSchema,
+  MAX_AGENT_RUN_STEERS,
+} from "@repo/shared";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { agentMessages, agentRuns } from "../../db/schema";
@@ -41,10 +45,12 @@ export interface AgentMessagePage {
 export function createRecentAgentMessageHistoryQuery(
   projectId: string,
   cursor?: AgentMessagePageCursor,
+  limit = PROMPT_HISTORY_PAGE_SIZE,
 ) {
   return db
     .select({
       id: agentMessages.id,
+      userId: agentMessages.userId,
       timestamp: sql<string>`${agentMessages.createdAt}::text`,
       role: agentMessages.role,
       content: agentMessages.content,
@@ -57,15 +63,23 @@ export function createRecentAgentMessageHistoryQuery(
       ),
     )
     .orderBy(desc(agentMessages.createdAt), desc(agentMessages.id))
-    .limit(PROMPT_HISTORY_PAGE_SIZE);
+    .limit(limit);
 }
 
-export async function loadRecentAgentMessageHistory(projectId: string) {
+export async function loadRecentAgentMessageHistory(
+  projectId: string,
+  userId?: string,
+  languageOnly = false,
+) {
   const messages = [];
   let cursor: AgentMessagePageCursor | undefined;
   let remaining = HISTORY_TOKEN_BUDGET;
   while (remaining > 0) {
-    const page = await createRecentAgentMessageHistoryQuery(projectId, cursor);
+    const page = await createRecentAgentMessageHistoryQuery(
+      projectId,
+      cursor,
+      languageOnly ? MAX_AGENT_RUN_STEERS + 3 : PROMPT_HISTORY_PAGE_SIZE,
+    );
     for (const row of page) {
       messages.push(row);
       const text = formatHistoryMessageContent(
@@ -79,7 +93,40 @@ export async function loadRecentAgentMessageHistory(projectId: string) {
     if (!last || page.length < PROMPT_HISTORY_PAGE_SIZE) break;
     cursor = { createdAt: last.timestamp, id: last.id };
   }
-  return messages.reverse();
+  let earlierLanguage: { tag: string; explicit: boolean } | undefined;
+  const hasCheckpoint = messages.some(
+    (m) =>
+      m.role === "user" &&
+      m.userId === userId &&
+      m.content[0] &&
+      "conversationLanguage" in m.content[0],
+  );
+  if (
+    userId &&
+    !hasCheckpoint &&
+    (remaining <= 0 || (languageOnly && messages.length >= MAX_AGENT_RUN_STEERS + 3))
+  ) {
+    const [prior] = await db
+      .select({
+        state: sql<{
+          tag: string;
+          explicit: boolean;
+        }>`${agentMessages.content}->0->'conversationLanguage'`,
+      })
+      .from(agentMessages)
+      .where(
+        and(
+          eq(agentMessages.projectId, projectId),
+          eq(agentMessages.userId, userId),
+          eq(agentMessages.role, "user"),
+          sql`${agentMessages.content}->0->'conversationLanguage' is not null`,
+        ),
+      )
+      .orderBy(desc(agentMessages.createdAt), desc(agentMessages.id))
+      .limit(1);
+    earlierLanguage = prior?.state;
+  }
+  return { messages: messages.reverse(), earlierLanguage };
 }
 
 function agentMessageCursorCondition(

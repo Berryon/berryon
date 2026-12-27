@@ -753,8 +753,11 @@ export const handleWebSearch: AgentToolHandler = async (tool, stream, ctx) => {
       const language =
         ctx.responseLanguage?.name ??
         (ctx.userMessage?.match(/\p{Script=Han}/u) ? "Chinese" : "English");
-      const cardLanguage =
-        language === "Chinese" ? "zh" : language === "English" ? "en" : undefined;
+      const cardLanguage = ctx.responseLanguage?.name
+        ? ctx.responseLanguage.tag
+        : language === "Chinese"
+          ? "zh"
+          : "en";
       const picked =
         mode !== "text" && ctx.curateImages && thumbnails.size
           ? await selectInspiration({
@@ -786,7 +789,19 @@ export const handleWebSearch: AgentToolHandler = async (tool, stream, ctx) => {
       status.webSearch =
         mode === "text"
           ? { sources, retrievedAt }
-          : { mode, sources, retrievedAt, ...(cards.length ? { cards, cardLanguage } : {}) };
+          : {
+              mode,
+              sources,
+              retrievedAt,
+              ...(cards.length
+                ? {
+                    cards,
+                    ...(cardLanguage === "zh" || cardLanguage === "en"
+                      ? { cardLanguage }
+                      : { referenceLocale: cardLanguage }),
+                  }
+                : {}),
+            };
       status.resultSummary = { webSearch: status.webSearch };
       ctx.toolResultTexts.push({
         toolCallId: tool.toolUseId,

@@ -638,7 +638,45 @@ describe("Agent Chat Route", () => {
       expect(res.status).toBe(200);
       const text = await res.text();
       expect(text).toContain("event: error");
-      expect(text).toContain("Connection lost");
+      expect(text).not.toContain("Connection lost");
+      expect(text).toContain("I couldn't complete that request");
+    });
+
+    it("persists a user language choice across a card-only follow-up in an English UI", async () => {
+      const app = createTestApp();
+      const first = await postChat(app, {
+        ...validRequestBody,
+        message: "请用中文回答，找一些秋季参考图",
+        uiLocale: "en",
+      });
+      expect(first.status).toBe(200);
+      await first.text();
+      await getDb().execute(
+        sql`UPDATE agent_messages SET content=json_build_array(json_build_object('type','text','content',repeat('x',100000))) WHERE project_id=${testProject.id} AND role='assistant'`,
+      );
+      const second = await postChat(app, {
+        ...validRequestBody,
+        uiLocale: "en",
+        content: [
+          {
+            type: "text",
+            content: "Search for more references. Reply in English.",
+            inspiration: { kind: "similar", cardId: randomUUID() },
+            conversationLanguage: { tag: "en", explicit: true },
+          },
+        ],
+      });
+      expect(second.status).toBe(200);
+      await second.text();
+      expect(
+        mockMessagesStream.mock.calls.at(-1)?.[0].messages.at(-1).content.at(-1).text,
+      ).toContain("[Response language: Chinese");
+      const rows = (await getDb().execute(
+        sql`SELECT content FROM agent_messages WHERE project_id=${testProject.id} AND role='user'`,
+      )) as unknown as Array<{ content: { conversationLanguage?: unknown }[] }>;
+      expect(rows).toHaveLength(2);
+      for (const row of rows)
+        expect(row.content[0].conversationLanguage).toEqual({ tag: "zh", explicit: true });
     });
 
     it("should load chat history from DB and include in messages", async () => {
@@ -683,7 +721,11 @@ describe("Agent Chat Route", () => {
       expect(rows).toHaveLength(2);
       expect(rows[0].role).toBe("user");
       expect(rows[0].content).toEqual([
-        { type: "text", content: "What do you see on my canvas?" },
+        {
+          type: "text",
+          content: "What do you see on my canvas?",
+          conversationLanguage: { tag: "en", explicit: false },
+        },
         {
           type: "references",
           items: [
