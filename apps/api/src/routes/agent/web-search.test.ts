@@ -234,7 +234,7 @@ describe("handleWebSearch", () => {
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
       type: "text_to_image",
       query: "swiss grid poster",
-      count: 5,
+      count: 10,
       need_content: false,
     });
     expect(result.status).toBe("success");
@@ -288,8 +288,11 @@ describe("handleWebSearch", () => {
       palette: "Scarlet",
       material: "Paper",
     };
-    const curateImages = vi.fn(async () => ({ picks: [{ index: 2, ...notes }] }));
-    const ctx = makeContext({ curateImages }),
+    const curateImages = vi.fn(async (_brief: string) => ({
+      picks: [{ index: 2, direction: 1, ...notes }],
+    }));
+    const userMessage = "Show me a few clearly different poster directions";
+    const ctx = makeContext({ curateImages, userMessage }),
       stream = makeStream();
     const result = await handleWebSearch(
       {
@@ -301,6 +304,13 @@ describe("handleWebSearch", () => {
       ctx,
     );
     expect(curateImages).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(curateImages.mock.calls[0][0])).toEqual({
+      language: "English",
+      goal: "variety",
+      queries: ["blue", "red"],
+    });
+    expect(JSON.parse(ctx.toolResultTexts[0].text).remainingSearchCalls).toBe(0);
+    expect(result.webSearch?.cardLanguage).toBe("en");
     expect(result.webSearch?.cards).toEqual([{ id: expect.any(String), sourceIndex: 0, notes }]);
     expect(result.webSearch?.sources[0].url).toBe("https://example.com/red");
     expect(ctx.webSearchBudget?.attempts).toBe(2);
@@ -310,6 +320,144 @@ describe("handleWebSearch", () => {
       event: "inspiration_previews",
       data: JSON.stringify([{ id: result.webSearch?.cards?.[0].id, url: `${thumb}red` }]),
     });
+  });
+
+  it.each([undefined, "match"] as const)(
+    "preserves a single look with visualGoal %s and only spends one slot",
+    async (visualGoal) => {
+      const thumb = "https://search-image.deepseeksvc.com/image/";
+      const fetchMock = vi.fn<typeof fetch>(async (url) => {
+        if (String(url).startsWith(thumb)) {
+          const bytes = await sharp({
+            create: {
+              width: 160,
+              height: 160,
+              channels: 3,
+              background: String(url).endsWith("1") ? "blue" : "red",
+            },
+          })
+            .png()
+            .toBuffer();
+          return new Response(new Uint8Array(bytes), { headers: { "content-type": "image/png" } });
+        }
+        return Response.json({
+          results: [1, 2].map((i) => ({
+            url: `https://example.org/${i}`,
+            title: "Poster",
+            image: { thumbnail_url: thumb + i },
+          })),
+        });
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      const ctx = makeContext({
+        userMessage: "想再看几张这种风格",
+        curateImages: async (brief) => {
+          expect(JSON.parse(brief)).toEqual({
+            goal: "match",
+            language: "Chinese",
+            queries: ["perfume poster"],
+          });
+          return {
+            picks: [1, 2].map((index) => ({
+              index,
+              direction: 1,
+              label: "香水",
+              light: "逆光",
+              composition: "居中",
+              palette: "蓝",
+              material: "玻璃",
+            })),
+          };
+        },
+      });
+      const result = await handleWebSearch(
+        {
+          name: "web_search",
+          toolUseId: "single",
+          input: {
+            mode: "text_to_image",
+            query: "perfume poster",
+            ...(visualGoal ? { visualGoal, alternateQuery: "ignore" } : {}),
+          },
+        },
+        makeStream(),
+        ctx,
+      );
+      expect(ctx.webSearchBudget?.attempts).toBe(1);
+      expect(result.webSearch?.cards).toHaveLength(2);
+      expect(result.webSearch?.cardLanguage).toBe("zh");
+    },
+  );
+
+  it("keeps both directions in the sources when nothing is curated", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (_url, init) => {
+        const { query } = JSON.parse(String(init?.body));
+        return Response.json({
+          results: Array.from({ length: 10 }, (_, i) => ({
+            title: `${query} ${i}`,
+            url: `https://example.com/${query}/${i}`,
+          })),
+        });
+      }),
+    );
+    const result = await handleWebSearch(
+      {
+        toolUseId: "both",
+        name: "web_search",
+        input: { mode: "text_to_image", query: "a", alternateQuery: "b" },
+      },
+      makeStream(),
+      makeContext(),
+    );
+    expect(result.webSearch?.sources.map((source) => source.title)).toEqual([
+      "a 0",
+      "b 0",
+      "a 1",
+      "b 1",
+      "a 2",
+    ]);
+  });
+
+  it("reviews reverse image search results as matches", async () => {
+    const image = await sharp({
+      create: { width: 200, height: 200, channels: 3, background: "blue" },
+    })
+      .png()
+      .toBuffer();
+    mockReadR2Bytes.mockResolvedValueOnce(image);
+    const fetchMock = vi.fn<typeof fetch>(async (url) =>
+      String(url).startsWith("https://search-image.deepseeksvc.com/")
+        ? new Response(new Uint8Array(image), { headers: { "content-type": "image/png" } })
+        : Response.json({
+            results: [
+              {
+                title: "Match",
+                url: "https://example.com/match",
+                image: { thumbnail_url: "https://search-image.deepseeksvc.com/image/a" },
+              },
+            ],
+          }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const curateImages = vi.fn(async (_brief: string) => ({ picks: [] }));
+    const ctx = makeContext({ curateImages });
+    const result = await handleWebSearch(
+      {
+        toolUseId: "reverse",
+        name: "web_search",
+        input: { mode: "image_to_image", referenceId: "ref-hero" },
+      },
+      makeStream(),
+      ctx,
+    );
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)).count).toBe(10);
+    expect(JSON.parse(curateImages.mock.calls[0][0])).toMatchObject({
+      goal: "match",
+      queries: [],
+    });
+    expect(result.webSearch?.cards).toBeUndefined();
   });
 
   it("keeps sources if one direction fails and the vision model is unavailable", async () => {

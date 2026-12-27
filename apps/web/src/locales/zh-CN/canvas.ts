@@ -39,8 +39,6 @@ export const canvas = {
     select: "选作参考",
     remove: "取消选择",
     similar: "找相似方向",
-    more: "请按这些视觉特征再搜一组参考图，仅找灵感，先别生图。视觉描述「{{description}}」",
-    prompt: "请按这些参考要点整理设计方案，保留我的主体，先别生图。{{brief}}",
     added: "已加入输入框，可编辑后发送。",
     busy: "请等当前操作结束，再切换到 Agent 模式添加。",
   },
