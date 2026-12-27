@@ -94,6 +94,7 @@ export function verifyBinary(name, file) {
   const [command, ...args] = inspectors[process.platform];
   const report = execFileSync(command, [...args, file], {
     encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
     env: { ...process.env, LC_ALL: "C" },
   });
   verifyLibraries(process.platform, report);
