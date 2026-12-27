@@ -112,6 +112,7 @@ function setup() {
             undoGroup: history.currentGroup(),
             canUndo: history.canUndo(),
             selectedIds: ["shot"],
+            getNewNodeDraft: () => ({}),
             graph: { fitView: async () => true } as never,
           }}
         />

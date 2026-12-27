@@ -12,6 +12,7 @@ import {
   isNodeFlowNodeLocked,
 } from "./node-flow";
 import { decodeFlowAgentPrompt } from "./node-flow-agent-prompt";
+import { applyFlowAgentSettings } from "./node-flow-agent-settings";
 import { pruneNodeFlowGroups } from "./node-flow-groups";
 import { removeMissingNodeFlowMentions } from "./node-flow-references";
 import { pruneNodeFlowStacks } from "./node-flow-stacks";
@@ -29,6 +30,9 @@ export interface ApplyFlowAgentOperationsOptions {
   createId?: () => string;
   defaultTitle?: (nodeType: "text" | "image" | "video" | "audio") => string;
   anchorOrigin?: { x: number; y: number };
+  newDraft?: (
+    nodeType: "image" | "video",
+  ) => Partial<Pick<NodeFlowNode["draft"], "count" | "image" | "video">>;
 }
 
 export interface ApplyFlowAgentOperationsResult {
@@ -79,6 +83,18 @@ function computePlacementOrigin(
     x: snapToGrid(maxRight + 120),
     y: snapToGrid(minTop),
   };
+}
+
+export function countFlowAgentInputs(
+  nodes: readonly NodeFlowNode[],
+  edges: readonly NodeFlowEdge[],
+  nodeId: string,
+) {
+  const types = new Map(nodes.map((node) => [node.id, node.type]));
+  const sources = edges.filter((edge) => edge.target === nodeId);
+  const count = (type: NodeFlowNode["type"]) =>
+    sources.filter((edge) => types.get(edge.source) === type).length;
+  return { images: count("image"), clips: count("video") };
 }
 
 function reaches(edges: readonly NodeFlowEdge[], from: string, to: string): boolean {
@@ -159,6 +175,9 @@ export function applyFlowAgentOperations(
         const rawPrompt = op.nodeType !== "text" ? (op.prompt ?? op.text ?? "") : undefined;
 
         const node = createNodeFlowNode(op.nodeType, position, {
+          ...(op.nodeType === "image" || op.nodeType === "video"
+            ? options.newDraft?.(op.nodeType)
+            : undefined),
           id,
           title,
           ...(rawText !== undefined && {
@@ -168,7 +187,14 @@ export function applyFlowAgentOperations(
             prompt: rawPrompt.slice(0, MAX_NODE_FLOW_PROMPT_LENGTH),
           }),
         });
-        nodes.push(node);
+        const configured = op.settings
+          ? applyFlowAgentSettings(node, op.settings, { images: 0, clips: 0 })
+          : { draft: node.draft };
+        if ("error" in configured) {
+          warnings.push(`"${op.refId}": ${configured.error}`);
+          break;
+        }
+        nodes.push({ ...node, draft: configured.draft });
         appliedCount += 1;
         break;
       }
@@ -201,7 +227,7 @@ export function applyFlowAgentOperations(
           );
           break;
         }
-        nodes[index] = {
+        const edited = {
           ...existing,
           ...(op.title !== undefined && { title: op.title.slice(0, MAX_NODE_TITLE_LENGTH) }),
           ...(op.text !== undefined && { text: op.text.slice(0, MAX_NODE_FLOW_PROMPT_LENGTH) }),
@@ -213,6 +239,18 @@ export function applyFlowAgentOperations(
             },
           }),
         };
+        const configured = op.settings
+          ? applyFlowAgentSettings(
+              edited,
+              op.settings,
+              countFlowAgentInputs(nodes, edges, targetId),
+            )
+          : { draft: edited.draft };
+        if ("error" in configured) {
+          warnings.push(`"${op.nodeId}": ${configured.error}`);
+          break;
+        }
+        nodes[index] = { ...edited, draft: configured.draft };
         appliedCount += 1;
         break;
       }

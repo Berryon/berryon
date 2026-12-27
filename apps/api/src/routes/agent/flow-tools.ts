@@ -8,6 +8,7 @@ import {
 } from "@repo/shared";
 import { z } from "zod";
 import type { FlowGraphSession } from "./flow-graph-session";
+import { describeFlowModels } from "./flow-models";
 import { type CopyLanguageHint, chineseCopyFor } from "./response-language";
 import { defineAgentTool } from "./tool-definitions";
 import type { AgentToolHandler } from "./tool-execution";
@@ -36,16 +37,36 @@ const modelOperationSchema = z.object({
     .string()
     .nullish()
     .describe("add_node, update_node: generation prompt of an image or video node."),
+  model: z
+    .string()
+    .nullish()
+    .describe("add_node, update_node: exact model id from list_models, only if the user cares."),
+  aspectRatio: z.string().nullish().describe('add_node, update_node: such as "9:16".'),
+  resolution: z
+    .string()
+    .nullish()
+    .describe('add_node, update_node: such as "2K" for images or "1080p" for video.'),
+  duration: z.number().int().nullish().describe("add_node, update_node: video seconds."),
+  count: z.number().int().nullish().describe("add_node, update_node: images per run, 1 to 4."),
+  audio: z.boolean().nullish().describe("add_node, update_node: generated sound in a video."),
   column: z.number().int().nullish().describe("add_node: left-to-right stage, 0 to 8."),
   row: z.number().int().nullish().describe("add_node: top-to-bottom order, 0 to 12."),
 });
 
+function withoutNulls(value: Record<string, unknown>) {
+  return Object.fromEntries(Object.entries(value).filter(([, item]) => item != null));
+}
+
 function parseOperations(input: unknown) {
   const operations = z.array(modelOperationSchema).parse(input);
   return flowAgentOperationsSchema.safeParse(
-    operations.map((operation) =>
-      Object.fromEntries(Object.entries(operation).filter(([, value]) => value != null)),
-    ),
+    operations.map(({ model, aspectRatio, resolution, duration, count, audio, ...operation }) => {
+      const settings = withoutNulls({ model, aspectRatio, resolution, duration, count, audio });
+      return {
+        ...withoutNulls(operation),
+        ...(Object.keys(settings).length > 0 && { settings }),
+      };
+    }),
   );
 }
 
@@ -64,9 +85,20 @@ export const flowToolDefinitions: AgentToolDefinition[] = [
     renderHint: { labelKey: "canvas.agent.tools.readFlow", icon: "eye", resultCard: "none" },
   }),
   defineAgentTool({
+    name: "list_models",
+    description:
+      "List the image or video models this canvas offers, with ids, aspect ratios, resolutions, durations, reference limits and the lowest price. Use it before setting a model, or when the user asks what is available or cheaper.",
+    inputSchema: z.object({ type: z.enum(["image", "video"]) }),
+    execution: "server",
+    mutatesCanvas: false,
+    costsCredits: false,
+    parallelSafe: true,
+    renderHint: { labelKey: "canvas.agent.tools.listModels", icon: "search", resultCard: "none" },
+  }),
+  defineAgentTool({
     name: "edit_flow",
     description:
-      "Change the node canvas: add, update, connect or disconnect nodes. Operations run in order and apply all together or not at all. Refer to existing nodes by id (n3) and to nodes added in this call by their refId. The result returns the updated canvas. Editing never starts a generation.",
+      "Change the node canvas: add, update, connect or disconnect nodes, and set their model, aspect ratio, resolution, duration, image count or sound. Operations run in order and apply all together or not at all. Refer to existing nodes by id (n3) and to nodes added in this call by their refId. The result returns the updated canvas. Editing never starts a generation.",
     inputSchema: z.object({ operations: z.array(modelOperationSchema).min(1).max(60) }),
     execution: "client",
     mutatesCanvas: true,
@@ -116,6 +148,15 @@ export const handleReadFlow: AgentToolHandler = async (tool, _stream, ctx) => {
   return result?.found
     ? { status: "success" }
     : { status: "error", error: "Node not found", errorCode: "MODEL_FLOW_NODE_NOT_FOUND" };
+};
+
+export const handleListModels: AgentToolHandler = async (tool, _stream, ctx) => {
+  const type = tool.input.type === "video" ? "video" : "image";
+  ctx.toolResultTexts.push({
+    toolCallId: tool.toolUseId,
+    text: JSON.stringify(describeFlowModels(type)),
+  });
+  return { status: "success" };
 };
 
 export const handleEditFlow: AgentToolHandler = async (tool, stream, ctx) => {

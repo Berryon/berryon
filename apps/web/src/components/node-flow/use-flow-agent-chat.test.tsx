@@ -59,7 +59,12 @@ function renderChat(open: boolean, pending: FlowAgentRunReport | null = null) {
       useFlowAgentChat({
         ...props,
         ownerId: "user",
-        editor: { commit: () => false, graph: {} as never, selectedIds: [] },
+        editor: {
+          commit: () => false,
+          graph: {} as never,
+          selectedIds: [],
+          getNewNodeDraft: () => ({}),
+        },
         readDocument: createNodeFlowDocument,
         run: {
           submit: () => ({ error: "unused" }),

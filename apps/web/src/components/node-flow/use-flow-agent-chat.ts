@@ -31,7 +31,7 @@ export function useFlowAgentChat({
 }: {
   projectId: string;
   ownerId: string;
-  editor: Pick<NodeFlowEditor, "commit" | "graph" | "selectedIds">;
+  editor: Pick<NodeFlowEditor, "commit" | "graph" | "selectedIds" | "getNewNodeDraft">;
   readDocument: () => NodeFlowDocument;
   run: Pick<FlowAgentRunController, "submit" | "report" | "takeReport" | "awaitingNodeIds">;
   open: boolean;
@@ -78,6 +78,7 @@ export function useFlowAgentChat({
       }
       const outcome = commitFlowAgentEdit(live.current.editor.commit, action, {
         group: flowAgentUndoGroup(action.runId),
+        newDraft: live.current.editor.getNewNodeDraft,
         defaultTitle: (type) => live.current.t(`media.${type}`),
       });
       const created = outcome.success ? outcome.created : {};

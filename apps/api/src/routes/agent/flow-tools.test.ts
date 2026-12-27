@@ -3,6 +3,7 @@ import { createMockServices } from "../../test/mocks";
 import { FlowGraphSession } from "./flow-graph-session";
 import { flowRunNotice, handleEditFlow, handleReadFlow, handleRunNodes } from "./flow-tools";
 import type { EmitActionContext } from "./tool-execution";
+import { createAgentToolSearchState } from "./tool-search";
 import { buildFlowAgentTools } from "./tools";
 
 function setup() {
@@ -31,8 +32,23 @@ function setup() {
 describe("flow tools", () => {
   it("offers only free tools with schemas that avoid nested unions", async () => {
     const tools = await buildFlowAgentTools();
-    expect(tools.map((tool) => tool.name)).toEqual(["read_flow", "edit_flow", "run_nodes"]);
+    expect(tools.map((tool) => tool.name)).toEqual([
+      "read_flow",
+      "list_models",
+      "edit_flow",
+      "run_nodes",
+    ]);
     expect(JSON.stringify(tools)).not.toContain("oneOf");
+  });
+
+  it("offers every tool from the first step", async () => {
+    const requestToolNames = (await buildFlowAgentTools()).map((tool) => tool.name);
+    const search = createAgentToolSearchState({
+      requestToolNames,
+      includeAskUser: false,
+      includeNativeSkills: false,
+    });
+    expect(search.enabled).toBe(false);
   });
 
   it("sends real ids to the browser and drops null fields", async () => {
