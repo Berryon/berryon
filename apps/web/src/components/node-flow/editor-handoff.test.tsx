@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { after } from "node:test";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
+import { NodeFlowEditorHandoffError } from "@/lib/node-flow-editor-handoff";
 import { NODE_FLOW_MUSIC_DEFAULTS, type NodeFlowTimelinePlan } from "@/lib/node-flow-timeline";
 
 const dom = installDomTestGlobals();
@@ -91,7 +92,7 @@ test("clicking the xml export runs the sink and shows a download link", async ()
   cleanup();
 });
 
-test("a failing sink surfaces the error message", async () => {
+test("a failing sink surfaces the generic error message", async () => {
   const view = mount(planFixture(), async () => {
     throw new Error("boom");
   });
@@ -102,11 +103,27 @@ test("a failing sink surfaces the error message", async () => {
   cleanup();
 });
 
-test("the new editor handoff keys exist in both locales", () => {
+test("a typed media download error renders a message with the file name", async () => {
+  const view = mount(planFixture(), async () => {
+    throw new NodeFlowEditorHandoffError("media-download-failed", "Shot.mp4");
+  });
+  await act(async () => {
+    fireEvent.click(view.container.querySelector("[data-editor-handoff-fcpxml]") as Element);
+  });
+  const text = view.container.querySelector("[data-editor-handoff-error]")?.textContent ?? "";
+  assert.match(text, /Shot\.mp4/);
+  cleanup();
+});
+
+test("the new editor handoff and readme keys exist in both locales", () => {
   const keys = ["title", "hint", "fcpxml", "capcut", "capcutHint", "preparing", "failed"] as const;
   for (const key of keys) {
     assert.ok(nodeFlowEn.timeline.editorHandoff[key], `en editorHandoff.${key}`);
     assert.ok(nodeFlowZh.timeline.editorHandoff[key], `zh-CN editorHandoff.${key}`);
+  }
+  for (const key of ["noShots", "mediaDownloadFailed", "mediaDurationFailed"] as const) {
+    assert.ok(nodeFlowEn.timeline.editorHandoff.errors[key], `en errors.${key}`);
+    assert.ok(nodeFlowZh.timeline.editorHandoff.errors[key], `zh-CN errors.${key}`);
   }
   const readmeKeys = [
     "title",
@@ -114,7 +131,6 @@ test("the new editor handoff keys exist in both locales", () => {
     "notes",
     "fade",
     "ducking",
-    "musicLoop",
     "captionsDefaultStyle",
     "mediaList",
     "relink",

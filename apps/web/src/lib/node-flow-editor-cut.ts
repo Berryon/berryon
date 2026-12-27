@@ -1,5 +1,5 @@
 import {
-  NODE_FLOW_FILM_DEFAULT_ASPECT_RATIO,
+  resolveNodeFlowFilmAspectRatio,
   resolveNodeFlowFilmOutput,
 } from "./node-flow-film-quality";
 import {
@@ -10,12 +10,10 @@ import {
 } from "./node-flow-timeline";
 
 export const NODE_FLOW_EDITOR_FRAME_RATE = 30;
+const VOICEOVER_LEAD_IN_SECONDS = 0.2;
+const MIN_AUDIO_CLIP_SECONDS = 0.05;
 
-export type NodeFlowEditorCutSimplification =
-  | "fade"
-  | "ducking"
-  | "music-loop"
-  | "captions-default-style";
+export type NodeFlowEditorCutSimplification = "fade" | "ducking" | "captions-default-style";
 
 export interface NodeFlowEditorCutClip {
   nodeId: string;
@@ -38,6 +36,7 @@ export interface NodeFlowEditorCutAudio {
   timelineOutFrames: number;
   sourceInFrames: number;
   sourceOutFrames: number;
+  sourceDurationFrames: number;
   volume: number;
 }
 
@@ -51,6 +50,7 @@ export interface NodeFlowEditorCut {
   frameRate: number;
   width: number;
   height: number;
+  aspectRatio: string;
   totalFrames: number;
   clips: NodeFlowEditorCutClip[];
   audio: NodeFlowEditorCutAudio[];
@@ -59,6 +59,10 @@ export interface NodeFlowEditorCut {
   shotAudioVolume: number;
   transition: NodeFlowTimelinePlan["transition"];
   simplifications: NodeFlowEditorCutSimplification[];
+}
+
+export interface NodeFlowEditorCutOptions {
+  mediaDurations?: ReadonlyMap<string, number>;
 }
 
 const KNOWN_MEDIA_EXTENSIONS = new Set([
@@ -141,9 +145,21 @@ function uniqueName(name: string, used: Set<string>): string {
   return candidate;
 }
 
-export function buildNodeFlowEditorCut(plan: NodeFlowTimelinePlan): NodeFlowEditorCut {
+export function buildNodeFlowEditorCut(
+  plan: NodeFlowTimelinePlan,
+  options: NodeFlowEditorCutOptions = {},
+): NodeFlowEditorCut {
+  const durations = options.mediaDurations ?? new Map<string, number>();
   const quality = plan.exportQuality ?? NODE_FLOW_TIMELINE_DEFAULT_EXPORT_QUALITY;
-  const output = resolveNodeFlowFilmOutput(quality, NODE_FLOW_FILM_DEFAULT_ASPECT_RATIO);
+  const sized = plan.shots
+    .filter((shot) => Boolean(shot.mediaUrl) && shot.trimEnd > shot.trimStart)
+    .map((shot) => ({
+      width: shot.width ?? 0,
+      height: shot.height ?? 0,
+      seconds: Math.max(0, shot.trimEnd - shot.trimStart),
+    }));
+  const aspectRatio = resolveNodeFlowFilmAspectRatio(sized);
+  const output = resolveNodeFlowFilmOutput(quality, aspectRatio);
   const usedNames = new Set<string>();
   const nameByUrl = new Map<string, string>();
   const assignName = (url: string, stem: string, extension: string) => {
@@ -165,6 +181,7 @@ export function buildNodeFlowEditorCut(plan: NodeFlowTimelinePlan): NodeFlowEdit
     const timelineOut = secondsToFrames(cumulative + duration);
     const durationFrames = timelineOut - timelineIn;
     const sourceIn = secondsToFrames(shot.trimStart);
+    const sourceOut = sourceIn + durationFrames;
     const fileName = assignName(
       shot.mediaUrl,
       safeStem(shot.title, `shot-${shotIndex + 1}`),
@@ -176,28 +193,46 @@ export function buildNodeFlowEditorCut(plan: NodeFlowTimelinePlan): NodeFlowEdit
       url: shot.mediaUrl,
       fileName,
       sourceInFrames: sourceIn,
-      sourceOutFrames: sourceIn + durationFrames,
-      sourceDurationFrames: secondsToFrames(shot.sourceDuration),
+      sourceOutFrames: sourceOut,
+      sourceDurationFrames: Math.max(secondsToFrames(shot.sourceDuration), sourceOut),
       timelineInFrames: timelineIn,
       timelineOutFrames: timelineOut,
       narration: shot.narration,
     });
     if (shot.voiceoverUrl) {
-      const voiceName = assignName(
-        shot.voiceoverUrl,
-        safeStem(shot.voiceoverName ?? "", `voiceover-${shotIndex + 1}`),
-        mediaExtension(shot.voiceoverUrl, "mp3"),
-      );
-      audio.push({
-        url: shot.voiceoverUrl,
-        fileName: voiceName,
-        kind: "voiceover",
-        timelineInFrames: timelineIn,
-        timelineOutFrames: timelineOut,
-        sourceInFrames: 0,
-        sourceOutFrames: durationFrames,
-        volume: 1,
-      });
+      const shotVoiceDuration = Math.max(0, duration - VOICEOVER_LEAD_IN_SECONDS);
+      const decodedVoiceDuration = durations.get(shot.voiceoverUrl);
+      const voiceDurationSeconds =
+        decodedVoiceDuration === undefined
+          ? shotVoiceDuration
+          : Math.min(decodedVoiceDuration, shotVoiceDuration);
+      if (voiceDurationSeconds > MIN_AUDIO_CLIP_SECONDS) {
+        const voiceStart = cumulative + VOICEOVER_LEAD_IN_SECONDS;
+        const voiceEnd = voiceStart + voiceDurationSeconds;
+        const voiceIn = secondsToFrames(voiceStart);
+        const voiceOut = secondsToFrames(voiceEnd);
+        const voiceName = assignName(
+          shot.voiceoverUrl,
+          safeStem(shot.voiceoverName ?? "", `voiceover-${shotIndex + 1}`),
+          mediaExtension(shot.voiceoverUrl, "mp3"),
+        );
+        audio.push({
+          url: shot.voiceoverUrl,
+          fileName: voiceName,
+          kind: "voiceover",
+          timelineInFrames: voiceIn,
+          timelineOutFrames: voiceOut,
+          sourceInFrames: 0,
+          sourceOutFrames: voiceOut - voiceIn,
+          sourceDurationFrames: Math.max(
+            secondsToFrames(
+              decodedVoiceDuration === undefined ? shotVoiceDuration : decodedVoiceDuration,
+            ),
+            voiceOut - voiceIn,
+          ),
+          volume: 1,
+        });
+      }
     }
     cumulative += duration;
   });
@@ -208,17 +243,64 @@ export function buildNodeFlowEditorCut(plan: NodeFlowTimelinePlan): NodeFlowEdit
     (plan.audio.musicTrack !== "none" ? NODE_FLOW_MUSIC_TRACK_URLS[plan.audio.musicTrack] : null);
   if (musicUrl && totalFrames > 0) {
     const musicStem = plan.audio.musicUrl && plan.audio.musicName ? plan.audio.musicName : "music";
-    audio.push({
-      url: musicUrl,
-      fileName: assignName(musicUrl, safeStem(musicStem, "music"), mediaExtension(musicUrl, "mp3")),
-      kind: "music",
-      timelineInFrames: 0,
-      timelineOutFrames: totalFrames,
-      sourceInFrames: 0,
-      sourceOutFrames: totalFrames,
-      volume: plan.audio.musicVolume,
-    });
-    simplifications.push("music-loop");
+    const musicFileName = assignName(
+      musicUrl,
+      safeStem(musicStem, "music"),
+      mediaExtension(musicUrl, "mp3"),
+    );
+    const decodedMusicDuration = durations.get(musicUrl);
+    if (decodedMusicDuration !== undefined && decodedMusicDuration > 0) {
+      const loops: Array<{
+        timelineInFrames: number;
+        timelineOutFrames: number;
+        sourceOutFrames: number;
+      }> = [];
+      let cursorSeconds = 0;
+      let loopIndex = 0;
+      while (cursorSeconds < cumulative && loopIndex < 1000) {
+        const loopEndSeconds = Math.min(cursorSeconds + decodedMusicDuration, cumulative);
+        const loopIn = secondsToFrames(cursorSeconds);
+        const loopOut = secondsToFrames(loopEndSeconds);
+        if (loopOut <= loopIn) break;
+        loops.push({
+          timelineInFrames: loopIn,
+          timelineOutFrames: loopOut,
+          sourceOutFrames: loopOut - loopIn,
+        });
+        cursorSeconds = loopEndSeconds;
+        loopIndex += 1;
+      }
+      const maxSourceOut = loops.reduce((max, loop) => Math.max(max, loop.sourceOutFrames), 0);
+      const musicSourceDurationFrames = Math.max(
+        secondsToFrames(decodedMusicDuration),
+        maxSourceOut,
+      );
+      for (const loop of loops) {
+        audio.push({
+          url: musicUrl,
+          fileName: musicFileName,
+          kind: "music",
+          timelineInFrames: loop.timelineInFrames,
+          timelineOutFrames: loop.timelineOutFrames,
+          sourceInFrames: 0,
+          sourceOutFrames: loop.sourceOutFrames,
+          sourceDurationFrames: musicSourceDurationFrames,
+          volume: plan.audio.musicVolume,
+        });
+      }
+    } else {
+      audio.push({
+        url: musicUrl,
+        fileName: musicFileName,
+        kind: "music",
+        timelineInFrames: 0,
+        timelineOutFrames: totalFrames,
+        sourceInFrames: 0,
+        sourceOutFrames: totalFrames,
+        sourceDurationFrames: totalFrames,
+        volume: plan.audio.musicVolume,
+      });
+    }
     if (plan.audio.duckMusic) simplifications.push("ducking");
   }
 
@@ -237,6 +319,7 @@ export function buildNodeFlowEditorCut(plan: NodeFlowTimelinePlan): NodeFlowEdit
     frameRate: NODE_FLOW_EDITOR_FRAME_RATE,
     width: output.width,
     height: output.height,
+    aspectRatio,
     totalFrames,
     clips,
     audio,

@@ -55,6 +55,11 @@ export const timeline = {
       "The CapCut draft format is unofficial and newer versions may refuse it. If it fails, use the XML export instead.",
     preparing: "Preparing…",
     failed: "Could not build the editor project. Try again.",
+    errors: {
+      noShots: "Add at least one generated video shot before exporting to an editor.",
+      mediaDownloadFailed: "Could not download {{name}}. Check the media and try again.",
+      mediaDurationFailed: "Could not read the length of {{name}}. Try the XML export instead.",
+    },
   },
   editorReadme: {
     title: "Editor project",
@@ -63,7 +68,6 @@ export const timeline = {
     notes: "What was simplified:",
     fade: "Fade transitions were exported as hard cuts.",
     ducking: "Music ducking was not applied; music plays at a constant volume.",
-    musicLoop: "Music is placed once at the start; loop it if it is shorter than the film.",
     captionsDefaultStyle: "Captions use the editor's default text style.",
     mediaList: "Media files:",
     relink: "If the editor reports offline media, relink the clips to the files in this folder.",

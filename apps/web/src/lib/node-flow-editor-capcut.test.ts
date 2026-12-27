@@ -11,7 +11,7 @@ function planFixture(): NodeFlowTimelinePlan {
         nodeId: "a",
         title: "Opening",
         mediaUrl: "https://cdn.test/a.mp4",
-        sourceDuration: 3,
+        sourceDuration: 5,
         trimStart: 0,
         trimEnd: 3,
         duration: 3,
@@ -21,6 +21,8 @@ function planFixture(): NodeFlowTimelinePlan {
         voiceoverName: "Narration",
         shotSize: null,
         dialogue: "",
+        width: 1920,
+        height: 1080,
       },
     ],
     transition: "cut",
@@ -29,33 +31,33 @@ function planFixture(): NodeFlowTimelinePlan {
       ...NODE_FLOW_MUSIC_DEFAULTS,
       musicUrl: "https://cdn.test/theme.mp3",
       musicName: "Theme",
+      shotAudioVolume: 0.5,
+      musicVolume: 0.35,
     },
     exportQuality: "1080p",
   };
 }
 
-test("capcut draft content parses with video, audio and text tracks", () => {
-  const cut = buildNodeFlowEditorCut(planFixture());
+test("capcut puts music and voiceovers on separate audio tracks", () => {
+  const cut = buildNodeFlowEditorCut(planFixture(), {
+    mediaDurations: new Map([
+      ["https://cdn.test/vo.mp3", 1],
+      ["https://cdn.test/theme.mp3", 4],
+    ]),
+  });
   const draft = buildNodeFlowCapcutDraft(cut, { name: "My Film", modifiedAtSeconds: 123 });
   const content = JSON.parse(draft.draftContentJson) as Record<string, unknown>;
-  assert.equal(content.name, "My Film");
-  assert.equal(content.fps, 30);
-  assert.equal(content.duration, 3_000_000);
-  assert.equal((content.platform as Record<string, unknown>).app_source, "cc");
-  const tracks = content.tracks as Array<Record<string, unknown>>;
-  assert.deepEqual(
-    tracks.map((track) => track.type),
-    ["video", "text", "audio"],
+  const audioTracks = (content.tracks as Array<Record<string, unknown>>).filter(
+    (track) => track.type === "audio",
   );
-  const materials = content.materials as Record<string, Array<Record<string, unknown>>>;
-  assert.equal(materials.videos.length, 1);
-  assert.match(materials.videos[0]?.path as string, /^\.\//);
-  assert.match(materials.videos[0]?.path as string, /\.mp4$/);
-  assert.equal(materials.audios.length, 2);
-  assert.equal(materials.texts.length, 1);
+  assert.equal(audioTracks.length, 2);
+  const musicSegments = audioTracks[0]?.segments as Array<Record<string, unknown>>;
+  const voiceoverSegments = audioTracks[1]?.segments as Array<Record<string, unknown>>;
+  assert.equal(musicSegments.length, 1);
+  assert.equal(voiceoverSegments.length, 1);
 });
 
-test("capcut segment timing is in microseconds and matches the cut frames", () => {
+test("capcut video segments carry the shot audio volume", () => {
   const cut = buildNodeFlowEditorCut(planFixture());
   const draft = buildNodeFlowCapcutDraft(cut);
   const content = JSON.parse(draft.draftContentJson) as Record<string, unknown>;
@@ -64,17 +66,34 @@ test("capcut segment timing is in microseconds and matches the cut frames", () =
   );
   assert.ok(videoTrack);
   const segment = (videoTrack.segments as Array<Record<string, unknown>>)[0];
-  const target = segment?.target_timerange as Record<string, number>;
-  const source = segment?.source_timerange as Record<string, number>;
-  assert.equal(target.start, 0);
-  assert.equal(target.duration, 3_000_000);
-  assert.equal(source.start, 0);
-  assert.equal(source.duration, 3_000_000);
+  assert.equal(segment?.volume, 0.5);
 });
 
-test("capcut text content uses UTF-16 byte offsets that survive emoji", () => {
+test("capcut canvas ratio and size follow the resolved aspect ratio", () => {
   const plan = planFixture();
-  plan.shots[0].narration = "😀 emoji";
+  plan.shots[0]!.width = 720;
+  plan.shots[0]!.height = 1280;
+  const cut = buildNodeFlowEditorCut(plan);
+  const draft = buildNodeFlowCapcutDraft(cut);
+  const content = JSON.parse(draft.draftContentJson) as Record<string, unknown>;
+  const canvas = content.canvas_config as Record<string, unknown>;
+  assert.equal(canvas.ratio, "9:16");
+  assert.equal(canvas.width, 1080);
+  assert.equal(canvas.height, 1920);
+});
+
+test("capcut material duration is the full source duration, not the trimmed extent", () => {
+  const cut = buildNodeFlowEditorCut(planFixture());
+  const draft = buildNodeFlowCapcutDraft(cut);
+  const content = JSON.parse(draft.draftContentJson) as Record<string, unknown>;
+  const materials = content.materials as Record<string, Array<Record<string, unknown>>>;
+  const videoMaterial = materials.videos[0];
+  assert.equal(videoMaterial?.duration, 5_000_000);
+});
+
+test("capcut text style range uses code-unit length and covers CJK and emoji", () => {
+  const plan = planFixture();
+  plan.shots[0]!.narration = "你好 😀";
   const cut = buildNodeFlowEditorCut(plan);
   const draft = buildNodeFlowCapcutDraft(cut);
   const content = JSON.parse(draft.draftContentJson) as Record<string, unknown>;
@@ -84,8 +103,8 @@ test("capcut text content uses UTF-16 byte offsets that survive emoji", () => {
     text: string;
     styles: Array<{ range: number[] }>;
   };
-  assert.equal(parsed.text, "😀 emoji");
-  assert.deepEqual(parsed.styles[0]?.range, [0, parsed.text.length * 2]);
+  assert.equal(parsed.text, "你好 😀");
+  assert.deepEqual(parsed.styles[0]?.range, [0, parsed.text.length]);
 });
 
 test("capcut draft meta info mirrors the name and duration", () => {

@@ -15,6 +15,8 @@ function shot(
     narration?: string;
     voiceoverUrl?: string | null;
     title?: string;
+    width?: number;
+    height?: number;
   } = {},
 ): NodeFlowTimelineShotPlan {
   const trimStart = options.trimStart ?? 0;
@@ -33,6 +35,8 @@ function shot(
     voiceoverName: null,
     shotSize: null,
     dialogue: "",
+    width: options.width,
+    height: options.height,
   };
 }
 
@@ -50,10 +54,7 @@ function plan(
 }
 
 test("a media-less shot is dropped and does not affect the frame total", () => {
-  const withEmpty = {
-    ...shot("a"),
-    mediaUrl: null as string | null,
-  };
+  const withEmpty = { ...shot("a"), mediaUrl: null as string | null };
   const cut = buildNodeFlowEditorCut(plan([withEmpty, shot("b", { trimEnd: 2 })]));
   assert.equal(cut.clips.length, 1);
   assert.equal(cut.clips[0]?.nodeId, "b");
@@ -81,15 +82,6 @@ test("exact 30fps timing is contiguous and drift-free", () => {
   assert.equal(expectedStart, cut.totalFrames);
 });
 
-test("voiceover and music are emitted as audio clips with relative file names", () => {
-  const cut = buildNodeFlowEditorCut(
-    plan([shot("a", { trimEnd: 4, voiceoverUrl: "https://cdn.test/vo.mp3" })], "cut"),
-  );
-  assert.equal(cut.audio.filter((entry) => entry.kind === "voiceover").length, 1);
-  assert.equal(cut.audio[0]?.fileName, "voiceover-1.mp3");
-  assert.ok(!cut.audio.some((entry) => entry.kind === "music"));
-});
-
 test("file names are unique and safe across shared media", () => {
   const first = shot("a", { trimEnd: 3, title: "bad/name: emoji 😀" });
   const second = shot("b", { trimEnd: 3, title: "bad/name: emoji 😀" });
@@ -115,19 +107,63 @@ test("fade transition is recorded as a simplification", () => {
   assert.ok(cut.simplifications.includes("fade"));
 });
 
-test("a custom music track yields a music audio clip spanning the whole film", () => {
+test("a vertical film resolves a vertical aspect ratio and frame size", () => {
+  const cut = buildNodeFlowEditorCut(plan([shot("a", { trimEnd: 3, width: 720, height: 1280 })]));
+  assert.equal(cut.aspectRatio, "9:16");
+  assert.equal(cut.width, 1080);
+  assert.equal(cut.height, 1920);
+});
+
+test("a voiceover shorter than its shot is clamped and led in by 0.2s", () => {
+  const durations = new Map<string, number>([["https://cdn.test/vo.mp3", 1]]);
+  const cut = buildNodeFlowEditorCut(
+    plan([shot("a", { trimEnd: 4, voiceoverUrl: "https://cdn.test/vo.mp3" })]),
+    { mediaDurations: durations },
+  );
+  const voiceover = cut.audio.find((entry) => entry.kind === "voiceover");
+  assert.ok(voiceover);
+  assert.equal(voiceover.timelineInFrames, secondsToFrames(0.2));
+  assert.equal(voiceover.sourceOutFrames, secondsToFrames(1));
+  assert.equal(voiceover.timelineOutFrames - voiceover.timelineInFrames, voiceover.sourceOutFrames);
+});
+
+test("a voiceover is skipped when it cannot fill the lead-in window", () => {
+  const durations = new Map<string, number>([["https://cdn.test/vo.mp3", 0.04]]);
+  const cut = buildNodeFlowEditorCut(
+    plan([shot("a", { trimEnd: 1, voiceoverUrl: "https://cdn.test/vo.mp3" })]),
+    { mediaDurations: durations },
+  );
+  assert.equal(cut.audio.filter((entry) => entry.kind === "voiceover").length, 0);
+});
+
+test("music shorter than the film is looped into contiguous clips", () => {
   const base = plan([shot("a", { trimEnd: 2 }), shot("b", { trimEnd: 2 })]);
   base.audio = {
     ...NODE_FLOW_MUSIC_DEFAULTS,
     musicUrl: "https://cdn.test/theme.mp3",
     musicName: "Theme",
+  };
+  const durations = new Map<string, number>([["https://cdn.test/theme.mp3", 1.5]]);
+  const cut = buildNodeFlowEditorCut(base, { mediaDurations: durations });
+  const music = cut.audio.filter((entry) => entry.kind === "music");
+  assert.equal(music.length, 3);
+  assert.equal(music[0]?.timelineInFrames, 0);
+  assert.equal(music[0]?.timelineOutFrames, secondsToFrames(1.5));
+  assert.equal(music[2]?.timelineOutFrames, cut.totalFrames);
+  for (let i = 1; i < music.length; i += 1) {
+    assert.equal(music[i]?.timelineInFrames, music[i - 1]?.timelineOutFrames);
+  }
+});
+
+test("ducking is recorded as a simplification while music is present", () => {
+  const base = plan([shot("a", { trimEnd: 3 })]);
+  base.audio = {
+    ...NODE_FLOW_MUSIC_DEFAULTS,
+    musicUrl: "https://cdn.test/theme.mp3",
     duckMusic: true,
   };
-  const cut = buildNodeFlowEditorCut(base);
-  const music = cut.audio.find((entry) => entry.kind === "music");
-  assert.ok(music);
-  assert.equal(music.fileName, "Theme.mp3");
-  assert.equal(music.timelineInFrames, 0);
-  assert.equal(music.timelineOutFrames, cut.totalFrames);
+  const cut = buildNodeFlowEditorCut(base, {
+    mediaDurations: new Map([["https://cdn.test/theme.mp3", 3]]),
+  });
   assert.ok(cut.simplifications.includes("ducking"));
 });

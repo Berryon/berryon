@@ -53,6 +53,11 @@ export const timeline = {
     capcutHint: "剪映草稿格式并非官方格式，新版本可能无法打开；如失败请改用 .xml 导出。",
     preparing: "准备中…",
     failed: "无法生成剪辑工程，请重试。",
+    errors: {
+      noShots: "请先生成至少一个视频镜头，再导出到剪辑器。",
+      mediaDownloadFailed: "无法下载 {{name}}，请检查素材后重试。",
+      mediaDurationFailed: "无法读取 {{name}} 的时长，请改用 .xml 导出。",
+    },
   },
   editorReadme: {
     title: "剪辑工程",
@@ -60,7 +65,6 @@ export const timeline = {
     notes: "已简化的内容：",
     fade: "淡入淡出转场已导出为硬切。",
     ducking: "未应用音乐闪避；音乐将以恒定音量播放。",
-    musicLoop: "音乐仅放置在最开始，若比影片短请自行循环。",
     captionsDefaultStyle: "字幕使用剪辑器的默认文字样式。",
     mediaList: "素材文件：",
     relink: "如果剪辑器提示素材离线，请将片段重新链接到本文件夹中的文件。",

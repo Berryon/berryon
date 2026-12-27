@@ -21,6 +21,13 @@ function frameToMicros(frames: number): number {
   return Math.round(frames * MICROS_PER_FRAME);
 }
 
+function timerange(inFrames: number, outFrames: number): { start: number; duration: number } {
+  return {
+    start: frameToMicros(inFrames),
+    duration: frameToMicros(outFrames) - frameToMicros(inFrames),
+  };
+}
+
 function stableUuid(seed: number): string {
   const hex = seed.toString(16).padStart(12, "0");
   return `00000000-0000-4000-8000-${hex}`;
@@ -36,7 +43,7 @@ function videoMaterial(
     id,
     path: `./${clip.fileName}`,
     type: "video",
-    duration: frameToMicros(Math.max(clip.sourceOutFrames, clip.sourceDurationFrames)),
+    duration: frameToMicros(clip.sourceDurationFrames),
     width,
     height,
     material_name: clip.fileName,
@@ -48,7 +55,7 @@ function audioMaterial(id: string, audio: NodeFlowEditorCutAudio): Record<string
     id,
     path: `./${audio.fileName}`,
     type: "audio",
-    duration: frameToMicros(audio.sourceOutFrames),
+    duration: frameToMicros(audio.sourceDurationFrames),
     material_name: audio.fileName,
   };
 }
@@ -58,7 +65,7 @@ function textMaterial(id: string, text: string): Record<string, unknown> {
     text,
     styles: [
       {
-        range: [0, text.length * 2],
+        range: [0, text.length],
         fill: { content: { solid: { color: [1.0, 1.0, 1.0] } } },
         font: { id: "", path: "" },
         size: 8,
@@ -91,18 +98,13 @@ function videoSegment(
   clip: NodeFlowEditorCutClip,
   materialId: string,
   renderIndex: number,
+  volume: number,
 ): Record<string, unknown> {
   return {
     id: stableUuid(300 + renderIndex),
     material_id: materialId,
-    target_timerange: {
-      start: frameToMicros(clip.timelineInFrames),
-      duration: frameToMicros(clip.timelineOutFrames - clip.timelineInFrames),
-    },
-    source_timerange: {
-      start: frameToMicros(clip.sourceInFrames),
-      duration: frameToMicros(clip.sourceOutFrames - clip.sourceInFrames),
-    },
+    target_timerange: timerange(clip.timelineInFrames, clip.timelineOutFrames),
+    source_timerange: timerange(clip.sourceInFrames, clip.sourceOutFrames),
     clip: {
       alpha: 1.0,
       flip: { horizontal: false, vertical: false },
@@ -111,7 +113,7 @@ function videoSegment(
       transform: { x: 0.0, y: 0.0 },
     },
     speed: 1.0,
-    volume: 1.0,
+    volume,
     visible: true,
     render_index: renderIndex,
     group_id: "",
@@ -127,14 +129,8 @@ function audioSegment(
   return {
     id: stableUuid(400 + renderIndex),
     material_id: materialId,
-    target_timerange: {
-      start: frameToMicros(audio.timelineInFrames),
-      duration: frameToMicros(audio.timelineOutFrames - audio.timelineInFrames),
-    },
-    source_timerange: {
-      start: frameToMicros(audio.sourceInFrames),
-      duration: frameToMicros(audio.sourceOutFrames - audio.sourceInFrames),
-    },
+    target_timerange: timerange(audio.timelineInFrames, audio.timelineOutFrames),
+    source_timerange: timerange(audio.sourceInFrames, audio.sourceOutFrames),
     clip: null,
     speed: 1.0,
     volume: audio.volume,
@@ -153,14 +149,8 @@ function textSegment(
   return {
     id: stableUuid(500 + renderIndex),
     material_id: materialId,
-    target_timerange: {
-      start: frameToMicros(caption.startFrames),
-      duration: frameToMicros(caption.endFrames - caption.startFrames),
-    },
-    source_timerange: {
-      start: 0,
-      duration: frameToMicros(caption.endFrames - caption.startFrames),
-    },
+    target_timerange: timerange(caption.startFrames, caption.endFrames),
+    source_timerange: timerange(0, caption.endFrames - caption.startFrames),
     clip: null,
     speed: 1.0,
     visible: true,
@@ -183,29 +173,34 @@ export function buildNodeFlowCapcutDraft(
   const videoMaterialIds = new Map<string, string>();
   const audioMaterialIds = new Map<string, string>();
   const videoSegments: Record<string, unknown>[] = [];
-  const audioSegments: Record<string, unknown>[] = [];
+  const musicSegments: Record<string, unknown>[] = [];
+  const voiceoverSegments: Record<string, unknown>[] = [];
   const textSegments: Record<string, unknown>[] = [];
 
   cut.clips.forEach((clip, index) => {
     let materialId = videoMaterialIds.get(clip.fileName);
     if (!materialId) {
       materialId = stableUuid(100 + videoMaterials.length);
-      const material = videoMaterial(materialId, clip, cut.width, cut.height);
       videoMaterialIds.set(clip.fileName, materialId);
-      videoMaterials.push(material);
+      videoMaterials.push(videoMaterial(materialId, clip, cut.width, cut.height));
     }
-    videoSegments.push(videoSegment(clip, materialId, index));
+    videoSegments.push(videoSegment(clip, materialId, index, cut.shotAudioVolume));
   });
 
-  cut.audio.forEach((audio, index) => {
+  let audioRenderIndex = 0;
+  cut.audio.forEach((audio) => {
     let materialId = audioMaterialIds.get(audio.fileName);
     if (!materialId) {
       materialId = stableUuid(200 + audioMaterials.length);
-      const material = audioMaterial(materialId, audio);
       audioMaterialIds.set(audio.fileName, materialId);
-      audioMaterials.push(material);
+      audioMaterials.push(audioMaterial(materialId, audio));
     }
-    audioSegments.push(audioSegment(audio, materialId, index));
+    if (audio.kind === "music") {
+      musicSegments.push(audioSegment(audio, materialId, audioRenderIndex));
+    } else {
+      voiceoverSegments.push(audioSegment(audio, materialId, audioRenderIndex));
+    }
+    audioRenderIndex += 1;
   });
 
   cut.captions.forEach((caption, index) => {
@@ -221,8 +216,11 @@ export function buildNodeFlowCapcutDraft(
   if (textSegments.length > 0) {
     tracks.push({ id: stableUuid(701), type: "text", name: "", segments: textSegments });
   }
-  if (audioSegments.length > 0) {
-    tracks.push({ id: stableUuid(702), type: "audio", name: "", segments: audioSegments });
+  if (musicSegments.length > 0) {
+    tracks.push({ id: stableUuid(702), type: "audio", name: "", segments: musicSegments });
+  }
+  if (voiceoverSegments.length > 0) {
+    tracks.push({ id: stableUuid(703), type: "audio", name: "", segments: voiceoverSegments });
   }
 
   const draftContent = {
@@ -230,7 +228,7 @@ export function buildNodeFlowCapcutDraft(
     name,
     duration: frameToMicros(cut.totalFrames),
     fps: cut.frameRate,
-    canvas_config: { width: cut.width, height: cut.height, ratio: "16:9" },
+    canvas_config: { width: cut.width, height: cut.height, ratio: cut.aspectRatio },
     platform: { app_source: "cc", app_version: "9.0.0", os: "mac" },
     last_modified_platform: { app_source: "cc", app_version: "9.0.0", os: "mac" },
     tracks,

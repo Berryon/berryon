@@ -5,12 +5,30 @@ import type { NodeFlowTimelinePlan } from "./node-flow-timeline";
 
 export type NodeFlowEditorHandoffFormat = "fcpxml" | "capcut";
 
+export type NodeFlowEditorHandoffErrorCode =
+  | "no-shots"
+  | "media-download-failed"
+  | "media-duration-failed";
+
+export class NodeFlowEditorHandoffError extends Error {
+  code: NodeFlowEditorHandoffErrorCode;
+  fileName: string | null;
+
+  constructor(code: NodeFlowEditorHandoffErrorCode, fileName: string | null = null) {
+    super(code);
+    this.name = "NodeFlowEditorHandoffError";
+    this.code = code;
+    this.fileName = fileName;
+  }
+}
+
 export interface NodeFlowEditorHandoffDeps {
   fetchBlob: (url: string, signal?: AbortSignal) => Promise<Blob | null>;
   createZip: (
     files: readonly { fileName: string; blob: Blob }[],
   ) => Promise<{ blob: Blob; fileName: string }>;
   resolveUrl?: (url: string) => string;
+  probeAudioDuration?: (url: string, signal?: AbortSignal) => Promise<number | null>;
 }
 
 export interface NodeFlowEditorHandoffReadme {
@@ -19,7 +37,6 @@ export interface NodeFlowEditorHandoffReadme {
   notes: string;
   fade: string;
   ducking: string;
-  musicLoop: string;
   captionsDefaultStyle: string;
   mediaList: string;
   relink: string;
@@ -93,7 +110,6 @@ export function buildNodeFlowEditorReadme(
     const noteFor: Record<NodeFlowEditorCut["simplifications"][number], string> = {
       fade: readme.fade,
       ducking: readme.ducking,
-      "music-loop": readme.musicLoop,
       "captions-default-style": readme.captionsDefaultStyle,
     };
     lines.push("", readme.notes);
@@ -118,18 +134,45 @@ function isAbortError(error: unknown): boolean {
   );
 }
 
+function assetNameForUrl(cut: NodeFlowEditorCut, url: string): string | null {
+  const clip = cut.clips.find((entry) => entry.url === url);
+  if (clip) return clip.fileName;
+  const audio = cut.audio.find((entry) => entry.url === url);
+  return audio?.fileName ?? null;
+}
+
 export async function exportNodeFlowEditorHandoff(
   plan: NodeFlowTimelinePlan,
   format: NodeFlowEditorHandoffFormat,
   deps: NodeFlowEditorHandoffDeps,
   options: NodeFlowEditorHandoffOptions,
 ): Promise<NodeFlowEditorHandoffResult> {
-  const cut = buildNodeFlowEditorCut(plan);
-  if (cut.clips.length === 0) {
-    throw new Error("editor export needs at least one generated video shot");
-  }
-  const assets = collectNodeFlowEditorAssets(cut);
   const signal = options.signal;
+  const preliminary = buildNodeFlowEditorCut(plan);
+  if (preliminary.clips.length === 0) {
+    throw new NodeFlowEditorHandoffError("no-shots");
+  }
+  signal?.throwIfAborted();
+
+  const mediaDurations = new Map<string, number>();
+  if (deps.probeAudioDuration) {
+    const audioUrls = [...new Set(preliminary.audio.map((entry) => entry.url))];
+    for (const url of audioUrls) {
+      signal?.throwIfAborted();
+      const resolved = deps.resolveUrl ? deps.resolveUrl(url) : url;
+      const duration = await deps.probeAudioDuration(resolved, signal);
+      if (duration === null || duration === undefined) {
+        throw new NodeFlowEditorHandoffError(
+          "media-duration-failed",
+          assetNameForUrl(preliminary, url),
+        );
+      }
+      mediaDurations.set(url, duration);
+    }
+  }
+
+  const cut = buildNodeFlowEditorCut(plan, { mediaDurations });
+  const assets = collectNodeFlowEditorAssets(cut);
   signal?.throwIfAborted();
 
   const files: { fileName: string; blob: Blob }[] = [];
@@ -139,7 +182,7 @@ export async function exportNodeFlowEditorHandoff(
     const url = deps.resolveUrl ? deps.resolveUrl(asset.url) : asset.url;
     const blob = await fetchAssetBlob(url, deps, signal);
     if (!blob) {
-      throw new Error(`could not download ${asset.fileName} for the editor project`);
+      throw new NodeFlowEditorHandoffError("media-download-failed", asset.fileName);
     }
     files.push({ fileName: asset.fileName, blob });
     completed += 1;

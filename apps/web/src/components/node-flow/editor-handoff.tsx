@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   createNodeFlowEditorZip,
   exportNodeFlowEditorHandoff,
+  NodeFlowEditorHandoffError,
   type NodeFlowEditorHandoffFormat,
   type NodeFlowEditorHandoffReadme,
 } from "@/lib/node-flow-editor-handoff";
@@ -23,7 +24,12 @@ type HandoffState =
   | { kind: "idle" }
   | { kind: "preparing"; format: NodeFlowEditorHandoffFormat }
   | { kind: "done"; format: NodeFlowEditorHandoffFormat; url: string; fileName: string }
-  | { kind: "error"; format: NodeFlowEditorHandoffFormat };
+  | {
+      kind: "error";
+      format: NodeFlowEditorHandoffFormat;
+      code?: string;
+      fileName?: string | null;
+    };
 
 function readmeFor(t: (key: string) => string): NodeFlowEditorHandoffReadme {
   return {
@@ -32,7 +38,6 @@ function readmeFor(t: (key: string) => string): NodeFlowEditorHandoffReadme {
     notes: t("timeline.editorReadme.notes"),
     fade: t("timeline.editorReadme.fade"),
     ducking: t("timeline.editorReadme.ducking"),
-    musicLoop: t("timeline.editorReadme.musicLoop"),
     captionsDefaultStyle: t("timeline.editorReadme.captionsDefaultStyle"),
     mediaList: t("timeline.editorReadme.mediaList"),
     relink: t("timeline.editorReadme.relink"),
@@ -79,6 +84,14 @@ export function NodeFlowEditorHandoff({ plan, onExport }: NodeFlowEditorHandoffP
               createNodeFlowEditorZip(target, files),
             resolveUrl: (url: string) =>
               url.startsWith("/") ? new URL(url, window.location.origin).toString() : url,
+            probeAudioDuration: async (url: string, inner?: AbortSignal) => {
+              const response = await fetch(url, { mode: "cors", signal: inner ?? signal });
+              if (!response.ok) return null;
+              const arrayBuffer = await response.arrayBuffer();
+              const context = new OfflineAudioContext(1, 1, 48_000);
+              const decoded = await context.decodeAudioData(arrayBuffer);
+              return decoded.duration;
+            },
           };
           const result = await exportNodeFlowEditorHandoff(targetPlan, target, deps, {
             signal,
@@ -89,14 +102,28 @@ export function NodeFlowEditorHandoff({ plan, onExport }: NodeFlowEditorHandoffP
       const result = await sink(format, plan, controller.signal);
       const url = typeof URL.createObjectURL === "function" ? URL.createObjectURL(result.blob) : "";
       setState({ kind: "done", format, url, fileName: result.fileName });
-    } catch {
-      if (!controller.signal.aborted) setState({ kind: "error", format });
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if (error instanceof NodeFlowEditorHandoffError) {
+        setState({ kind: "error", format, code: error.code, fileName: error.fileName });
+      } else {
+        setState({ kind: "error", format });
+      }
     }
   };
 
   const cancel = () => {
     controllerRef.current?.abort();
     setState({ kind: "idle" });
+  };
+
+  const errorText = (error: HandoffState & { kind: "error" }): string => {
+    if (error.code === "no-shots") return t("timeline.editorHandoff.errors.noShots");
+    if (error.code === "media-download-failed")
+      return t("timeline.editorHandoff.errors.mediaDownloadFailed", { name: error.fileName ?? "" });
+    if (error.code === "media-duration-failed")
+      return t("timeline.editorHandoff.errors.mediaDurationFailed", { name: error.fileName ?? "" });
+    return t("timeline.editorHandoff.failed");
   };
 
   return (
@@ -152,7 +179,7 @@ export function NodeFlowEditorHandoff({ plan, onExport }: NodeFlowEditorHandoffP
       )}
       {state.kind === "error" && (
         <p className="nf-timeline-error" role="alert" data-editor-handoff-error="true">
-          {t("timeline.editorHandoff.failed")}
+          {errorText(state)}
         </p>
       )}
     </div>

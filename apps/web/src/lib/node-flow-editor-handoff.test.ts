@@ -7,6 +7,7 @@ import {
   exportNodeFlowEditorHandoff,
   NODE_FLOW_EDITOR_FCPXML_ZIP_FILE,
   type NodeFlowEditorHandoffDeps,
+  NodeFlowEditorHandoffError,
   type NodeFlowEditorHandoffReadme,
 } from "./node-flow-editor-handoff";
 import { NODE_FLOW_MUSIC_DEFAULTS, type NodeFlowTimelinePlan } from "./node-flow-timeline";
@@ -17,7 +18,6 @@ const readme: NodeFlowEditorHandoffReadme = {
   notes: "Notes",
   fade: "Fade simplified",
   ducking: "Ducking simplified",
-  musicLoop: "Music loop note",
   captionsDefaultStyle: "Captions note",
   mediaList: "Media",
   relink: "Relink hint",
@@ -87,13 +87,62 @@ test("capcut handoff writes draft_content.json and draft_meta_info.json", async 
   assert.ok(names.includes("README.txt"));
 });
 
-test("missing media aborts the export with a clear message", async () => {
-  const { deps, zipped } = makeDeps({ fetchBlob: async () => null });
+test("missing media aborts with a typed error carrying the file name", async () => {
+  const { deps } = makeDeps({ fetchBlob: async () => null });
   await assert.rejects(
     () => exportNodeFlowEditorHandoff(planFixture(), "fcpxml", deps, { readme }),
-    /could not download Shot\.mp4/,
+    (error: unknown) =>
+      error instanceof NodeFlowEditorHandoffError &&
+      error.code === "media-download-failed" &&
+      error.fileName === "Shot.mp4",
   );
-  assert.equal(zipped.length, 0);
+});
+
+test("no generated shots aborts with a typed no-shots error", async () => {
+  const plan = planFixture();
+  plan.shots[0]!.mediaUrl = null;
+  const { deps } = makeDeps();
+  await assert.rejects(
+    () => exportNodeFlowEditorHandoff(plan, "fcpxml", deps, { readme }),
+    (error: unknown) => error instanceof NodeFlowEditorHandoffError && error.code === "no-shots",
+  );
+});
+
+test("a failed audio probe aborts with a typed media-duration-failed error", async () => {
+  const plan = planFixture();
+  plan.shots[0]!.voiceoverUrl = "https://cdn.test/vo.mp3";
+  const { deps } = makeDeps({ probeAudioDuration: async () => null });
+  await assert.rejects(
+    () => exportNodeFlowEditorHandoff(plan, "fcpxml", deps, { readme }),
+    (error: unknown) =>
+      error instanceof NodeFlowEditorHandoffError && error.code === "media-duration-failed",
+  );
+});
+
+test("probed audio durations flow into the export", async () => {
+  const plan = planFixture();
+  plan.audio = {
+    ...NODE_FLOW_MUSIC_DEFAULTS,
+    musicUrl: "https://cdn.test/theme.mp3",
+    musicName: "Theme",
+  };
+  const probes: string[] = [];
+  const { deps, zipped } = makeDeps({
+    probeAudioDuration: async (url) => {
+      probes.push(url);
+      return 1.5;
+    },
+  });
+  await exportNodeFlowEditorHandoff(plan, "capcut", deps, { readme });
+  assert.deepEqual(probes, ["https://cdn.test/theme.mp3"]);
+  const draftFile = zipped.find((file) => file.fileName === "draft_content.json");
+  assert.ok(draftFile);
+  const content = JSON.parse(await draftFile.blob.text()) as Record<string, unknown>;
+  const musicTrack = (content.tracks as Array<Record<string, unknown>>).find(
+    (track) => track.type === "audio",
+  );
+  assert.ok(musicTrack);
+  assert.equal((musicTrack.segments as unknown[]).length, 2);
 });
 
 test("aborting throws an AbortError before zipping", async () => {
