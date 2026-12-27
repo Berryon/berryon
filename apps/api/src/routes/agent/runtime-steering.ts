@@ -9,7 +9,11 @@ import {
   buildMessages,
   isReferenceUrlAllowedForProject,
 } from "./prompt-messages";
-import { type AgentResponseLanguage, continueResponseLanguage } from "./response-language";
+import {
+  type AgentResponseLanguage,
+  continueResponseLanguage,
+  languageInput,
+} from "./response-language";
 import { buildProductSkillSystemBlock } from "./skill-runtime";
 import type { SSEStream } from "./stream-turn";
 
@@ -87,9 +91,7 @@ export function prepareSteeringMessages(
       });
     responseLanguage = continueResponseLanguage(
       responseLanguage,
-      input.persistedContent
-        .flatMap((segment) => (segment.type === "text" ? [segment.content] : []))
-        .join("\n"),
+      languageInput(input.persistedContent),
     );
     messages.push(
       ...buildMessages([], input.message, canvasContext, {
@@ -142,14 +144,10 @@ export async function applyPendingSteering(input: {
   }
   input.request.requiredToolName = undefined;
   for (const steer of pending) {
-    input.ctx.copySources = [
-      steer.message,
-      ...(input.ctx.copySources ?? [input.ctx.userMessage ?? ""]),
-    ];
+    const authored = languageInput(steer.persistedContent);
+    input.ctx.copySources = [authored, ...(input.ctx.copySources ?? [input.ctx.userMessage ?? ""])];
     input.ctx.userMessage = [input.ctx.userMessage, steer.message].filter(Boolean).join("\n\n");
-    input.ctx.trustedUserText = [input.ctx.trustedUserText, steer.message]
-      .filter(Boolean)
-      .join("\n\n");
+    input.ctx.trustedUserText = [input.ctx.trustedUserText, authored].filter(Boolean).join("\n\n");
     if (steer.generationOverrides) input.ctx.generationOverrides = steer.generationOverrides;
     if (steer.moodboardContext) input.ctx.moodboardContext = steer.moodboardContext;
     if (steer.selectedSkill) {

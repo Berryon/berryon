@@ -12,6 +12,7 @@ export function describeProgress(status: DeliverableStatus) {
     slots: status.slots.map(({ slotKey, name, state, artifact, dependsOn, composition }) => ({
       slotKey,
       name: name.en,
+      ...(name["zh-CN"] && { chineseName: name["zh-CN"] }),
       state,
       dependsOn,
       ...(composition && { composition }),
@@ -21,17 +22,32 @@ export function describeProgress(status: DeliverableStatus) {
 }
 export type PackProgress = ReturnType<typeof describeProgress>;
 
-export function progressMessage(pack: PackProgress) {
+const SLOT_STATES_ZH: Record<PackProgress["slots"][number]["state"], string> = {
+  pending: "待处理",
+  running: "进行中",
+  ready: "已就绪",
+  failed: "失败",
+  blocked: "受阻",
+  paused: "已暂停",
+};
+
+export function progressMessage(pack: PackProgress, language?: CopyLanguageHint) {
+  const zh = chineseCopyFor(language);
   const files = pack.slots.filter((slot) => slot.filename).length;
   return [
-    `${pack.title}: ${files} of ${pack.slots.length} files available.`,
+    zh
+      ? `${pack.title}：共 ${pack.slots.length} 个文件，${files} 个可用。`
+      : `${pack.title}: ${files} of ${pack.slots.length} files available.`,
     ...pack.slots.map((slot) => {
       const file = slot.filename ? ` (${slot.filename})` : "";
       const fact =
         slot.filename && slot.composition === "campaign-source-and-type"
-          ? "; original artwork fitted proportionally, title and date typeset separately."
+          ? zh
+            ? "；原图已等比适配，标题和日期单独排版。"
+            : "; original artwork fitted proportionally, title and date typeset separately."
           : "";
-      return `- ${slot.name} [${slot.slotKey}]: ${slot.state}${file}${fact}`;
+      const state = zh ? SLOT_STATES_ZH[slot.state] : slot.state;
+      return `- ${zh && slot.chineseName ? slot.chineseName : slot.name} [${slot.slotKey}]${zh ? "：" : ": "}${state}${file}${fact}`;
     }),
   ].join("\n");
 }
@@ -55,8 +71,8 @@ export function renderInventory(
   reply = progressMarker,
   language?: CopyLanguageHint,
 ) {
+  const zh = chineseCopyFor(language);
   if (reply.includes(compositionMarker)) {
-    const zh = chineseCopyFor(language);
     const files = ledger.flatMap((pack) =>
       pack.slots
         .filter((slot) => slot.filename && slot.composition === "campaign-source-and-type")
@@ -70,9 +86,8 @@ export function renderInventory(
       ? "当前交付记录里没有可核实的素材合成说明。"
       : "The current delivery records do not establish how the source was composed.";
   }
-  return ledger.length
-    ? ledger.map(progressMessage).join("\n\n")
-    : "No deliverable files have been submitted.";
+  if (ledger.length) return ledger.map((pack) => progressMessage(pack, language)).join("\n\n");
+  return zh ? "尚未提交任何交付文件。" : "No deliverable files have been submitted.";
 }
 
 export function needsInventoryCorrection(text: string, ledger: PackProgress[] | undefined) {

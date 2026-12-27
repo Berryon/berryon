@@ -1,4 +1,4 @@
-import { type Editor, Extension, type JSONContent } from "@tiptap/core";
+import { type Editor, Extension, type JSONContent, Mark } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin } from "@tiptap/pm/state";
 import { EditorContent, useEditorState, useEditor as useTiptapEditor } from "@tiptap/react";
@@ -8,6 +8,7 @@ import type { MentionItem } from "@/hooks/use-mention-items";
 import { focusComposerEditor } from "@/lib/composer-focus";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import type { ComposerPinCommands } from "@/stores/use-composer-pins";
+import type { AppendInspiration } from "./agent-inspiration";
 import {
   buildComposerReferenceContent,
   removeUnsupportedComposerSkills,
@@ -34,7 +35,7 @@ export interface ChatComposerEditorHandle extends ComposerPinCommands {
   insertMentionTrigger: () => void;
   insertReferences: (refs: RefImage[], focus?: boolean) => void;
   insertSkill: (skill: ComposerSkillAttrs | null, fromPicker?: boolean) => void;
-  appendDirection?: (text: string) => boolean;
+  appendDirection?: AppendInspiration;
   insertText: (text: string) => void;
   restore: (document: SerializedComposerDocument) => void;
   updateReference: (id: string, patch: Partial<ComposerReferenceAttrs>) => void;
@@ -172,6 +173,15 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
               }),
             ];
           },
+        }),
+        Mark.create({
+          name: "inspiration",
+          inclusive: false,
+          addAttributes: () => ({
+            original: { default: null, rendered: false },
+            intent: { default: null, rendered: false },
+          }),
+          renderHTML: () => ["span", {}, 0],
         }),
         mentionExtension,
         ComposerReferenceNode,
@@ -314,11 +324,16 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
           if (fromPicker) editor.view.focus();
           else focusComposerEditor(editor);
         },
-        appendDirection(text) {
+        appendDirection(text, intent) {
           if (!editor?.isEditable || editor.view.composing || !text) return false;
           const end = editor.state.doc.content.size - 1;
           const prefix = editor.isEmpty ? "" : " ";
-          editor.view.dispatch(editor.state.tr.insertText(prefix + text, end, end));
+          const mark = editor.schema.marks.inspiration.create({ original: text, intent });
+          editor.view.dispatch(
+            editor.state.tr
+              .insertText(prefix + text, end, end)
+              .addMark(end + prefix.length, end + prefix.length + text.length, mark),
+          );
           focusComposerEditor(editor, "end");
           return true;
         },

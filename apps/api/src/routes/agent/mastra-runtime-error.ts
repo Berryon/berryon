@@ -6,6 +6,32 @@ import { type CopyLanguageHint, chineseCopyFor } from "./response-language";
 const REMOTE_IMAGE_FAILURE = /Failed to download image from https:\/\//i;
 const URL_PATTERN = /https?:\/\/[^\s"']+/g;
 
+const RESUME_FAILURE_COPY = {
+  project_unavailable: ["这个项目已不可用。", "This project is no longer available."],
+  pins_unavailable: [
+    "带图钉的图片已更改或不可用，请重新放置图钉后再发送。",
+    "The pinned image changed or is no longer available. Place the pins again, then send your request.",
+  ],
+  question_not_saved: [
+    "问题未能保存，请重新发送请求。",
+    "The question could not be saved. Please send the request again.",
+  ],
+} as const;
+
+export function resumeFailureMessage(
+  reason: keyof typeof RESUME_FAILURE_COPY,
+  language: CopyLanguageHint,
+): string {
+  const [zh, en] = RESUME_FAILURE_COPY[reason];
+  return chineseCopyFor(language) ? zh : en;
+}
+
+export function emptyResponseMessage(language: CopyLanguageHint): string {
+  return chineseCopyFor(language)
+    ? "抱歉，这次没有生成回复，请重试。"
+    : "Sorry, I didn't generate a response. Please try again.";
+}
+
 interface RuntimeFailureInput {
   error: unknown;
   timedOut: boolean;
