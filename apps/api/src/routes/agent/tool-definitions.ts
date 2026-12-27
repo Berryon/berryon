@@ -62,7 +62,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "web_search",
     description:
-      "Search public webpages or visual design references when external evidence is needed. Supports mode='text' (default web facts), 'text_to_image' (find visual/style references by public keywords), and 'image_to_image' (identify, source-check, or find visually similar references from referenceId, pinNumber, or region). Returns up to five attributed excerpts/matches; never downloads or imports image files. Keep queries public and only send an image in image_to_image when the user asks to research or identify it.",
+      "Search public pages (text, default) or design references (text_to_image) by public keywords. Only on explicit user request, use image_to_image with an active pinNumber or a selected/attached referenceId plus optional region. Sends the image or local crop to DeepSeek. Returns up to five attributed excerpts, no image files.",
     inputSchema: webSearchInputSchema,
     execution: "server",
     mutatesCanvas: false,

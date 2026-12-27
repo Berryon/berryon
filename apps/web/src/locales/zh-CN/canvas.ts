@@ -130,6 +130,7 @@ export const canvas = {
     searchErrors: {
       WEB_SEARCH_INVALID_INPUT: "请使用简短、公开的搜索关键词。",
       WEB_SEARCH_INVALID_IMAGE: "请选择有效的项目图片（至少 10×10 像素）进行以图搜图。",
+      WEB_SEARCH_IMAGE_SCOPE: "请上传、选中图片或添加图钉，再明确提出“以图搜图”或“找同款”。",
       WEB_SEARCH_IMAGE_FORBIDDEN: "无法访问该图片进行以图搜图。",
       WEB_SEARCH_PIN_NOT_FOUND: "所引用的图片图钉已失效。",
       WEB_SEARCH_PIN_MISMATCH: "图片图钉与所选图片不匹配。",

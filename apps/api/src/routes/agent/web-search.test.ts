@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { env } from "../../env";
 import { isReferenceUrlAllowedForProject, isResourceKeyAllowedForProject } from "./prompt-messages";
 import type { EmitActionContext, SSEStream } from "./tool-execution";
-import { computeDeepSeekRegion, handleWebSearch, webSearchInputSchema } from "./web-search";
+import { handleWebSearch, searchCrop, webSearchInputSchema } from "./web-search";
 
 const mockRecordAgentRunUsage = vi.fn(async () => undefined);
 const mockAssertMediaResourceAccess = vi.fn(async () => undefined);
@@ -33,6 +33,7 @@ function makeContext(overrides: Partial<EmitActionContext> = {}): EmitActionCont
     aiService: {} as EmitActionContext["aiService"],
     runId: "run-1",
     userId: "user-1",
+    userMessage: "帮我以图搜图，找同款",
     projectId: "proj-1",
     toolResultTexts: [],
     canvasContext: {
@@ -254,7 +255,7 @@ describe("handleWebSearch", () => {
     expect(ctx.toolResultTexts[0]?.text).not.toContain("127.0.0.1");
   });
 
-  it("normalizes EXIF-oriented oversized images and sends base64 plus region", async () => {
+  it("crops after EXIF orientation and before resizing, without forwarding the original", async () => {
     const sourceJpeg = await sharp({
       create: {
         width: 2400,
@@ -306,12 +307,12 @@ describe("handleWebSearch", () => {
     };
     expect(sentBody.type).toBe("image_to_image");
     expect(sentBody.query).toBe("dining chair");
-    expect(sentBody.image.region).toEqual({ x_min: 0.2, y_min: 0.1, x_max: 0.8, y_max: 0.9 });
+    expect(sentBody.image.region).toBeUndefined();
     const decoded = Buffer.from(sentBody.image.base64, "base64");
     const decodedMeta = await sharp(decoded).metadata();
     expect(decodedMeta.format).toBe("webp");
-    expect(decodedMeta.width).toBe(1024);
-    expect(decodedMeta.height).toBe(2048);
+    expect(decodedMeta.width).toBe(720);
+    expect(decodedMeta.height).toBe(1920);
     expect(decodedMeta.orientation).toBeUndefined();
     expect(result.status).toBe("success");
     expect(result.labelKey).toBe("canvas.agent.tools.webSearchByImage");
@@ -339,6 +340,7 @@ describe("handleWebSearch", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const ctx = makeContext({
+      userMessage: "帮我识别图钉里的椅子，找同款",
       imagePins: {
         carried: false,
         pins: [
@@ -384,11 +386,12 @@ describe("handleWebSearch", () => {
       ctx,
     );
     expect(areaRes.status).toBe("success");
-    const areaBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)) as {
-      image: { region: { x_min: number; y_min: number; x_max: number; y_max: number } };
+    const sentImage = (index: number) => {
+      const { image } = JSON.parse(String(fetchMock.mock.calls[index]?.[1]?.body));
+      expect(Object.keys(image)).toEqual(["base64"]);
+      return sharp(Buffer.from(image.base64, "base64")).metadata();
     };
-    expect(areaBody.image.region.x_max - areaBody.image.region.x_min).toBeCloseTo(0.08, 3);
-    expect(areaBody.image.region.y_max - areaBody.image.region.y_min).toBeCloseTo(0.08, 3);
+    expect(await sentImage(0)).toMatchObject({ width: 16, height: 16 });
 
     const pointRes = await handleWebSearch(
       {
@@ -400,10 +403,13 @@ describe("handleWebSearch", () => {
       ctx,
     );
     expect(pointRes.status).toBe("success");
-    const pointBody = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)) as {
-      image: { region: { x_min: number; y_min: number; x_max: number; y_max: number } };
-    };
-    expect(pointBody.image.region).toEqual({ x_min: 0, y_min: 0.64, x_max: 0.36, y_max: 1 });
+    expect(await sentImage(1)).toMatchObject({ width: 72, height: 72 });
+    expect(JSON.parse(ctx.toolResultTexts.at(-1)!.text).searchedRegion).toEqual({
+      x_min: 0,
+      y_min: expect.closeTo(0.64, 8),
+      x_max: 0.36,
+      y_max: 1,
+    });
 
     const third = await handleWebSearch(
       {
@@ -523,43 +529,128 @@ describe("handleWebSearch", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("rounds expanded regions outward so minimum pixel span holds", () => {
-    const exact2048 = computeDeepSeekRegion(
-      { xMin: 0.5, yMin: 0.5, xMax: 0.501, yMax: 0.501 },
-      2048,
-      2048,
+  it("keeps pixels outside a tiny private selection out of the provider request", async () => {
+    const source = await sharp({
+      create: { width: 100, height: 100, channels: 3, background: "red" },
+    })
+      .composite([
+        {
+          input: { create: { width: 2, height: 2, channels: 3, background: "blue" } },
+          left: 48,
+          top: 25,
+        },
+      ])
+      .png()
+      .toBuffer();
+    mockReadR2Bytes.mockResolvedValueOnce(source);
+    const search = vi.fn<typeof fetch>(async () => Response.json({ results: [] }));
+    vi.stubGlobal("fetch", search);
+    const result = await handleWebSearch(
+      {
+        toolUseId: "crop",
+        name: "web_search",
+        input: {
+          mode: "image_to_image",
+          referenceId: "ref-hero",
+          region: { xMin: 0.48, yMin: 0.25, xMax: 0.5, yMax: 0.27 },
+        },
+      },
+      makeStream(),
+      makeContext(),
     );
-    expect(exact2048).toBeDefined();
-    expect(exact2048!.x_max - exact2048!.x_min).toBeGreaterThanOrEqual(0.008 - 1e-9);
-    expect(exact2048!.y_max - exact2048!.y_min).toBeGreaterThanOrEqual(0.008 - 1e-9);
-    expect((exact2048!.x_max - exact2048!.x_min) * 2048).toBeGreaterThanOrEqual(16);
-    expect((exact2048!.y_max - exact2048!.y_min) * 2048).toBeGreaterThanOrEqual(16);
+    expect(result.status).toBe("success");
+    const { image } = JSON.parse(String(search.mock.calls[0]?.[1]?.body));
+    const stats = await sharp(Buffer.from(image.base64, "base64")).stats();
+    expect(stats.channels[0].max).toBeLessThan(10);
+    expect(stats.channels[2].min).toBeGreaterThan(240);
+  });
 
+  it("does not release an unselected canvas image, a whole pinned image, or an image on a routine edit", async () => {
+    const search = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", search);
+    for (const ctx of [
+      makeContext({ referenceCatalog: [] }),
+      makeContext({ userMessage: "把图里的椅子换成蓝色" }),
+      makeContext({ currentEditRequest: "不要联网搜图，直接修改" }),
+      makeContext({ userMessage: "Do not reverse image search this image" }),
+      makeContext({
+        imagePins: {
+          carried: false,
+          pins: [{ id: "pin", number: 1, image: { url: HERO_URL }, x: 0.5, y: 0.5 }],
+        },
+      }),
+    ]) {
+      const result = await handleWebSearch(
+        {
+          toolUseId: "scope",
+          name: "web_search",
+          input: {
+            mode: "image_to_image",
+            referenceId: ctx.referenceCatalog?.length ? "ref-hero" : "shape:hero",
+          },
+        },
+        makeStream(),
+        ctx,
+      );
+      expect(result.errorCode).toBe("WEB_SEARCH_IMAGE_SCOPE");
+      expect(ctx.webSearchBudget?.attempts).toBe(0);
+    }
+    expect(mockReadR2Bytes).not.toHaveBeenCalled();
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it("sends a selected full image when explicitly requested and bounds the longest edge", async () => {
+    mockReadR2Bytes.mockResolvedValueOnce(
+      await sharp({ create: { width: 2400, height: 1200, channels: 3, background: "blue" } })
+        .png()
+        .toBuffer(),
+    );
+    const search = vi.fn<typeof fetch>(async () => Response.json({ results: [] }));
+    vi.stubGlobal("fetch", search);
+    const ctx = makeContext({
+      referenceCatalog: [],
+      userMessage: "Reverse image search this photo",
+    });
+    ctx.canvasContext!.selectedShapeIds = ["shape:hero"];
+    const result = await handleWebSearch(
+      {
+        toolUseId: "whole",
+        name: "web_search",
+        input: { mode: "image_to_image", referenceId: "shape:hero" },
+      },
+      makeStream(),
+      ctx,
+    );
+    expect(result.status).toBe("success");
+    const { image } = JSON.parse(String(search.mock.calls[0]?.[1]?.body));
+    expect(await sharp(Buffer.from(image.base64, "base64")).metadata()).toMatchObject({
+      width: 2048,
+      height: 1024,
+    });
+  });
+
+  it("rounds only to intersecting pixels without growing small selections", () => {
     fc.assert(
       fc.property(
-        fc.integer({ min: 10, max: 2048 }),
-        fc.integer({ min: 10, max: 2048 }),
-        fc.double({ min: 0, max: 0.99, noNaN: true, noDefaultInfinity: true }),
-        fc.double({ min: 0.0001, max: 1, noNaN: true, noDefaultInfinity: true }),
-        fc.double({ min: 0, max: 0.99, noNaN: true, noDefaultInfinity: true }),
-        fc.double({ min: 0.0001, max: 1, noNaN: true, noDefaultInfinity: true }),
-        (width, height, xMin, dx, yMin, dy) => {
-          const xMax = Math.min(1, xMin + dx);
-          const yMax = Math.min(1, yMin + dy);
-          const region = computeDeepSeekRegion({ xMin, yMin, xMax, yMax }, width, height);
-          if (!region) return;
-          expect(region.x_min).toBeGreaterThanOrEqual(0);
-          expect(region.y_min).toBeGreaterThanOrEqual(0);
-          expect(region.x_max).toBeLessThanOrEqual(1);
-          expect(region.y_max).toBeLessThanOrEqual(1);
-          expect(region.x_max).toBeGreaterThan(region.x_min);
-          expect(region.y_max).toBeGreaterThan(region.y_min);
-          expect((region.x_max - region.x_min) * width).toBeGreaterThanOrEqual(
-            Math.min(width, 16) - 1e-6,
-          );
-          expect((region.y_max - region.y_min) * height).toBeGreaterThanOrEqual(
-            Math.min(height, 16) - 1e-6,
-          );
+        fc.integer({ min: 10, max: 8000 }),
+        fc.integer({ min: 10, max: 8000 }),
+        fc.double({ min: 0, max: 0.99, noNaN: true }),
+        fc.double({ min: 0.0001, max: 1, noNaN: true }),
+        (width, height, min, span) => {
+          const max = Math.min(1, min + span);
+          const crop = searchCrop({ xMin: min, yMin: min, xMax: max, yMax: max }, width, height);
+          for (const [start, length, edge] of [
+            [crop.left, crop.width, width],
+            [crop.top, crop.height, height],
+          ]) {
+            expect(start).toBeGreaterThanOrEqual(0);
+            expect(length).toBeGreaterThanOrEqual(1);
+            expect(start + length).toBeLessThanOrEqual(edge);
+            expect(min * edge - start).toBeGreaterThanOrEqual(-1e-9);
+            expect(min * edge - start).toBeLessThan(1 + 1e-9);
+            expect(start + length - max * edge).toBeGreaterThanOrEqual(-1e-9);
+            expect(start + length - max * edge).toBeLessThan(1 + 1e-9);
+          }
         },
       ),
     );

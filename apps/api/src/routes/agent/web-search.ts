@@ -68,7 +68,9 @@ export const webSearchInputSchema = z
       .min(1)
       .max(200)
       .optional()
-      .describe("Catalog/canvas image ID for image_to_image mode."),
+      .describe(
+        "ID of an image attached or selected this turn. Use pinNumber instead when pins are present.",
+      ),
     pinNumber: z
       .number()
       .int()
@@ -208,40 +210,27 @@ function expandSpan(min: number, max: number, minSpan: number): [number, number]
   return [nextMin, nextMax];
 }
 
-function floor4(value: number): number {
-  const clamped = Math.min(1, Math.max(0, value));
-  return Math.floor(clamped * 10_000 + 1e-9) / 10_000;
+export function searchCrop(box: NormalizedBox, width: number, height: number) {
+  const left = Math.min(width - 1, Math.floor(box.xMin * width + 1e-9));
+  const top = Math.min(height - 1, Math.floor(box.yMin * height + 1e-9));
+  return {
+    left,
+    top,
+    width: Math.max(1, Math.ceil(box.xMax * width - 1e-9) - left),
+    height: Math.max(1, Math.ceil(box.yMax * height - 1e-9) - top),
+  };
 }
 
-function ceil4(value: number): number {
-  const clamped = Math.min(1, Math.max(0, value));
-  return Math.ceil(clamped * 10_000 - 1e-9) / 10_000;
-}
-
-export function computeDeepSeekRegion(
-  raw: NormalizedBox | undefined,
-  width: number,
-  height: number,
-): DeepSeekRegion | undefined {
-  if (!raw) return undefined;
-  const minSpanX = Math.min(1, MIN_REGION_CROP_PX / Math.max(width, 1));
-  const minSpanY = Math.min(1, MIN_REGION_CROP_PX / Math.max(height, 1));
-  const [exMin, exMax] = expandSpan(raw.xMin, raw.xMax, minSpanX);
-  const [eyMin, eyMax] = expandSpan(raw.yMin, raw.yMax, minSpanY);
-  let xMin = floor4(exMin);
-  let xMax = ceil4(exMax);
-  let yMin = floor4(eyMin);
-  let yMax = ceil4(eyMax);
-  if (xMax <= xMin) {
-    if (xMin >= 1) xMin = 0.9999;
-    else xMax = Math.min(1, ceil4(xMin + 0.0001));
-  }
-  if (yMax <= yMin) {
-    if (yMin >= 1) yMin = 0.9999;
-    else yMax = Math.min(1, ceil4(yMin + 0.0001));
-  }
-  if (xMin === 0 && yMin === 0 && xMax === 1 && yMax === 1) return undefined;
-  return { x_min: xMin, y_min: yMin, x_max: xMax, y_max: yMax };
+function requestsImageSearch(message: string) {
+  if (
+    /(?:不要|(?<![识識])[别別]|不用|禁止|不允许|无需|不准|不想|不必).{0,12}(?:搜|查|联网|上网|外发|上传|发送|识别|找)|\b(?:never|no|without|do not|don['’]t)\b.{0,32}\b(?:search|upload|share|send|look up|identify|find|online)\b/iu.test(
+      message,
+    )
+  )
+    return false;
+  return /以[图圖]搜[图圖]|[搜查]图|反[查搜]|溯源|查撞脸|查重|[找搜查].{0,8}(?:同款|相似|类似|出处|来源|撞脸|原图)|(?:搜|查|联网|上网|识别|辨认).{0,12}(?:这[张个把款幅]|图钉|图片|选区|框选)|\b(?:reverse[- ](?:image )?search|search by image|image search|(?:search|look up|identify|source[ -]check) (?:for )?(?:this|the selected|the pinned|my|these|pin)|find (?:a |the )?(?:match|source|origin|similar|same))\b/iu.test(
+    message,
+  );
 }
 
 function safeResourceKey(mediaResourceKey: (url: string) => string, url: string) {
@@ -271,8 +260,7 @@ async function prepareImageSearchPayload(
     import("../../lib/media-resource-access"),
     import("../../lib/r2"),
   ]);
-  const activePins =
-    ctx.currentEditRequest !== undefined ? pinsForEdit(ctx)?.pins : ctx.imagePins?.pins;
+  const activePins = pinsForEdit(ctx)?.pins;
   const pin =
     input.pinNumber !== undefined
       ? activePins?.find((item) => item.number === input.pinNumber)
@@ -284,10 +272,8 @@ async function prepareImageSearchPayload(
     );
   }
 
-  const ref =
-    input.referenceId !== undefined
-      ? availableImageReferences(ctx).find((item) => item.id === input.referenceId)
-      : undefined;
+  const references = availableImageReferences(ctx);
+  const ref = references.find((item) => item.id === input.referenceId);
   if (input.referenceId !== undefined && !ref) {
     throw new LocalSearchError(
       "WEB_SEARCH_INVALID_IMAGE",
@@ -330,6 +316,37 @@ async function prepareImageSearchPayload(
       "The image is not accessible in this project.",
     );
   }
+  const selected = ctx.canvasContext?.selectedShapeIds ?? [];
+  const supplied = references.some((candidate) => {
+    if (candidate.url !== targetUrl) return false;
+    const shape = referenceShapeId(candidate);
+    return candidate.currentTurn || (shape !== undefined && selected.includes(shape));
+  });
+  if (
+    !requestsImageSearch(ctx.currentEditRequest ?? ctx.userMessage ?? "") ||
+    (!pin && (ctx.imagePins?.pins.length || !supplied))
+  ) {
+    throw new LocalSearchError(
+      "WEB_SEARCH_IMAGE_SCOPE",
+      "Ask the user to explicitly request image search and attach or select the image. When pins are present, use an active pinNumber only. Do not substitute a whole image.",
+    );
+  }
+  let rawRegion: NormalizedBox | undefined = input.region;
+  if (!rawRegion && pin) {
+    if (pin.area && pin.area.x2 > pin.area.x1 && pin.area.y2 > pin.area.y1) {
+      rawRegion = {
+        xMin: pin.area.x1,
+        yMin: pin.area.y1,
+        xMax: pin.area.x2,
+        yMax: pin.area.y2,
+      };
+    } else {
+      const [xMin, xMax] = expandSpan(pin.x, pin.x, Math.min(1, POINT_PIN_REGION_SPAN));
+      const [yMin, yMax] = expandSpan(pin.y, pin.y, Math.min(1, POINT_PIN_REGION_SPAN));
+      rawRegion = { xMin, yMin, xMax, yMax };
+    }
+  }
+
   try {
     await assertMediaResourceAccess(ctx.userId, [targetUrl]);
   } catch {
@@ -374,13 +391,21 @@ async function prepareImageSearchPayload(
         "Image dimensions must be at least 10x10 pixels.",
       );
     }
-    const output = await sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS })
+    const pipeline = sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS })
       .timeout({ seconds: 5 })
-      .autoOrient()
-      .resize(MAX_NORMALIZED_EDGE, MAX_NORMALIZED_EDGE, {
-        fit: "inside",
-        withoutEnlargement: true,
-      })
+      .autoOrient();
+    const crop = rawRegion
+      ? searchCrop(rawRegion, meta.autoOrient.width, meta.autoOrient.height)
+      : undefined;
+    if (crop) pipeline.extract(crop);
+    const shortest = crop ? Math.min(crop.width, crop.height) : MIN_REGION_CROP_PX;
+    const longest = crop ? Math.max(crop.width, crop.height) : MAX_NORMALIZED_EDGE;
+    const edge = Math.min(
+      MAX_NORMALIZED_EDGE,
+      Math.round(longest * Math.max(1, MIN_REGION_CROP_PX / shortest)),
+    );
+    const output = await pipeline
+      .resize(edge, edge, { fit: "inside", withoutEnlargement: shortest >= MIN_REGION_CROP_PX })
       .webp({ quality: 86 })
       .toBuffer({ resolveWithObject: true });
     normalizedBuffer = output.data;
@@ -405,25 +430,14 @@ async function prepareImageSearchPayload(
     );
   }
 
-  let rawRegion: NormalizedBox | undefined = input.region;
-  if (!rawRegion && pin) {
-    if (pin.area && pin.area.x2 > pin.area.x1 && pin.area.y2 > pin.area.y1) {
-      rawRegion = {
-        xMin: pin.area.x1,
-        yMin: pin.area.y1,
-        xMax: pin.area.x2,
-        yMax: pin.area.y2,
-      };
-    } else {
-      const [xMin, xMax] = expandSpan(pin.x, pin.x, Math.min(1, POINT_PIN_REGION_SPAN));
-      const [yMin, yMax] = expandSpan(pin.y, pin.y, Math.min(1, POINT_PIN_REGION_SPAN));
-      rawRegion = { xMin, yMin, xMax, yMax };
-    }
-  }
-
   return {
     base64: normalizedBuffer.toString("base64"),
-    region: computeDeepSeekRegion(rawRegion, width, height),
+    region: rawRegion && {
+      x_min: rawRegion.xMin,
+      y_min: rawRegion.yMin,
+      x_max: rawRegion.xMax,
+      y_max: rawRegion.yMax,
+    },
   };
 }
 
@@ -542,10 +556,7 @@ export const handleWebSearch: AgentToolHandler = async (tool, stream, ctx) => {
         body = {
           type: "image_to_image",
           ...(query ? { query } : {}),
-          image: {
-            base64: prepared.base64,
-            ...(prepared.region ? { region: prepared.region } : {}),
-          },
+          image: { base64: prepared.base64 },
           count: 5,
           need_content: false,
         };

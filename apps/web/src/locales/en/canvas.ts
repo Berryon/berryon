@@ -136,6 +136,8 @@ export const canvas = {
       WEB_SEARCH_INVALID_INPUT: "Please use a short public search query.",
       WEB_SEARCH_INVALID_IMAGE:
         "Choose a valid project image (at least 10×10 px) for visual search.",
+      WEB_SEARCH_IMAGE_SCOPE:
+        "To search by image, attach or select the image or mark a pin, then explicitly ask for a reverse image search.",
       WEB_SEARCH_IMAGE_FORBIDDEN: "This image cannot be accessed for visual search.",
       WEB_SEARCH_PIN_NOT_FOUND: "The referenced image pin is no longer active.",
       WEB_SEARCH_PIN_MISMATCH: "The image pin does not match the selected image.",
