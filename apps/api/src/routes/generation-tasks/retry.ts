@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { retryGenerationTasksSchema } from "@repo/shared";
 import { Hono } from "hono";
+import { isDesktopMode } from "../../lib/desktop-security";
 import {
   GenerationTaskSubmissionError,
   retryGenerationTasks,
@@ -22,7 +23,7 @@ const retryRoute = new Hono().post(
     }
 
     const aiService = c.var.aiService;
-    if (!aiService.isConfigured()) {
+    if (!isDesktopMode() && !aiService.isConfigured()) {
       return errors.serviceUnavailable(c, "AI generation is not configured");
     }
 

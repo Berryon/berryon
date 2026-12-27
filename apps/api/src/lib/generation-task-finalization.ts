@@ -132,6 +132,23 @@ function splitChargeAcrossAssets(totalMicroUsd: number, assetCount: number): num
   return Array.from({ length: assetCount }, (_, index) => base + (index < remainder ? 1 : 0));
 }
 
+function publishLocalTaskEvents(
+  task: Pick<ClaimedTaskExecutionPayload, "id" | "projectId" | "userId">,
+  status: "succeeded" | "failed",
+) {
+  if (!isPgliteDriver()) return;
+  if (task.projectId) {
+    publishRealtimeEvent(
+      { kind: "generation_task", projectId: task.projectId, taskId: task.id, status },
+      { crossProcess: false },
+    );
+  }
+  publishRealtimeEvent(
+    { kind: "generation_task_user", userId: task.userId, taskId: task.id, status },
+    { crossProcess: false },
+  );
+}
+
 export async function finalizeGenerationTaskSuccess(
   task: ClaimedTaskExecutionPayload,
   input:
@@ -423,17 +440,7 @@ export async function finalizeGenerationTaskSuccess(
 
     return { task: updatedTask };
   });
-  if (result?.task.projectId && isPgliteDriver()) {
-    publishRealtimeEvent(
-      {
-        kind: "generation_task",
-        projectId: result.task.projectId,
-        taskId: result.task.id,
-        status: "succeeded",
-      },
-      { crossProcess: false },
-    );
-  }
+  if (result) publishLocalTaskEvents(result.task, "succeeded");
   return result;
 }
 
@@ -528,17 +535,7 @@ export async function finalizeGenerationTaskFailure(
 
     return task;
   });
-  if (result?.projectId && isPgliteDriver()) {
-    publishRealtimeEvent(
-      {
-        kind: "generation_task",
-        projectId: result.projectId,
-        taskId: result.id,
-        status: "failed",
-      },
-      { crossProcess: false },
-    );
-  }
+  if (result) publishLocalTaskEvents(result, "failed");
   return result;
 }
 

@@ -64,3 +64,20 @@ By default, all local projects, PGlite database files, and media are stored unde
 - **Linux**: `~/.config/Berryon/workspace-data`
 
 Use **File → Open Workspace Data Folder** in the desktop menu to inspect or back up your files.
+
+## Interrupted generations
+
+Sleep pauses new claims while the worker drains in-flight tasks. A forced process exit leaves
+the last heartbeat on disk. After restart, the worker can reclaim the task when that heartbeat
+is stale (five minutes by default).
+
+The worker records submission intent before contacting the provider. From that commit until
+the result bytes or an upload receipt are checkpointed, a crash can leave the provider outcome
+unknown. This includes both the interval before a request ID is saved and the interval while
+polling or downloading with a saved ID. On reclaim, the worker fails that task with
+`GENERATION_DELIVERY_TIMEOUT` instead of submitting it again. A saved request ID alone does
+not resume polling. The provider may still finish and charge for the original request.
+Check the provider's history before manually retrying, since Retry creates a new generation.
+
+Run `cd apps/api && npx vitest run src/test/desktop-worker.test.ts` to exercise the desktop
+runtime with a loopback APIMart server, including forced exits on both sides of ID persistence.
