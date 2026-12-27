@@ -288,7 +288,9 @@ function ActionStatusCard({ action, onRetry }: { action: ActionStatus; onRetry?:
   let error = action.error;
   if (action.type === "web_search" || action.type === "web_fetch") {
     const isFetch = action.type === "web_fetch";
-    label = t(isFetch ? "agent.tools.webFetch" : "agent.tools.webSearch");
+    label = isFetch
+      ? t("agent.tools.webFetch")
+      : getToolLabel(action.type, action.labelKey, t) || t("agent.tools.webSearch");
     const errorKey = isFetch ? "agent.fetchErrors" : "agent.searchErrors";
     error = t(`${errorKey}.${action.errorCode}`, {
       defaultValue: t(`${errorKey}.${isFetch ? "WEB_FETCH_FAILED" : "WEB_SEARCH_FAILED"}`),

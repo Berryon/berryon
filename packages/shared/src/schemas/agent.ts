@@ -252,6 +252,9 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
 
 // --- Action status schema (SSE action_status events) ---
 
+export const agentWebSearchModeSchema = z.enum(["text", "text_to_image", "image_to_image"]);
+export type AgentWebSearchMode = z.infer<typeof agentWebSearchModeSchema>;
+
 export const agentWebSearchSourceSchema = z.object({
   title: z.string().min(1).max(200),
   url: z
@@ -265,6 +268,8 @@ export const agentWebSearchSourceSchema = z.object({
         return false;
       }
     }),
+  siteName: z.string().min(1).max(120).optional(),
+  imageAlt: z.string().min(1).max(240).optional(),
 });
 
 export const actionStatusSchema = z.object({
@@ -281,6 +286,7 @@ export const actionStatusSchema = z.object({
   taskId: z.string().optional(),
   webSearch: z
     .object({
+      mode: agentWebSearchModeSchema.optional(),
       sources: z.array(agentWebSearchSourceSchema).max(5),
       retrievedAt: z.iso.datetime(),
     })

@@ -1,4 +1,4 @@
-import type { AgentContextInput, AgentMessageSegment } from "@repo/shared";
+import { type AgentContextInput, type AgentMessageSegment, mediaKeyFromUrl } from "@repo/shared";
 import type { AgentModelContentBlock, AgentTextMessage } from "../../lib/agent-model/types";
 import type { AgentPinPromptContext } from "./image-pins";
 import { type ImageRevision, uniqueLiveHead } from "./image-revisions";
@@ -352,11 +352,24 @@ export function resolveSelectedReferenceImages(
   return { images, unknownIds };
 }
 
+export function isResourceKeyAllowedForProject(key: string, projectId: string) {
+  const segments = key.replace(/^\/+/, "").split("/");
+  if (segments.some((segment) => segment === "..")) return false;
+  const nonEmpty = segments.filter(Boolean);
+  return nonEmpty[0] !== "projects" || nonEmpty[1] === projectId;
+}
+
 export function isReferenceUrlAllowedForProject(rawUrl: string, projectId: string) {
   try {
+    const mediaKey = mediaKeyFromUrl(rawUrl);
+    if (mediaKey && !isResourceKeyAllowedForProject(mediaKey, projectId)) return false;
     const url = new URL(rawUrl);
-    const [, namespace, scopedProjectId] = decodeURIComponent(url.pathname).split("/");
-    return namespace !== "projects" || scopedProjectId === projectId;
+    const decodedPath = url.pathname
+      .replace(/^\/+/, "")
+      .split("/")
+      .map((segment) => decodeURIComponent(segment))
+      .join("/");
+    return isResourceKeyAllowedForProject(decodedPath, projectId);
   } catch {
     return false;
   }

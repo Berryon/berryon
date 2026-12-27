@@ -113,6 +113,7 @@ unitTests.push(
   "src/routes/agent/tool-search.test.ts",
   "src/routes/agent/trusted-tool-grounding.test.ts",
   "src/routes/agent/web-research.test.ts",
+  "src/routes/agent/web-search.test.ts",
   "src/routes/assets/folder-tree.test.ts",
   "src/routes/byok.test.ts",
   "src/routes/internal-media.test.ts",
