@@ -162,11 +162,12 @@ function reviewFailureReason(error: unknown) {
 
 const GENERATION_CLAIM = /generat|render|^run|video_edit|decompose|create_character/i;
 
+function hasFlowEdit(evidence: readonly ActionEvidence[]): boolean {
+  return evidence.some((item) => item.action === "edit_flow" && item.status === "success");
+}
+
 function describesFlowEdit(action: string, evidence: readonly ActionEvidence[]): boolean {
-  return (
-    !GENERATION_CLAIM.test(action) &&
-    evidence.some((item) => item.action === "edit_flow" && item.status === "success")
-  );
+  return !GENERATION_CLAIM.test(action) && hasFlowEdit(evidence);
 }
 
 export async function reviewStep(
@@ -220,6 +221,7 @@ export async function reviewStep(
           return "UNVERIFIED_TASK_STATE";
       } else if (claim.kind === "promise") {
         if (
+          !hasFlowEdit(input.evidence) &&
           !input.calls.some(
             (call) => call.toolCallId === claim.evidenceId && call.toolName === claim.action,
           )
