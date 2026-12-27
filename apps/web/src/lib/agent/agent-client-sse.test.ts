@@ -623,6 +623,7 @@ test("temporary image previews ignore stale requests and attach to the right vis
   };
   const webSearch = {
     mode: "text_to_image",
+    cardLanguage: "zh",
     sources: [{ url: "https://example.org", title: "Morning" }],
     cards: [{ id, sourceIndex: 0, notes }],
     retrievedAt: new Date().toISOString(),

@@ -101,6 +101,7 @@ unitTests.push(
   "src/routes/agent/generation-tool-guard.test.ts",
   "src/routes/agent/image-measurement.test.ts",
   "src/routes/agent/mastra-model.test.ts",
+  "src/routes/agent/mastra-research.property.test.ts",
   "src/routes/agent/mastra-runtime-error.test.ts",
   "src/routes/agent/output-review.test.ts",
   "src/routes/agent/poster-recipes.test.ts",

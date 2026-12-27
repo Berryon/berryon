@@ -321,6 +321,7 @@ export const actionStatusSchema = z.object({
   webSearch: z
     .object({
       mode: agentWebSearchModeSchema.optional(),
+      cardLanguage: z.enum(["zh", "en"]).optional(),
       cards: z.array(inspirationCardSchema).max(4).optional(),
       sources: z.array(agentWebSearchSourceSchema).max(5),
       retrievedAt: z.iso.datetime(),
