@@ -63,3 +63,30 @@ test("retry replays the preceding user turn with references in order", () => {
     { type: "text", content: " and warm the liquid color." },
   ]);
 });
+
+test("retry preserves card provenance without copying the server language checkpoint", () => {
+  const inspiration = { kind: "similar" as const, cardId: crypto.randomUUID() };
+  const content = "Search for similar references.";
+  assert.deepEqual(
+    getAgentRetryContent(
+      [
+        {
+          id: "u",
+          role: "user",
+          mode: "agent",
+          timestamp: 1,
+          segments: [
+            {
+              type: "text",
+              content,
+              inspiration,
+              conversationLanguage: { tag: "ja", explicit: true },
+            },
+          ],
+        },
+      ],
+      1,
+    ),
+    [{ type: "text", content, inspiration }],
+  );
+});

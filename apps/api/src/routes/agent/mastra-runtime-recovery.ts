@@ -16,6 +16,7 @@ import {
   buildMastraProtocolProcessor,
   detectMastraProtocolViolation,
   MAX_AGENT_PROTOCOL_CORRECTIONS,
+  withResponseLanguage,
 } from "./protocol-guard";
 import { buildAgentSkillsProcessors, buildAgentSkillsWorkspace } from "./skill-registry";
 
@@ -180,7 +181,7 @@ export async function recoverMastraRuntimeOutput(input: {
     maxProcessorRetries: MAX_AGENT_PROTOCOL_CORRECTIONS,
     instructions: [
       ...input.request.system.map((block) => block.text),
-      EMPTY_RESPONSE_RECOVERY_INSTRUCTION,
+      withResponseLanguage(EMPTY_RESPONSE_RECOVERY_INSTRUCTION, input.request.responseLanguage),
     ].join("\n\n"),
     model: input.model,
   });

@@ -6,7 +6,11 @@ import type { EmitActionContext } from "../emit-action";
 import { resolveAgentImageModel } from "../generation-model-preferences";
 import { deepSeekStep, type MastraModelConfig } from "../mastra-model";
 import type { ProcessorRetryTracker } from "../processor-retry-tracker";
-import { MAX_AGENT_PROTOCOL_CORRECTIONS, MAX_RUN_PROTOCOL_CORRECTIONS } from "../protocol-guard";
+import {
+  MAX_AGENT_PROTOCOL_CORRECTIONS,
+  MAX_RUN_PROTOCOL_CORRECTIONS,
+  withResponseLanguage,
+} from "../protocol-guard";
 import { resolveImageEffect } from "../skill-registry";
 
 const name = "count_requested_images";
@@ -101,7 +105,7 @@ function framingConflict(
 }
 
 export function imageOutputCountProcessor(input: {
-  context: Pick<EmitActionContext, "generationOverrides" | "selectedSkill">;
+  context: Pick<EmitActionContext, "generationOverrides" | "selectedSkill" | "responseLanguage">;
   currentMessage: () => string;
   enabled: () => boolean;
   readCounts: (message: string) => Promise<number[]>;
@@ -125,7 +129,7 @@ export function imageOutputCountProcessor(input: {
         input.tracker?.record("image_output_count", code);
         const withinRunBudget =
           !input.tracker || input.tracker.totalCount <= MAX_RUN_PROTOCOL_CORRECTIONS;
-        args.abort(reason, {
+        args.abort(withResponseLanguage(reason, input.context.responseLanguage), {
           retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS && withinRunBudget,
         });
       };

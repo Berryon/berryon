@@ -6,7 +6,7 @@ import {
   requiresDesignReview,
 } from "./definition-tool-guard";
 import { unsupportedGenerationCopy } from "./generation-tool-guard";
-import { prepareImageEditTarget } from "./image-edit-target";
+import { editCopyIsChinese, prepareImageEditTarget } from "./image-edit-target";
 import { REFERENCE_LIMIT_EXCEEDED, REFERENCE_NOT_FOUND } from "./image-reference-recovery";
 import { reviewStep } from "./output-review";
 import { availableImageReferences, resolveSelectedReferenceImages } from "./prompt-messages";
@@ -310,7 +310,7 @@ export async function emitPreparedToolAction(
         confirmed?.toolCallId === prepared.tool.toolUseId ? confirmed.candidate : undefined,
       );
   if (!("tool" in target)) {
-    const select = /[\u3400-\u9fff]/u.test(ctx.currentEditRequest ?? ctx.userMessage ?? "")
+    const select = editCopyIsChinese(ctx)
       ? "请在画布上选中要编辑的图片，或附上原图后重新发送。"
       : "Select the image you want to edit on the canvas or attach the original, then send the request again.";
     const error = "error" in target ? target.error : select;

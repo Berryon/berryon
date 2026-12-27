@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EmitActionContext, SSEStream } from "./emit-action";
 import { emitToolAction, prepareToolAction } from "./emit-action";
+import { prepareImageEditTarget } from "./image-edit-target";
 import type { AgentToolHandler } from "./tool-execution";
 import { getAgentToolDefinition } from "./tool-registry";
 import { buildToolResult } from "./tool-result";
@@ -590,5 +591,26 @@ describe("visible lettering before generation", () => {
     );
     expect(result.success).toBe(true);
     expect(ctx.verifyCopy).not.toHaveBeenCalled();
+  });
+});
+
+describe("image selection copy", () => {
+  const ask = (ctx: Partial<EmitActionContext>) =>
+    prepareImageEditTarget({ toolUseId: "split", name: "decompose_image", input: {} }, {
+      toolResultTexts: [],
+      projectId: "project",
+      userId: "user",
+      ...ctx,
+    } as EmitActionContext);
+
+  it("follows the resolved language over characters in the request", async () => {
+    const chinese = { tag: "zh", name: "Chinese", source: "history" as const };
+    const english = { tag: "en", name: "English", source: "explicit" as const };
+    expect(await ask({ responseLanguage: chinese, userMessage: "ok" })).toEqual({
+      error: "请选择要编辑的画布图片或重新附上原图。",
+    });
+    expect(await ask({ responseLanguage: english, userMessage: "Split the 春节 poster" })).toEqual({
+      error: "Select the canvas image to edit or attach the original again.",
+    });
   });
 });
