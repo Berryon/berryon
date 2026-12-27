@@ -36,11 +36,12 @@ import { createMastraModel, normalizeAgentV2Model } from "./mastra-model";
 import { readMastraQuestionCheckpoint } from "./mastra-question";
 import { getMastraQuestionStorage } from "./mastra-question-storage";
 import { runMastraAgentRuntime } from "./mastra-runtime";
+import { resumeFailureMessage } from "./mastra-runtime-error";
 import type { RunMastraAgentRuntimeParams } from "./mastra-runtime-types";
 import { restorePinModelViews } from "./pin-model-views";
 import { loadQuestionCanvasContext } from "./question-canvas-context";
 import { questionResponseStream } from "./question-client-delivery";
-import { usesChineseCopy } from "./response-language";
+import { chineseCopyFor } from "./response-language";
 
 type RuntimeStream = RunMastraAgentRuntimeParams["stream"];
 const detachedStream: RuntimeStream = {
@@ -51,6 +52,10 @@ const detachedStream: RuntimeStream = {
 
 export function questionReceipt(stored: StoredAgentQuestion): AgentQuestionReceipt {
   return { question: stored.question, assistantMessageId: stored.assistantMessageId };
+}
+
+function copyLanguage(context: StoredAgentQuestion["context"]) {
+  return context.request.responseLanguage ?? context.userMessage;
 }
 
 async function stopContinuation(
@@ -110,10 +115,7 @@ async function reconcileInterruptedAnswer(stored: StoredAgentQuestion, stream: R
       }),
     });
   }
-  const zh = usesChineseCopy({
-    responseLanguage: stored.context.request.responseLanguage,
-    text: stored.context.userMessage,
-  });
+  const zh = chineseCopyFor(copyLanguage(stored.context));
   let message = zh
     ? "恢复时无法确认上一步的结果。已停止重复执行，请查看画布后再决定下一步。"
     : "The previous action could not be confirmed after the interruption. Check your canvas before continuing.";
@@ -155,7 +157,7 @@ export async function continueAgentQuestion(
         stored,
         stream,
         "AGENT_PROJECT_UNAVAILABLE",
-        "This project is no longer available.",
+        resumeFailureMessage("project_unavailable", copyLanguage(context)),
       );
       return;
     }
@@ -214,7 +216,12 @@ export async function continueAgentQuestion(
       resumedModel = await restorePinModelViews(model.model, runtime);
     } catch (error) {
       if (!(error instanceof ImagePinError)) throw error;
-      await stopContinuation(stored, stream, error.code, error.message);
+      await stopContinuation(
+        stored,
+        stream,
+        error.code,
+        resumeFailureMessage("pins_unavailable", copyLanguage(context)),
+      );
       return;
     }
     const [previous] = await db
@@ -263,7 +270,7 @@ export async function recoverAgentQuestions() {
           assistantSegments: staged.assistantSegments ?? [],
         });
       } else {
-        const message = "The question could not be saved. Please send the request again.";
+        const message = resumeFailureMessage("question_not_saved", copyLanguage(staged.context));
         const code = "AGENT_QUESTION_CHECKPOINT_MISSING";
         const segment: AgentMessageSegment = { type: "error", message, code, retryable: false };
         await failAgentRun({

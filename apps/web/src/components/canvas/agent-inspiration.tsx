@@ -1,6 +1,7 @@
 import { ArrowSquareOutIcon, CheckIcon, MagnifyingGlassPlusIcon } from "@phosphor-icons/react";
 import {
   type ActionStatus,
+  type AgentInspirationIntent,
   agentWebSearchSourceSchema,
   type InspirationCard,
   inspirationCardSchema,
@@ -17,7 +18,8 @@ type Search = NonNullable<ActionStatus["webSearch"]>;
 const roles = ["light", "composition", "palette", "material"] as const;
 type Role = (typeof roles)[number];
 type Selection = Record<string, Role>;
-export const InspirationComposer = createContext<((text: string) => boolean) | null>(null);
+export type AppendInspiration = (text: string, intent: AgentInspirationIntent) => boolean;
+export const InspirationComposer = createContext<AppendInspiration | null>(null);
 
 function ReferenceTile({
   card,
@@ -166,13 +168,16 @@ export function AgentInspiration({ search }: { search: Search }) {
     ) ?? [];
   if (!cards.length) return null;
   const traits = cards.flatMap(({ notes }) => Object.values(notes)).join(" ");
+  const locale = search.referenceLocale ?? search.cardLanguage;
   const draft =
-    inspirationDrafts[
-      search.cardLanguage ??
-        (/\p{Script=Han}/u.test(traits) && !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(traits)
-          ? "zh"
-          : "en")
-    ];
+    locale && Object.hasOwn(inspirationDrafts, locale)
+      ? inspirationDrafts[locale as keyof typeof inspirationDrafts]
+      : inspirationDrafts[
+          /\p{Script=Han}/u.test(traits) &&
+          !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(traits)
+            ? "zh"
+            : "en"
+        ];
   const selected = cards.filter((card) => selection[card.id]);
   const brief = selected
     .map(({ id, sourceIndex, notes }) => {
@@ -180,8 +185,8 @@ export function AgentInspiration({ search }: { search: Search }) {
       return `${draft.item(sourceIndex + 1)} · ${draft.roles[role]}「${notes[role]}」`;
     })
     .join(" · ");
-  function apply(text: string) {
-    setNotice(append?.(text) ? "inspiration.added" : "inspiration.busy");
+  function apply(text: string, intent: AgentInspirationIntent) {
+    setNotice(append?.(text, intent) ? "inspiration.added" : "inspiration.busy");
   }
   function choose(id: string, role?: Role) {
     setNotice("");
@@ -228,6 +233,7 @@ export function AgentInspiration({ search }: { search: Search }) {
                           card.notes.material,
                         ].join(" · "),
                       ),
+                      { kind: "similar", cardId: card.id },
                     )
                 : undefined
             }
@@ -255,7 +261,12 @@ export function AgentInspiration({ search }: { search: Search }) {
         <button
           className="w-full rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"
           type="button"
-          onClick={() => apply(draft.plan(brief))}
+          onClick={() =>
+            apply(draft.plan(brief), {
+              kind: "plan",
+              selections: selected.map(({ id }) => ({ cardId: id, role: selection[id] })),
+            })
+          }
         >
           {t("inspiration.apply")}
         </button>

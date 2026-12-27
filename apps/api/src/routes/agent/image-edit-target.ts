@@ -19,6 +19,7 @@ import {
   referenceShapeId,
 } from "./prompt-messages";
 import { loadQuestionCanvasContext } from "./question-canvas-context";
+import { usesChineseCopy } from "./response-language";
 import type { EmitActionContext } from "./tool-execution";
 import type { ToolUseAction } from "./tool-result";
 
@@ -54,8 +55,17 @@ type ImageTargetResult =
   | { question: Extract<AgentQuestionPrompt, { kind: "image" }> }
   | { error: string };
 
-function editRequest(ctx: ImageQuestionContext) {
-  return ctx.currentEditRequest ?? ctx.questionState?.currentEditRequest ?? ctx.userMessage ?? "";
+export function editCopyIsChinese(
+  ctx: Pick<EmitActionContext, "responseLanguage" | "currentEditRequest" | "userMessage">,
+) {
+  return usesChineseCopy({
+    responseLanguage: ctx.responseLanguage,
+    text: ctx.currentEditRequest ?? ctx.userMessage,
+  });
+}
+
+function unavailableSupport(ctx: EmitActionContext) {
+  return editCopyIsChinese(ctx) ? "请选择可用的参考图片。" : "Choose available supporting images.";
 }
 
 function currentSource(choice: Choice) {
@@ -224,7 +234,6 @@ export async function prepareImageEditTarget(
   const decompose = tool.name === "decompose_image";
   if (!decompose && tool.name !== "generate_image" && !(tool.name === "generate_video" && recovery))
     return { tool };
-  const message = editRequest(ctx);
   const requestedIds = decompose ? [tool.input.referenceId] : tool.input.referenceIds;
   const submitted = Array.isArray(requestedIds)
     ? requestedIds.filter((id): id is string => typeof id === "string")
@@ -237,7 +246,11 @@ export async function prepareImageEditTarget(
       ? logo.baseReferenceId
       : undefined;
   if (placementBase !== undefined && declaredBase !== undefined && placementBase !== declaredBase)
-    return { error: "Choose one artwork for the original logo placement." };
+    return {
+      error: editCopyIsChinese(ctx)
+        ? "请只选择一张图片来放置原始标志。"
+        : "Choose one artwork for the original logo placement.",
+    };
   const baseId = declaredBase ?? placementBase;
   const references = availableImageReferences(ctx);
   const pins =
@@ -278,11 +291,14 @@ export async function prepareImageEditTarget(
     // A new layout can replace a prior draft without editing its pixels.
     // supersedesShapeIds is provenance only and is checked against the canvas by prepareToolAction.
     if (tool.input.preserveReferenceId !== undefined)
-      return { error: "A new composition cannot also declare an edit source." };
+      return {
+        error: editCopyIsChinese(ctx)
+          ? "全新构图不能同时指定要编辑的原图。"
+          : "A new composition cannot also declare an edit source.",
+      };
     const samples = submitted.map(findChoice).filter((choice) => choice !== undefined);
     const accessible = await permittedChoices(ctx, samples);
-    if (accessible.length !== submitted.length)
-      return { error: "Choose available supporting images." };
+    if (accessible.length !== submitted.length) return { error: unavailableSupport(ctx) };
     return { tool, candidates: accessible.map((choice) => choice.candidate), supportingOnly: true };
   }
   const proposedId = typeof baseId === "string" ? baseId : submitted[0];
@@ -373,7 +389,7 @@ export async function prepareImageEditTarget(
     )
       .slice(0, MAX_AGENT_CONTEXT_SHAPES + 64)
       .map((choice) => choice.candidate);
-    const chinese = /[\u3400-\u9fff]/u.test(message);
+    const chinese = editCopyIsChinese(ctx);
     if (!options.length && taskId)
       return {
         error: chinese
@@ -441,7 +457,7 @@ export async function prepareImageEditTarget(
     bound.length !== referenceIds.length ||
     (await permittedChoices(ctx, bound.slice(1))).length !== bound.length - 1
   )
-    return { error: "Choose available supporting images." };
+    return { error: unavailableSupport(ctx) };
   const bindings = bound.map((choice) => choice.candidate);
   return {
     tool: { ...tool, input },
@@ -494,7 +510,7 @@ export async function verifyImageEditBeforeSubmit(tool: ToolUseAction, ctx: Emit
     )
   )
     return;
-  const chinese = /[\u3400-\u9fff]/u.test(editRequest(ctx));
+  const chinese = editCopyIsChinese(ctx);
   const messages = chinese
     ? {
         target: "待编辑的图片或画布已更改，请重新选择。",

@@ -112,6 +112,8 @@ unitTests.push(
   "src/routes/agent/project-files.test.ts",
   "src/routes/agent/protocol-guard-post-action.test.ts",
   "src/routes/agent/protocol-guard.test.ts",
+  "src/routes/agent/response-language.property.test.ts",
+  "src/routes/agent/response-language.test.ts",
   "src/routes/agent/runtime-steering.test.ts",
   "src/routes/agent/text-only-step.property.test.ts",
   "src/routes/agent/tool-registry.test.ts",
