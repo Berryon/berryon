@@ -21,6 +21,7 @@ import { getCurrentUserId } from "@/lib/auth-client";
 import { ensureAppGenerationClearance } from "@/lib/generation-command-headers";
 import { trackPaywallShown } from "@/lib/product-analytics";
 import { queryClient } from "@/lib/query-client";
+import { fetchWithRequestIntegrity } from "@/lib/request-integrity";
 import { hasAvailableVideoModelSelection } from "@/lib/video-model-catalog";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -208,7 +209,7 @@ export async function sendAgentMessageDetailed({
       uiLocale: i18n.resolvedLanguage ?? i18n.language,
     };
     if (homeSubmission?.quoteToken) await ensureAppGenerationClearance();
-    const response = await fetch(`${env.VITE_API_URL}/api/agent/chat`, {
+    const response = await fetchWithRequestIntegrity(`${env.VITE_API_URL}/api/agent/chat`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

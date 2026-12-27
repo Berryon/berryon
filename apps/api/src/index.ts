@@ -10,7 +10,9 @@ import { checkDatabaseHealth, closeDatabase } from "./db";
 import { warnIfDevDatabaseNotReady } from "./db/dev-preflight";
 import { env } from "./env";
 import { sweepAgentRunCharges } from "./lib/agent-run-billing";
+import { ensureCloudSecurityReady } from "./lib/cloud-security-loader";
 import { createDesktopSecurityMiddleware, isDesktopMode } from "./lib/desktop-security";
+import { deviceIdentityMiddleware } from "./lib/device-identity";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
 import { cleanupAbandonedMediaUploads } from "./lib/media-upload-cleanup";
 import { getSessionOrMock, isMockSessionEnabled } from "./lib/mock-session";
@@ -27,6 +29,7 @@ import { createCorsMiddleware } from "./middleware/cors";
 import { requireGenerationClearance } from "./middleware/generation-clearance";
 import { rejectBlockedIp } from "./middleware/ip-block";
 import { ipRateLimit } from "./middleware/rate-limit";
+import { requestIntegrityMiddleware } from "./middleware/request-integrity";
 import { requestLogging } from "./middleware/request-logging";
 import { getDefaultR2Service, servicesMiddleware } from "./middleware/services";
 import adminRoute from "./routes/admin";
@@ -83,7 +86,7 @@ const proxyUrl =
 if (proxyUrl) {
   import("undici")
     .then(({ EnvHttpProxyAgent, setGlobalDispatcher }) => {
-      setGlobalDispatcher(new EnvHttpProxyAgent());
+      setGlobalDispatcher(new EnvHttpProxyAgent({ httpProxy: proxyUrl, httpsProxy: proxyUrl }));
       appLogger.info({ hasProxyUrl: true }, "http proxy configured");
     })
     .catch(() => {
@@ -158,6 +161,7 @@ baseApp.use("*", createCorsMiddleware(env));
 baseApp.use("*", compress({ threshold: 1024 }));
 
 baseApp.use("/api/*", rejectBlockedIp);
+baseApp.use("/api/*", deviceIdentityMiddleware());
 
 // Strict per-IP rate limit on all auth endpoints.
 // Must be applied before auth.handler, otherwise Better Auth processes the
@@ -168,6 +172,7 @@ baseApp.use(
   "/api/registration-attribution/*",
   ipRateLimit("registration-attribution", AUTH_IP_LIMIT),
 );
+baseApp.use("/api/*", requestIntegrityMiddleware());
 
 // Mount Better Auth routes (doesn't need RPC type inference)
 // Using wildcard pattern per Better Auth docs: https://www.better-auth.com/docs/integrations/hono
@@ -243,9 +248,6 @@ baseApp.use("/api/agent/chat", bodyLimit({ maxSize: 5 * 1024 * 1024 }));
 
 const app = baseApp
   .get("/", (c) => c.notFound())
-  .get("/debug-sentry", () => {
-    throw new Error("My first Sentry error!");
-  })
   // Keep liveness independent from Postgres so frequent probes do not prevent Neon autosuspend.
   .get("/__health", (c) => {
     if (isShuttingDown) {
@@ -306,6 +308,7 @@ export type AppType = typeof app;
 let server: ServerType | null = null;
 
 async function startServer() {
+  await ensureCloudSecurityReady({ required: env.BERRYON_REQUIRE_CLOUD_SECURITY });
   await initializeAuthAdminUserIds();
   if (env.SELF_HOST_MODE || (env.NODE_ENV === "development" && env.S3_ENDPOINT)) {
     await ensureSelfHostS3Bucket();

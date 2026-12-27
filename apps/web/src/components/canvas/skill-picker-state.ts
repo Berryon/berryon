@@ -1,6 +1,6 @@
 export type SkillPickerRowTone = "idle" | "preview" | "selected" | "selected-preview";
 
-/** Hover, focus, and row clicks only choose what the detail pane shows. */
+/** Focus and row clicks only choose what the detail pane shows. */
 export function previewSkill(previewSkillId: string | undefined, skillId: string) {
   return skillId || previewSkillId;
 }

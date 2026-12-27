@@ -76,6 +76,9 @@ export const adminGenerationTaskSummarySchema = z.object({
   createdAt: isoDateTimeSchema,
   startedAt: isoDateTimeSchema.nullable(),
   finishedAt: isoDateTimeSchema.nullable(),
+  requestIp: z.string().nullable(),
+  requestIpBlocked: z.boolean(),
+  deviceHash: z.string().nullable(),
   user: adminGenerationTaskUserSchema,
 });
 

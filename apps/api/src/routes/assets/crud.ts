@@ -172,16 +172,10 @@ export const crudRoute = new Hono()
       if (!updated) return errors.notFound(c, "Asset not found");
       return ok(c, {
         ...updated,
-        r2Url: updated.r2Key
-          ? mediaCdnUrl(updated.r2Key)
-          : updated.r2Url
-            ? resolveStoredMediaUrl(updated.r2Url)
-            : updated.r2Url,
-        thumbnailR2Url: updated.thumbnailR2Key
-          ? mediaCdnUrl(updated.thumbnailR2Key)
-          : updated.thumbnailR2Url
-            ? resolveStoredMediaUrl(updated.thumbnailR2Url)
-            : updated.thumbnailR2Url,
+        r2Url: updated.r2Url ? resolveStoredMediaUrl(updated.r2Url) : updated.r2Url,
+        thumbnailR2Url: updated.thumbnailR2Url
+          ? resolveStoredMediaUrl(updated.thumbnailR2Url)
+          : updated.thumbnailR2Url,
       });
     });
   })

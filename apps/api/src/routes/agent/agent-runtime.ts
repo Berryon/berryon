@@ -26,6 +26,7 @@ import type { EmitActionContext, GenerationOverrides, ToolExecutionStatus } from
 import { verifyCopyWithAdapter } from "./generation-copy-verifier";
 import { isGenerationPolicyBlock } from "./generation-policy";
 import { ImageReferenceCorrectionError } from "./image-reference-recovery";
+import { curateWithAdapter } from "./inspiration";
 import { writeTextSegment } from "./mastra-runtime-result";
 import { actionEvidence, ReviewToolHistory, reviewWithAdapter } from "./output-review";
 import type { AgentReferenceCandidate } from "./prompt-messages";
@@ -153,6 +154,7 @@ export async function runAgentRuntime({
       responseLanguage: request.responseLanguage,
       trustedUserText: userMessage,
       copySources,
+      curateImages: curateWithAdapter(usageMeter.adapter(adapter, "visual_research")),
       verifyCopy: verifyCopyWithAdapter(
         usageMeter.adapter(adapter, "copy_verifier"),
         clientAbort.signal,

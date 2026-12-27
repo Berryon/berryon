@@ -225,6 +225,15 @@ export const teamsRoute = new Hono()
         .from(assets)
         .where(eq(assets.teamId, teamId));
       await tx.delete(teams).where(eq(teams.id, teamId));
+      const storageByOwnerType = new Map<
+        string,
+        {
+          userId: string;
+          type: "image" | "video" | "audio" | "prompt";
+          bytes: number;
+          count: number;
+        }
+      >();
       for (const asset of teamAssets) {
         if (!isMeteredAssetType(asset.type)) {
           // Unknown legacy types were never metered through the storage service; keep the
@@ -232,7 +241,19 @@ export const teamsRoute = new Hono()
           console.error(`[Teams] Unknown asset type for storage release: ${asset.type}`);
           continue;
         }
-        await decrementAssetStorageUsage(asset.userId, asset.type, asset.fileSize, tx);
+        const bucketKey = `${asset.userId}\0${asset.type}`;
+        const acc = storageByOwnerType.get(bucketKey) ?? {
+          userId: asset.userId,
+          type: asset.type,
+          bytes: 0,
+          count: 0,
+        };
+        acc.bytes += asset.fileSize;
+        acc.count += 1;
+        storageByOwnerType.set(bucketKey, acc);
+      }
+      for (const { userId, type, bytes, count } of storageByOwnerType.values()) {
+        await decrementAssetStorageUsage(userId, type, bytes, tx, count);
       }
       return {
         assetCount: teamAssets.length,
@@ -248,12 +269,27 @@ export const teamsRoute = new Hono()
     if (!removed) return errors.notFound(c, "Team not found");
 
     const r2 = c.var.r2Service;
-    if (r2.isConfigured()) {
-      for (const key of removed.keys) {
+    if (r2.isConfigured() && removed.keys.length > 0) {
+      let batchDeleted = false;
+      if (r2.deleteMany) {
         try {
-          await r2.delete(key);
+          await r2.deleteMany(removed.keys);
+          batchDeleted = true;
         } catch (error) {
-          console.error("[Teams] Failed to delete team asset object:", key, error);
+          console.error("[Teams] Batched delete failed; falling back per key:", error);
+        }
+      }
+      if (!batchDeleted) {
+        for (let offset = 0; offset < removed.keys.length; offset += 8) {
+          await Promise.all(
+            removed.keys.slice(offset, offset + 8).map(async (key) => {
+              try {
+                await r2.delete(key);
+              } catch (error) {
+                console.error("[Teams] Failed to delete team asset object:", key, error);
+              }
+            }),
+          );
         }
       }
     }

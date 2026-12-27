@@ -124,10 +124,10 @@ describe("Muse reference video admission", () => {
         expect(verified.referenceAudios?.[0]).toMatch(/generation-prepared.*\.ogg$/);
         expect(readR2Bytes).toHaveBeenCalledWith("assets/owner/sound.ogg", MAX_ASSET_AUDIO_SIZE);
         expect(spec?.input).toMatchObject({
-          reference_image_urls: [image, image],
-          reference_audio_urls: verified.referenceAudios,
+          image_urls: [image, image],
+          audio_urls: verified.referenceAudios,
         });
-      } else expect(spec?.input.image_url).toBe(image);
+      } else expect(spec?.input.first_frame_image).toBe(image);
       vi.clearAllMocks();
       expect((await submitGenerationTask(input, options)).id).toBe(task.id);
       await expect(refreshMuseVideoSnapshots(account.id, row.requestPayload)).resolves.toEqual(
@@ -223,12 +223,16 @@ describe("Muse reference video admission", () => {
     const task = await submitGenerationTask(input, { ...options, approvedMicroUsd });
     const [row] = await db.select().from(generationTasks).where(eq(generationTasks.id, task.id));
     expect(row).toMatchObject({
-      provider: "fal",
+      provider: "apimart",
       executionEngine: "cloudflare_workflow",
       reservedMicroUsd: approvedMicroUsd,
       requestPayload: {
         payload: { referenceVideos: [url, url], referenceVideoSeconds: [6.25, 6.25] },
-        executionSpec: { adapterKind: "fal-video", endpoint: "meta/muse-video-2/video-to-video" },
+        executionSpec: {
+          adapterKind: "apimart-video",
+          endpoint: "v1/videos/generations",
+          input: { model: "muse-video-2-ext", generation_type: "video_to_video" },
+        },
       },
     });
     const { key } = vi.mocked(uploadToR2).mock.calls[0][0];
@@ -279,9 +283,9 @@ describe("Muse reference video admission", () => {
     expect((await retryGenerationTasks(retry))[0].id).toBe(newTask.id);
   });
 
-  it("uses fal-only verified inputs in the self-host worker without a platform charge", async () => {
+  it("uses APIMart verified inputs in the self-host worker without a platform charge", async () => {
     vi.stubEnv("SELF_HOST_MODE", "true");
-    vi.stubEnv("APIMART_API_KEY", "test-not-used");
+    vi.stubEnv("APIMART_API_KEY", "test-apimart-key");
     const account = await createTestUser({ balanceMicroUsd: 0 });
     const task = await submitGenerationTask(submission(account.id));
     const [row] = await getDb()
@@ -289,13 +293,16 @@ describe("Muse reference video admission", () => {
       .from(generationTasks)
       .where(eq(generationTasks.id, task.id));
     expect(row).toMatchObject({
-      provider: "fal",
+      provider: "apimart",
       executionEngine: "legacy_worker",
       reservedMicroUsd: 0,
       requestPayload: {
         executionSpec: {
-          adapterKind: "fal-video",
+          adapterKind: "apimart-video",
+          endpoint: "v1/videos/generations",
           input: {
+            model: "muse-video-2-ext",
+            generation_type: "video_to_video",
             video_urls: [
               expect.stringContaining("generation-prepared/"),
               expect.stringContaining("generation-prepared/"),

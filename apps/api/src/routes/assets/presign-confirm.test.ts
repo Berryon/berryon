@@ -201,6 +201,24 @@ describe("Asset presign confirm admission", () => {
     expect(f.services.r2Service.getDeleteCalls()).toEqual([]);
   });
 
+  it.each([
+    "assets/{owner}/upload/../../projects/project/images/image.png",
+    "assets/{owner}/../other/upload.png",
+    "assets/{owner}/./upload.png",
+    "assets/{owner}/upload//copy.png",
+    "assets/{owner}/upload\\..\\other.png",
+  ])("rejects unsafe upload key %s without inspecting storage", async (template) => {
+    const f = await fixture();
+    const key = template.replace("{owner}", f.owner.id);
+    const head = vi.spyOn(f.services.r2Service, "headObject").mockImplementation(async () => {
+      throw Object.assign(new Error("UnknownError"), { $metadata: { httpStatusCode: 403 } });
+    });
+    expect((await f.confirm({ key })).status).toBe(403);
+    expect(head).not.toHaveBeenCalled();
+    expect(f.services.r2Service.getDeleteCalls()).toEqual([]);
+    expect(await getDb().select().from(assets)).toHaveLength(0);
+  });
+
   it.each(["owner", "type"])(
     "rejects an existing key with a different %s without deleting it",
     async (mismatch) => {

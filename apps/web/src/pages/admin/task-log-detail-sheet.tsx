@@ -162,11 +162,33 @@ function DetailBody({ detail }: { detail: AdminGenerationTaskDetail }) {
               <CopyButton value={task.id} />
             </div>
           </Fact>
+          <Fact label={t("taskLogs.requestIp")}>
+            {task.requestIp ? (
+              <div className="flex items-center gap-1">
+                <code className="text-xs">{task.requestIp}</code>
+                <CopyButton value={task.requestIp} />
+              </div>
+            ) : (
+              <span className="text-muted-foreground">—</span>
+            )}
+          </Fact>
           <Fact label={t("taskLogs.latestLoginIp")}>
             {task.user.latestLoginIp ? (
               <div className="flex items-center gap-1">
                 <code className="text-xs">{task.user.latestLoginIp}</code>
                 <CopyButton value={task.user.latestLoginIp} />
+              </div>
+            ) : (
+              <span className="text-muted-foreground">—</span>
+            )}
+          </Fact>
+          <Fact label={t("taskLogs.device")}>
+            {task.deviceHash ? (
+              <div className="flex min-w-0 items-center gap-1">
+                <code className="truncate text-xs" title={task.deviceHash}>
+                  {task.deviceHash}
+                </code>
+                <CopyButton value={task.deviceHash} />
               </div>
             ) : (
               <span className="text-muted-foreground">—</span>

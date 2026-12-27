@@ -20,7 +20,7 @@ export const owner = "question-journey-owner";
 export const projectImageUrls = [
   publicMediaAssets["/background-remover/portrait-original.webp"].url,
   publicMediaAssets["/background-remover/product-cutout.webp"].url,
-  publicMediaAssets["/cyanotype/portrait-original.webp"].url,
+  publicMediaAssets["/tool-examples/upscaler-portrait-before.webp"].url,
 ];
 export const imageIds = ["shape:original", "shape:revision"];
 export const emptyCanvas: AgentContextInput = {
@@ -77,20 +77,24 @@ export type ModelResponder = (
   prompt: string,
 ) => ModelToolCall | ModelToolCall[] | string;
 
-export function createScriptedModel(respond: ModelResponder) {
+export function createScriptedModel(respond: ModelResponder, firstNarration?: string) {
   let step = 0;
   return new MastraLanguageModelV2Mock({
     doStream: async ({ prompt }) => {
-      const response = respond(step++, JSON.stringify(prompt));
+      const index = step++;
+      const response = respond(index, JSON.stringify(prompt));
       return {
         stream: new ReadableStream({
           start(controller) {
             controller.enqueue({ type: "stream-start", warnings: [] });
-            if (typeof response === "string") {
+            const text =
+              typeof response === "string" ? response : index === 0 ? firstNarration : undefined;
+            if (text) {
               controller.enqueue({ type: "text-start", id: "fixture-message" });
-              controller.enqueue({ type: "text-delta", id: "fixture-message", delta: response });
+              controller.enqueue({ type: "text-delta", id: "fixture-message", delta: text });
               controller.enqueue({ type: "text-end", id: "fixture-message" });
-            } else {
+            }
+            if (typeof response !== "string") {
               const calls = Array.isArray(response) ? response : [response];
               for (const call of calls) {
                 controller.enqueue({ type: "tool-input-start", id: call.id, toolName: call.name });

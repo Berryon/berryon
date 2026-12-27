@@ -180,6 +180,7 @@ export type AgentRunUsageSource =
   | "output_review"
   | "copy_verifier"
   | "image_output_count"
+  | "visual_research"
   | "project_memory"
   | "deliverable_turn"
   | "web_search"

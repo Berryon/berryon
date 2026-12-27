@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test, { after, afterEach, beforeEach } from "node:test";
-import type { AgentRunStatus, AgentSteerInput } from "@repo/shared";
+import {
+  AGENT_DELIVERABLE_SKILL_IDS,
+  type AgentRunStatus,
+  type AgentSteerInput,
+} from "@repo/shared";
 import type { Editor } from "tldraw";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 
@@ -559,7 +563,10 @@ test("captured Auto preferences stay Auto after the mutable picker changes", asy
   });
 });
 
-test("a listing handoff interrupted before capture restores its photo and submits the original quote once", async () => {
+const deliverableId = AGENT_DELIVERABLE_SKILL_IDS.at(0);
+const handoffSkill = { skillId: deliverableId ?? "photo-to-crayon", title: "Fixture" };
+
+test("an interrupted handoff restores its photo and sends only applicable quote fields once", async () => {
   const { useHomeGenerationDraft } = await import("@/components/canvas/auto-generate-on-mount");
   const { createDefaultGenerationParams, createPendingGenerationDraft } = await import(
     "@/lib/generation-params"
@@ -583,7 +590,7 @@ test("a listing handoff interrupted before capture restores its photo and submit
       referenceImages: [photo],
     }),
     mode: "agent" as const,
-    skill: { skillId: "product-listing-pack", title: "Product listing pack" },
+    skill: handoffSkill,
     homeSubmission,
   };
   assert.equal(savePendingGenerationDraft(projectId, draft), true);
@@ -632,10 +639,14 @@ test("a listing handoff interrupted before capture restores its photo and submit
   await waitFor(() => assert.equal(streams.length, 1));
   await act(async () => finish(streams[0], "completed"));
   assert.equal(requests[0].clientSubmissionId, homeSubmission.clientSubmissionId);
-  assert.deepEqual(
-    (requests[0] as unknown as { roleBindings: unknown }).roleBindings,
-    homeSubmission.roleBindings,
-  );
+  const request = requests[0] as unknown as {
+    selectedSkillId: string;
+    roleBindings?: unknown;
+    quoteToken?: string;
+  };
+  assert.equal(request.selectedSkillId, handoffSkill.skillId);
+  assert.deepEqual(request.roleBindings, deliverableId ? homeSubmission.roleBindings : undefined);
+  assert.equal(request.quoteToken, deliverableId ? homeSubmission.quoteToken : undefined);
   assert.equal(readPendingGenerationDraft(projectId), null);
   second.unmount();
   startup(async () => assert.fail("acknowledged quote was replayed"));
@@ -655,7 +666,7 @@ test("lost quoted HTTP acknowledgement reuses the receipt and the hydrated conve
   const document = createHomeComposerDocument(
     {
       mode: "agent",
-      skill: { skillId: "product-listing-pack", title: "Listing" },
+      skill: handoffSkill,
       homeSubmission,
       prompt: "Make a listing pack",
       params: createDefaultGenerationParams(),

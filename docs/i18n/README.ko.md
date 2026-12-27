@@ -37,7 +37,7 @@
 
 ### Berryon Cloud 사용하기
 
-가입하면 1달러 크레딧이 제공됩니다. 구독이나 API 키 없이 브라우저에서 바로 시작하고 생성 전에 요금을 확인하세요. 공급자 API 요금에 플랫폼 수수료 20%를 더한 금액이 선불 잔액에서 차감됩니다. [Berryon Cloud 사용해 보기](https://berryon.ai/ko) · [요금 보기](https://berryon.ai/compare-pricing)
+Google 또는 Discord로 가입하면 $0.30 크레딧이 제공됩니다. 구독이나 API 키 없이 브라우저에서 바로 시작하고 생성 전에 요금을 확인하세요. 공급자 API 요금에 플랫폼 수수료 20%를 더한 금액이 선불 잔액에서 차감됩니다. [Berryon Cloud 사용해 보기](https://berryon.ai/ko) · [요금 보기](https://berryon.ai/compare-pricing)
 
 ### Docker로 로컬에서 실행하기
 

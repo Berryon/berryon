@@ -13,7 +13,9 @@ import {
   blockedIps,
   generationAttempts,
   generationTasks,
+  securityEvents,
 } from "../db/schema";
+import { resetBlockedIpsCache } from "../middleware/ip-block";
 import { createTestProject, createTestUser } from "../test/setup";
 import adminRoute from "./admin";
 
@@ -104,6 +106,7 @@ async function seedTask(input: {
 beforeEach(() => {
   sessionState.current = null;
   process.env.ADMIN_EMAILS = "admin@example.com";
+  resetBlockedIpsCache();
 });
 
 afterEach(() => {
@@ -211,6 +214,62 @@ describe("POST /api/admin/generation-tasks/list", () => {
       await readData<AdminGenerationTaskListResponse>(ipResponse),
     );
     expect(ipData.tasks.map((task) => task.id)).toEqual([firstTask.id]);
+  });
+
+  it("retains request IP and device hash from security_events after the user signs out", async () => {
+    setAdmin();
+    const signedOutUser = await createTestUser({
+      name: "Signed Out User",
+      email: "signedout@example.com",
+    });
+    const project = await createTestProject(signedOutUser.id);
+    const task = await seedTask({
+      userId: signedOutUser.id,
+      projectId: project.id,
+      providerRequestId: "vendor-signed-out",
+      prompt: "Generate after logout",
+    });
+    const deviceHash = "d".repeat(64);
+    await getDb().insert(securityEvents).values({
+      event: "generation_admitted",
+      outcome: "allowed",
+      userId: signedOutUser.id,
+      taskId: task.id,
+      ip: "198.51.100.88",
+      deviceHash,
+    });
+    const blockRes = await post("/api/admin/ip-blocks/block", {
+      ipAddress: "198.51.100.88",
+    });
+    expect(blockRes.status).toBe(200);
+
+    const response = await post("/api/admin/generation-tasks/list", {
+      search: "198.51.100.88",
+    });
+    expect(response.status).toBe(200);
+    const data = adminGenerationTaskListResponseSchema.parse(
+      await readData<AdminGenerationTaskListResponse>(response),
+    );
+    expect(data.tasks).toHaveLength(1);
+    expect(data.tasks[0]).toMatchObject({
+      id: task.id,
+      requestIp: "198.51.100.88",
+      requestIpBlocked: true,
+      deviceHash,
+      user: {
+        email: "signedout@example.com",
+        latestLoginIp: null,
+        latestLoginIpBlocked: false,
+      },
+    });
+
+    const deviceSearch = await post("/api/admin/generation-tasks/list", {
+      search: deviceHash,
+    });
+    const deviceData = adminGenerationTaskListResponseSchema.parse(
+      await readData<AdminGenerationTaskListResponse>(deviceSearch),
+    );
+    expect(deviceData.tasks.map((item) => item.id)).toEqual([task.id]);
   });
 });
 

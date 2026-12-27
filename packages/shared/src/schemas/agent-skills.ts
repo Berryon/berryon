@@ -1,29 +1,9 @@
 import { z } from "zod";
 import { aiModelSchema, aspectRatioSchema, imageSizeSchema } from "./ai-image";
 
-export const AGENT_EFFECT_SKILL_IDS = [
-  "photo-to-crayon",
-  "photo-to-oil-painting",
-  "cut-paper-collage-maker",
-  "photo-to-illustration",
-  "photo-to-anime",
-  "ai-claymation-filter",
-  "ai-vintage-poster-maker",
-  "retro-geometric-poster-maker",
-  "big-head-photo-maker",
-  "photo-to-comic",
-  "clumsy-scribble-generator",
-  "ai-risograph-generator",
-  "ai-cyanotype-generator",
-  "ai-stipple-generator",
-  "ai-woodcut-generator",
-  "ai-etching-generator",
-  "ai-linocut-generator",
-  "ai-silkscreen-generator",
-  "ai-future-art-generator",
-  "game-camera",
-  "ai-80s-style",
-] as const;
+import { AGENT_DELIVERABLE_SKILL_IDS, AGENT_EFFECT_SKILL_IDS } from "./skill-catalog";
+
+export { AGENT_DELIVERABLE_SKILL_IDS, AGENT_EFFECT_SKILL_IDS };
 
 const effectSkillIds: ReadonlySet<string> = new Set(AGENT_EFFECT_SKILL_IDS);
 
@@ -60,12 +40,6 @@ export const agentSkillSnapshotV1Schema = agentSkillMetadataSchema
 
 export type AgentSkillMetadata = z.infer<typeof agentSkillMetadataSchema>;
 
-export const AGENT_DELIVERABLE_SKILL_IDS = [
-  "product-listing-pack",
-  "social-carousel-pack",
-  "brand-merch-mockups",
-  "launch-campaign-pack",
-] as const;
 export type AgentEffectSkillId = (typeof AGENT_EFFECT_SKILL_IDS)[number];
 export type OfficialSkillId = AgentEffectSkillId | (typeof AGENT_DELIVERABLE_SKILL_IDS)[number];
 const officialIds: ReadonlySet<string> = new Set([

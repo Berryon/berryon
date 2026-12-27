@@ -2,6 +2,7 @@ import type { GenerationClearanceStatus } from "@repo/shared";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from "react";
 import { i18n } from "@/i18n";
 import { ApiError } from "@/lib/api";
+import { fetchWithRequestIntegrity } from "@/lib/request-integrity";
 import { cn } from "@/lib/utils";
 
 export const TURNSTILE_SCRIPT_SRC =
@@ -181,7 +182,7 @@ async function fetchGenerationClearanceStatus(
   else challengeSignal?.addEventListener("abort", abortChallenge, { once: true });
   const signal = controller.signal;
   try {
-    const response = await fetch(new URL("/api/turnstile/generation", apiUrl), {
+    const response = await fetchWithRequestIntegrity(new URL("/api/turnstile/generation", apiUrl), {
       credentials: "include",
       signal,
       ...(token ? { method: "POST", headers: { "CF-Turnstile-Response": token } } : {}),

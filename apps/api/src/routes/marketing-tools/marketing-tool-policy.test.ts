@@ -8,43 +8,15 @@ import {
 
 describe("marketing tool policy", () => {
   it("requires reference images for upload-driven inline generation tools", () => {
-    expect(isImageGenerationMarketingTool("ai-watermark-remover")).toBe(true);
-    expect(isImageGenerationMarketingTool("ai-character-sheet-generator")).toBe(true);
-    expect(isImageGenerationMarketingTool("photo-to-cartoon")).toBe(true);
-    expect(isImageGenerationMarketingTool("ai-vintage-poster-maker")).toBe(true);
-    expect(isImageGenerationMarketingTool("ai-risograph-generator")).toBe(true);
-    expect(isImageGenerationMarketingTool("ai-cyanotype-generator")).toBe(true);
-    expect(isImageGenerationMarketingTool("ai-stipple-generator")).toBe(true);
-    expect(isImageGenerationMarketingTool("ai-woodcut-generator")).toBe(true);
-    expect(isImageGenerationMarketingTool("ai-etching-generator")).toBe(true);
-    expect(isImageGenerationMarketingTool("ai-linocut-generator")).toBe(true);
-    expect(isImageGenerationMarketingTool("ai-silkscreen-generator")).toBe(true);
-    expect(isImageGenerationMarketingTool("cut-paper-collage-maker")).toBe(true);
-    expect(isReferenceImageMarketingTool("clumsy-scribble-generator")).toBe(true);
-    expect(isReferenceImageMarketingTool("ai-watermark-remover")).toBe(true);
-    expect(isReferenceImageMarketingTool("ai-character-sheet-generator")).toBe(true);
-    expect(isReferenceImageMarketingTool("photo-to-cartoon")).toBe(true);
-    expect(isReferenceImageMarketingTool("ai-vintage-poster-maker")).toBe(true);
-    expect(isReferenceImageMarketingTool("ai-risograph-generator")).toBe(true);
-    expect(isReferenceImageMarketingTool("ai-cyanotype-generator")).toBe(true);
-    expect(isReferenceImageMarketingTool("ai-stipple-generator")).toBe(true);
-    expect(isReferenceImageMarketingTool("ai-woodcut-generator")).toBe(true);
-    expect(isReferenceImageMarketingTool("ai-etching-generator")).toBe(true);
-    expect(isReferenceImageMarketingTool("ai-linocut-generator")).toBe(true);
-    expect(isReferenceImageMarketingTool("ai-silkscreen-generator")).toBe(true);
-    expect(isReferenceImageMarketingTool("cut-paper-collage-maker")).toBe(true);
-    for (const toolSlug of ["photo-to-anime", "photo-to-comic", "ai-claymation-filter"]) {
-      expect(isImageGenerationMarketingTool(toolSlug)).toBe(true);
-      expect(isReferenceImageMarketingTool(toolSlug)).toBe(true);
-      expect(validateMarketingToolReferenceImages(toolSlug, [])).toBe(
-        "Reference image is required",
-      );
-    }
     for (const toolSlug of [
-      "ai-dreamcore-generator",
-      "ai-fauvism-generator",
+      "ai-watermark-remover",
+      "ai-character-sheet-generator",
       "ai-age-filter",
-      "ai-candy-cane-photo",
+      "bald-filter",
+      "buzz-cut-filter",
+      "ai-hair-color-changer",
+      "ai-product-photography",
+      "photo-restoration",
     ]) {
       expect(isImageGenerationMarketingTool(toolSlug)).toBe(true);
       expect(isReferenceImageMarketingTool(toolSlug)).toBe(true);
@@ -52,52 +24,9 @@ describe("marketing tool policy", () => {
         "Reference image is required",
       );
       expect(
-        validateMarketingToolReferenceImages(toolSlug, ["https://cdn.berryon.ai/source.webp"]),
+        validateMarketingToolReferenceImages(toolSlug, ["https://example.org/source.webp"]),
       ).toBeNull();
     }
-
-    expect(validateMarketingToolReferenceImages("ai-watermark-remover", undefined)).toBe(
-      "Reference image is required",
-    );
-    expect(validateMarketingToolReferenceImages("ai-character-sheet-generator", [])).toBe(
-      "Reference image is required",
-    );
-    expect(validateMarketingToolReferenceImages("photo-to-cartoon", [])).toBe(
-      "Reference image is required",
-    );
-    expect(
-      validateMarketingToolReferenceImages("photo-to-cartoon", ["data:image/png;base64,abc123"]),
-    ).toBeNull();
-    expect(validateMarketingToolReferenceImages("ai-vintage-poster-maker", [])).toBe(
-      "Reference image is required",
-    );
-    expect(validateMarketingToolReferenceImages("ai-risograph-generator", [])).toBe(
-      "Reference image is required",
-    );
-    expect(validateMarketingToolReferenceImages("ai-cyanotype-generator", [])).toBe(
-      "Reference image is required",
-    );
-    expect(validateMarketingToolReferenceImages("ai-stipple-generator", [])).toBe(
-      "Reference image is required",
-    );
-    expect(validateMarketingToolReferenceImages("ai-woodcut-generator", [])).toBe(
-      "Reference image is required",
-    );
-    expect(validateMarketingToolReferenceImages("ai-etching-generator", [])).toBe(
-      "Reference image is required",
-    );
-    expect(validateMarketingToolReferenceImages("ai-linocut-generator", [])).toBe(
-      "Reference image is required",
-    );
-    expect(validateMarketingToolReferenceImages("ai-silkscreen-generator", [])).toBe(
-      "Reference image is required",
-    );
-    expect(validateMarketingToolReferenceImages("cut-paper-collage-maker", [])).toBe(
-      "Reference image is required",
-    );
-    expect(validateMarketingToolReferenceImages("clumsy-scribble-generator", [])).toBe(
-      "Reference image is required",
-    );
   });
 
   it("does not require uploads for prompt-only generation tools", () => {

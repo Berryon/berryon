@@ -10,8 +10,8 @@ export const MICRO_USD_PER_USD = 1_000_000;
 /** Legacy credits converted at $0.01 each when balances moved to USD. */
 export const LEGACY_CREDIT_MICRO_USD = 10_000;
 
-/** Balance granted to every new account. */
-export const SIGNUP_BONUS_MICRO_USD = 1_000_000;
+/** Balance granted to eligible new OAuth accounts ($0.30). */
+export const SIGNUP_BONUS_MICRO_USD = 300_000;
 
 /** Balance ledger entry types written by current code. */
 export const BALANCE_LEDGER_TYPES = [

@@ -8,3 +8,7 @@
 ## Model launches
 
 Use [berryon-model-launch](../../.agents/skills/berryon-model-launch/SKILL.md) when adding or reviewing an image or video model. Verify both canvases, pricing and provider support. Give each launch a dedicated model page and an explicit campaign covering every family member. In Cloud, check all four public locales, indexability, galleries and bilingual changelog links.
+
+## Self-hosted skills
+
+Keep the shared runtime independent of hosted catalogs, campaign copy, recipes and media. Use neutral fixtures in tests. The bundled examples use local artwork in `public/examples`. For a custom installation, declare IDs in `packages/shared/src/schemas/skill-catalog.ts`, register effects in `apps/api/src/routes/agent/style-catalog.ts` or trusted deliverables in `apps/api/src/routes/agent/deliverable-skills/`, and provide labels in `src/locales/{en,zh-CN}/skill-catalog.ts`. Home cards in `src/pages/home/home-skills.ts` use the same IDs. A skill does not require a public landing page.

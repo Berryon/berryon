@@ -20,8 +20,30 @@ import { taskCenter } from "./canvas-task-center";
 import { taskDetail } from "./canvas-task-detail";
 import { canvasTopBarMenu } from "./canvas-top-bar-menu";
 import { workspaceDrawers } from "./canvas-workspace-drawers";
+import { skillCopy } from "./skill-catalog";
 
 export const canvas = {
+  inspiration: {
+    title: "图片灵感",
+    count: "已选 {{count}} 张",
+    item: "图 {{number}}",
+    light: "光影",
+    composition: "构图",
+    palette: "配色",
+    material: "材质",
+    hint: "点选图片，指定参考重点。仅供灵感参考。",
+    apply: "把设计要求加入输入框",
+    expired: "预览不可用",
+    preview: "放大查看{{label}}",
+    rights: "外部图片仅供参考，使用权尚未核实。",
+    select: "选作参考",
+    remove: "取消选择",
+    similar: "找相似方向",
+    more: "请按这些视觉特征再搜一组参考图，仅找灵感，先别生图。视觉描述「{{description}}」",
+    prompt: "请按这些参考要点整理设计方案，保留我的主体，先别生图。{{brief}}",
+    added: "已加入输入框，可编辑后发送。",
+    busy: "请等当前操作结束，再切换到 Agent 模式添加。",
+  },
   delivery,
   appendLab,
   newModel: "NEW",
@@ -123,73 +145,16 @@ export const canvas = {
   brandSetup,
   chat,
   agent: {
-    skills: {
-      "product-listing-pack": "电商上架套图",
-      "product-listing-packDescription":
-        "提供一张产品照和两个卖点，制作白底主图、两张场景图和两张卖点图。",
-      "social-carousel-pack": "社媒轮播套图",
-      "social-carousel-packDescription": "告诉我主题、三个要点、品牌色和结尾文案，制作五页轮播图。",
-      "brand-merch-mockups": "品牌周边样机",
-      "brand-merch-mockupsDescription": "提供透明背景的 PNG 标志，制作帆布包、马克杯和包装盒样机。",
-      "launch-campaign-pack": "发布活动视觉包",
-      "launch-campaign-packDescription":
-        "提供主视觉、活动文案和日期，制作海报、首页横幅和竖版故事图。",
-      "ai-future-art-generator": "未来技术风",
-      "ai-future-art-generatorDescription":
-        "根据文字或参考照片，制作未来感产品广告、演出海报或概念插画。",
-      "photo-to-crayon": "蜡笔画",
-      "photo-to-crayonDescription": "松散的颗粒线条、少量柔和色彩和大片留白，适合轻盈的手账插画。",
-      "photo-to-oil-painting": "油画",
-      "photo-to-oil-paintingDescription":
-        "厚重有力的笔触、层层叠加的颜料与明亮光影，呈现有深度的油画质感。",
-      "cut-paper-collage-maker": "剪纸拼贴",
-      "cut-paper-collage-makerDescription":
-        "层叠的纸片形状、自然的剪裁边缘与平静色块，构成极简拼贴。",
-      "photo-to-illustration": "手绘插画",
-      "photo-to-illustrationDescription": "清晰色块、适度轮廓线与简化细节，呈现亲切的手绘插画感。",
-      "photo-to-anime": "动漫电影感",
-      "photo-to-animeDescription":
-        "电影感的动漫配色、富有表现力的线稿与氛围光线，像一帧动画电影画面。",
-      "ai-claymation-filter": "手捏黏土",
-      "ai-claymation-filterDescription":
-        "柔软的雕塑形体、手作纹理与温和的定格灯光，营造黏土动画质感。",
-      "retro-geometric-poster-maker": "复古几何海报",
-      "big-head-photo-maker": "大头小身照片",
-      "big-head-photo-makerDescription": "头超大、身体极小，仍是真实照片。",
-      "retro-geometric-poster-makerDescription":
-        "把一张照片重画成 3:4 复古几何印刷画，配两行英文标题和五个色样。",
-      "ai-vintage-poster-maker": "复古海报",
-      "ai-vintage-poster-makerDescription":
-        "温暖旧纸、做旧油墨颗粒、醒目块面与有限配色，呈现复古印刷感。",
-      "photo-to-comic": "漫画风格",
-      "photo-to-comicDescription": "粗犷墨线、富有动势的构图与半色调网点，让画面更有漫画冲击力。",
-      "clumsy-scribble-generator": "笨拙涂鸦",
-      "clumsy-scribble-generatorDescription":
-        "摇晃的轮廓、不均衡的比例与俏皮瑕疵，刻意画出笨拙感。",
-      "ai-risograph-generator": "孔版印刷",
-      "ai-risograph-generatorDescription":
-        "荧光专色、错位叠印与柔和油墨纹理，呈现活泼的孔版印刷感。",
-      "ai-cyanotype-generator": "蓝晒印相",
-      "ai-cyanotype-generatorDescription":
-        "高反差剪影、普鲁士蓝色调与摄影般的晕染，呈现蓝晒印相质感。",
-      "ai-stipple-generator": "点描画",
-      "ai-stipple-generatorDescription": "用疏密不同的墨点塑造明暗，把画面变成细密的点描作品。",
-      "ai-woodcut-generator": "木刻版画",
-      "ai-woodcut-generatorDescription": "刀刻般的线痕、强烈对比与粗粝纸面，呈现传统木刻版画质感。",
-      "ai-etching-generator": "凹版蚀刻",
-      "ai-etching-generatorDescription":
-        "细密的铜版咬刻线、交叉排线与版调落在米色纸上，呈现古典凹版蚀刻质感。",
-      "ai-linocut-generator": "橡胶版画",
-      "ai-linocut-generatorDescription":
-        "平涂墨面、干净刻边与有限套色落在米色纸上，呈现古典油毡 / 橡胶凸版版画质感。",
-      "ai-silkscreen-generator": "丝网印刷",
-      "ai-silkscreen-generatorDescription":
-        "有限专色网印、大胆图形与可选的轻微套色错位落在米色纸上，呈现古典波普丝网版画质感。",
-    },
+    skills: skillCopy,
     searchEmpty: "未找到可用来源。",
     searchRights: "仅供参考，内容及图片的使用权尚未核实。",
     searchErrors: {
       WEB_SEARCH_INVALID_INPUT: "请使用简短、公开的搜索关键词。",
+      WEB_SEARCH_INVALID_IMAGE: "请选择有效的项目图片（至少 10×10 像素）进行以图搜图。",
+      WEB_SEARCH_IMAGE_SCOPE: "请上传、选中图片或添加图钉，再明确提出“以图搜图”或“找同款”。",
+      WEB_SEARCH_IMAGE_FORBIDDEN: "无法访问该图片进行以图搜图。",
+      WEB_SEARCH_PIN_NOT_FOUND: "所引用的图片图钉已失效。",
+      WEB_SEARCH_PIN_MISMATCH: "图片图钉与所选图片不匹配。",
       WEB_SEARCH_UNAVAILABLE: "尚未配置网络搜索。",
       WEB_SEARCH_CANCELLED: "网络搜索已取消。",
       WEB_SEARCH_PROVIDER_ERROR: "搜索服务暂不可用，请稍后重试。",
@@ -213,6 +178,7 @@ export const canvas = {
       WEB_FETCH_FAILED: "无法读取此网页，请重试。",
     },
     tools: {
+      searchTools: "检索工具",
       loadSkill: "加载技能",
       readSkillFile: "读取技能文件",
       searchSkills: "搜索技能内容",
@@ -229,6 +195,8 @@ export const canvas = {
       inspectImage: "查看图片信息",
       readCanvas: "查看画布",
       webSearch: "搜索网页",
+      webSearchImages: "搜索图片参考",
+      webSearchByImage: "以图搜图",
       webFetch: "读取网页",
       listProjectFiles: "查看项目文件",
       readProjectFile: "读取项目资料",

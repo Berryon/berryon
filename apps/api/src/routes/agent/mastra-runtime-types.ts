@@ -75,6 +75,7 @@ export interface RunMastraAgentRuntimeParams {
     confirmedDecompositionMode?: EmitActionContext["confirmedDecompositionMode"];
     pendingImageTarget?: AgentQuestionCandidate;
     pendingImageTargetUsed?: boolean;
+    suppressedImageCallId?: string;
     siblingRepair?: SiblingRepairState;
     referenceRecovery?: Omit<ImageReferenceRecovery, "knownResources" | "supportingResources"> & {
       knownResources: string[];
@@ -83,6 +84,7 @@ export interface RunMastraAgentRuntimeParams {
     searchAttempts?: number;
     fetchAttempts?: number;
     fetchedUrls?: string[];
+    loadedTools?: string[];
   };
   questions?: {
     storage: MastraCompositeStore;

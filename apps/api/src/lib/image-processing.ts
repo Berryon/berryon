@@ -85,7 +85,11 @@ export async function prepareImage(
     format = "jpeg";
   }
 
-  const encode = async (targetMaxDimension: number | undefined, quality: number) => {
+  const encode = async (
+    targetMaxDimension: number | undefined,
+    quality: number,
+    compressionLevel = 6,
+  ) => {
     let transformed = sharp(bytes, {
       limitInputPixels: LONG_IMAGE_INPUT_PIXELS,
       failOn: "warning",
@@ -100,14 +104,17 @@ export async function prepareImage(
       });
     }
     return transformed
-      .toFormat(format, { quality, compressionLevel: 9 })
+      .toFormat(format, { quality, compressionLevel })
       .toBuffer({ resolveWithObject: true });
   };
 
   let currentMaxDimension = needsResize ? options.resizeMaxDimension : undefined;
-  let result = await encode(currentMaxDimension, 90);
+  let result = await encode(currentMaxDimension, 90, 6);
 
   if (options.maxBytes !== undefined && result.info.size > options.maxBytes) {
+    if (format === "png") {
+      result = await encode(currentMaxDimension, 90, 9);
+    }
     if (format === "jpeg") {
       for (const quality of JPEG_BYTE_LIMIT_QUALITIES.slice(1)) {
         result = await encode(currentMaxDimension, quality);
@@ -121,7 +128,7 @@ export async function prepareImage(
       const nextDimension = Math.max(512, Math.floor(longest * 0.8));
       if (nextDimension >= longest) break;
       currentMaxDimension = nextDimension;
-      result = await encode(currentMaxDimension, format === "jpeg" ? 72 : 90);
+      result = await encode(currentMaxDimension, format === "jpeg" ? 72 : 90, 9);
     }
     if (result.info.size > options.maxBytes) {
       throw new Error("normalized image exceeds requested byte limit");
@@ -140,7 +147,7 @@ export function normalizeImageToPng(bytes: Buffer, resizeMaxDimension?: number) 
       withoutEnlargement: true,
     });
   }
-  return image.png({ compressionLevel: 9 }).toBuffer({ resolveWithObject: true });
+  return image.png({ compressionLevel: 6 }).toBuffer({ resolveWithObject: true });
 }
 
 export async function convertInpaintMask(

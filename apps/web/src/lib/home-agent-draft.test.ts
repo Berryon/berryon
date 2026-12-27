@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { AGENT_DELIVERABLE_SKILL_IDS } from "@repo/shared";
+import { AGENT_DELIVERABLE_SKILL_IDS, AGENT_EFFECT_SKILL_IDS } from "@repo/shared";
 import {
   removeUnsupportedComposerSkills,
   serializeComposerDocument,
@@ -76,7 +76,7 @@ test("home draft rejects corrupt shape and filters unusable URLs", () => {
 test("a guest can resume an edited launch after sign-in without replaying the original brief", () => {
   const intent = {
     source: "marketing",
-    toolSlug: "ai-future-art-generator",
+    toolSlug: "photo-to-crayon",
     prompt: "Original poster",
     modelId: "gpt-image-2.5-flare",
     params: { aspectRatio: "3:4" },
@@ -93,7 +93,7 @@ test("a guest can resume an edited launch after sign-in without replaying the or
       const draft = {
         prompt,
         launchIntent: fresh.launchIntent,
-        skill: { skillId: intent.toolSlug, title: "Future Art" },
+        skill: { skillId: intent.toolSlug, title: "Crayon" },
         referenceImages: ["https://cdn.example/shoe.png"],
       };
       saveHomeAgentDraft(draft);
@@ -111,7 +111,7 @@ test("a guest can resume an edited launch after sign-in without replaying the or
 });
 
 test("a new agent CTA starts with its own brief and references even after an identical launch", () => {
-  const intent = { source: "marketing", mode: "agent", toolSlug: "ai-future-art-generator" };
+  const intent = { source: "marketing", mode: "agent", toolSlug: "photo-to-crayon" };
   const encoded = encodeURIComponent(JSON.stringify(intent));
   const previous = {
     launchIntent: encoded,
@@ -145,8 +145,8 @@ test("restoring a home draft drops an obsolete skill and keeps text and referenc
   });
 });
 
-test("reserved pack selections round trip across home, pending draft and editor", () => {
-  for (const skillId of AGENT_DELIVERABLE_SKILL_IDS) {
+test("catalog selections round trip across home, pending draft and editor", () => {
+  for (const skillId of [...AGENT_EFFECT_SKILL_IDS, ...AGENT_DELIVERABLE_SKILL_IDS]) {
     const skill = { skillId, title: "Fixture", version: "v1" };
     const home = { prompt: "my notes", skill, referenceImages: [] };
     withSessionStorage(new MemoryStorage(), () => {

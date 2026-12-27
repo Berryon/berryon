@@ -5,6 +5,7 @@ import path from "node:path";
 import { PGlite, type Results } from "@electric-sql/pglite";
 import type { DbClient, Pool, PoolClient, QueryResult, TxClient } from "@mastra/pg";
 import { drizzle, type PgliteDatabase } from "drizzle-orm/pglite";
+import type { BackfillSqlTag } from "./backfill-project-editor-types";
 import * as schema from "./schema";
 
 export type ArrayLikeExecuteResult<T> = T[] & Results<T>;
@@ -154,6 +155,16 @@ export async function runPgliteMigrations(
   }
 
   return { applied, skipped };
+}
+
+export function createPgliteSqlTag(client: Pick<PGlite, "sql">): BackfillSqlTag {
+  return async <T extends readonly object[]>(
+    strings: TemplateStringsArray,
+    ...values: (string | number)[]
+  ): Promise<T> => {
+    const result = await client.sql(strings, ...values);
+    return result.rows as unknown as T;
+  };
 }
 
 function toPgQueryResult<T = Record<string, unknown>>(res: Results<T>): QueryResult {

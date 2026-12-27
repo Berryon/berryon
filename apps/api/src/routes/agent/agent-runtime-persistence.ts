@@ -64,6 +64,7 @@ export async function persistAgentTurn({
         protocolViolation: turnResult.protocolViolation,
         discarded: turnResult.discarded ?? Boolean(turnResult.protocolViolation),
         processorCorrections: turnResult.processorCorrections,
+        rejectedToolNames: turnResult.rejectedToolNames,
         anomalies: turnResult.anomalies,
         timing: turnResult.completion.timing,
         modelIdentity: identity,

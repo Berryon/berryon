@@ -29,6 +29,7 @@ import {
 } from "../../lib/rate-limit";
 import { err, errors, ok } from "../../lib/response";
 import { checkWorkspaceStorageQuota, incrementAssetStorageUsage } from "../../lib/storage-service";
+import { isValidUploadKey } from "../../lib/upload-key";
 import { generateUploadVideoCover } from "../../lib/upload-video-cover";
 import "../../services/types";
 
@@ -141,7 +142,7 @@ export const presignRoute = new Hono()
     if (!scope) return errors.notFound(c, "Team not found");
     if (!canWriteLibrary(scope)) return errors.forbidden(c, LIBRARY_FORBIDDEN_MESSAGE);
 
-    if (!key.startsWith(`assets/${session.user.id}/`)) {
+    if (!isValidUploadKey(key, `assets/${session.user.id}/`)) {
       return errors.forbidden(c, "Invalid upload key");
     }
 
@@ -185,11 +186,7 @@ export const presignRoute = new Hono()
         }
         return ok(c, {
           id: existing.id,
-          r2Url: existing.r2Key
-            ? mediaCdnUrl(existing.r2Key)
-            : existing.r2Url
-              ? resolveStoredMediaUrl(existing.r2Url)
-              : existing.r2Url,
+          r2Url: existing.r2Url ? resolveStoredMediaUrl(existing.r2Url) : existing.r2Url,
           type: existing.type,
           title: existing.title,
         });
@@ -212,11 +209,7 @@ export const presignRoute = new Hono()
           }
           return ok(c, {
             id: duplicate.id,
-            r2Url: duplicate.r2Key
-              ? mediaCdnUrl(duplicate.r2Key)
-              : duplicate.r2Url
-                ? resolveStoredMediaUrl(duplicate.r2Url)
-                : duplicate.r2Url,
+            r2Url: duplicate.r2Url ? resolveStoredMediaUrl(duplicate.r2Url) : duplicate.r2Url,
             type: duplicate.type,
             title: duplicate.title,
             deduplicated: true,

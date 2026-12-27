@@ -159,11 +159,14 @@ function together(f: Awaited<ReturnType<typeof fixture>>) {
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
-  let count = 0;
+  const seenAttempts = new Set<string>();
   f.copies.mockImplementation(async (from, to) => {
     const url = await f.physicalCopy(from, to);
-    if (++count <= 2) {
-      if (count === 2) release();
+    const attemptPrefix = to.slice(0, to.lastIndexOf("/"));
+    seenAttempts.add(attemptPrefix);
+    if (seenAttempts.size >= 2) {
+      release();
+    } else {
       await gate;
     }
     return url;
@@ -761,6 +764,35 @@ describe("POST /assets/folders/copy", () => {
       error: { message: "Copy outcome is unknown; retry with the same copy ID" },
     });
     expect(f.services.r2Service.getDeleteCalls()).toEqual([]);
+    await unchanged(f);
+  });
+
+  it("drains delayed parallel copy workers before cleanup so late copies are deleted too", async () => {
+    const f = await fixture();
+    const createdKeys: string[] = [];
+    let callCount = 0;
+    let delayedDone = false;
+    f.copies.mockImplementation(async (from, to) => {
+      callCount += 1;
+      if (callCount === 1) {
+        createdKeys.push(to);
+        await new Promise((resolve) => setTimeout(resolve, 40));
+        const url = await f.physicalCopy(from, to);
+        delayedDone = true;
+        return url;
+      }
+      if (callCount === 2) {
+        throw new Error("worker 2 copy failure");
+      }
+      createdKeys.push(to);
+      return f.physicalCopy(from, to);
+    });
+    expect((await f.copy()).status).toBe(500);
+    expect(delayedDone).toBe(true);
+    const deleted = new Set(f.services.r2Service.getDeleteCalls());
+    for (const key of createdKeys) {
+      expect(deleted.has(key)).toBe(true);
+    }
     await unchanged(f);
   });
 });

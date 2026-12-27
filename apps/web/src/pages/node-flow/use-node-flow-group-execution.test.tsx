@@ -630,7 +630,7 @@ test("a group rejects the old confirmation after a Muse duration change", async 
   );
   const { result } = renderExecution(flow, "g1");
   const oldStart = result.current.start;
-  assert.equal(result.current.plan?.steps[0].microUsd, 480_000);
+  assert.equal(result.current.plan?.steps[0].microUsd, 90_000);
   flow.document.nodes[0].draft.video!.duration = 10;
   await act(async () => {
     await oldStart();
@@ -639,7 +639,7 @@ test("a group rejects the old confirmation after a Muse duration change", async 
   assert.deepEqual(calls, []);
   const original = flow.flow.run;
   flow.flow.run = async (id, approval) => {
-    if (id === "a") assert.equal(approval?.approvedMicroUsd, 960_000);
+    if (id === "a") assert.equal(approval?.approvedMicroUsd, 180_000);
     return original(id, approval);
   };
   await act(async () => {

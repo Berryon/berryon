@@ -130,7 +130,46 @@ export async function installFixtures(context, delays = new Map()) {
         },
       ],
     },
-    "/api/agent/messages": { messages: [], nextCursor: null, hasMore: false },
+    "/api/agent/messages": {
+      messages: [
+        {
+          id: "11111111-1111-4111-8111-111111111102",
+          role: "assistant",
+          createdAt: now,
+          content: [
+            {
+              type: "action",
+              action: {
+                type: "web_search",
+                label: "Search",
+                toolCallId: "visual-example",
+                status: "success",
+                webSearch: {
+                  mode: "text_to_image",
+                  retrievedAt: now,
+                  sources: [{ url: "https://example.com/example", title: "Studio" }],
+                  cards: [
+                    {
+                      id: "11111111-1111-4111-8111-111111111103",
+                      sourceIndex: 0,
+                      notes: {
+                        label: "Quiet studio",
+                        light: "Indirect light",
+                        composition: "Offset",
+                        palette: "Sand",
+                        material: "Matte paper",
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      ],
+      nextCursor: null,
+      hasMore: false,
+    },
     "/api/agent/deliverables/status": { deliverables: [] },
     "/api/brand-briefs/list": { brandKits: [] },
     "/api/brand-briefs/get": { brief: null, exists: false },

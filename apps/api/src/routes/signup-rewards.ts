@@ -2,7 +2,9 @@ import { zValidator } from "@hono/zod-validator";
 import { prepareSignupRewardSchema } from "@repo/shared";
 import { Hono } from "hono";
 import { setCookie } from "hono/cookie";
+import { ensureDeviceIdentity } from "../lib/device-identity";
 import { REGISTRATION_EMAIL_DOMAIN_ERROR } from "../lib/email-risk";
+import { extractNetworkSignals } from "../lib/network-risk";
 import { getClientIp } from "../lib/rate-limit";
 import { isNewRegistrationEmailBlocked } from "../lib/registration-email-policy";
 import { err, ok } from "../lib/response";
@@ -23,6 +25,8 @@ const signupRewardsRoute = new Hono().post(
     }
 
     const remoteIp = getClientIp(c.req.raw.headers);
+    const deviceIdentity = await ensureDeviceIdentity(c);
+    const network = extractNetworkSignals(c.req.raw.headers);
     const turnstile = await verifyTurnstileToken({
       token: turnstileToken ?? "",
       remoteIp,
@@ -33,6 +37,8 @@ const signupRewardsRoute = new Hono().post(
     const event = await createPendingSignupRewardEvent({
       email,
       ip: remoteIp,
+      deviceHash: deviceIdentity.deviceHash,
+      network,
       turnstile,
     });
 

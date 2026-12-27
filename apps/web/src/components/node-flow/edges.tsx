@@ -5,33 +5,36 @@ import {
   type EdgeTypes,
   getBezierPath,
   useStore,
-  useViewport,
 } from "@xyflow/react";
-import { useState } from "react";
+import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNodeFlowUI } from "./context";
 import { FlowIcon } from "./flow-icons";
 
-function NodeFlowEdge(props: EdgeProps) {
+const NodeFlowEdge = memo(function NodeFlowEdge(props: EdgeProps) {
   const { t } = useTranslation("nodeFlow");
   const ui = useNodeFlowUI();
-  const { zoom } = useViewport();
-  const [hovered, setHovered] = useState(false);
+  const strokeWidth = useStore((state) => {
+    const zoom = state.transform[2];
+    if (zoom >= 1) return 3;
+    if (zoom >= 0.5) return 2.5;
+    return 2;
+  });
+  const [edgeHovered, setEdgeHovered] = useState(false);
+  const [buttonHovered, setButtonHovered] = useState(false);
+  const hovered = edgeHovered || buttonHovered;
   const relatedSelected = useStore(
     (state) =>
       !!state.nodeLookup.get(props.source)?.selected ||
       !!state.nodeLookup.get(props.target)?.selected,
   );
   const [path, x, y] = getBezierPath(props);
-  let strokeWidth = 2;
-  if (zoom >= 0.5) strokeWidth = 2.5;
-  if (zoom >= 1) strokeWidth = 3;
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Hover reveals the keyboard-focusable edge delete control.
     <g
       className="nf-edge"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      onMouseEnter={() => setEdgeHovered(true)}
+      onMouseLeave={() => setEdgeHovered(false)}
     >
       <BaseEdge
         id={props.id}
@@ -45,26 +48,64 @@ function NodeFlowEdge(props: EdgeProps) {
         }}
       />
       {!props.data?.command && (
-        <EdgeLabelRenderer>
-          <button
-            type="button"
-            tabIndex={hovered || props.selected ? 0 : -1}
-            className="nf-edge-cut nodrag nopan"
-            aria-label={t("removeConnection")}
-            style={{
-              transform: `translate(-50%,-50%) translate(${x}px,${y}px) scale(${1 / zoom})`,
-            }}
-            data-visible={hovered || props.selected || undefined}
-            disabled={ui.disabled}
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
-            onClick={() => ui.onDeleteEdge(props.id)}
-          >
-            <FlowIcon name="edge-scissors" />
-          </button>
-        </EdgeLabelRenderer>
+        <EdgeCutButton
+          edgeId={props.id}
+          x={x}
+          y={y}
+          visible={hovered || Boolean(props.selected)}
+          disabled={ui.disabled}
+          label={t("removeConnection")}
+          onEnter={() => setButtonHovered(true)}
+          onLeave={() => setButtonHovered(false)}
+          onDelete={ui.onDeleteEdge}
+        />
       )}
     </g>
   );
-}
+});
+
+const EdgeCutButton = memo(function EdgeCutButton({
+  edgeId,
+  x,
+  y,
+  visible,
+  disabled,
+  label,
+  onEnter,
+  onLeave,
+  onDelete,
+}: {
+  edgeId: string;
+  x: number;
+  y: number;
+  visible: boolean;
+  disabled: boolean;
+  label: string;
+  onEnter: () => void;
+  onLeave: () => void;
+  onDelete: (id: string) => void;
+}) {
+  const zoom = useStore((state) => (visible ? state.transform[2] : 1));
+  return (
+    <EdgeLabelRenderer>
+      <button
+        type="button"
+        tabIndex={visible ? 0 : -1}
+        className="nf-edge-cut nodrag nopan"
+        aria-label={label}
+        style={{
+          transform: `translate(-50%,-50%) translate(${x}px,${y}px) scale(${1 / zoom})`,
+        }}
+        data-visible={visible || undefined}
+        disabled={disabled}
+        onMouseEnter={onEnter}
+        onMouseLeave={onLeave}
+        onClick={() => onDelete(edgeId)}
+      >
+        <FlowIcon name="edge-scissors" />
+      </button>
+    </EdgeLabelRenderer>
+  );
+});
+
 export const NODE_FLOW_EDGE_TYPES = { flow: NodeFlowEdge } satisfies EdgeTypes;

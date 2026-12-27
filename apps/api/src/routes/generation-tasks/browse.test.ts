@@ -1,10 +1,25 @@
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { Hono } from "hono";
+import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { agentEvents, agentRuns, generationTasks, projects } from "../../db/schema";
 import { browseGenerationTasks } from "../../lib/generation-task-service";
 import { createTestProject, createTestUser } from "../../test/setup";
+
+vi.mock("../../lib/mock-session", () => ({
+  getSessionOrMock: vi.fn().mockResolvedValue({
+    user: {
+      id: "generation-browse-test-user",
+      name: "Test User",
+      email: "generation-browse-test-user@example.com",
+    },
+    session: { id: "generation-browse-test-session" },
+  }),
+  isMockSessionEnabled: vi.fn().mockReturnValue(false),
+}));
+
+import browseRoute from "./browse";
 
 describe("generation task history browsing", () => {
   it("pages direct UI generations by creation time and excludes Agent and edit tasks", async () => {
@@ -240,5 +255,22 @@ describe("generation task history browsing", () => {
     }
     expect(ids).toEqual([...unsaved.map((task) => task.id).reverse(), retryAgain.id]);
     expect(cursor).toBeNull();
+  });
+
+  it("rejects malformed cursors with 400 instead of a database error", async () => {
+    const app = new Hono().route("/browse", browseRoute);
+    const projectId = randomUUID();
+    for (const cursor of [
+      "' OR 1=1 --|00000000-0000-0000-0000-000000000000",
+      "2026-01-01T00:00:00.000Z' OR '1'='1|00000000-0000-0000-0000-000000000000",
+      "2026-01-01T00:00:00.000Z|' OR 1=1--",
+    ]) {
+      const response = await app.request("/browse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId, size: 5, cursor }),
+      });
+      expect(response.status).toBe(400);
+    }
   });
 });

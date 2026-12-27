@@ -87,7 +87,8 @@ export function buildAgentProcessTrace(
     )
       kind = "observe";
     if (action.type === "generate_image" || action.type === "generate_video") kind = "generate";
-    if (["skill", "skill_read", "skill_search"].includes(action.type)) kind = "skill";
+    if (["skill", "skill_read", "skill_search", "search_tools"].includes(action.type))
+      kind = "skill";
     return {
       id: action.toolCallId ?? String(index),
       title: getToolLabel(action.type, action.labelKey, t),
@@ -215,6 +216,12 @@ function ProcessStep({ step }: { step: AgentProcessStep }) {
                   >
                     {source.title}
                   </a>
+                  {source.siteName ? (
+                    <span className="ml-1 opacity-70">· {source.siteName}</span>
+                  ) : null}
+                  {source.imageAlt ? (
+                    <p className="mt-0.5 text-[10px] opacity-75">{source.imageAlt}</p>
+                  ) : null}
                 </li>
               ))}
             </ul>

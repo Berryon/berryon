@@ -3,7 +3,12 @@
  * Initializes test environment and provides utilities for database cleanup
  */
 
-import type { PlanTier, SubscriptionBillingInterval, SubscriptionStatus } from "@repo/shared";
+import type {
+  PlanTier,
+  SignupAttribution,
+  SubscriptionBillingInterval,
+  SubscriptionStatus,
+} from "@repo/shared";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach } from "vitest";
 import { closeDatabase, getDb } from "../db";
@@ -134,6 +139,7 @@ export async function createTestUser(overrides?: {
   subscriptionStatus?: SubscriptionStatus;
   subscriptionBillingInterval?: SubscriptionBillingInterval | null;
   stripeSubscriptionId?: string | null;
+  signupAttribution?: SignupAttribution | null;
 }): Promise<{
   id: string;
   name: string;
@@ -151,14 +157,15 @@ export async function createTestUser(overrides?: {
   const subscriptionStatus = overrides?.subscriptionStatus ?? "inactive";
   const subscriptionBillingInterval = overrides?.subscriptionBillingInterval ?? null;
   const stripeSubscriptionId = overrides?.stripeSubscriptionId ?? null;
+  const signupAttribution = overrides?.signupAttribution ?? null;
 
   await db.execute(sql`
     INSERT INTO "user" (id, name, email, email_verified, balance_micro_usd, timezone,
                         plan_tier, subscription_status, subscription_billing_interval,
-                        stripe_subscription_id, created_at, updated_at)
+                        stripe_subscription_id, signup_attribution, created_at, updated_at)
     VALUES (${id}, ${name}, ${email}, ${overrides?.emailVerified ?? false}, ${balanceMicroUsd},
             ${timezone}, ${planTier}, ${subscriptionStatus}, ${subscriptionBillingInterval},
-            ${stripeSubscriptionId}, NOW(), NOW())
+            ${stripeSubscriptionId}, ${signupAttribution ? JSON.stringify(signupAttribution) : null}::jsonb, NOW(), NOW())
   `);
 
   return { id, name, email, balanceMicroUsd, timezone };

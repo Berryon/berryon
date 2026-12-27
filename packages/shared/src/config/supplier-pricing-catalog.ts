@@ -396,9 +396,9 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     modelName: "Meta Muse Video 2",
     category: "video",
     spec: "720p · 5s",
-    supplier: "fal.ai",
-    upstreamModelId: "meta/muse-video-2/text-to-video",
-    supplierListUsd: 0.4,
+    supplier: "APIMart",
+    upstreamModelId: "muse-video-2-ext",
+    supplierListUsd: 0.075,
     durationSeconds: 5,
   }),
   createSupplierRow({

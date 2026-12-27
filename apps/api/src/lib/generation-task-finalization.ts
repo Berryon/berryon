@@ -213,7 +213,6 @@ export async function finalizeGenerationTaskSuccess(
             (img, index): GenerationTaskResult => ({
               mediaId: insertedImages[index]?.id ?? "",
               url: img.r2Url,
-              ...(img.r2Key ? { key: img.r2Key } : {}),
               ...(img.compositionBaseUrl ? { compositionBaseUrl: img.compositionBaseUrl } : {}),
               mediaType: "image",
               ...(img.mimeType ? { mimeType: img.mimeType } : {}),
@@ -287,6 +286,13 @@ export async function finalizeGenerationTaskSuccess(
         });
         await tx.execute(sql`SELECT pg_notify('berryon_realtime', ${payload})`);
       }
+      const userPayload = JSON.stringify({
+        kind: "generation_task_user",
+        userId: task.userId,
+        taskId: task.id,
+        status: "succeeded",
+      });
+      await tx.execute(sql`SELECT pg_notify('berryon_realtime', ${userPayload})`);
 
       return { task: updatedTask };
     }
@@ -356,7 +362,6 @@ export async function finalizeGenerationTaskSuccess(
           {
             mediaId: insertedVideo.id,
             url: input.video.r2Url,
-            ...(input.video.r2Key ? { key: input.video.r2Key } : {}),
             mediaType: "video",
             width: input.video.width,
             height: input.video.height,
@@ -408,6 +413,13 @@ export async function finalizeGenerationTaskSuccess(
       });
       await tx.execute(sql`SELECT pg_notify('berryon_realtime', ${payload})`);
     }
+    const userPayload = JSON.stringify({
+      kind: "generation_task_user",
+      userId: task.userId,
+      taskId: task.id,
+      status: "succeeded",
+    });
+    await tx.execute(sql`SELECT pg_notify('berryon_realtime', ${userPayload})`);
 
     return { task: updatedTask };
   });
@@ -506,6 +518,13 @@ export async function finalizeGenerationTaskFailure(
       });
       await tx.execute(sql`SELECT pg_notify('berryon_realtime', ${payload})`);
     }
+    const userPayload = JSON.stringify({
+      kind: "generation_task_user",
+      userId: task.userId,
+      taskId: task.id,
+      status: "failed",
+    });
+    await tx.execute(sql`SELECT pg_notify('berryon_realtime', ${userPayload})`);
 
     return task;
   });

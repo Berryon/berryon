@@ -6,11 +6,12 @@ import { db } from "../db";
 import { aiImages, exploreAssets, exploreWorks, generationTasks, projects } from "../db/schema";
 import type { IR2Service } from "../services/types";
 import { assertActiveExploreCategory } from "./explore-category-service";
-import { copyExploreAssetSnapshot } from "./explore-published-assets";
+import { copyExploreAssetSnapshot, getExplorePublishedAssetKey } from "./explore-published-assets";
 import { asMediaType, getPromptFromPayload } from "./explore-service-helpers";
 
 type GenerationTaskRow = typeof generationTasks.$inferSelect;
-type ExploreR2Service = Pick<IR2Service, "copyObject">;
+type ExploreR2Service = Pick<IR2Service, "copyObject"> &
+  Partial<Pick<IR2Service, "delete" | "deleteMany">>;
 type ErrorCode = "BAD_REQUEST" | "FORBIDDEN" | "NOT_FOUND";
 type MakeExploreError = (message: string, status: number, code: ErrorCode) => Error;
 
@@ -161,16 +162,26 @@ export async function createPublishedExploreWork(
     throw makeError("Selected assets must be unique", 400, "BAD_REQUEST");
   }
 
-  const rows: PublishRow[] = [];
-  for (const selection of input.selectedAssets) {
-    const row = await getPublishRows({
-      userId,
-      projectId: input.projectId,
-      selection,
-      makeError,
-    });
-    rows.push({ ...row, selection });
-  }
+  const rows: PublishRow[] = new Array(input.selectedAssets.length);
+  const fetchConcurrency = Math.max(1, Math.min(8, input.selectedAssets.length));
+  let nextRowIndex = 0;
+  await Promise.all(
+    Array.from({ length: fetchConcurrency }, async () => {
+      while (true) {
+        const slot = nextRowIndex;
+        nextRowIndex += 1;
+        const selection = input.selectedAssets[slot];
+        if (!selection) return;
+        const row = await getPublishRows({
+          userId,
+          projectId: input.projectId,
+          selection,
+          makeError,
+        });
+        rows[slot] = { ...row, selection };
+      }
+    }),
+  );
 
   if (input.coverMediaId) {
     const coverSelected = rows.some((row) => row.selection.mediaId === input.coverMediaId);
@@ -181,75 +192,133 @@ export async function createPublishedExploreWork(
 
   const slug = await createUniqueSlug(input.title);
   const workId = randomUUID();
-  const copiedRows: CopiedPublishRow[] = [];
-  for (const row of rows) {
-    const assetId = randomUUID();
-    const copied = await copyExploreAssetSnapshot({
-      r2Service,
-      workId,
-      assetId,
-      media: row.media,
-    });
-    copiedRows.push({ ...row, assetId, ...copied });
+  const copiedRows: CopiedPublishRow[] = new Array(rows.length);
+  const copiedKeys = new Set<string>();
+  const cleanupCopiedKeys = async () => {
+    const keys = [...copiedKeys];
+    if (keys.length === 0) return;
+    if (r2Service.deleteMany) {
+      try {
+        await r2Service.deleteMany(keys);
+        return;
+      } catch (batchErr) {
+        console.error("[Explore Publish] Batch cleanup failed, falling back:", batchErr);
+      }
+    }
+    if (r2Service.delete) {
+      const del = r2Service.delete.bind(r2Service);
+      await Promise.allSettled(keys.map((key) => del(key)));
+    }
+  };
+  let nextCopyIndex = 0;
+  let copyFailed = false;
+  const copySettled = await Promise.allSettled(
+    Array.from({ length: fetchConcurrency }, async () => {
+      while (!copyFailed) {
+        const slot = nextCopyIndex;
+        nextCopyIndex += 1;
+        const row = rows[slot];
+        if (!row) return;
+        try {
+          const assetId = randomUUID();
+          const targetKey = getExplorePublishedAssetKey({ workId, assetId, media: row.media });
+          copiedKeys.add(targetKey);
+          const copied = await copyExploreAssetSnapshot({
+            r2Service,
+            workId,
+            assetId,
+            media: row.media,
+          });
+          copiedKeys.add(copied.r2Key);
+          copiedRows[slot] = { ...row, assetId, ...copied };
+        } catch (copyError) {
+          copyFailed = true;
+          throw copyError;
+        }
+      }
+    }),
+  );
+  const firstCopyError = copySettled.find(
+    (outcome): outcome is PromiseRejectedResult => outcome.status === "rejected",
+  );
+  if (firstCopyError) {
+    await cleanupCopiedKeys();
+    throw firstCopyError.reason;
   }
 
-  return db.transaction(async (tx) => {
-    const [work] = await tx
-      .insert(exploreWorks)
-      .values({
-        id: workId,
-        slug,
-        userId,
-        projectId: input.projectId,
-        title: input.title,
-        description: input.description ?? null,
-        category: input.category ?? null,
-        publicCategorySlug,
-        tags: input.tags,
-        isPublic: true,
-        promptVisibility: input.promptVisibility,
-        referencesVisibility: input.referencesVisibility,
-        remixAllowed: input.remixAllowed,
-      })
-      .returning();
+  try {
+    return await db.transaction(async (tx) => {
+      const [work] = await tx
+        .insert(exploreWorks)
+        .values({
+          id: workId,
+          slug,
+          userId,
+          projectId: input.projectId,
+          title: input.title,
+          description: input.description ?? null,
+          category: input.category ?? null,
+          publicCategorySlug,
+          tags: input.tags,
+          isPublic: true,
+          promptVisibility: input.promptVisibility,
+          referencesVisibility: input.referencesVisibility,
+          remixAllowed: input.remixAllowed,
+        })
+        .returning();
 
-    const insertedAssets = await tx
-      .insert(exploreAssets)
-      .values(
-        copiedRows.map((row, index) => {
-          const displayPayload = taskPayloadForDisplay(row.task.requestPayload);
-          return {
-            id: row.assetId,
-            workId: work.id,
-            generationTaskId: row.task.id,
-            mediaId: row.media.id,
-            mediaType: asMediaType(row.media.mediaType),
-            sortOrder: index,
-            title: row.selection.title ?? null,
-            promptSnapshot: getPromptFromPayload(displayPayload),
-            requestPayloadSnapshot: displayPayload,
-            provider: row.task.provider,
-            providerModel: row.task.providerModel,
-            r2Key: row.r2Key,
-            resultUrlSnapshot: row.r2Url,
-            width: row.media.width,
-            height: row.media.height,
-            duration: row.media.duration,
-          };
-        }),
-      )
-      .returning();
+      const insertedAssets = await tx
+        .insert(exploreAssets)
+        .values(
+          copiedRows.map((row, index) => {
+            const displayPayload = taskPayloadForDisplay(row.task.requestPayload);
+            return {
+              id: row.assetId,
+              workId: work.id,
+              generationTaskId: row.task.id,
+              mediaId: row.media.id,
+              mediaType: asMediaType(row.media.mediaType),
+              sortOrder: index,
+              title: row.selection.title ?? null,
+              promptSnapshot: getPromptFromPayload(displayPayload),
+              requestPayloadSnapshot: displayPayload,
+              provider: row.task.provider,
+              providerModel: row.task.providerModel,
+              r2Key: row.r2Key,
+              resultUrlSnapshot: row.r2Url,
+              width: row.media.width,
+              height: row.media.height,
+              duration: row.media.duration,
+            };
+          }),
+        )
+        .returning();
 
-    const coverMediaId = input.coverMediaId ?? copiedRows[0]?.media.id;
-    const coverAsset = insertedAssets.find((asset) => asset.mediaId === coverMediaId) ?? null;
+      const coverMediaId = input.coverMediaId ?? copiedRows[0]?.media.id;
+      const coverAsset = insertedAssets.find((asset) => asset.mediaId === coverMediaId) ?? null;
 
-    if (coverAsset) {
-      await tx
-        .update(exploreWorks)
-        .set({ coverAssetId: coverAsset.id, updatedAt: new Date() })
-        .where(eq(exploreWorks.id, work.id));
+      if (coverAsset) {
+        await tx
+          .update(exploreWorks)
+          .set({ coverAssetId: coverAsset.id, updatedAt: new Date() })
+          .where(eq(exploreWorks.id, work.id));
+      }
+
+      return work.id;
+    });
+  } catch (error) {
+    try {
+      const [committed] = await db
+        .select({ id: exploreWorks.id })
+        .from(exploreWorks)
+        .where(eq(exploreWorks.id, workId))
+        .limit(1);
+      if (!committed) {
+        await cleanupCopiedKeys();
+      }
+    } catch {
+      console.error("[Explore Publish] Commit outcome unknown; retaining copied keys");
     }
-
-    return work.id;
-  });
+    throw error;
+  }
 }

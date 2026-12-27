@@ -1,4 +1,4 @@
-import { rmSync } from "node:fs";
+import { readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -6,6 +6,27 @@ import { build } from "esbuild";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const desktopDir = path.resolve(__dirname, "..");
 const distDir = path.join(desktopDir, "dist");
+
+const deliverableSkillsDir = path.resolve(desktopDir, "../api/src/routes/agent/deliverable-skills");
+
+const bundledDeliverableSkills = {
+  name: "bundled-deliverable-skills",
+  setup(builder) {
+    builder.onLoad({ filter: /[\\/]deliverable-skills[\\/]index\.ts$/ }, () => {
+      const files = readdirSync(deliverableSkillsDir)
+        .filter((name) => name.endsWith(".skill.ts"))
+        .sort();
+      const imports = files.map((name, i) => `import skill${i} from "./${name}";`);
+      const names = files.map((_, i) => `skill${i}`).join(", ");
+      return {
+        contents: `${imports.join("\n")}\nexport const loadDeliverableSkills = () => [${names}];\n`,
+        loader: "ts",
+        resolveDir: deliverableSkillsDir,
+        watchFiles: files.map((name) => path.join(deliverableSkillsDir, name)),
+      };
+    });
+  },
+};
 
 rmSync(distDir, { recursive: true, force: true });
 
@@ -38,6 +59,7 @@ await build({
   platform: "node",
   format: "esm",
   target: "node24",
+  plugins: [bundledDeliverableSkills],
   banner: {
     js: 'import { createRequire as __createRequire } from "node:module"; const require = __createRequire(import.meta.url);',
   },

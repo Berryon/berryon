@@ -64,8 +64,7 @@ it.each(VIDEO_MODEL_LIST)(
     const last = "https://example.com/last.png";
     const clip = "https://example.com/motion.mp4";
     const sound = "https://example.com/sound.mp3";
-    const falOnly = model.id === "muse-video-2";
-    expect(canApimartExecuteVideoModel(model.id)).toBe(!falOnly);
+    expect(canApimartExecuteVideoModel(model.id)).toBe(true);
     expect(canFalExecuteVideoModel(model.id)).toBe(true);
     const check = (inputs: Partial<GenerateVideoParams>, expected: string[]) => {
       const params: GenerateVideoParams = {
@@ -76,13 +75,11 @@ it.each(VIDEO_MODEL_LIST)(
         ...inputs,
       };
       const fal = buildFalVideoRequest(params);
-      const bodies: object[] = [fal.input];
-      if (falOnly) expect(() => buildApimartVideoGenerationBody(params)).toThrow(/not supported/);
-      else bodies.push(buildApimartVideoGenerationBody(params));
+      const bodies: object[] = [fal.input, buildApimartVideoGenerationBody(params)];
       expect(fal.mode).toBe(
         !expected.length
           ? "text-to-video"
-          : falOnly && inputs.referenceVideos?.length
+          : model.id === "muse-video-2" && inputs.referenceVideos?.length
             ? "video-to-video"
             : inputs.videoInputMode === "reference"
               ? "reference-to-video"

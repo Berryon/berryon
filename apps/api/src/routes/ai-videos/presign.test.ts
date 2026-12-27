@@ -377,6 +377,30 @@ describe("Presigned Video Upload Routes", () => {
       expect(res.status).toBe(403);
     });
 
+    it.each([
+      "projects/{project}/videos/../images/image.png",
+      "projects/{project}/videos/../../projects/{project}/images/image.png",
+      "projects/{project}/videos/./upload.mp4",
+      "projects/{project}/videos/upload//clip.mp4",
+      "projects/{project}/videos/..\\images\\image.png",
+    ])("rejects unsafe upload key %s without inspecting storage", async (template) => {
+      const mockR2 = new MockR2Service();
+      const head = vi.spyOn(mockR2, "headObject").mockImplementation(async () => {
+        throw Object.assign(new Error("UnknownError"), { $metadata: { httpStatusCode: 403 } });
+      });
+      const { app } = createTestApp(mockR2);
+      const key = template.replace("{project}", testProject.id);
+      const res = await app.request("/presign/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: confirmBody(testProject.id, key),
+      });
+      expect(res.status).toBe(403);
+      expect(head).not.toHaveBeenCalled();
+      const rows = await getDb().select().from(aiImages).where(eq(aiImages.r2Key, key));
+      expect(rows).toHaveLength(0);
+    });
+
     it("should reject non-existent project", async () => {
       const fakeProjectId = "00000000-0000-0000-0000-000000000000";
       const { app } = createTestApp();

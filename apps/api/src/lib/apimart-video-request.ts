@@ -4,9 +4,12 @@ import {
   type BuiltInVideoModel,
   buildHappyWanApimartBody,
   buildMagi2ApimartBody,
+  buildMuseVideo2ApimartBody,
   isCatalogVideoModelId,
   isHappyWanModel,
   MAGI_2_MODEL_ID,
+  MUSE_VIDEO_2_APIMART_MODEL,
+  MUSE_VIDEO_2_MODEL_ID,
   type PricingTariffSnapshot,
   SEEDANCE_2_5_APIMART_MODEL_CONFIGS,
   type VideoResolution,
@@ -36,10 +39,7 @@ interface ApimartVideoModelConfig {
   firstFrameField?: "first_frame_image";
 }
 
-const APIMART_VIDEO_MODEL_CONFIGS: Record<
-  Exclude<BuiltInVideoModel, "muse-video-2">,
-  ApimartVideoModelConfig
-> = {
+const APIMART_VIDEO_MODEL_CONFIGS: Record<BuiltInVideoModel, ApimartVideoModelConfig> = {
   "veo-3.1-fast-generate-preview": {
     model: "veo3.1-fast-official",
     frameOnly: true,
@@ -143,6 +143,12 @@ const APIMART_VIDEO_MODEL_CONFIGS: Record<
     upperCaseResolution: true,
     audioField: "audio",
   },
+  "muse-video-2": {
+    model: MUSE_VIDEO_2_APIMART_MODEL,
+    aspectRatioField: "aspect_ratio",
+    defaultResolution: "720p",
+    defaultDuration: 5,
+  },
 };
 
 export interface ApimartVideoGenerationBody {
@@ -155,7 +161,7 @@ export interface ApimartVideoGenerationBody {
   mode?: string;
   audio?: boolean;
   generate_audio?: boolean;
-  generation_type?: "frame" | "reference";
+  generation_type?: "frame" | "reference" | "text_to_video" | "first_frame" | "video_to_video";
   image_urls?: string[];
   image_with_roles?: Array<{ url: string; role: "first_frame" | "last_frame" | "reference_image" }>;
   first_frame_image?: string;
@@ -368,7 +374,11 @@ export function buildApimartVideoGenerationBody(
   ) {
     throw new Error("Video frames cannot be combined with reference mode or reference clips");
   }
-  if (params.model === MAGI_2_MODEL_ID || isHappyWanModel(params.model)) {
+  if (
+    params.model === MAGI_2_MODEL_ID ||
+    params.model === MUSE_VIDEO_2_MODEL_ID ||
+    isHappyWanModel(params.model)
+  ) {
     if (media.referenceAssets?.length)
       throw new Error("Private-avatar references are not supported by this video model");
     const input = {
@@ -379,9 +389,9 @@ export function buildApimartVideoGenerationBody(
       startImage: media.startImageUrl,
       endImage: media.endImageUrl,
     };
-    return params.model === MAGI_2_MODEL_ID
-      ? buildMagi2ApimartBody(input)
-      : buildHappyWanApimartBody(input);
+    if (params.model === MAGI_2_MODEL_ID) return buildMagi2ApimartBody(input);
+    if (params.model === MUSE_VIDEO_2_MODEL_ID) return buildMuseVideo2ApimartBody(input);
+    return buildHappyWanApimartBody(input);
   }
   const config = getModelConfig(params.model);
   if (hasClips) throw new Error("This video model does not accept reference video or audio");

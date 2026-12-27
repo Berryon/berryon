@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./components/layout/sidebar.css";
 @import "./components/common/berryon-loader.css";
 
 @source "../marketing";

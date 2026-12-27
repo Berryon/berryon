@@ -31,7 +31,7 @@ const visibleCopySchema = z
   .max(24)
   .default([])
   .describe(
-    "Every new line of visible lettering, in print order and in its intended language. Use wording grounded in the user's brief or chosen assets. Use an empty list for artwork without new lettering. Keep lettering out of the visual direction.",
+    "Every new line of visible lettering in print order; empty list if none. Keep lettering out of prompt.",
   );
 const moveShapeIdSchema = z.string().describe("The shape ID to move (e.g. 'shape:abc123').");
 const relativePlacementSchema = z.object({
@@ -62,7 +62,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "web_search",
     description:
-      "Search public webpages for current facts, brand research or creative references when the user's task needs external evidence. Returns at most five attributed text excerpts. Make one broad search per user request, then answer from those results; do not split one question into repeated searches. Choose public keywords and never send private context. Search before generating when generation depends on research. Do not search for routine canvas edits or purely imaginative prompts.",
+      "Search public pages (text, default) or design references (text_to_image) by public keywords. Only on explicit user request, use image_to_image with an active pinNumber or a selected/attached referenceId plus optional region. Sends the image or local crop to DeepSeek. Returns up to five attributed excerpts. For visual exploration, use alternateQuery for a distinct second direction. Curated cards appear in chat and are not canvas assets.",
     inputSchema: webSearchInputSchema,
     execution: "server",
     mutatesCanvas: false,
@@ -88,124 +88,98 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
       removeRetainedLogo: z
         .boolean()
         .optional()
-        .describe("Remove the previously composited mark from the chosen edit base."),
+        .describe("Remove previously composited mark from the edit base."),
       exactLogo: exactLogoInputSchema
         .optional()
         .describe(
-          "Paste original logo pixels into each finished PNG. For a new placement supply the logo referenceId, anchor, widthFraction relative to artwork width and marginFraction relative to its shorter side. For a move, reuse the existing artwork and change its placement. Describe only the unbranded artwork in prompt and omit the logo from referenceIds.",
+          "Composite original logo pixels onto each PNG (logo referenceId, anchor, widthFraction, marginFraction). Omit logo from referenceIds; describe only unbranded artwork in prompt.",
         ),
       effectSkillId: z
         .string()
         .optional()
         .describe(
-          "Official image effect Skill ID. Apply only when the current user intent calls for this effect. A prior image using a Skill does not reactivate it. Omit for ordinary edits, including preserving the existing style while cleaning a background.",
+          "Official effect Skill ID when requested now (never auto-reactivated from prior images).",
         ),
       visibleCopy: visibleCopySchema,
       prompt: z
         .string()
         .describe(
-          "English production prompt: exact deliverable and intended use; observable category cues; requested pixel change; critical invariants; composition and style. Describe placement and typography here. Put all lettering in visibleCopy. Refer to input images by position and role. For physical packaging, include visible structural evidence unless flat artwork is explicitly requested.",
+          "English prompt: exact deliverable & use; observable category cues; pixel change; critical invariants; composition & style; visible structural evidence for physical packaging. Put lettering in visibleCopy; refer to refs positionally.",
         ),
       aspectRatio: imageAspectRatioSchema
         .optional()
         .describe(
-          "Explicit output ratio requested by the user. Omit when preserveReferenceId should retain the edit source framing. Explicit width and height determine the exact ratio on custom-dimension models. New images default to 1:1.",
+          "Explicit ratio (defaults to 1:1 for new images). Omit when preserveReferenceId keeps source framing.",
         ),
       width: z
         .number()
         .int()
         .positive()
         .optional()
-        .describe(
-          "Explicit output pixel width, paired with height; requires a model supporting custom dimensions. For preserving source framing, use preserveReferenceId instead of calculating dimensions yourself.",
-        ),
+        .describe("Explicit pixel width paired with height (custom-dimension models)."),
       height: z
         .number()
         .int()
         .positive()
         .optional()
-        .describe(
-          "Explicit output pixel height, paired with width. The server validates explicit dimensions without changing them.",
-        ),
-      imageSize: imageSizeSchema
-        .optional()
-        .describe(
-          "Output resolution tier. The server calculates legal output dimensions for preserveReferenceId at this tier. Omit for the model default.",
-        ),
+        .describe("Explicit pixel height paired with width."),
+      imageSize: imageSizeSchema.optional().describe("Resolution tier; omit for model default."),
       background: imageBackgroundSchema
         .optional()
-        .describe(
-          "Optional background transparency mode for supportsBackground models (nano-banana-3): auto, transparent (native RGBA PNG), or opaque. Omit for models that do not support it.",
-        ),
+        .describe("Background mode for nano-banana-3: auto, transparent, or opaque."),
       numberOfImages: z
         .number()
         .int()
         .min(1)
         .max(4)
         .optional()
-        .describe(
-          "Number of images for this single direction. Always use 1 unless the user explicitly requests multiple variants for this direction; never infer extra variants from the number of selected directions.",
-        ),
+        .describe("Use 1 unless user explicitly asks for variants of this single direction."),
       modelId: z
         .string()
         .optional()
-        .describe(
-          "Optional image model ID. Honor the user's explicit model request using an exact supported ID. If Allowed image models are present, respect that selection; ask about conflicts rather than substituting. Omit only when no specific model is requested. Membership is checked by the server.",
-        ),
+        .describe("Exact image model ID if requested; respect Allowed image models."),
       artifactIntent: z
         .string()
         .min(1)
         .max(160)
         .optional()
-        .describe(
-          "Optional description of the output and intended use, retained for later canvas identification and revisions. It is descriptive metadata, not a generation prerequisite.",
-        ),
+        .describe("Optional output label for canvas tracking and revisions."),
       baseReferenceId: z
         .string()
         .min(1)
         .nullable()
         .optional()
-        .describe(
-          "For a revision, select the exact catalog or canvas ID of the image to edit, including when reframing. Put it first in referenceIds, followed by supporting images in provider order. Set this to null for a new composition, including text-only generation in a project with existing images. Ask the user when the intended base is unclear.",
-        ),
+        .describe("Edit target ID (first in referenceIds), or null for a new composition."),
       preserveReferenceId: z
         .string()
         .min(1)
         .optional()
         .describe(
-          "Exact referenceIds member whose framing and aspect ratio should be preserved for this edit. For Ideogram 4.5, place it first in referenceIds: the first image is the edit source and the others are supporting references. The server verifies its source dimensions and calculates compatible output parameters; no inspection call is needed first. Explicit aspectRatio or width/height take priority. Omit for style-only references or a new composition.",
+          "referenceIds member whose framing/ratio to preserve (first for Ideogram 4.5); explicit ratio/dims override.",
         ),
       supersedesShapeIds: z
         .array(z.string())
         .max(6)
         .optional()
-        .describe(
-          "Source canvas shape IDs for this revision. Record only for an explicit refinement, revision, or new version of those shapes. This is provenance only: all originals remain visible and usable; it does not mark any image obsolete.",
-        ),
+        .describe("Source canvas shape IDs explicitly being revised (provenance only)."),
       longImageSkill: z
         .enum(["ecommerce", "webpage"])
         .optional()
-        .describe(
-          "Required for kling-v4-long-image only. ecommerce is a product detail page and needs 1-3 product referenceIds. webpage is a webpage design and must not send length.",
-        ),
+        .describe("kling-v4-long-image only: ecommerce (1-3 refs) or webpage (no length)."),
       longImageLength: z
         .enum(["short", "medium", "long"])
         .optional()
-        .describe(
-          "Ecommerce length for kling-v4-long-image: short, medium, or long. Omit for webpage; sending it is rejected.",
-        ),
+        .describe("kling-v4-long-image ecommerce length; omit for webpage."),
       longImageWebpageRole: z
         .enum(["style", "subject"])
         .optional()
-        .describe(
-          "When kling-v4-long-image webpage mode has exactly one reference, whether that image is style or subject. Two references are style then subject in referenceIds order.",
-        ),
+        .describe("kling-v4-long-image webpage single-ref role (2 refs = style, subject)."),
       referenceIds: z
         .array(z.string())
         .max(14)
         .optional()
         .describe(
-          "Exact catalog IDs or current canvas image shape IDs in provider input order. Resolve the current message pointers and text together: choose the edited image first and any supporting images in their stated roles. Ideogram 4.5 always edits the first image. Use revision lineage to identify the base. Apply only the requested properties from supporting inputs. Only these IDs are sent. Omit for an independent new image; never copy raw URLs.",
+          "Exact catalog/canvas IDs in provider order (edit base first; Ideogram 4.5 edits first). Never raw URLs.",
         ),
     }),
     execution: "server",
@@ -255,37 +229,22 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "inspect_image",
     description:
-      "Check exact source dimensions, colors and region brightness before reporting them or choosing edit parameters. Enable measureColors for format, alpha, file size, sampled palette and relative luminance. Returns metadata, not a visual description or image pixels. Use when the user needs these facts or an output-size comparison. Ordinary edits can use generate_image preserveReferenceId directly; this query does not select an edit target, apply an effect, generate, or charge.",
+      "Read image pixel dimensions, format, alpha, palette, and region luminance (metadata only, free; not visual analysis). Ordinary edits can use generate_image preserveReferenceId directly.",
     inputSchema: z.object({
       measureColors: z.boolean().optional(),
       region: regionSchema
         .optional()
-        .describe(
-          "Normalized top-left rectangle for median color and brightness. Also enables color measurements.",
-        ),
+        .describe("Normalized top-left box for median color/brightness; enables color metrics."),
       effectSkillId: z
         .string()
         .optional()
-        .describe(
-          "Explicit effect Skill you intend to apply in this generation; inspect its recipe model capabilities. Omit for ordinary edits. This does not activate a Skill or generate an image.",
-        ),
-      referenceId: z
-        .string()
-        .min(1)
-        .describe(
-          "Exact catalog ID or current canvas image shape ID for the image whose dimensions you need.",
-        ),
+        .describe("Optional effect Skill ID to inspect its model capabilities."),
+      referenceId: z.string().min(1).describe("Exact catalog or canvas image shape ID."),
       modelId: z
         .string()
         .optional()
-        .describe(
-          "Generation model to inspect; omit for the current explicitly selected Skill model or default allowed image model.",
-        ),
-      imageSize: imageSizeSchema
-        .optional()
-        .describe(
-          "Desired resolution tier; omit for the model default. Unsupported tiers return supported choices.",
-        ),
+        .describe("Target image model ID; omit for Skill/default model."),
+      imageSize: imageSizeSchema.optional().describe("Resolution tier to check support."),
     }),
     execution: "server",
     mutatesCanvas: false,

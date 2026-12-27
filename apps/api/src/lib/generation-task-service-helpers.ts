@@ -23,7 +23,7 @@ import {
   type PriceQuote,
   type PricingTariffSnapshot,
 } from "@repo/shared";
-import { and, count, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { db } from "../db";
 import { generationTasks, projects, user } from "../db/schema";
@@ -62,7 +62,7 @@ import {
   type ProviderAvailabilityService,
 } from "./image-provider-routing";
 import { rateTableVersion } from "./pricing-tariffs-loader";
-import { AI_GENERATION_LIMIT } from "./rate-limit";
+import { AI_GENERATION_LIMIT, resolveRateLimit } from "./rate-limit";
 import { isSelfHostMode } from "./self-host-mode";
 
 const ACTIVE_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["status"]> = [
@@ -471,6 +471,40 @@ export async function assertProjectAccessTx(
   }
 }
 
+export async function assertGenerationSubmissionRateAndActiveLimitTx(
+  tx: DbTransaction,
+  userId: string,
+  requestedCount = 1,
+) {
+  const generationLimit = resolveRateLimit("ai-generation", AI_GENERATION_LIMIT);
+  const windowStart = new Date(Date.now() - generationLimit.windowMs).toISOString();
+  const [counts] = await tx.execute<{ recent_count: number; active_count: number }>(sql`
+    SELECT
+      (
+        SELECT count(*)::int
+        FROM ${generationTasks}
+        WHERE ${generationTasks.userId} = ${userId}
+          AND ${generationTasks.createdAt} > ${windowStart}::timestamptz
+      ) AS recent_count,
+      (
+        SELECT count(*)::int
+        FROM ${generationTasks}
+        WHERE ${generationTasks.userId} = ${userId}
+          AND ${inArray(generationTasks.status, ACTIVE_TASK_STATUSES)}
+          AND ${generationTasks.deletedAt} IS NULL
+      ) AS active_count
+  `);
+  const recentCount = Number(counts?.recent_count ?? 0);
+  if (requestedCount > 0 && recentCount + requestedCount > generationLimit.maxRequests) {
+    throw new GenerationTaskSubmissionError(
+      "Too many generation requests. Try again later.",
+      429,
+      ERROR_CODES.RATE_LIMITED,
+    );
+  }
+  return Number(counts?.active_count ?? 0);
+}
+
 export async function getActiveTaskCountTx(tx: DbTransaction, userId: string) {
   const [{ value: activeTaskCount }] = await tx
     .select({ value: count() })
@@ -494,16 +528,17 @@ export async function assertGenerationSubmissionRateLimitTx(
   requestedCount = 1,
 ) {
   if (requestedCount === 0) return;
+  const generationLimit = resolveRateLimit("ai-generation", AI_GENERATION_LIMIT);
   const [{ value }] = await tx
     .select({ value: count() })
     .from(generationTasks)
     .where(
       and(
         eq(generationTasks.userId, userId),
-        gt(generationTasks.createdAt, new Date(Date.now() - AI_GENERATION_LIMIT.windowMs)),
+        gt(generationTasks.createdAt, new Date(Date.now() - generationLimit.windowMs)),
       ),
     );
-  if (value + requestedCount > AI_GENERATION_LIMIT.maxRequests) {
+  if (value + requestedCount > generationLimit.maxRequests) {
     throw new GenerationTaskSubmissionError(
       "Too many generation requests. Try again later.",
       429,

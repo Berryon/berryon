@@ -18,7 +18,7 @@ test("pricing login returns a prefill once and preserves other URL fields", (t) 
   });
   for (const pathname of ["/pricing", "/zh-CN/pricing/", "/ko/pricing", "/ja/pricing"]) {
     const location = { pathname, search: "?ref=campaign", hash: "#top-up" };
-    for (const amount of [10, 29.95, 5000]) {
+    for (const amount of [5, 10, 29.95, 5000]) {
       const from = rechargeLoginReturn(location, amount);
       const path = getLoginRedirectTarget(from);
       const fallback = getLoginRedirectTarget(

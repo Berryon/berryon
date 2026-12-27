@@ -41,7 +41,10 @@ export const admin = {
     context: "Request details",
     requestId: "Request ID",
     session: "Session hash",
+    deviceHash: "Device hash",
     ipHash: "IP hash",
+    network: "Network",
+    hostingOrVpnAsn: "Hosting / VPN ASN (observe-only)",
     actor: "Administrator ID",
     verification: "Verification",
     expiry: "Clearance expires",
@@ -52,7 +55,7 @@ export const admin = {
     next: "Next",
     rewards: "Related reward records",
     rewardNote:
-      "Matches the search or IP hashes on this page. Shared IP is a lead, not proof of the same person. Reward records retain their original IP trust limitations.",
+      "Matches the search, IP hashes, or device hashes on this page. Shared IP is a lead, not proof of the same person. Reward records retain their original IP trust limitations.",
     truncated: "Showing the latest 100 rewards. Narrow the time range to see more.",
   },
   page: {
@@ -401,7 +404,9 @@ export const admin = {
     deleted: "Deleted by user",
     banned: "Banned",
     joined: "Joined {{date}}",
+    requestIp: "Request IP",
     latestLoginIp: "Latest login IP",
+    device: "Device",
     ipBlock: {
       block: "Block IP",
       unblock: "Unblock IP",
@@ -413,7 +418,7 @@ export const admin = {
     providerIdCount: "{{count}} provider IDs",
     filters: {
       search: "Search or batch provider IDs",
-      searchPlaceholder: "Email, IP, user/task ID, or paste provider IDs...",
+      searchPlaceholder: "Email, IP, device hash, user/task ID, or paste provider IDs...",
       searchHint:
         "Paste up to 100 provider IDs separated by commas or new lines for exact matching.",
       status: "Status",

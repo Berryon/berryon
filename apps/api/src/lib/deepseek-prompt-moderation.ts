@@ -8,6 +8,7 @@ import { z } from "zod";
 import { env } from "../env";
 import { createMastraModel, getDeepSeekOptions } from "./agent-model/mastra-model";
 import type { PromptModerationOutcome } from "./generation-prompt-moderation";
+import { getSecurityPolicyOverrides } from "./security-policy-registry";
 
 const classificationSchema = z
   .object({
@@ -77,8 +78,11 @@ export function isDeepSeekModerationConfigured(): boolean {
 export async function moderatePromptWithDeepSeek(
   text: string,
 ): Promise<DeepSeekPromptModerationOutcome> {
+  const systemPrompt =
+    getSecurityPolicyOverrides().contentModeration?.getRequestPolicyPrompt?.() ??
+    GENERATION_CONTENT_POLICY;
   return await classifyWithDeepSeek(
-    GENERATION_CONTENT_POLICY,
+    systemPrompt,
     [{ type: "text", text }],
     5000,
     "generation_prompt_moderation",
@@ -92,8 +96,11 @@ export async function moderatePromptWithDeepSeek(
 export async function moderateImageWithDeepSeek(
   jpeg: Uint8Array,
 ): Promise<DeepSeekPromptModerationOutcome> {
+  const systemPrompt =
+    getSecurityPolicyOverrides().contentModeration?.getImagePolicyPrompt?.() ??
+    GENERATION_IMAGE_POLICY;
   return await classifyWithDeepSeek(
-    GENERATION_IMAGE_POLICY,
+    systemPrompt,
     [
       { type: "text", text: "Review this generated image." },
       { type: "file", mediaType: "image/jpeg", data: { type: "data", data: jpeg } },

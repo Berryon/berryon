@@ -1,9 +1,13 @@
 import { eq, sql } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
 import { orders, user } from "../db/schema";
 import { createTestUser } from "../test/setup";
 import { requiresGenerationClearance } from "./generation-clearance-policy";
+import {
+  registerSecurityPolicyProvider,
+  resetSecurityPolicyProvider,
+} from "./security-policy-registry";
 
 const owner = "clearance-fixture";
 const decide = () => requiresGenerationClearance(owner, "test-session", "app");
@@ -17,7 +21,23 @@ async function tasks(date: Date, count = 1, status = "succeeded") {
 
 describe("generation clearance policy", () => {
   beforeEach(async () => {
+    registerSecurityPolicyProvider({
+      generationClearance: {
+        getThresholds: () => ({
+          trustedAgeMs: 7 * 24 * 60 * 60 * 1000,
+          trustedGenerationDays: 2,
+          velocityWindowMs: 10 * 60 * 1000,
+          velocityThreshold: 30,
+        }),
+        getSessionExemption: (sessionId) =>
+          sessionId.startsWith("test-automation-") ? "automation" : null,
+      },
+    });
     await createTestUser({ id: owner });
+  });
+
+  afterEach(() => {
+    resetSecurityPolicyProvider();
   });
 
   it("requires a new free account or trial, and exempts an active paid tier even at high velocity", async () => {
@@ -82,8 +102,8 @@ describe("generation clearance policy", () => {
     expect(await decide()).toEqual({ required: true, reason: "high_velocity" });
   });
 
-  it("exempts automation sessions", async () => {
-    expect(await requiresGenerationClearance(owner, "automation-session-fixture", "app")).toEqual({
+  it("delegates session exemptions to a registered provider", async () => {
+    expect(await requiresGenerationClearance(owner, "test-automation-fixture", "app")).toEqual({
       required: false,
       reason: "automation",
     });

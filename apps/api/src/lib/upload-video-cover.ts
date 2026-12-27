@@ -3,6 +3,7 @@ import { isImageCdnHost } from "@repo/shared/media-location";
 import sharp from "sharp";
 import type { IR2Service } from "../services/types";
 import { renderVideoCoverFrame } from "./internal-media/video-cover";
+import { isLocalStorageDriver } from "./local-storage";
 import {
   VIDEO_COVER_QUALITY,
   VIDEO_COVER_WIDTH,
@@ -52,6 +53,7 @@ export async function generateUploadVideoCover(input: {
   if (target?.bucket !== "berryon-images") return null;
   const frameUrl = buildUploadFrameUrl(input.videoUrl, input.durationSeconds);
   if (!frameUrl) {
+    if (!isLocalStorageDriver()) return null;
     try {
       const bytes = await readR2Bytes(input.key, MAX_VIDEO_UPLOAD_SIZE);
       const rendered = await renderVideoCoverFrame(

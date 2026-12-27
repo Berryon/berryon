@@ -132,38 +132,65 @@ export async function resolveImagePins(
       "PIN_IMAGE_FORBIDDEN",
     );
 
-  const images: ResolvedPinImage[] = [];
-  const sources = new Map<string, NonNullable<AgentMessagePin["source"]>>();
-  for (const [groupKey, group] of groups) {
+  const groupEntries = [...groups.entries()];
+  for (const [groupKey, group] of groupEntries) {
     const key = keys.get(groupKey)!;
     for (const pin of group) assertLiveShape(pin, key, input.canvasContext);
-    const bytes = await deps.readBytes(key);
-    const contentHash = createHash("sha256").update(bytes).digest("hex");
-    const expected = input.expectedSources?.get(groupKey);
-    if (expected && expected.contentHash !== contentHash)
-      throw new ImagePinError(
-        "The pinned image version is no longer available",
-        409,
-        "PIN_IMAGE_CHANGED",
-      );
-    const { width, height, ...views } = await deps.render(
-      bytes,
-      group.map((pin) => ({ number: pin.number, x: pin.x, y: pin.y })),
-      { maxDetails: MAX_DETAIL_VIEWS },
-    );
-    sources.set(groupKey, { resourceKey: key, contentHash, width, height });
-    const first = group[0];
-    images.push({
-      url: first.image.url,
-      referenceId: input.referenceIds?.get(groupKey) ?? first.image.shapeId,
-      label: first.image.label ?? "Pinned image",
-      ...(first.image.shapeId ? { shapeId: first.image.shapeId } : {}),
-      resourceKey: key,
-      contentHash,
-      width,
-      height,
-      views,
-    });
+  }
+  const resolvedGroups = new Array<{
+    groupKey: string;
+    source: NonNullable<AgentMessagePin["source"]>;
+    image: ResolvedPinImage;
+  }>(groupEntries.length);
+  const pinConcurrency = Math.max(1, Math.min(2, groupEntries.length));
+  let nextGroupIndex = 0;
+  await Promise.all(
+    Array.from({ length: pinConcurrency }, async () => {
+      while (true) {
+        const slot = nextGroupIndex;
+        nextGroupIndex += 1;
+        const entry = groupEntries[slot];
+        if (!entry) return;
+        const [groupKey, group] = entry;
+        const key = keys.get(groupKey)!;
+        const bytes = await deps.readBytes(key);
+        const contentHash = createHash("sha256").update(bytes).digest("hex");
+        const expected = input.expectedSources?.get(groupKey);
+        if (expected && expected.contentHash !== contentHash)
+          throw new ImagePinError(
+            "The pinned image version is no longer available",
+            409,
+            "PIN_IMAGE_CHANGED",
+          );
+        const { width, height, ...views } = await deps.render(
+          bytes,
+          group.map((pin) => ({ number: pin.number, x: pin.x, y: pin.y })),
+          { maxDetails: MAX_DETAIL_VIEWS },
+        );
+        const first = group[0];
+        resolvedGroups[slot] = {
+          groupKey,
+          source: { resourceKey: key, contentHash, width, height },
+          image: {
+            url: first.image.url,
+            referenceId: input.referenceIds?.get(groupKey) ?? first.image.shapeId,
+            label: first.image.label ?? "Pinned image",
+            ...(first.image.shapeId ? { shapeId: first.image.shapeId } : {}),
+            resourceKey: key,
+            contentHash,
+            width,
+            height,
+            views,
+          },
+        };
+      }
+    }),
+  );
+  const images: ResolvedPinImage[] = [];
+  const sources = new Map<string, NonNullable<AgentMessagePin["source"]>>();
+  for (const item of resolvedGroups) {
+    sources.set(item.groupKey, item.source);
+    images.push(item.image);
   }
   const pins = input.pins.map((pin) => ({ ...pin, source: sources.get(pinImageKey(pin.image)) }));
   return { pins: agentMessagePinsSegmentSchema.parse({ type: "pins", items: pins }).items, images };

@@ -48,6 +48,7 @@ const APIMART_VIDEO_MODELS = [
   "magi-2",
   "happywan",
   "happywan-prime",
+  MUSE_VIDEO_2_MODEL_ID,
 ] as const satisfies readonly VideoModel[];
 
 const APIMART_VIDEO_EDIT_MODELS = ["happy-horse"] as const satisfies readonly VideoModel[];
@@ -79,7 +80,6 @@ export const WORKFLOW_CAPABILITY_KEYS = [
   capabilityKey("decompose", "apimart", "nano-banana-3"),
   capabilityKey("decompose", "apimart", "seedream-5-pro"),
   capabilityKey("decompose", "fal", "bria-ad-delayer"),
-  capabilityKey("video_generate", "fal", MUSE_VIDEO_2_MODEL_ID),
   ...APIMART_VIDEO_MODELS.map((model) => capabilityKey("video_generate", "apimart", model)),
   ...APIMART_VIDEO_EDIT_MODELS.map((model) => capabilityKey("video_edit", "apimart", model)),
 ] as const;
@@ -113,8 +113,6 @@ export function getWorkflowCapabilityProvider(input: {
   if (input.taskType === "image_expand") {
     return input.providerModel === "fal-ai/flux-2-pro/outpaint" ? "fal" : null;
   }
-  if (input.taskType === "video_generate" && input.providerModel === MUSE_VIDEO_2_MODEL_ID)
-    return "fal";
   if (isCatalogVideoModelId(input.providerModel)) {
     if (input.taskType !== "video_generate" || (input.mediaInputCount ?? 0) > 0) return null;
     return getValidatedCatalogVideoModel(input.providerModel, input.tariffs) ? "apimart" : null;

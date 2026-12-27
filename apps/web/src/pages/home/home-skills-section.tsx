@@ -83,7 +83,7 @@ export function HomeSkillsSection({
                   loading={firstRow ? "eager" : "lazy"}
                   fetchPriority={firstRow ? "high" : undefined}
                   decoding="async"
-                  className={`h-full w-full ${"requiresPhoto" in style ? "object-contain" : "object-cover"}`}
+                  className={`h-full w-full ${"requiresPhoto" in style || "alternateSrc" in style ? "object-contain" : "object-cover"}`}
                   style={{ objectPosition: style.position }}
                   width={600}
                   height={600}

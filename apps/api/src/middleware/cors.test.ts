@@ -93,4 +93,51 @@ describe("credentialed CORS origins", () => {
       expect((await app.request("/")).status).toBe(200);
     });
   }
+
+  it("exposes ETag and preserves CORS headers on 200 and 304 conditional responses", async () => {
+    const app = new Hono()
+      .use(
+        "*",
+        createCorsMiddleware({
+          NODE_ENV: "production",
+          FRONTEND_URL: "https://berryon.ai",
+          ALLOWED_ORIGINS: ["https://berryon.ai"],
+        }),
+      )
+      .get("/resource", (c) => {
+        const etag = 'W/"proj:1"';
+        if (c.req.header("if-none-match") === etag) {
+          return new Response(null, {
+            status: 304,
+            headers: {
+              "Cache-Control": "private, no-cache",
+              Vary: "Cookie",
+              ETag: etag,
+            },
+          });
+        }
+        c.header("Cache-Control", "private, no-cache");
+        c.header("Vary", "Cookie");
+        c.header("ETag", etag);
+        return c.json({ ok: true });
+      });
+
+    const first = await app.request("/resource", {
+      headers: { Origin: "https://berryon.ai" },
+    });
+    expect(first.status).toBe(200);
+    expect(first.headers.get("access-control-allow-origin")).toBe("https://berryon.ai");
+    expect(first.headers.get("access-control-allow-credentials")).toBe("true");
+    expect(first.headers.get("access-control-expose-headers")).toContain("ETag");
+    expect(first.headers.get("etag")).toBe('W/"proj:1"');
+
+    const second = await app.request("/resource", {
+      headers: { Origin: "https://berryon.ai", "If-None-Match": 'W/"proj:1"' },
+    });
+    expect(second.status).toBe(304);
+    expect(second.headers.get("access-control-allow-origin")).toBe("https://berryon.ai");
+    expect(second.headers.get("access-control-allow-credentials")).toBe("true");
+    expect(second.headers.get("access-control-expose-headers")).toContain("ETag");
+    expect(second.headers.get("etag")).toBe('W/"proj:1"');
+  });
 });

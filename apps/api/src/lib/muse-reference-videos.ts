@@ -1,5 +1,6 @@
 import { type GenerationExecutionSpec, readGenerationExecutionSpec } from "@repo/generation-core";
 import {
+  buildMuseVideo2ApimartBody,
   buildMuseVideo2FalRequest,
   extractVideoTaskPayload,
   MAX_BUFFERED_VIDEO_REFERENCE_SIZE,
@@ -81,9 +82,11 @@ export async function prepareMuseReferenceVideos(
 
 export function museVideoSnapshots(spec: GenerationExecutionSpec | null, count: number): string[] {
   const urls = spec?.input.video_urls;
+  const validRoute =
+    (spec?.adapterKind === "apimart-video" && spec.endpoint === "v1/videos/generations") ||
+    (spec?.adapterKind === "fal-video" && spec.endpoint === MUSE_VIDEO_2_ENDPOINTS.video);
   if (
-    spec?.adapterKind !== "fal-video" ||
-    spec.endpoint !== MUSE_VIDEO_2_ENDPOINTS.video ||
+    !validRoute ||
     !Array.isArray(urls) ||
     urls.length !== count ||
     !urls.every(
@@ -117,6 +120,10 @@ export async function refreshMuseVideoSnapshots(userId: string, payload: Record<
     }
   }
   if (!spec) return;
+  if (spec.adapterKind === "apimart-video") {
+    if (spec.endpoint !== "v1/videos/generations") changedClip();
+    return { ...spec, input: buildMuseVideo2ApimartBody(refreshed) };
+  }
   const compiled = buildMuseVideo2FalRequest(refreshed);
   if (compiled.endpoint !== spec.endpoint) changedClip();
   return { ...spec, input: compiled.input };

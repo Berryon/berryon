@@ -7,15 +7,19 @@ import { SIGNUP_BONUS_MICRO_USD } from "@repo/shared";
 import { and, eq, inArray } from "drizzle-orm";
 import fc from "fast-check";
 import { Hono } from "hono";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../db";
 import { balanceLedger, rewardEvents, user } from "../../db/schema";
 import { createTestUser } from "../../test/setup";
 import { canonicalizeEmailForReward, getRegistrationEmailBlockReason } from "../email-risk";
 import { hashRewardIdentifier, SIGNUP_REWARD_EVENT_COOKIE } from "../reward-event-service";
+import {
+  registerSecurityPolicyProvider,
+  resetSecurityPolicyProvider,
+} from "../security-policy-registry";
 import { ensureSignupBonusEvaluated } from "../signup-bonus-service";
 
-const DAILY_IP_CAP = 3;
+const DAILY_IP_CAP = 2;
 const RUNS = Number(process.env.SIGNUP_BONUS_PROPERTY_RUNS ?? 15);
 
 type Alias = "plain" | "dots" | "plus" | "upper" | "googlemail" | "untrusted";
@@ -53,6 +57,37 @@ function aliasEmail(local: string, alias: Alias): string {
 }
 
 describe("signup bonus properties", () => {
+  beforeEach(() => {
+    registerSecurityPolicyProvider({
+      signupRisk: {
+        getRegistrationEmailBlockReason: (email) =>
+          email.toLowerCase().endsWith("@gmail.com") ||
+          email.toLowerCase().endsWith("@googlemail.com")
+            ? null
+            : "untrusted_email_domain",
+        canonicalizeEmailForReward: (email) => {
+          const [rawLocal = "", rawDomain = ""] = email.trim().toLowerCase().split("@");
+          if (rawDomain === "gmail.com" || rawDomain === "googlemail.com") {
+            return `${rawLocal.split("+")[0].replace(/\./g, "")}@gmail.com`;
+          }
+          return `${rawLocal}@${rawDomain}`;
+        },
+        getSignupBonusLimits: () => ({
+          dailyIpLimit: DAILY_IP_CAP,
+          weeklyIpLimit: 5,
+          rollingDayMs: 24 * 60 * 60 * 1000,
+          rollingWeekMs: 7 * 24 * 60 * 60 * 1000,
+          newAccountEvaluationWindowMs: 60 * 60 * 1000,
+          requireOAuthForSignupBonus: false,
+        }),
+      },
+    });
+  });
+
+  afterEach(() => {
+    resetSecurityPolicyProvider();
+  });
+
   it("grants each user, person, and IP within its limits under racing evaluations", async () => {
     await fc.assert(
       fc.asyncProperty(
@@ -70,7 +105,16 @@ describe("signup bonus properties", () => {
           const accounts: Array<Spec & { id: string; email: string; cookie?: string }> = [];
           for (const s of specs) {
             const email = aliasEmail(`person${s.person}x${nonce}`, s.alias);
-            const created = await createTestUser({ email, balanceMicroUsd: 0 });
+            const created = await createTestUser({
+              email,
+              balanceMicroUsd: 0,
+              signupAttribution: {
+                version: 1,
+                firstTouch: null,
+                capturedAt: null,
+                method: "google_oauth",
+              },
+            });
             let cookie: string | undefined;
             if (s.pending !== "none") {
               const [event] = await db

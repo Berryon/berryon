@@ -1,4 +1,5 @@
 import type { MarketingLocale } from "../lib/i18n";
+import { posterStyles } from "./poster-styles";
 
 export const TOOL_CATEGORIES = ["edit", "style", "design"] as const;
 export type ToolCategory = (typeof TOOL_CATEGORIES)[number];
@@ -11,44 +12,19 @@ export const toolCategoryCopy: Record<MarketingLocale, Record<ToolCategory, stri
 };
 
 const styleRoutes = new Set([
-  "/ai-future-art-generator",
-  "/retro-geometric-poster-maker",
-  "/big-head-photo-maker",
-  "/styles",
+  ...posterStyles.map((poster) => poster.route),
   "/ascii-art-generator",
   "/image-dithering",
-  "/ai-dreamcore-generator",
-  "/ai-fauvism-generator",
-  "/ai-christmas-photo",
-  "/ai-candy-cane-photo",
-  "/photo-to-crayon",
-  "/photo-to-illustration",
-  "/photo-to-oil-painting",
-  "/photo-to-cartoon",
-  "/photo-to-anime",
-  "/photo-to-comic",
-  "/ai-claymation-filter",
   "/ai-age-filter",
   "/bald-filter",
   "/buzz-cut-filter",
   "/ai-hair-color-changer",
-  "/clumsy-scribble-generator",
-  "/ai-risograph-generator",
-  "/ai-cyanotype-generator",
-  "/ai-stipple-generator",
-  "/ai-woodcut-generator",
-  "/ai-etching-generator",
-  "/ai-linocut-generator",
-  "/ai-silkscreen-generator",
-  "/cut-paper-collage-maker",
-  "/ai-80s-style",
 ]);
 
 const designRoutes = new Set([
   "/nano-banana-2-1",
   "/swiss-poster-maker",
   "/brutalist-poster-maker",
-  "/ai-vintage-poster-maker",
   "/megastructure",
   "/ai-megastructure-video",
   "/megalophobia-pictures",

@@ -15,6 +15,7 @@ import { getCurrentUserId } from "@/lib/auth-client";
 import { applyAppendSteeringReceipt } from "@/stores/agent-append-queue";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
+import { rememberInspirationPreviews } from "./inspiration-previews";
 import { buildCanvasContext, type CanvasContext } from "./serialize-shapes";
 
 const GENERATION_ACTION_STATUS_TYPES = new Set([
@@ -222,6 +223,9 @@ export async function processSSEEvent(
       }
       return ack;
     }
+    case "inspiration_previews":
+      rememberInspirationPreviews(readOptionalData(data));
+      break;
     case "action_status": {
       const parsed = actionStatusSchema.safeParse(readOptionalData(data));
       if (!parsed.success) break;

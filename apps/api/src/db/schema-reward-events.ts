@@ -15,6 +15,7 @@ export const rewardEvents = pgTable(
     status: text("status").notNull(),
     reason: text("reason"),
     ipHash: text("ip_hash"),
+    deviceHash: text("device_hash"),
     turnstileAction: text("turnstile_action"),
     turnstileHostname: text("turnstile_hostname"),
     referralId: uuid("referral_id"),
@@ -31,5 +32,8 @@ export const rewardEvents = pgTable(
     index("reward_events_ip_type_status_qualified_idx")
       .on(table.ipHash, table.type, table.status, table.qualifiedAt)
       .where(sql`${table.ipHash} IS NOT NULL`),
+    index("reward_events_device_type_status_idx")
+      .on(table.deviceHash, table.type, table.status)
+      .where(sql`${table.deviceHash} IS NOT NULL`),
   ],
 );

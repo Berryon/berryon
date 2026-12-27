@@ -44,6 +44,7 @@ import {
   getAgentTaskResultGridClass,
   getAgentTaskResultTileClass,
 } from "./agent-generation-task-layout";
+import { AgentInspiration } from "./agent-inspiration";
 import { AgentMessageErrorCard } from "./agent-message-error-card";
 import { AgentMessageModeLabel } from "./agent-message-mode-label";
 import { AgentMessageRoleLabel } from "./agent-message-role-label";
@@ -288,7 +289,9 @@ function ActionStatusCard({ action, onRetry }: { action: ActionStatus; onRetry?:
   let error = action.error;
   if (action.type === "web_search" || action.type === "web_fetch") {
     const isFetch = action.type === "web_fetch";
-    label = t(isFetch ? "agent.tools.webFetch" : "agent.tools.webSearch");
+    label = isFetch
+      ? t("agent.tools.webFetch")
+      : getToolLabel(action.type, action.labelKey, t) || t("agent.tools.webSearch");
     const errorKey = isFetch ? "agent.fetchErrors" : "agent.searchErrors";
     error = t(`${errorKey}.${action.errorCode}`, {
       defaultValue: t(`${errorKey}.${isFetch ? "WEB_FETCH_FAILED" : "WEB_SEARCH_FAILED"}`),
@@ -752,6 +755,13 @@ export const MessageBubble = memo(function MessageBubble({
     <div data-chat-message-role="assistant" className="flex w-full flex-col items-start gap-2">
       <AgentMessageRoleLabel working={isWorking} />
       {assistantDetail ?? (processTrace ? <AgentProcessTrace trace={processTrace} /> : null)}
+      {processActions.map((action) =>
+        action.type === "web_search" &&
+        action.status === "success" &&
+        action.webSearch?.cards?.length ? (
+          <AgentInspiration key={action.toolCallId} search={action.webSearch} />
+        ) : null,
+      )}
       {isWorking && !processTrace ? (
         <Shimmer className="px-1 text-xs text-muted-foreground">
           {t("agentEvents.process.responding")}

@@ -11,7 +11,7 @@ import { getDb } from "../db";
 import { assets, ttsRequests, user } from "../db/schema";
 import { chargeUsageAllowingNegative } from "./balance-service";
 import { assetOwnerValues } from "./library-scope";
-import { mediaCdnUrl, resolveStoredMediaUrl } from "./media-url";
+import { resolveStoredMediaUrl } from "./media-url";
 import { checkWorkspaceStorageQuota, incrementAssetStorageUsage } from "./storage-service";
 
 type DbTransactionCallback = Parameters<ReturnType<typeof getDb>["transaction"]>[0];
@@ -209,7 +209,6 @@ async function loadReplayResult(
   const [asset] = await tx
     .select({
       id: assets.id,
-      r2Key: assets.r2Key,
       r2Url: assets.r2Url,
       title: assets.title,
       mimeType: assets.mimeType,
@@ -219,14 +218,10 @@ async function loadReplayResult(
     .where(and(eq(assets.id, assetId), expectedKey ? eq(assets.r2Key, expectedKey) : undefined))
     .limit(1);
   if (!asset) return null;
-  const replay: ReplayAssetRow & { r2Key?: string | null } = asset;
+  const replay: ReplayAssetRow = asset;
   return {
     assetId: replay.id,
-    url: replay.r2Key
-      ? mediaCdnUrl(replay.r2Key)
-      : replay.r2Url
-        ? resolveStoredMediaUrl(replay.r2Url)
-        : "",
+    url: replay.r2Url ? resolveStoredMediaUrl(replay.r2Url) : "",
     title: replay.title,
     mimeType: replay.mimeType ?? "audio/wav",
     durationSeconds: replay.duration,

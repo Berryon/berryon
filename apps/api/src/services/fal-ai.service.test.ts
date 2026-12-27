@@ -46,9 +46,9 @@ describe("FalAIService", () => {
       referenceVideoSeconds: [4.5],
       prompt: "pan",
     };
-    expect(service.estimateVideoMicroUsd(input)).toBe(680_000);
+    expect(service.estimateVideoMicroUsd(input)).toBe(127_500);
     process.env.SELF_HOST_MODE = "false";
-    expect(service.estimateVideoMicroUsd(input)).toBe(816_000);
+    expect(service.estimateVideoMicroUsd(input)).toBe(153_000);
   });
 
   it("uses the shared registry to reject APIMart-owned video models", async () => {
@@ -56,6 +56,7 @@ describe("FalAIService", () => {
 
     expect(service.canExecuteModel("kling-v3-pro")).toBe(false);
     expect(service.canExecuteModel("happy-horse")).toBe(false);
+    expect(service.canExecuteModel("muse-video-2")).toBe(false);
   });
 
   it("executes fal-capable models across registry boundaries in Self-Host mode (fal-only)", async () => {

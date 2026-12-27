@@ -14,6 +14,7 @@ import { i18n } from "@/i18n";
 import { getCurrentUserId } from "@/lib/auth-client";
 import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
 import { trackPaywallShown } from "@/lib/product-analytics";
+import { fetchWithRequestIntegrity } from "@/lib/request-integrity";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
@@ -78,13 +79,16 @@ async function postQuestion(
   body: object,
   signal?: AbortSignal,
 ) {
-  const response = await fetch(`${env.VITE_API_URL}/api/agent/questions/${action}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Agent-Canvas-Action-Ack": "wait" },
-    credentials: "include",
-    body: JSON.stringify(body),
-    signal,
-  });
+  const response = await fetchWithRequestIntegrity(
+    `${env.VITE_API_URL}/api/agent/questions/${action}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Agent-Canvas-Action-Ack": "wait" },
+      credentials: "include",
+      body: JSON.stringify(body),
+      signal,
+    },
+  );
   if (!response.ok) {
     const result = await response.json().catch(() => null);
     const code: string | undefined = result?.error?.code;

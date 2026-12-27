@@ -440,7 +440,7 @@ test("both canvas pickers select Muse and only Flow charges for the connected re
   );
   const option = design.getByRole("button", { name: "Meta Muse Video 2" });
   assert.match(option.textContent ?? "", /NEW/);
-  assert.match(option.textContent ?? "", /\$0\.48/);
+  assert.match(option.textContent ?? "", /\$0\.090/);
   fireEvent.click(option);
   design.unmount();
   const flow = mount(
@@ -468,7 +468,7 @@ test("both canvas pickers select Muse and only Flow charges for the connected re
   );
   fireEvent.click(flow.container.querySelector("[data-video-model-trigger]")!);
   const connected = flow.getByRole("button", { name: "Meta Muse Video 2" });
-  assert.match(connected.textContent ?? "", /\$0\.96/);
+  assert.match(connected.textContent ?? "", /\$0\.180/);
   fireEvent.click(connected);
   assert.deepEqual(selected, ["muse-video-2", "muse-video-2"]);
 });

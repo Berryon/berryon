@@ -695,7 +695,7 @@ export const VIDEO_MODEL_REGISTRY: Record<BuiltInVideoModel, VideoModelConfig> =
   "muse-video-2": {
     id: "muse-video-2",
     name: "Meta Muse Video 2",
-    provider: "fal",
+    provider: "apimart",
     supportedDurations: MUSE_VIDEO_2_DURATIONS,
     defaultDuration: MUSE_VIDEO_2_DEFAULT_DURATION,
     supportedAspectRatios: [...MUSE_VIDEO_2_ASPECT_RATIOS],

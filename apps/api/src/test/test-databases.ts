@@ -70,6 +70,7 @@ export async function prepareTemplate(migrations: boolean, force = false) {
       "drizzle/meta/_journal.json",
       "src/db/schema*.ts",
       "src/db/migrate.ts",
+      "src/test/test-databases.ts",
       "../../pnpm-lock.yaml",
     ],
     { cwd: apiRoot },
@@ -103,6 +104,25 @@ export async function prepareTemplate(migrations: boolean, force = false) {
         stdio: "inherit",
         env: { ...process.env, DATABASE_URL: url, DATABASE_URL_UNPOOLED: "" },
       });
+    }
+    if (!migrations) {
+      const triggerDb = postgres(url, { max: 1, onnotice: () => {} });
+      try {
+        await triggerDb.unsafe(`
+          CREATE OR REPLACE FUNCTION sync_projects_editor_type() RETURNS trigger AS $$
+          BEGIN
+            NEW.editor_type := CASE WHEN NEW.canvas_data->>'format' = 'berryon-node-flow' THEN 'flow' ELSE 'canvas' END;
+            RETURN NEW;
+          END;
+          $$ LANGUAGE plpgsql;
+          DROP TRIGGER IF EXISTS projects_sync_editor_type_trg ON "projects";
+          CREATE TRIGGER projects_sync_editor_type_trg
+          BEFORE INSERT OR UPDATE OF "canvas_data" ON "projects"
+          FOR EACH ROW EXECUTE FUNCTION sync_projects_editor_type();
+        `);
+      } finally {
+        await triggerDb.end();
+      }
     }
     await admin`ALTER DATABASE ${admin(template)} IS_TEMPLATE true`;
     await stamp(admin, template, digest);

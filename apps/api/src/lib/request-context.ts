@@ -6,6 +6,10 @@ export type RequestContext = {
   path: string;
   ip: string | null;
   ipTrusted: boolean;
+  country: string | null;
+  asn: number | null;
+  hostingOrVpnAsn: boolean | null;
+  deviceHash?: string | null;
   userAgent: string | null;
   userId?: string;
   sessionHash?: string;

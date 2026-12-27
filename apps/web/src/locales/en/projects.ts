@@ -1,3 +1,4 @@
+import { skillNames } from "./skill-catalog";
 export const projects = {
   home: {
     catalog: {
@@ -9,16 +10,11 @@ export const projects = {
       requoteHome: "This quote changed or expired. Open the skill on Home to review a fresh quote.",
       editBrief: "Edit task wording",
       notesLimit: "Keep additional direction under 4,001 characters.",
-      names: {
-        "product-listing-pack": "Product listing pack",
-        "social-carousel-pack": "Social carousel",
-        "brand-merch-mockups": "Brand merch mockups",
-        "launch-campaign-pack": "Launch campaign",
-        "game-camera": "Game Camera",
-      },
+      names: skillNames,
       recommended: "Recommended skills",
       recommendedSubtitle: "Provide your inputs and Agent delivers a complete set",
       all: "All skills",
+      posterSubtitle: "Start with a photo or a short brief",
       skillsTitle: "Skills",
       skillsSubtitle: "Pick one, and Agent creates in this style for you",
       outputs_one: "{{count}} output",

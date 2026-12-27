@@ -10,6 +10,7 @@ export function createCorsMiddleware(config: {
   const allowedOrigins = getAllowedOrigins(config);
   return cors({
     credentials: true,
+    exposeHeaders: ["ETag"],
     maxAge: 86400,
     origin: (origin) => {
       if (config.NODE_ENV === "production") {

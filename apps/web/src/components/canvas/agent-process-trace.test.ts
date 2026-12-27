@@ -5,6 +5,7 @@ import { buildAgentProcessTrace } from "./agent-process-trace";
 const t = (key: string) => key;
 test("skill loading, reading and searching do not appear as editing", () => {
   const types = [
+    "search_tools",
     "skill",
     "skill_read",
     "skill_search",
@@ -20,7 +21,7 @@ test("skill loading, reading and searching do not appear as editing", () => {
   )!;
   assert.deepEqual(
     trace.steps.map((step) => step.kind),
-    ["skill", "skill", "skill", "edit", "observe", "generate"],
+    ["skill", "skill", "skill", "skill", "edit", "observe", "generate"],
   );
 });
 
@@ -146,4 +147,58 @@ test("a balance failure is shown as blocked only when the run was stopped for it
   assert.equal(blocked.steps[0].description, "agentEvents.process.blocked");
   const failed = buildAgentProcessTrace([action], false, false, t, { status: "completed" })!;
   assert.equal(failed.steps[0].status, "error");
+});
+
+test("visual and reverse web search steps keep mode-specific labels and metadata", () => {
+  const imageSearch = {
+    mode: "text_to_image" as const,
+    sources: [
+      {
+        title: "Poster Reference",
+        url: "https://example.com/poster",
+        siteName: "Example Gallery",
+        imageAlt: "Minimal red poster layout",
+      },
+    ],
+    retrievedAt: "2026-12-27T00:00:00.000Z",
+  };
+  const reverseSearch = {
+    mode: "image_to_image" as const,
+    sources: [
+      {
+        title: "Original Chair",
+        url: "https://example.com/chair",
+        siteName: "Design Store",
+      },
+    ],
+    retrievedAt: "2026-12-27T00:00:00.000Z",
+  };
+  const trace = buildAgentProcessTrace(
+    [
+      {
+        type: "web_search",
+        label: "Search",
+        labelKey: "canvas.agent.tools.webSearchImages",
+        status: "success",
+        webSearch: imageSearch,
+      },
+      {
+        type: "web_search",
+        label: "Search",
+        labelKey: "canvas.agent.tools.webSearchByImage",
+        status: "success",
+        webSearch: reverseSearch,
+      },
+    ],
+    false,
+    false,
+    t,
+  )!;
+  assert.deepEqual(
+    trace.steps.map((step) => [step.kind, step.title, step.webSearch]),
+    [
+      ["observe", "agent.tools.webSearchImages", imageSearch],
+      ["observe", "agent.tools.webSearchByImage", reverseSearch],
+    ],
+  );
 });

@@ -147,10 +147,23 @@ export const submitGenerationTaskSchema = z.object({
 
 export type SubmitGenerationTask = z.infer<typeof submitGenerationTaskSchema>;
 
+const browseCursorTimestampSchema = z.string().datetime();
+const browseCursorIdSchema = z.guid();
+const browseGenerationTasksCursorSchema = z.string().refine((cursor) => {
+  const separatorIndex = cursor.indexOf("|");
+  if (separatorIndex <= 0) {
+    return false;
+  }
+  return (
+    browseCursorTimestampSchema.safeParse(cursor.slice(0, separatorIndex)).success &&
+    browseCursorIdSchema.safeParse(cursor.slice(separatorIndex + 1)).success
+  );
+}, "Invalid cursor");
+
 export const browseGenerationTasksSchema = z.object({
   projectId: z.guid(),
   size: z.number().int().positive().max(50).default(20),
-  cursor: z.string().nullable().default(null),
+  cursor: browseGenerationTasksCursorSchema.nullable().default(null),
   orderBy: z.enum(["updatedAt", "createdAt"]).default("updatedAt"),
   directGenerationsOnly: z.boolean().default(false),
   unappliedAgentDecompositions: z.boolean().optional(),

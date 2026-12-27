@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { env } from "../env";
 import { canonicalizeEmailForReward, getRegistrationEmailBlockReason } from "./email-risk";
 import { getRegistrationEmailBlockReasonForSignup } from "./registration-email-policy";
+import {
+  registerSecurityPolicyProvider,
+  resetSecurityPolicyProvider,
+} from "./security-policy-registry";
 import { sendEmail } from "./transactional-email";
 
 const { hasPendingReviewInvitationMock, resendSendMock } = vi.hoisted(() => ({
@@ -27,55 +31,52 @@ const originalEmailFrom = env.EMAIL_FROM;
 beforeEach(() => {
   hasPendingReviewInvitationMock.mockReset();
   resendSendMock.mockReset();
+  resetSecurityPolicyProvider();
 });
 
 afterEach(() => {
+  resetSecurityPolicyProvider();
   env.RESEND_API_KEY = originalResendApiKey;
   env.EMAIL_FROM = originalEmailFrom;
   vi.restoreAllMocks();
 });
 
 describe("registration email policy", () => {
-  it("collapses Gmail dots, subaddresses, casing, and googlemail aliases", () => {
-    const variants = [
-      "John.Smith+berry@gmail.com",
-      "johnsmith+test@googlemail.com",
-      "J.O.H.N.S.M.I.T.H@GMAIL.COM",
-    ];
-
-    expect(variants.map(canonicalizeEmailForReward)).toEqual([
-      "johnsmith@gmail.com",
-      "johnsmith@gmail.com",
-      "johnsmith@gmail.com",
-    ]);
+  it("normalizes casing and whitespace by default", () => {
+    expect(canonicalizeEmailForReward("  John.Smith@Example.COM ")).toBe("john.smith@example.com");
   });
 
-  it("removes Microsoft subaddresses without removing meaningful dots", () => {
-    expect(canonicalizeEmailForReward("John.Smith+berry@Outlook.com")).toBe(
-      "john.smith@outlook.com",
-    );
-  });
-
-  it("preserves punctuation for providers without documented alias rules", () => {
-    expect(canonicalizeEmailForReward("John.Smith+berry@example.com")).toBe(
-      "john.smith+berry@example.com",
-    );
-  });
-
-  it("blocks known disposable domains", () => {
+  it("blocks known disposable domains and allows standard domains by default", () => {
     expect(getRegistrationEmailBlockReason("bot@mailinator.com")).toBe("disposable_email_domain");
+    expect(getRegistrationEmailBlockReason("creator@gmail.com")).toBeNull();
+    expect(getRegistrationEmailBlockReason("creator@company.example")).toBeNull();
+    expect(getRegistrationEmailBlockReason("not-an-email")).toBe("untrusted_email_domain");
   });
 
-  it("allows common mailbox providers and blocks unknown domains", () => {
-    expect(getRegistrationEmailBlockReason("creator@gmail.com")).toBeNull();
-    expect(getRegistrationEmailBlockReason("creator@unknown-company.example")).toBe(
+  it("delegates domain restrictions and canonicalization to a registered provider", () => {
+    registerSecurityPolicyProvider({
+      signupRisk: {
+        getRegistrationEmailBlockReason: (email) =>
+          email.endsWith("@company.example") ? "untrusted_email_domain" : null,
+        canonicalizeEmailForReward: (email) => email.toLowerCase().replace(/\+[^@]+/, ""),
+      },
+    });
+
+    expect(getRegistrationEmailBlockReason("creator@company.example")).toBe(
       "untrusted_email_domain",
     );
+    expect(canonicalizeEmailForReward("Alice+tag@Example.com")).toBe("alice@example.com");
   });
 });
 
 describe("invited registration email policy", () => {
-  it("allows an untrusted company email only while its invitation is pending", async () => {
+  it("allows a provider-blocked company email only while its invitation is pending", async () => {
+    registerSecurityPolicyProvider({
+      signupRisk: {
+        getRegistrationEmailBlockReason: (email) =>
+          email.endsWith("@company.example") ? "untrusted_email_domain" : null,
+      },
+    });
     hasPendingReviewInvitationMock.mockResolvedValue(true);
 
     await expect(
@@ -87,7 +88,13 @@ describe("invited registration email policy", () => {
     );
   });
 
-  it("keeps an uninvited company email blocked", async () => {
+  it("keeps an uninvited provider-blocked company email blocked", async () => {
+    registerSecurityPolicyProvider({
+      signupRisk: {
+        getRegistrationEmailBlockReason: (email) =>
+          email.endsWith("@company.example") ? "untrusted_email_domain" : null,
+      },
+    });
     hasPendingReviewInvitationMock.mockResolvedValue(false);
 
     await expect(getRegistrationEmailBlockReasonForSignup("creator@company.example")).resolves.toBe(

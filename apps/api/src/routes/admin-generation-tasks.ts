@@ -14,15 +14,16 @@ import { z } from "zod";
 import { db } from "../db";
 import {
   session as authSession,
-  blockedIps,
   generationAttempts,
   generationTasks,
+  securityEvents,
   user,
 } from "../db/schema";
 import { appLogger } from "../lib/logger";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 import { requireAdmin } from "../middleware/admin";
+import { getBlockedIpSet } from "../middleware/ip-block";
 import { sanitizeAgentConversationValue as sanitizeAdminValue } from "./admin-agent-conversation-sanitizer";
 
 const uuidSchema = z.guid();
@@ -49,6 +50,42 @@ const taskSelection = {
   finishedAt: generationTasks.finishedAt,
   executionEngine: generationTasks.executionEngine,
   executionPhase: generationTasks.executionPhase,
+  requestIp: sql<string | null>`COALESCE(
+    (
+      SELECT ${securityEvents.ip}
+      FROM ${securityEvents}
+      WHERE ${securityEvents.taskId} = ${generationTasks.id}
+        AND ${securityEvents.ip} IS NOT NULL
+      ORDER BY ${securityEvents.createdAt} DESC
+      LIMIT 1
+    ),
+    (
+      SELECT ${securityEvents.ip}
+      FROM ${securityEvents}
+      WHERE ${securityEvents.userId} = ${user.id}
+        AND ${securityEvents.ip} IS NOT NULL
+      ORDER BY ${securityEvents.createdAt} DESC
+      LIMIT 1
+    )
+  )`,
+  deviceHash: sql<string | null>`COALESCE(
+    (
+      SELECT ${securityEvents.deviceHash}
+      FROM ${securityEvents}
+      WHERE ${securityEvents.taskId} = ${generationTasks.id}
+        AND ${securityEvents.deviceHash} IS NOT NULL
+      ORDER BY ${securityEvents.createdAt} DESC
+      LIMIT 1
+    ),
+    (
+      SELECT ${securityEvents.deviceHash}
+      FROM ${securityEvents}
+      WHERE ${securityEvents.userId} = ${user.id}
+        AND ${securityEvents.deviceHash} IS NOT NULL
+      ORDER BY ${securityEvents.createdAt} DESC
+      LIMIT 1
+    )
+  )`,
   user: {
     id: user.id,
     name: user.name,
@@ -62,18 +99,6 @@ const taskSelection = {
         AND ${authSession.ipAddress} IS NOT NULL
       ORDER BY ${authSession.createdAt} DESC
       LIMIT 1
-    )`,
-    latestLoginIpBlocked: sql<boolean>`EXISTS (
-      SELECT 1
-      FROM ${blockedIps}
-      WHERE ${blockedIps.ipAddress} = (
-        SELECT ${authSession.ipAddress}
-        FROM ${authSession}
-        WHERE ${authSession.userId} = ${user.id}
-          AND ${authSession.ipAddress} IS NOT NULL
-        ORDER BY ${authSession.createdAt} DESC
-        LIMIT 1
-      )
     )`,
   },
 };
@@ -124,6 +149,20 @@ function loginIpSearchCondition(condition: SQL): SQL {
   );
 }
 
+function securityEventSearchCondition(condition: SQL): SQL {
+  return exists(
+    db
+      .select({ id: securityEvents.id })
+      .from(securityEvents)
+      .where(
+        and(
+          or(eq(securityEvents.taskId, generationTasks.id), eq(securityEvents.userId, user.id)),
+          condition,
+        ),
+      ),
+  );
+}
+
 function searchCondition(search: string): SQL {
   const terms = splitAdminGenerationTaskSearch(search);
   const isBatch = /[,\r\n]/.test(search);
@@ -136,6 +175,9 @@ function searchCondition(search: string): SQL {
       inArray(user.id, terms),
       inArray(user.email, terms),
       loginIpSearchCondition(inArray(authSession.ipAddress, terms)),
+      securityEventSearchCondition(
+        or(inArray(securityEvents.ip, terms), inArray(securityEvents.deviceHash, terms)) as SQL,
+      ),
       attemptSearchCondition(inArray(generationAttempts.providerRequestId, terms)),
     ];
     if (taskIds.length > 0) exactMatches.push(inArray(generationTasks.id, taskIds));
@@ -149,6 +191,9 @@ function searchCondition(search: string): SQL {
     ilike(user.name, pattern),
     ilike(user.email, pattern),
     loginIpSearchCondition(ilike(authSession.ipAddress, pattern)),
+    securityEventSearchCondition(
+      or(ilike(securityEvents.ip, pattern), ilike(securityEvents.deviceHash, pattern)) as SQL,
+    ),
     ilike(generationTasks.provider, pattern),
     ilike(generationTasks.providerModel, pattern),
     ilike(generationTasks.providerRequestId, pattern),
@@ -201,7 +246,11 @@ async function providerRequestIdsByTask(taskIds: string[]): Promise<Map<string, 
   return byTask;
 }
 
-function toSummary(row: TaskRow, attemptProviderRequestIds: string[]) {
+function toSummary(
+  row: TaskRow,
+  attemptProviderRequestIds: string[],
+  blockedIpSet: ReadonlySet<string>,
+) {
   const providerRequestIds = [...attemptProviderRequestIds];
   if (row.providerRequestId && !providerRequestIds.includes(row.providerRequestId)) {
     providerRequestIds.push(row.providerRequestId);
@@ -225,8 +274,14 @@ function toSummary(row: TaskRow, attemptProviderRequestIds: string[]) {
     createdAt: row.createdAt.toISOString(),
     startedAt: row.startedAt?.toISOString() ?? null,
     finishedAt: row.finishedAt?.toISOString() ?? null,
+    requestIp: row.requestIp,
+    requestIpBlocked: Boolean(row.requestIp && blockedIpSet.has(row.requestIp)),
+    deviceHash: row.deviceHash,
     user: {
       ...row.user,
+      latestLoginIpBlocked: Boolean(
+        row.user.latestLoginIp && blockedIpSet.has(row.user.latestLoginIp),
+      ),
       banned: Boolean(row.user.banned),
       createdAt: row.user.createdAt.toISOString(),
     },
@@ -237,17 +292,18 @@ export async function listAdminGenerationTasks(
   input: AdminGenerationTaskListInput,
 ): Promise<AdminGenerationTaskListResponse> {
   const conditions = listConditions(input);
-  const [rows, [{ value: total }]] = await Promise.all([
+  const [rows, [{ value: total }], blockedIpSet] = await Promise.all([
     selectTaskRows(conditions, input.page, input.limit),
     db
       .select({ value: count() })
       .from(generationTasks)
       .innerJoin(user, eq(generationTasks.userId, user.id))
       .where(conditions.length ? and(...conditions) : undefined),
+    getBlockedIpSet(),
   ]);
   const providerIds = await providerRequestIdsByTask(rows.map((row) => row.id));
   return {
-    tasks: rows.map((row) => toSummary(row, providerIds.get(row.id) ?? [])),
+    tasks: rows.map((row) => toSummary(row, providerIds.get(row.id) ?? [], blockedIpSet)),
     pagination: { page: input.page, limit: input.limit, total },
   };
 }
@@ -255,12 +311,15 @@ export async function listAdminGenerationTasks(
 export async function getAdminGenerationTaskDetail(
   taskId: string,
 ): Promise<AdminGenerationTaskDetail | null> {
-  const [row] = await db
-    .select(taskSelection)
-    .from(generationTasks)
-    .innerJoin(user, eq(generationTasks.userId, user.id))
-    .where(eq(generationTasks.id, taskId))
-    .limit(1);
+  const [[row], blockedIpSet] = await Promise.all([
+    db
+      .select(taskSelection)
+      .from(generationTasks)
+      .innerJoin(user, eq(generationTasks.userId, user.id))
+      .where(eq(generationTasks.id, taskId))
+      .limit(1),
+    getBlockedIpSet(),
+  ]);
   if (!row) return null;
 
   const attempts = await db
@@ -279,6 +338,7 @@ export async function getAdminGenerationTaskDetail(
   const summary = toSummary(
     row,
     attempts.flatMap((attempt) => (attempt.providerRequestId ? [attempt.providerRequestId] : [])),
+    blockedIpSet,
   );
   return {
     task: {

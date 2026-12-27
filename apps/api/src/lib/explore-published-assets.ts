@@ -40,14 +40,22 @@ function getPublishedAssetExtension(media: AiImageRow) {
   return "png";
 }
 
+export function getExplorePublishedAssetKey(params: {
+  workId: string;
+  assetId: string;
+  media: AiImageRow;
+}) {
+  const extension = getPublishedAssetExtension(params.media);
+  return `explore/${params.workId}/assets/${params.assetId}.${extension}`;
+}
+
 export async function copyExploreAssetSnapshot(params: {
   r2Service: ExploreR2Service;
   workId: string;
   assetId: string;
   media: AiImageRow;
 }) {
-  const extension = getPublishedAssetExtension(params.media);
-  const r2Key = `explore/${params.workId}/assets/${params.assetId}.${extension}`;
+  const r2Key = getExplorePublishedAssetKey(params);
   const r2Url = await params.r2Service.copyObject(params.media.r2Key, r2Key);
   return { r2Key, r2Url };
 }

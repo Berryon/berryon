@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { isIP } from "node:net";
 import type { MiddlewareHandler } from "hono";
 import { appLogger } from "../lib/logger";
+import { extractNetworkSignals } from "../lib/network-risk";
 import { getClientIp } from "../lib/rate-limit";
 import { requestContext } from "../lib/request-context";
 import { recordSecurityEvent } from "../lib/security-audit";
@@ -31,6 +32,7 @@ export const requestLogging = (): MiddlewareHandler => {
     const startedAt = performance.now();
     const path = new URL(c.req.url).pathname.replace(/\/$/, "");
     const reportedIp = getClientIp(c.req.raw.headers);
+    const network = extractNetworkSignals(c.req.raw.headers);
     c.set("requestId", requestId);
     c.header("x-request-id", requestId);
 
@@ -41,6 +43,9 @@ export const requestLogging = (): MiddlewareHandler => {
         ip: isIP(reportedIp) ? reportedIp : null,
         // Explicit deployment assertion, not something the client can claim in a header.
         ipTrusted: process.env.AUDIT_TRUST_PROXY_HEADERS === "true" && isIP(reportedIp) !== 0,
+        country: network.country,
+        asn: network.asn,
+        hostingOrVpnAsn: network.hostingOrVpnAsn,
         userAgent: c.req.header("user-agent")?.slice(0, 512) ?? null,
       },
       async () => {

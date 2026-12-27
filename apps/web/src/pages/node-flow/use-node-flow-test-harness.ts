@@ -222,6 +222,8 @@ export function setup({
       return blocker;
     },
     useSession: () => ({ data: { user: { id: "user" } } }),
+    subscribeProjectRealtime: () => () => {},
+    isProjectRealtimeConnected: () => false,
     useQueryClient: () => ({
       invalidateQueries: (options: { queryKey: unknown }) => {
         invalidatedQueries.push(options.queryKey);

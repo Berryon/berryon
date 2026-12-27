@@ -5,12 +5,17 @@ import {
   moderatePromptText,
   resetModerationUnavailableLog,
 } from "./generation-prompt-moderation";
+import { extractRequestedPrompt } from "./generation-prompt-policy";
 import {
   assertGenerationPromptAllowed,
   assertGenerationPromptModerated,
   GenerationTaskSubmissionError,
 } from "./generation-task-service-helpers";
 import { appLogger } from "./logger";
+import {
+  registerSecurityPolicyProvider,
+  resetSecurityPolicyProvider,
+} from "./security-policy-registry";
 
 // Database setup preloads services and their moderation modules before this file's mock.
 vi.hoisted(() => vi.resetModules());
@@ -93,9 +98,25 @@ beforeEach(() => {
   delete process.env.GENERATION_PROMPT_MODERATION_IN_TEST;
   delete process.env.GENERATION_PROMPT_MODERATION_FAIL_CLOSED;
   resetModerationUnavailableLog();
+  registerSecurityPolicyProvider({
+    contentModeration: {
+      classifyPromptBlock: (request, semanticReview) => {
+        if (semanticReview) return null;
+        const prompt = extractRequestedPrompt(request).toLowerCase();
+        if (prompt.includes("underage in lingerie")) return "child_safety_minor_sexualized";
+        if (prompt.includes("implied-nude") || prompt.includes("nakeeed")) return "nudity";
+        return null;
+      },
+      classifyNudityRequest: (text) => {
+        const lower = text.toLowerCase();
+        return lower.includes("implied-nude") || lower.includes("nakeeed") ? "nudity" : null;
+      },
+    },
+  });
 });
 
 afterEach(() => {
+  resetSecurityPolicyProvider();
   process.env = { ...originalEnv };
   vi.unstubAllGlobals();
   vi.restoreAllMocks();

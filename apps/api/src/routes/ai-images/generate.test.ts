@@ -6,6 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { balanceLedger, generationTasks, user } from "../../db/schema";
 import { submitGenerationTask } from "../../lib/generation-task-service";
+import {
+  registerSecurityPolicyProvider,
+  resetSecurityPolicyProvider,
+} from "../../lib/security-policy-registry";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices, type MockAIService, type MockR2Service } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -103,13 +107,23 @@ describe("AI Image Generation Route", () => {
   });
 
   describe("POST /generate", () => {
-    it.each(["pussy", "ＮＡＫＥＤ", "裸体", "习近平画像"])(
-      "rejects a direct authenticated HTTP request containing %s",
-      async (prompt) => {
+    it("rejects a direct authenticated HTTP request blocked by a registered content policy", async () => {
+      registerSecurityPolicyProvider({
+        contentModeration: {
+          classifyPromptBlock: (request) =>
+            typeof request === "object" &&
+            request !== null &&
+            "prompt" in request &&
+            String(request.prompt).includes("blocked-fixture")
+              ? "lexical"
+              : null,
+        },
+      });
+      try {
         const { app } = createTestApp();
         const response = await requestGenerate(app, {
           projectId: testProject.id,
-          prompt,
+          prompt: "blocked-fixture scene",
           model: "seedream-5-pro",
           aspectRatio: "1:1",
           imageSize: "2K",
@@ -121,8 +135,10 @@ describe("AI Image Generation Route", () => {
         });
         expect(await getDb().select().from(generationTasks)).toHaveLength(0);
         expect(await getDb().select().from(balanceLedger)).toHaveLength(0);
-      },
-    );
+      } finally {
+        resetSecurityPolicyProvider();
+      }
+    });
 
     it("validates and enforces even a zero image cap before reserving credits", async () => {
       const { app } = createTestApp();

@@ -1,5 +1,5 @@
 /**
- * Fee-free top-ups start at $10 and credit the full payment. Usage is supplier cost plus
+ * Fee-free top-ups start at $5 and credit the full payment. Usage is supplier cost plus
  * a flat margin covering processing, hosting, storage and support. Self-hosting has no balance or margin.
  */
 
@@ -7,7 +7,7 @@ import { isWholeCentsUsd, MICRO_USD_PER_USD } from "./billing";
 
 /** Margin added to every supplier cost charged from the balance. */
 export const BERRYON_USAGE_MARKUP_RATE = 0.2;
-export const BERRYON_MIN_TOPUP_USD = 10;
+export const BERRYON_MIN_TOPUP_USD = 5;
 export const BERRYON_MAX_TOPUP_USD = 5_000;
 
 /** The price charged from the balance for a supplier cost, in integer micro-USD. */

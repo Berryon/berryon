@@ -45,6 +45,12 @@ const retryRoute = new Hono().post(
             status: task.status,
           });
         }
+        publishRealtimeEvent({
+          kind: "generation_task_user",
+          userId: session.user.id,
+          taskId: task.id,
+          status: task.status,
+        });
       }
 
       return ok(c, { tasks: withTaskChargeReceipts(tasks) }, 201);

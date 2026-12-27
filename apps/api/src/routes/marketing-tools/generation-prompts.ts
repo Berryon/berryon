@@ -1,12 +1,8 @@
 import { getImageModelConfig, isBackgroundDirection } from "@repo/shared";
-import { bigHeadPhotoSettings, bigHeadPhotoToolSlug } from "./big-head-photo-recipe";
 import { buildInternalMarketingToolPrompt } from "./internal-prompts";
 import { buildLogoGenerationPrompt } from "./logo-prompts";
-import {
-  retroGeometricPosterSettings,
-  retroGeometricPosterToolSlug,
-} from "./retro-geometric-poster-recipe";
 import { buildSeamlessTexturePrompt } from "./seamless-texture-prompts";
+import { resolveStyleGeneration } from "./style-generation";
 import { buildThumbnailPrompt } from "./thumbnail-prompts";
 
 type MarketingGenerationData = {
@@ -76,48 +72,7 @@ export function normalizeMarketingGenerationData<T extends MarketingGenerationDa
   }
   const internalPrompt = buildInternalMarketingToolPrompt(data);
   if (internalPrompt === null) return null;
-  if (data.toolSlug === retroGeometricPosterToolSlug && internalPrompt) {
-    return {
-      ...data,
-      ...internalPrompt,
-      ...retroGeometricPosterSettings,
-      width: undefined,
-      height: undefined,
-    };
-  }
-  if (data.toolSlug === bigHeadPhotoToolSlug && internalPrompt) {
-    const brief = data.prompt?.trim();
-    return {
-      ...data,
-      ...internalPrompt,
-      ...bigHeadPhotoSettings,
-      width: undefined,
-      height: undefined,
-      prompt: brief
-        ? `${internalPrompt.prompt}\n\nUser refinements (preserve the effect): ${brief}`
-        : internalPrompt.prompt,
-    };
-  }
-  if (data.toolSlug === "ai-future-art-generator" && internalPrompt) {
-    const brief = data.prompt?.trim();
-    const referenceCount = data.referenceImages?.length ?? 0;
-    if (referenceCount > 1 || (!referenceCount && !brief)) return null;
-    const aspectRatio = referenceCount ? "auto" : (data.aspectRatio ?? "1:1");
-    if (!referenceCount && !["1:1", "3:4", "16:9"].includes(aspectRatio)) return null;
-
-    return {
-      ...data,
-      ...internalPrompt,
-      aspectRatio,
-      numberOfImages: 1,
-      width: undefined,
-      height: undefined,
-      prompt: brief
-        ? `${internalPrompt.prompt}\n\nUser refinements (preserve the effect): ${brief}`
-        : internalPrompt.prompt,
-    };
-  }
-  if (internalPrompt) return { ...data, ...internalPrompt };
+  if (internalPrompt) return resolveStyleGeneration(data, internalPrompt);
 
   if (data.toolSlug !== "ai-logo-generator") {
     return data.prompt ? { ...data, prompt: data.prompt } : null;

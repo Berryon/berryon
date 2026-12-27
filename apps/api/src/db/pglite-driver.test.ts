@@ -4,9 +4,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
+import { backfillPendingProjectEditorTypes } from "./backfill-project-editor-types";
 import {
   createPgliteDatabase,
   createPgliteMastraDbClient,
+  createPgliteSqlTag,
   normalizePgliteExecuteResult,
   runPgliteMigrations,
 } from "./pglite-driver";
@@ -83,5 +85,32 @@ describe("pglite-driver", () => {
     expect(mig2.applied).toBe(0);
     expect(mig2.skipped).toBe(mig1.applied);
     await second.client.close();
+  });
+
+  it("backfills pending project editor types through the PGlite sql tag", async () => {
+    const { client } = await createPgliteDatabase();
+    await runPgliteMigrations(client, migrationsFolder);
+    await client.exec(`
+      INSERT INTO "user" (id, name, email, email_verified, created_at, updated_at)
+      VALUES ('u1', 'Test', 'u1@example.test', true, now(), now());
+      INSERT INTO projects (user_id, name, canvas_data) VALUES
+        ('u1', 'flow', '{"format":"berryon-node-flow"}'),
+        ('u1', 'canvas', '{}'),
+        ('u1', 'other', '{}');
+      UPDATE projects SET editor_type = 'pending';
+    `);
+
+    const result = await backfillPendingProjectEditorTypes(createPgliteSqlTag(client), 2);
+
+    expect(result).toEqual({ batches: 2, updated: 3 });
+    const rows = await client.query<{ name: string; editor_type: string }>(
+      "SELECT name, editor_type FROM projects ORDER BY name",
+    );
+    expect(rows.rows).toEqual([
+      { name: "canvas", editor_type: "canvas" },
+      { name: "flow", editor_type: "flow" },
+      { name: "other", editor_type: "canvas" },
+    ]);
+    await client.close();
   });
 });

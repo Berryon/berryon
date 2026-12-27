@@ -8,7 +8,9 @@ import {
 } from "../schemas/ai-image";
 import {
   assertMuseVideo2Generation,
+  buildMuseVideo2ApimartBody,
   buildMuseVideo2FalRequest,
+  MUSE_VIDEO_2_APIMART_MODEL,
   MUSE_VIDEO_2_MODEL_ID,
   MuseVideo2RequestError,
 } from "./muse-video-2";
@@ -24,8 +26,8 @@ const base = { model, prompt, duration: 5, aspectRatio: "16:9" };
 const common = { prompt, duration: 5, aspect_ratio: "16:9", resolution: "720p" };
 
 describe("Meta Muse Video 2", () => {
-  it("registers only fal and exposes a single first frame independently of end frames", () => {
-    expect(getProviderForModel(model)).toBe("fal");
+  it("registers APIMart and exposes a single first frame independently of end frames", () => {
+    expect(getProviderForModel(model)).toBe("apimart");
     const config = getVideoModelConfig(model);
     expect(config.supportsStartEndFrames).toBeFalsy();
     expect(config.supportsAudio).toBeFalsy();
@@ -94,6 +96,66 @@ describe("Meta Muse Video 2", () => {
     });
   });
 
+  it("builds APIMart bodies for text, first-frame, reference, and video-to-video modes", () => {
+    expect(buildMuseVideo2ApimartBody({ prompt })).toEqual({
+      model: MUSE_VIDEO_2_APIMART_MODEL,
+      generation_type: "text_to_video",
+      prompt,
+      duration: 5,
+      resolution: "720p",
+      aspect_ratio: "16:9",
+    });
+    for (const request of [
+      { ...base, startImage: image },
+      { ...base, videoInputMode: "first-frame", referenceImages: [image] },
+    ]) {
+      expect(buildMuseVideo2ApimartBody(request)).toEqual({
+        model: MUSE_VIDEO_2_APIMART_MODEL,
+        generation_type: "first_frame",
+        prompt,
+        duration: 5,
+        resolution: "720p",
+        aspect_ratio: "16:9",
+        first_frame_image: image,
+      });
+    }
+    expect(
+      buildMuseVideo2ApimartBody({ ...base, referenceImages: [image], referenceAudios: [audio] }),
+    ).toEqual({
+      model: MUSE_VIDEO_2_APIMART_MODEL,
+      generation_type: "reference",
+      prompt,
+      duration: 5,
+      resolution: "720p",
+      aspect_ratio: "16:9",
+      image_urls: [image],
+      audio_urls: [audio],
+    });
+    expect(
+      buildMuseVideo2ApimartBody({
+        ...base,
+        prompt: " {{Image 2}} then {{Image 1}} @Video1 @Audio1 ",
+        videoInputMode: "reference",
+        referenceImages: [image, `${image}?2`],
+        referenceVideos: [video, `${video}?2`],
+        referenceAudios: [audio],
+        referenceVideoSeconds: [4.25, 25.75],
+        duration: 30,
+        aspectRatio: "21:9",
+      }),
+    ).toEqual({
+      model: MUSE_VIDEO_2_APIMART_MODEL,
+      generation_type: "video_to_video",
+      prompt: "@Image2 then @Image1 @Video1 @Audio1",
+      duration: 30,
+      resolution: "720p",
+      aspect_ratio: "21:9",
+      image_urls: [image, `${image}?2`],
+      video_urls: [video, `${video}?2`],
+      audio_urls: [audio],
+    });
+  });
+
   it("accepts the media limits simultaneously, including a 30-second input total", () => {
     const max = {
       ...base,
@@ -140,6 +202,7 @@ describe("Meta Muse Video 2", () => {
       expect(generateVideoTaskSchema.safeParse(request).success).toBe(false);
       expect(marketingVideoGenerateSchema.safeParse(request).success).toBe(false);
       expect(() => buildMuseVideo2FalRequest(request)).toThrow(MuseVideo2RequestError);
+      expect(() => buildMuseVideo2ApimartBody(request)).toThrow(MuseVideo2RequestError);
     },
   );
 
@@ -150,10 +213,10 @@ describe("Meta Muse Video 2", () => {
   });
 
   it.each([
-    [undefined, [], 400_000, 480_000],
-    [4, [], 320_000, 384_000],
-    [5, [4.25, 5.125], 1_150_000, 1_380_000],
-    [30, [4, 4, 4, 4, 14], 4_800_000, 5_760_000],
+    [undefined, [], 75_000, 90_000],
+    [4, [], 60_000, 72_000],
+    [5, [4.25, 5.125], 215_625, 258_750],
+    [30, [4, 4, 4, 4, 14], 900_000, 1_080_000],
   ] as const)(
     "quotes output and summed input seconds with one markup (case %#)",
     (duration, referenceVideoSeconds, supplierMicroUsd, microUsd) => {
@@ -161,7 +224,7 @@ describe("Meta Muse Video 2", () => {
       expect(regular).toMatchObject({
         supplierMicroUsd,
         microUsd,
-        breakdown: { baseMicroUsd: 80_000, multiplier: 1, quantity: supplierMicroUsd / 80_000 },
+        breakdown: { baseMicroUsd: 15_000, multiplier: 1, quantity: supplierMicroUsd / 15_000 },
       });
     },
   );

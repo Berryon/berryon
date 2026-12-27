@@ -13,11 +13,14 @@ vi.mock("./r2", () => ({
 }));
 
 import {
+  assertRetryMediaModerated,
   assertSubmissionMediaModerated,
   classifyImageModeration,
+  clearMediaModerationCache,
   deleteBlockedUploads,
   imageKeysFromMediaInputs,
   isImageKey,
+  isImmutableModeratableKey,
   keyFromMediaUrl,
   MEDIA_BLOCKED_REASON,
   moderateImageKeys,
@@ -25,6 +28,8 @@ import {
 
 const originalEnv = { ...process.env };
 const CDN = "https://cdn.berryon.ai";
+const resultKey = "generation-results/task/attempt/0";
+const resultUrl = `https://media.berryon.ai/${resultKey}`;
 
 function moderationBody(sexual: boolean) {
   return { results: [{ flagged: sexual, categories: { sexual }, category_scores: { sexual } }] };
@@ -84,6 +89,10 @@ afterEach(() => {
 });
 
 describe("media input extraction", () => {
+  it("keeps extensionless Workflow image results", () => {
+    expect(imageKeysFromMediaInputs([resultUrl])).toEqual([resultKey]);
+  });
+
   it("checks the source image of a raw Bria decomposition submission", async () => {
     const account = await createTestUser();
     const seen = stubModeration(() => true);
@@ -189,6 +198,66 @@ describe("blocked media cleanup", () => {
   });
 });
 
+describe("extensionless Workflow results", () => {
+  beforeEach(() => {
+    delete process.env.S3_PUBLIC_URL;
+    delete process.env.R2_CDN_DOMAIN;
+  });
+
+  it("blocks a flagged decomposition source using the canonical CDN URL", async () => {
+    const owner = await createTestUser();
+    const seen = stubModeration(() => true);
+    await expect(
+      assertSubmissionMediaModerated({
+        userId: owner.id,
+        taskType: "image_decompose",
+        requestPayload: { operation: "decompose", payload: { imageUrl: resultUrl } },
+      }),
+    ).rejects.toMatchObject({ code: "GENERATION_CONTENT_BLOCKED" });
+    expect(seen).toEqual([`${CDN}/${resultKey}`]);
+    expect(deleteFromR2).not.toHaveBeenCalled();
+  });
+
+  it("skips source and reference videos on submission", async () => {
+    const owner = await createTestUser();
+    const seen = stubModeration(() => true);
+    await assertSubmissionMediaModerated({
+      userId: owner.id,
+      taskType: "video_edit",
+      requestPayload: { videoUrl: resultUrl },
+    });
+    await assertSubmissionMediaModerated({
+      userId: owner.id,
+      taskType: "video_generate",
+      requestPayload: { referenceVideos: [resultUrl] },
+    });
+    expect(seen).toEqual([]);
+  });
+
+  it("skips a video edit but blocks a flagged upscale source on retry", async () => {
+    const owner = await createTestUser();
+    const seen = stubModeration(() => true);
+    await assertRetryMediaModerated({
+      userId: owner.id,
+      tasks: [{ type: "video_edit", providerModel: "", requestPayload: { videoUrl: resultUrl } }],
+    });
+    expect(seen).toEqual([]);
+    await expect(
+      assertRetryMediaModerated({
+        userId: owner.id,
+        tasks: [
+          {
+            type: "image_generate",
+            providerModel: "",
+            requestPayload: { operation: "upscale", payload: { imageData: resultUrl } },
+          },
+        ],
+      }),
+    ).rejects.toMatchObject({ code: "GENERATION_CONTENT_BLOCKED" });
+    expect(seen).toEqual([`${CDN}/${resultKey}`]);
+  });
+});
+
 describe("submission gate", () => {
   it("refuses the submission, removes the upload and never creates a task", async () => {
     const owner = await createTestUser({});
@@ -275,5 +344,43 @@ describe("submission gate", () => {
       }),
     ).resolves.toBeUndefined();
     expect(seen).toHaveLength(0);
+  });
+
+  it("caches clear verdicts only for server-finalized immutable keys and never caches presigned-PUT or blocked keys", async () => {
+    process.env.GENERATION_MEDIA_MODERATION_CACHE_IN_TEST = "1";
+    clearMediaModerationCache();
+    expect(isImmutableModeratableKey("generation-results/t1/a1/0.png")).toBe(true);
+    expect(isImmutableModeratableKey("assets/u1/img.png")).toBe(false);
+    expect(isImmutableModeratableKey("projects/u1/img.png")).toBe(false);
+    expect(isImmutableModeratableKey("uploads/u1/img.png")).toBe(false);
+    expect(isImmutableModeratableKey("media-uploads/u1/img.png")).toBe(false);
+    expect(isImmutableModeratableKey("staging/u1/img.png")).toBe(false);
+    expect(isImmutableModeratableKey("media-uploads/u1/staging/img.png")).toBe(false);
+    expect(isImmutableModeratableKey("generation-prepared/t1/a1/0.png")).toBe(false);
+
+    const seenClear = stubModeration(() => false);
+    const immutableKey = `generation-results/${randomUUID()}/a1/0.png`;
+    const presignedAssetKey = `assets/${randomUUID()}/mutable.png`;
+
+    await expect(moderateImageKeys([immutableKey])).resolves.toEqual({ kind: "clear" });
+    await expect(moderateImageKeys([immutableKey])).resolves.toEqual({ kind: "clear" });
+    expect(seenClear).toHaveLength(1);
+
+    await expect(moderateImageKeys([presignedAssetKey])).resolves.toEqual({ kind: "clear" });
+    await expect(moderateImageKeys([presignedAssetKey])).resolves.toEqual({ kind: "clear" });
+    expect(seenClear).toHaveLength(3);
+
+    const seenBlocked = stubModeration(() => true);
+    const badKey = `generation-results/${randomUUID()}/a1/blocked.png`;
+    await expect(moderateImageKeys([badKey])).resolves.toEqual({
+      kind: "blocked",
+      keys: [badKey],
+    });
+    await expect(moderateImageKeys([badKey])).resolves.toEqual({
+      kind: "blocked",
+      keys: [badKey],
+    });
+    expect(seenBlocked).toHaveLength(2);
+    clearMediaModerationCache();
   });
 });

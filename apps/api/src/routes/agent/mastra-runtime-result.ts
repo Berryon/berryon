@@ -31,6 +31,7 @@ import {
 import { AgentTextStreamParser, type AgentTextStreamResult } from "./stream-turn-parser";
 import { getAgentToolDefinition } from "./tool-registry";
 import type { ToolUseAction } from "./tool-result";
+import { SEARCH_TOOLS_LABEL_KEY, SEARCH_TOOLS_NAME } from "./tool-search";
 import { buildTurnAnomalies } from "./turn-anomalies";
 
 export interface ToolRecord {
@@ -40,7 +41,7 @@ export interface ToolRecord {
   clearanceWaitMs?: number;
 }
 
-const NATIVE_SKILL_TOOLS = new Set(["skill", "skill_read", "skill_search"]);
+const NATIVE_SKILL_TOOLS = new Set(["skill", "skill_read", "skill_search", SEARCH_TOOLS_NAME]);
 
 export function isNativeSkillTool(name: string) {
   return NATIVE_SKILL_TOOLS.has(name);
@@ -68,6 +69,7 @@ export function recordNativeSkillResults(
       status: {
         toolCallId: call.id,
         toolName: call.name,
+        ...(call.name === SEARCH_TOOLS_NAME ? { labelKey: SEARCH_TOOLS_LABEL_KEY } : {}),
         status: result.error ? "error" : "success",
         ...(result.error ? { error: result.error.message } : {}),
         mutatesCanvas: false,
@@ -184,7 +186,14 @@ export function resolveStepFirstChunkMs(input: {
 }
 
 const generationTools = new Set(["generate_image", "generate_video"]);
-const observationTools = new Set(["read_canvas", "inspect_image", "fs_list", "fs_read", "fs_grep"]);
+const observationTools = new Set([
+  "read_canvas",
+  "inspect_image",
+  "fs_list",
+  "fs_read",
+  "fs_grep",
+  SEARCH_TOOLS_NAME,
+]);
 
 // Only this batch can be explained entirely by generation receipts. Reject an
 // ambiguous or mixed mutation batch before Mastra runs any of its business tools.

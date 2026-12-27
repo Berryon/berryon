@@ -1,3 +1,4 @@
+import { FIRST_CREATION_TOOL_SLUGS } from "../data/first-creation-tools";
 export type MarketingToolAnalyticsContext = {
   aspectRatio?: string | null;
   category?: string | null;
@@ -19,48 +20,6 @@ const MAX_PARAM_LENGTH = 100;
 
 export type FirstCreationAnalyticsContext = { toolSlug: string; source: "tool_runner" };
 export type FirstCreationDialogAction = "shown" | "dismiss" | "credits" | "subscription";
-
-// Only code-owned MarketingToolRunner pages belong to this measurement cohort.
-const FIRST_CREATION_TOOL_SLUGS = new Set([
-  "photo-to-illustration",
-  "photo-to-oil-painting",
-  "photo-to-crayon",
-  "ai-dreamcore-generator",
-  "ai-fauvism-generator",
-  "ai-watermark-remover",
-  "ai-logo-generator",
-  "ai-character-sheet-generator",
-  "ai-age-filter",
-  "bald-filter",
-  "buzz-cut-filter",
-  "ai-hair-color-changer",
-  "ai-product-photography",
-  "photo-restoration",
-  "photo-to-cartoon",
-  "retro-geometric-poster-maker",
-  "big-head-photo-maker",
-  "ai-future-art-generator",
-  "ai-vintage-poster-maker",
-  "ai-risograph-generator",
-  "ai-cyanotype-generator",
-  "ai-stipple-generator",
-  "ai-woodcut-generator",
-  "ai-etching-generator",
-  "ai-linocut-generator",
-  "ai-silkscreen-generator",
-  "cut-paper-collage-maker",
-  "photo-to-anime",
-  "photo-to-comic",
-  "ai-claymation-filter",
-  "ai-thumbnail-generator",
-  "clumsy-scribble-generator",
-  "seamless-texture-generator",
-  "gpt-image-2-5",
-  "sketch-to-image",
-  "ai-christmas-photo",
-  "ai-candy-cane-photo",
-  "ai-80s-style",
-]);
 
 export function trackFirstCreationEvent(
   action: "intent" | FirstCreationDialogAction,

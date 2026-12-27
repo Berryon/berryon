@@ -1,4 +1,3 @@
-import { CaretDown, Plus } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -12,12 +11,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ROUTES } from "@/lib/routes";
-import { DESIGN_WORKSPACE_ICON, VIDEO_WORKSPACE_ICON } from "./sidebar-navigation";
+import { SidebarIcon } from "./sidebar-icon";
 
 type NavigationState = { restoreMobileMenuFocus: boolean } | undefined;
 
 const EXPANDED_CLASS =
-  "h-9 w-full justify-start gap-2 rounded-lg px-3 text-[13px] font-semibold [@media(max-height:520px)]:h-8";
+  "group sidebar-new h-10 w-full justify-start gap-2 rounded-full px-3 text-[13px] font-semibold [@media(max-height:520px)]:h-8";
 const RAIL_CLASS =
   "flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -38,7 +37,7 @@ export function SidebarNewButton({
 }) {
   const { t } = useTranslation("app");
   const label = t("sidebar.new");
-  const plus = <Plus size={expanded ? 15 : 17} weight="bold" aria-hidden={true} />;
+  const plus = <SidebarIcon name="plus" className="size-5!" />;
 
   const withRailTooltip = (control: ReactNode) =>
     expanded ? (
@@ -81,11 +80,9 @@ export function SidebarNewButton({
             <Button data-sidebar-new-trigger className={EXPANDED_CLASS}>
               {plus}
               {label}
-              <CaretDown
-                size={11}
-                weight="bold"
-                className="ml-auto opacity-60"
-                aria-hidden={true}
+              <SidebarIcon
+                name="down"
+                className="ml-auto opacity-75 transition-transform group-data-[state=open]:rotate-180"
               />
             </Button>
           ) : (
@@ -111,7 +108,7 @@ export function SidebarNewButton({
           to={ROUTES.CANVAS_NEW}
           state={state}
           onNavigate={onNavigate}
-          icon={<DESIGN_WORKSPACE_ICON size={17} aria-hidden={true} />}
+          icon={<SidebarIcon name="design" className="size-7" />}
           title={t("sidebar.design")}
           description={t("sidebar.newMenu.designDescription")}
           detail={t("sidebar.newMenu.designDetail")}
@@ -120,7 +117,7 @@ export function SidebarNewButton({
           to={ROUTES.FLOW_NEW}
           state={state}
           onNavigate={onNavigate}
-          icon={<VIDEO_WORKSPACE_ICON size={17} aria-hidden={true} />}
+          icon={<SidebarIcon name="video" className="size-7" />}
           title={t("sidebar.video")}
           badge={t("sidebar.betaLabel")}
           description={t("sidebar.newMenu.videoDescription")}

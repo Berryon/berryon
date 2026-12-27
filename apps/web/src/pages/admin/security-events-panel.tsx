@@ -167,7 +167,17 @@ export function SecurityEventsPanel() {
                     <p>{event.ip ?? "—"}</p>
                     <p className="text-xs text-muted-foreground">
                       {t(event.ipTrusted ? "security.trusted" : "security.unverified")}
+                      {event.country || event.asn !== null
+                        ? ` · ${[event.country, event.asn !== null ? `AS${event.asn}` : null]
+                            .filter(Boolean)
+                            .join(" ")}`
+                        : ""}
                     </p>
+                    {event.hostingOrVpnAsn ? (
+                      <p className="text-xs text-amber-600 dark:text-amber-400">
+                        {t("security.hostingOrVpnAsn")}
+                      </p>
+                    ) : null}
                     <details>
                       <summary className="cursor-pointer text-xs">{t("security.context")}</summary>
                       <dl className="space-y-1 text-xs">
@@ -175,8 +185,16 @@ export function SecurityEventsPanel() {
                         <dd>{event.requestId ?? "—"}</dd>
                         <dt>{t("security.session")}</dt>
                         <dd>{event.sessionHash ?? "—"}</dd>
+                        <dt>{t("security.deviceHash")}</dt>
+                        <dd>{event.deviceHash ?? "—"}</dd>
                         <dt>{t("security.ipHash")}</dt>
                         <dd>{event.ipHash ?? "—"}</dd>
+                        <dt>{t("security.network")}</dt>
+                        <dd>
+                          {[event.country, event.asn !== null ? `AS${event.asn}` : null]
+                            .filter(Boolean)
+                            .join(" · ") || "—"}
+                        </dd>
                         <dt>{t("security.userAgent")}</dt>
                         <dd>{event.userAgent ?? "—"}</dd>
                         <dt>{t("security.actor")}</dt>
@@ -232,7 +250,7 @@ export function SecurityEventsPanel() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    {["time", "account", "ipHash", "result"].map((key) => (
+                    {["time", "account", "ipHash", "deviceHash", "result"].map((key) => (
                       <TableHead key={key}>{t(`security.${key}` as "security.time")}</TableHead>
                     ))}
                   </TableRow>
@@ -243,6 +261,9 @@ export function SecurityEventsPanel() {
                       <TableCell>{date(reward.createdAt)}</TableCell>
                       <TableCell>{reward.email ?? reward.userId ?? "—"}</TableCell>
                       <TableCell className="max-w-40 break-all text-xs">{reward.ipHash}</TableCell>
+                      <TableCell className="max-w-40 break-all text-xs">
+                        {reward.deviceHash ?? "—"}
+                      </TableCell>
                       <TableCell>
                         {reward.type} · {reward.status} · {reward.amount}
                         <p className="text-xs">{reward.reason}</p>
@@ -251,7 +272,7 @@ export function SecurityEventsPanel() {
                   ))}
                   {data.rewards.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={4}>{t("security.empty")}</TableCell>
+                      <TableCell colSpan={5}>{t("security.empty")}</TableCell>
                     </TableRow>
                   )}
                 </TableBody>

@@ -16,6 +16,7 @@ import {
   discardPendingGenerationDraft,
   readPendingGenerationDraft,
 } from "@/lib/pending-generation-draft-storage";
+import { fetchWithRequestIntegrity } from "@/lib/request-integrity";
 import {
   type AgentAppendOwner,
   type AgentAppendPauseReason,
@@ -40,7 +41,7 @@ import { buildCanvasContextWithSavedImages } from "./serialize-shapes";
 export type { AgentAppendSnapshot } from "@/stores/agent-append-queue";
 
 async function steerPost(path: "submit" | "list", body: object) {
-  const response = await fetch(`${env.VITE_API_URL}/api/agent/steer/${path}`, {
+  const response = await fetchWithRequestIntegrity(`${env.VITE_API_URL}/api/agent/steer/${path}`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },

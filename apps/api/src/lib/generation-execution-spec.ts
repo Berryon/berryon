@@ -148,6 +148,8 @@ export function compileGenerationExecutionSpec(
       "v1/videos/generations",
       buildApimartVideoGenerationBody(request.request, {
         referenceImageUrls: request.request.referenceImages,
+        referenceVideoUrls: request.request.referenceVideos,
+        referenceAudioUrls: request.request.referenceAudios,
         referenceAssets: request.request.referenceAssets,
         startImageUrl: request.request.startImage,
         endImageUrl: request.request.endImage,

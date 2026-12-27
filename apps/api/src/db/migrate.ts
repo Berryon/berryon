@@ -8,8 +8,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
+import { backfillPendingProjectEditorTypes } from "./backfill-project-editor-types";
 import { getPgliteClient, initDatabase, isPgliteDriver } from "./index";
-import { runPgliteMigrations } from "./pglite-driver";
+import { createPgliteSqlTag, runPgliteMigrations } from "./pglite-driver";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -26,6 +27,7 @@ export async function runMigrations(options: { migrationsFolder?: string } = {})
     }
     console.log(`[db:migrate] applying PGlite migrations from ${migrationsFolder}`);
     const result = await runPgliteMigrations(client, migrationsFolder);
+    await backfillPendingProjectEditorTypes(createPgliteSqlTag(client));
     console.log(`[db:migrate] PGlite done (applied=${result.applied}, skipped=${result.skipped})`);
     return;
   }
@@ -57,6 +59,7 @@ export async function runMigrations(options: { migrationsFolder?: string } = {})
 
   try {
     await migrate(db, { migrationsFolder });
+    await backfillPendingProjectEditorTypes(client);
     console.log("[db:migrate] done");
   } finally {
     await client.end({ timeout: 5 });

@@ -1,4 +1,5 @@
 import { closeDatabase, getDb } from "./db";
+import { ensureCloudSecurityReady } from "./lib/cloud-security-loader";
 import { createFalTaskRunner } from "./lib/fal-task-runner";
 import { GenerationTaskRepository } from "./lib/generation-task-repository";
 import { getDefaultAIService, getDefaultR2Service } from "./middleware/services";
@@ -78,6 +79,11 @@ function waitForAbort(signal?: AbortSignal) {
 }
 
 export async function startWorker(env: WorkerEnv, options: StartWorkerOptions = {}) {
+  await ensureCloudSecurityReady({
+    required:
+      process.env.BERRYON_REQUIRE_CLOUD_SECURITY === "true" ||
+      process.env.BERRYON_REQUIRE_CLOUD_SECURITY === "1",
+  });
   getDb();
 
   const closeDbOnExit = options.closeDbOnExit ?? true;

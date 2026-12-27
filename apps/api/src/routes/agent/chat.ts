@@ -76,7 +76,7 @@ import { loadRecentAgentMessageHistory } from "./message-history";
 import { buildAgentSessionRequest } from "./model-request";
 import { preparePinModelViews } from "./pin-model-views";
 import { redactInlineImageBlocks } from "./pin-prompt";
-import { prepareProjectMemory } from "./project-memory";
+import { compactMemoryAfterRun, prepareProjectMemory } from "./project-memory";
 import type { AgentRecentStepSummary } from "./prompt";
 import { availableImageReferences, buildConversationReferenceCatalog } from "./prompt-messages";
 import { resolveAgentResponseLanguage } from "./response-language";
@@ -275,15 +275,31 @@ chatRoute.post("/", async (c) => {
     return err(c, 402, "Insufficient balance", ERROR_CODES.INSUFFICIENT_BALANCE);
   }
 
-  const limit = await agentChatRateLimit(session.user.id);
-  if (limit) return limit.response(c);
+  const rateLimitResult = await agentChatRateLimit(session.user.id);
+  if (rateLimitResult) return rateLimitResult.response(c);
 
-  try {
-    await assertMediaResourceAccess(session.user.id, [
+  const [mediaAccessResult, moodboardContext, retrySkill, dbMessages] = await Promise.all([
+    assertMediaResourceAccess(session.user.id, [
       ...(body.referenceImages ?? []),
       ...collectMediaReferences(body.canvasContext),
-    ]);
-  } catch {
+    ])
+      .then(() => ({ ok: true as const }))
+      .catch(() => ({ ok: false as const })),
+    body.moodboardId
+      ? loadMoodboardContext(session.user.id, body.moodboardId)
+      : Promise.resolve(null),
+    body.selectedSkillVersion && body.selectedSkillId
+      ? loadAgentSkillVersion(
+          body.projectId,
+          session.user.id,
+          body.selectedSkillId,
+          body.selectedSkillVersion,
+        )
+      : Promise.resolve(undefined),
+    body.quoteToken ? Promise.resolve([]) : loadRecentAgentMessageHistory(body.projectId),
+  ]);
+
+  if (!mediaAccessResult.ok) {
     return errors.forbidden(
       c,
       "Reference images must be confirmed resources accessible to this account",
@@ -310,9 +326,6 @@ chatRoute.post("/", async (c) => {
     body.persistedContent = pinPreparation.persistedContent;
   }
 
-  const moodboardContext = body.moodboardId
-    ? await loadMoodboardContext(session.user.id, body.moodboardId)
-    : null;
   if (body.moodboardId && !moodboardContext) {
     return errors.notFound(c, "Moodboard not found");
   }
@@ -320,19 +333,8 @@ chatRoute.post("/", async (c) => {
   if (body.quoteToken) return submitQuotedChat(c, body, session.user.id, session.session.id);
   if (body.roleBindings) return errors.badRequest(c, "Approve a quote for the bound inputs");
 
-  const retrySkill =
-    body.selectedSkillVersion && body.selectedSkillId
-      ? await loadAgentSkillVersion(
-          body.projectId,
-          session.user.id,
-          body.selectedSkillId,
-          body.selectedSkillVersion,
-        )
-      : undefined;
   if (body.selectedSkillVersion && !retrySkill)
     return errors.badRequest(c, "Skill version is not available in this project's history");
-
-  const dbMessages = await loadRecentAgentMessageHistory(body.projectId);
   const chatHistory = dbMessages.map((m) => ({
     role: m.role as "user" | "assistant",
     content: m.content,
@@ -463,7 +465,7 @@ chatRoute.post("/", async (c) => {
   const runtimeIdentity = mastraModel?.identity ?? adapter?.identity;
   if (!runtimeIdentity) return errors.serviceUnavailable(c, "AI agent is not configured");
   // Usage before the run row exists is held, then written once the run starts.
-  const usageMeter = new AgentRunUsageMeter();
+  const usageMeter = new AgentRunUsageMeter(undefined, { deferred: true });
 
   const [
     preparedMemory,
@@ -480,11 +482,9 @@ chatRoute.post("/", async (c) => {
     prepareProjectMemory({
       projectId: body.projectId,
       userId: session.user.id,
-      // Mastra compacts after the turn (see compactMastraMemoryAfterTurn) so the user never
+      // Mastra compacts after the turn (see settleAfterMemory) so the user never
       // waits on it; this read only loads the current memory.
-      ...(adapter && !mastraModel
-        ? { adapter: usageMeter.adapter(adapter, "project_memory") }
-        : {}),
+      ...(adapter && !mastraModel ? { adapter, usageMeter } : {}),
     }).catch((error) => {
       chatLogger.warn(
         { err: error, projectId: body.projectId },
@@ -632,44 +632,43 @@ chatRoute.post("/", async (c) => {
     projectMemoryCompactionSucceeded: preparedMemory.telemetry.compactionSucceeded,
     projectMemoryCompactedMessageCount: preparedMemory.telemetry.compactedMessageCount,
   };
-  const [persistedRequestSnapshot, started] = await Promise.all([
-    storeAgentRequestSnapshot({
+  const started = await startAgentRun({
+    runId,
+    projectId: body.projectId,
+    userId: session.user.id,
+    model: runtimeIdentity.model,
+    requestId: c.var.requestId,
+    selectedSkillId: skillRoute.skill?.id ?? null,
+    skillSnapshot: skillRoute.skill && snapshotForStorage(skillRoute.skill),
+    clientSubmissionId: body.clientSubmissionId,
+    userMessage: {
+      text: body.message,
+      content: body.persistedContent,
+    },
+  });
+  if (!started.duplicate) {
+    // Diagnostic snapshots are best-effort: upload asynchronously so R2 PUT never delays TTFT.
+    void storeAgentRequestSnapshot({
       projectId: body.projectId,
       runId,
       snapshot: requestSnapshot,
-    }).catch((snapshotError) => {
-      // Diagnostic snapshots are best-effort: a storage outage must never block
-      // the conversation itself. The run still persists without a snapshot.
-      appLogger.warn(
-        {
-          runId,
-          err: snapshotError instanceof Error ? snapshotError.message : String(snapshotError),
-        },
-        "failed to store agent request snapshot; continuing without it",
-      );
-      return null;
-    }),
-    startAgentRun({
-      runId,
-      projectId: body.projectId,
-      userId: session.user.id,
-      model: runtimeIdentity.model,
-      requestId: c.var.requestId,
-      selectedSkillId: skillRoute.skill?.id ?? null,
-      skillSnapshot: skillRoute.skill && snapshotForStorage(skillRoute.skill),
-      clientSubmissionId: body.clientSubmissionId,
-      userMessage: {
-        text: body.message,
-        content: body.persistedContent,
-      },
-    }),
-  ]);
-  if (!started.duplicate && persistedRequestSnapshot) {
-    void db
-      .update(agentRuns)
-      .set({ requestSnapshot: persistedRequestSnapshot })
-      .where(eq(agentRuns.id, runId))
-      .catch(() => undefined);
+    })
+      .then((persistedRequestSnapshot) => {
+        if (!persistedRequestSnapshot) return;
+        return db
+          .update(agentRuns)
+          .set({ requestSnapshot: persistedRequestSnapshot })
+          .where(eq(agentRuns.id, runId));
+      })
+      .catch((snapshotError) => {
+        appLogger.warn(
+          {
+            runId,
+            err: snapshotError instanceof Error ? snapshotError.message : String(snapshotError),
+          },
+          "failed to store agent request snapshot; continuing without it",
+        );
+      });
   }
 
   if (started.duplicate)
@@ -732,19 +731,18 @@ chatRoute.post("/", async (c) => {
     runWithUserMediaByok(byok, async () => {
       if (mastraModel && runtimeSelection.engine === "mastra") {
         // The run is billed once its background memory compaction has been metered too.
-        const compactMastraMemoryAfterTurn = () => {
-          void prepareProjectMemory({
-            projectId: body.projectId,
-            userId: session.user.id,
-            mastraModel: usageMeter.model(mastraModel, "project_memory"),
-          })
+        const settleAfterMemory = () => {
+          void compactMemoryAfterRun({ runId, mastraModel })
             .catch((error) =>
               chatLogger.warn(
                 { err: error, projectId: body.projectId },
                 "background project memory compaction failed",
               ),
             )
-            .finally(() => settleAgentRunChargeSafely(runId));
+            .finally(async () => {
+              await usageMeter.flush();
+              await settleAgentRunChargeSafely(runId);
+            });
         };
         return runMastraAgentRuntime({
           ...runtimeInput,
@@ -762,14 +760,17 @@ chatRoute.post("/", async (c) => {
             },
             (receipt) => stream.writeSSE({ event: "question", data: JSON.stringify(receipt) }),
           ),
-        }).finally(compactMastraMemoryAfterTurn);
+        }).finally(settleAfterMemory);
       }
       if (!adapter) throw new Error("Legacy Agent adapter was not initialized");
       return runAgentRuntime({
         ...runtimeInput,
         stream,
         adapter,
-      }).finally(() => settleAgentRunChargeSafely(runId));
+      }).finally(async () => {
+        await usageMeter.flush();
+        await settleAgentRunChargeSafely(runId);
+      });
     }),
   );
 });

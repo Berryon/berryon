@@ -33,7 +33,7 @@ import {
 } from "./generation-execution-spec";
 import { getGenerationMediaReferences, videoMediaInputs } from "./generation-input-staging";
 import { assertSubmissionMediaModerated } from "./generation-media-moderation";
-import { GENERATION_PROMPT_POLICY_VERSION } from "./generation-prompt-policy";
+import { getGenerationPromptPolicyVersion } from "./generation-prompt-policy";
 import { assertProviderRequest } from "./generation-provider-validation";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
 import { finalizeGenerationTaskFailure } from "./generation-task-finalization";
@@ -74,7 +74,7 @@ import {
   assertCanExecuteGenerationTaskProvider,
   assertGenerationPromptAllowed,
   assertGenerationPromptModerated,
-  assertGenerationSubmissionRateLimitTx,
+  assertGenerationSubmissionRateAndActiveLimitTx,
   assertImageGenerationParameters,
   assertMidjourneyPromptLength,
   assertProjectAccessTx,
@@ -82,7 +82,6 @@ import {
   BACKEND_ACTIVE_TASK_LIMIT,
   createActiveGenerationLimitError,
   GenerationTaskSubmissionError,
-  getActiveTaskCountTx,
   lockUserForGenerationTx,
   reserveTaskChargeTx,
 } from "./generation-task-service-helpers";
@@ -170,7 +169,7 @@ async function toSubmissionResponse(task: typeof generationTasks.$inferSelect, r
     source: task.source,
     model: task.providerModel,
     reason: replayed ? "IDEMPOTENT_REPLAY" : null,
-    policyVersion: GENERATION_PROMPT_POLICY_VERSION,
+    policyVersion: getGenerationPromptPolicyVersion(),
   });
   const [summary] = await addQueueMetadata([task]);
   appLogger.info(
@@ -254,12 +253,12 @@ export async function submitGenerationTask(
       source: input.source ?? "ui",
       model: getProviderModel(input),
       reason,
-      policyVersion: GENERATION_PROMPT_POLICY_VERSION,
+      policyVersion: getGenerationPromptPolicyVersion(),
     });
     await escalateChildSafetyBlock({
       userId: input.userId,
       reason,
-      policyVersion: GENERATION_PROMPT_POLICY_VERSION,
+      policyVersion: getGenerationPromptPolicyVersion(),
     });
     throw error;
   }
@@ -341,7 +340,10 @@ async function submitGenerationTaskInternal(
     );
   }
 
-  await assertMediaResourceAccess(input.userId, getGenerationMediaReferences(input));
+  const [userByok] = await Promise.all([
+    getByokOverridesForUser(input.userId),
+    assertMediaResourceAccess(input.userId, getGenerationMediaReferences(input)),
+  ]);
   if (
     input.type === "image_generate" &&
     !existingReplay &&
@@ -410,7 +412,6 @@ async function submitGenerationTaskInternal(
     options?.idempotencyKey,
     capabilityProvider ? desiredExecutionEngine : "legacy_worker",
   );
-  const userByok = await getByokOverridesForUser(input.userId);
   const routedProvider = await runWithUserMediaByok(userByok, async () => {
     const routed = getGenerationTaskProvider({
       taskType: input.type,
@@ -514,7 +515,10 @@ async function submitGenerationTaskInternal(
         }
       }
 
-      await assertGenerationSubmissionRateLimitTx(tx, input.userId);
+      const activeTaskCount = await assertGenerationSubmissionRateAndActiveLimitTx(
+        tx,
+        input.userId,
+      );
 
       if (input.projectId) {
         await assertProjectAccessTx(tx, {
@@ -523,7 +527,6 @@ async function submitGenerationTaskInternal(
         });
       }
 
-      const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
       const activeTaskLimit = BACKEND_ACTIVE_TASK_LIMIT;
 
       if (activeTaskCount >= activeTaskLimit) {

@@ -1,25 +1,44 @@
-import { SIGNUP_BONUS_MICRO_USD } from "@repo/shared";
+import { SIGNUP_BONUS_MICRO_USD, type SignupAttribution } from "@repo/shared";
 import { and, count, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Context } from "hono";
 import { deleteCookie, getCookie } from "hono/cookie";
 import { db } from "../db";
-import { balanceLedger, creditRecords, rewardEvents, user } from "../db/schema";
+import { account, balanceLedger, creditRecords, rewardEvents, user } from "../db/schema";
 import { addBalance, type BalanceExecutor } from "./balance-service";
+import { ensureDeviceIdentity } from "./device-identity";
 import {
   canonicalizeEmailForReward,
   getEmailDomain,
   getRegistrationEmailBlockReason,
 } from "./email-risk";
+import {
+  extractNetworkSignals,
+  getSignupBonusNetworkBlockReason,
+  toNetworkAuditMetadata,
+} from "./network-risk";
 import { getClientIp } from "./rate-limit";
 import { hashRewardIdentifier, SIGNUP_REWARD_EVENT_COOKIE } from "./reward-event-service";
+import { getSecurityPolicyOverrides, type SignupBonusLimits } from "./security-policy-registry";
 
-const DAILY_SIGNUP_BONUS_IP_LIMIT = 3;
-const WEEKLY_SIGNUP_BONUS_IP_LIMIT = 10;
-const ROLLING_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-const NEW_ACCOUNT_REWARD_EVALUATION_WINDOW_MS = 60 * 60 * 1000;
+const DEFAULT_SIGNUP_BONUS_LIMITS: SignupBonusLimits = {
+  dailyIpLimit: 10,
+  weeklyIpLimit: 30,
+  rollingDayMs: 24 * 60 * 60 * 1000,
+  rollingWeekMs: 7 * 24 * 60 * 60 * 1000,
+  newAccountEvaluationWindowMs: 60 * 60 * 1000,
+  requireOAuthForSignupBonus: false,
+};
+const OAUTH_SIGNUP_METHODS = new Set<SignupAttribution["method"]>([
+  "google_oauth",
+  "google_one_tap",
+  "discord_oauth",
+]);
+const OAUTH_ACCOUNT_PROVIDERS = ["google", "discord"] as const;
 
-function getCurrentUtcDayStart(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+function getSignupBonusLimits(): SignupBonusLimits {
+  return (
+    getSecurityPolicyOverrides().signupRisk?.getSignupBonusLimits?.() ?? DEFAULT_SIGNUP_BONUS_LIMITS
+  );
 }
 
 async function hasSignupBonusRecord(executor: BalanceExecutor, userId: string): Promise<boolean> {
@@ -58,9 +77,13 @@ async function hasEvaluatedSignupBonusEvent(
 async function lockUserForSignupBonusEvaluation(
   executor: BalanceExecutor,
   userId: string,
-): Promise<{ createdAt: Date; signupBonusEvaluatedAt: Date | null }> {
+): Promise<{
+  createdAt: Date;
+  signupBonusEvaluatedAt: Date | null;
+  signupAttribution: SignupAttribution | null;
+}> {
   const result = await executor.execute(sql`
-    SELECT id, created_at, signup_bonus_evaluated_at
+    SELECT id, created_at, signup_bonus_evaluated_at, signup_attribution
     FROM "user"
     WHERE id = ${userId}
     FOR UPDATE
@@ -68,6 +91,7 @@ async function lockUserForSignupBonusEvaluation(
   const [row] = result as unknown as Array<{
     created_at: Date | string;
     signup_bonus_evaluated_at: Date | string | null;
+    signup_attribution: SignupAttribution | null;
   }>;
   if (!row) throw new Error("User not found");
   const createdAt = row.created_at instanceof Date ? row.created_at : new Date(row.created_at);
@@ -77,7 +101,29 @@ async function lockUserForSignupBonusEvaluation(
       : row.signup_bonus_evaluated_at instanceof Date
         ? row.signup_bonus_evaluated_at
         : new Date(row.signup_bonus_evaluated_at);
-  return { createdAt, signupBonusEvaluatedAt };
+  return {
+    createdAt,
+    signupBonusEvaluatedAt,
+    signupAttribution: row.signup_attribution ?? null,
+  };
+}
+
+async function hasEligibleOAuthSignup(
+  executor: BalanceExecutor,
+  userId: string,
+  signupAttribution: SignupAttribution | null,
+): Promise<boolean> {
+  if (signupAttribution?.method === "email_otp") {
+    return false;
+  }
+  if (signupAttribution && OAUTH_SIGNUP_METHODS.has(signupAttribution.method)) {
+    return true;
+  }
+  const [linkedOAuth] = await executor
+    .select({ value: count() })
+    .from(account)
+    .where(and(eq(account.userId, userId), inArray(account.providerId, OAUTH_ACCOUNT_PROVIDERS)));
+  return (linkedOAuth?.value ?? 0) > 0;
 }
 
 async function markSignupBonusEvaluated(executor: BalanceExecutor, userId: string): Promise<void> {
@@ -106,6 +152,27 @@ async function lockSignupBonusEmailIdentity(
   await executor.execute(sql`
     SELECT pg_advisory_xact_lock(hashtext(${lockKey})::bigint)
   `);
+}
+
+async function lockSignupBonusDeviceIdentity(
+  executor: BalanceExecutor,
+  deviceHash: string,
+): Promise<void> {
+  const lockKey = `signup_bonus_device:${deviceHash}`;
+  await executor.execute(sql`
+    SELECT pg_advisory_xact_lock(hashtext(${lockKey})::bigint)
+  `);
+}
+
+function mergeRewardMetadata(
+  existing: unknown,
+  patch: Record<string, unknown>,
+): Record<string, unknown> {
+  const base =
+    existing && typeof existing === "object" && !Array.isArray(existing)
+      ? (existing as Record<string, unknown>)
+      : {};
+  return { ...base, ...patch };
 }
 
 async function findPendingSignupRewardEvent(input: {
@@ -179,6 +246,26 @@ async function findGrantedSignupBonusForEmail(
   return event ?? null;
 }
 
+async function findGrantedSignupBonusForDevices(
+  executor: BalanceExecutor,
+  deviceHashes: string[],
+): Promise<{ userId: string | null } | null> {
+  if (deviceHashes.length === 0) return null;
+  const [event] = await executor
+    .select({ userId: rewardEvents.userId })
+    .from(rewardEvents)
+    .where(
+      and(
+        eq(rewardEvents.type, "signup_bonus"),
+        eq(rewardEvents.status, "granted"),
+        inArray(rewardEvents.deviceHash, deviceHashes),
+      ),
+    )
+    .limit(1);
+
+  return event ?? null;
+}
+
 async function findHistoricalSignupBonusForEmail(
   executor: BalanceExecutor,
   canonicalEmail: string,
@@ -233,8 +320,15 @@ async function blockSignupRewardEvent(input: {
   eventId: string;
   userId: string;
   ipHash: string;
+  deviceHash?: string | null;
+  existingMetadata?: unknown;
+  networkMetadata?: Record<string, unknown>;
   reason: string;
 }) {
+  const metadataPatch =
+    input.networkMetadata && Object.keys(input.networkMetadata).length > 0
+      ? { network: input.networkMetadata }
+      : null;
   await input.executor
     .update(rewardEvents)
     .set({
@@ -242,6 +336,10 @@ async function blockSignupRewardEvent(input: {
       reason: input.reason,
       userId: input.userId,
       ipHash: input.ipHash,
+      ...(input.deviceHash !== undefined ? { deviceHash: input.deviceHash } : {}),
+      ...(metadataPatch
+        ? { metadata: mergeRewardMetadata(input.existingMetadata, metadataPatch) }
+        : {}),
       updatedAt: new Date(),
     })
     .where(eq(rewardEvents.id, input.eventId));
@@ -263,10 +361,17 @@ export async function ensureSignupBonusEvaluated(
     const emailHash = hashRewardIdentifier(canonicalizeEmailForReward(email));
     const ip = getClientIp(c.req.raw.headers);
     const requestIpHash = hashRewardIdentifier(ip);
+    const deviceIdentity = await ensureDeviceIdentity(c);
+    const requestDeviceHash = deviceIdentity.deviceHash;
+    const networkSignals = extractNetworkSignals(c.req.raw.headers);
+    const networkMetadata = toNetworkAuditMetadata(networkSignals);
 
     await db.transaction(async (tx) => {
-      const { createdAt: userCreatedAt, signupBonusEvaluatedAt } =
-        await lockUserForSignupBonusEvaluation(tx, userId);
+      const {
+        createdAt: userCreatedAt,
+        signupBonusEvaluatedAt,
+        signupAttribution,
+      } = await lockUserForSignupBonusEvaluation(tx, userId);
       const alreadyEvaluated =
         signupBonusEvaluatedAt !== null ||
         (await hasSignupBonusRecord(tx, userId)) ||
@@ -285,6 +390,9 @@ export async function ensureSignupBonusEvaluated(
             eventId: event.id,
             userId,
             ipHash: event.ipHash ?? requestIpHash,
+            deviceHash: event.deviceHash ?? requestDeviceHash,
+            existingMetadata: event.metadata,
+            networkMetadata,
             reason: "signup_bonus_already_evaluated",
           });
         }
@@ -294,9 +402,11 @@ export async function ensureSignupBonusEvaluated(
         return;
       }
 
+      const limits = getSignupBonusLimits();
+
       if (!event) {
         // Keep the existing new-account window; historical rewards are handled manually.
-        if (Date.now() - userCreatedAt.getTime() > NEW_ACCOUNT_REWARD_EVALUATION_WINDOW_MS) {
+        if (Date.now() - userCreatedAt.getTime() > limits.newAccountEvaluationWindowMs) {
           await markSignupBonusEvaluated(tx, userId);
           return;
         }
@@ -309,14 +419,27 @@ export async function ensureSignupBonusEvaluated(
             userId,
             emailHash,
             ipHash: requestIpHash,
+            deviceHash: requestDeviceHash,
+            ...(Object.keys(networkMetadata).length > 0
+              ? { metadata: { network: networkMetadata } }
+              : {}),
           })
           .returning();
         if (!event) throw new Error("Failed to create signup reward event");
       }
 
       const eventIpHash = event.ipHash ?? requestIpHash;
+      const primaryDeviceHash = event.deviceHash ?? requestDeviceHash;
+      const candidateDeviceHashes = [
+        ...new Set(
+          [event.deviceHash, requestDeviceHash].filter((value): value is string => Boolean(value)),
+        ),
+      ].sort();
       await lockSignupBonusEmailIdentity(tx, emailHash);
       await lockSignupBonusIpCaps(tx, eventIpHash);
+      for (const deviceHash of candidateDeviceHashes) {
+        await lockSignupBonusDeviceIdentity(tx, deviceHash);
+      }
 
       const emailBlockReason = event.reason ?? getRegistrationEmailBlockReason(email);
       if (emailBlockReason) {
@@ -325,7 +448,44 @@ export async function ensureSignupBonusEvaluated(
           eventId: event.id,
           userId,
           ipHash: eventIpHash,
+          deviceHash: primaryDeviceHash,
+          existingMetadata: event.metadata,
+          networkMetadata,
           reason: emailBlockReason,
+        });
+        await markSignupBonusEvaluated(tx, userId);
+        return;
+      }
+
+      if (
+        limits.requireOAuthForSignupBonus &&
+        !(await hasEligibleOAuthSignup(tx, userId, signupAttribution))
+      ) {
+        await blockSignupRewardEvent({
+          executor: tx,
+          eventId: event.id,
+          userId,
+          ipHash: eventIpHash,
+          deviceHash: primaryDeviceHash,
+          existingMetadata: event.metadata,
+          networkMetadata,
+          reason: "oauth_required_for_signup_bonus",
+        });
+        await markSignupBonusEvaluated(tx, userId);
+        return;
+      }
+
+      const networkBlockReason = getSignupBonusNetworkBlockReason(networkSignals, event.metadata);
+      if (networkBlockReason) {
+        await blockSignupRewardEvent({
+          executor: tx,
+          eventId: event.id,
+          userId,
+          ipHash: eventIpHash,
+          deviceHash: primaryDeviceHash,
+          existingMetadata: event.metadata,
+          networkMetadata,
+          reason: networkBlockReason,
         });
         await markSignupBonusEvaluated(tx, userId);
         return;
@@ -345,22 +505,48 @@ export async function ensureSignupBonusEvaluated(
           eventId: event.id,
           userId,
           ipHash: eventIpHash,
+          deviceHash: primaryDeviceHash,
+          existingMetadata: event.metadata,
+          networkMetadata,
           reason: "canonical_email_already_rewarded",
         });
         await markSignupBonusEvaluated(tx, userId);
         return;
       }
 
-      const now = new Date();
-      const todayStart = getCurrentUtcDayStart(now);
-      const weekStart = new Date(now.getTime() - ROLLING_WEEK_MS);
-      const dailyGrantCount = await countGrantedSignupBonusesForIp(tx, eventIpHash, todayStart);
-      if (dailyGrantCount >= DAILY_SIGNUP_BONUS_IP_LIMIT) {
+      const priorDeviceGrant = await findGrantedSignupBonusForDevices(tx, candidateDeviceHashes);
+      if (priorDeviceGrant && priorDeviceGrant.userId !== userId) {
         await blockSignupRewardEvent({
           executor: tx,
           eventId: event.id,
           userId,
           ipHash: eventIpHash,
+          deviceHash: primaryDeviceHash,
+          existingMetadata: event.metadata,
+          networkMetadata,
+          reason: "device_already_rewarded",
+        });
+        await markSignupBonusEvaluated(tx, userId);
+        return;
+      }
+
+      const now = new Date();
+      const rollingDayStart = new Date(now.getTime() - limits.rollingDayMs);
+      const weekStart = new Date(now.getTime() - limits.rollingWeekMs);
+      const dailyGrantCount = await countGrantedSignupBonusesForIp(
+        tx,
+        eventIpHash,
+        rollingDayStart,
+      );
+      if (dailyGrantCount >= limits.dailyIpLimit) {
+        await blockSignupRewardEvent({
+          executor: tx,
+          eventId: event.id,
+          userId,
+          ipHash: eventIpHash,
+          deviceHash: primaryDeviceHash,
+          existingMetadata: event.metadata,
+          networkMetadata,
           reason: "ip_daily_limit",
         });
         await markSignupBonusEvaluated(tx, userId);
@@ -368,12 +554,15 @@ export async function ensureSignupBonusEvaluated(
       }
 
       const weeklyGrantCount = await countGrantedSignupBonusesForIp(tx, eventIpHash, weekStart);
-      if (weeklyGrantCount >= WEEKLY_SIGNUP_BONUS_IP_LIMIT) {
+      if (weeklyGrantCount >= limits.weeklyIpLimit) {
         await blockSignupRewardEvent({
           executor: tx,
           eventId: event.id,
           userId,
           ipHash: eventIpHash,
+          deviceHash: primaryDeviceHash,
+          existingMetadata: event.metadata,
+          networkMetadata,
           reason: "ip_weekly_limit",
         });
         await markSignupBonusEvaluated(tx, userId);
@@ -387,7 +576,11 @@ export async function ensureSignupBonusEvaluated(
           userId,
           amountMicroUsd: SIGNUP_BONUS_MICRO_USD,
           type: "signup_bonus",
-          metadata: { rewardEventId: event.id, ipHash: eventIpHash },
+          metadata: {
+            rewardEventId: event.id,
+            ipHash: eventIpHash,
+            deviceHash: primaryDeviceHash,
+          },
         },
         tx,
       );
@@ -398,9 +591,13 @@ export async function ensureSignupBonusEvaluated(
           status: "granted",
           userId,
           amount: 0,
-          metadata: { amountMicroUsd: SIGNUP_BONUS_MICRO_USD },
+          metadata: mergeRewardMetadata(event.metadata, {
+            amountMicroUsd: SIGNUP_BONUS_MICRO_USD,
+            ...(Object.keys(networkMetadata).length > 0 ? { network: networkMetadata } : {}),
+          }),
           emailHash,
           ipHash: eventIpHash,
+          deviceHash: primaryDeviceHash,
           qualifiedAt: grantTime,
           updatedAt: grantTime,
         })
