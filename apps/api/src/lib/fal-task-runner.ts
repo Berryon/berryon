@@ -18,6 +18,7 @@ import {
   type Delivery,
   fitsCheckpoint,
   loadDelivery,
+  type ProviderRecovery,
   saveDelivery,
   saveUploadedDelivery,
   type UploadedDelivery,
@@ -48,10 +49,16 @@ import type {
   GenerateVideoResult,
 } from "./generation-types";
 import { prepareInpaintInputs } from "./inpaint-input-preparation";
-import { runWithUserMediaByok } from "./media-byok-context";
+import { credentialFingerprint, runWithUserMediaByok } from "./media-byok-context";
 import { readMuseAssets } from "./muse-reference-assets";
 import { museVideoSnapshots } from "./muse-reference-videos";
 import { getProviderTaskFailure } from "./provider-errors";
+import {
+  legacyFalEndpoint,
+  ProviderResultReader,
+  recoveryError,
+  withProviderSignal,
+} from "./provider-recovery";
 import { createProviderRequestIdRecorder } from "./provider-request-id-recorder";
 import { getProviderRetryDelayMs, isRetryableProviderError } from "./provider-retry";
 import {
@@ -108,6 +115,7 @@ function getVideoDimensions(aspectRatio?: string) {
 }
 
 interface CreateTaskRunnerOptions {
+  shutdownSignal?: AbortSignal;
   aiService: Pick<
     IAIService,
     | "generateImages"
@@ -308,19 +316,17 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
   };
   const logger = options.logger ?? console;
 
-  const runProviderTask = <T>(task: ClaimedTaskExecutionPayload, fn: () => Promise<T>) => {
-    if (task.provider !== "fal" && task.provider !== "apimart") {
-      throw new Error(`Unsupported generation provider: ${task.provider ?? "missing"}`);
-    }
-    return providerGates[task.provider].run(fn);
-  };
-
   return async function runTask(task: ClaimedTaskExecutionPayload): Promise<TaskExecutionResult> {
+    let savedRequest: ProviderRecovery | undefined;
     if (task.attemptCount > 1) {
       const replay = await deliveryReplays.run(async (): Promise<TaskExecutionResult | null> => {
         const saved = await loadDelivery(task);
         if (saved === "invalid") return failDelivery(task, 0);
         if (!saved) return null;
+        if ("recovery" in saved) {
+          savedRequest = saved.recovery;
+          return null;
+        }
         return "uploaded" in saved
           ? settleUploaded(task, saved.uploaded, options.r2Service, "receipt")
           : deliver(task, saved, options.r2Service, true);
@@ -328,13 +334,27 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       if (replay) return replay;
     }
 
+    const legacy =
+      savedRequest && "legacyStartedAt" in savedRequest
+        ? { provider: task.provider, startedAt: savedRequest.legacyStartedAt }
+        : undefined;
+    if (legacy && task.provider === "fal" && savedRequest) {
+      try {
+        savedRequest.falEndpoint = legacyFalEndpoint(task);
+      } catch {
+        return failDelivery(task, 0);
+      }
+      if (!savedRequest.falEndpoint) return failDelivery(task, 0);
+    }
     let userByok: UserByokCredentials | undefined;
     try {
-      userByok = await getByokOverridesForUser(task.userId);
+      userByok = await getByokOverridesForUser(task.userId, legacy);
     } catch {
       const failure = {
         errorCode: "BYOK_CREDENTIALS_UNAVAILABLE",
-        errorMessage: "Could not load personal API keys. Check Settings and retry.",
+        errorMessage: savedRequest
+          ? "Could not verify the original provider key. Check the provider history before retrying."
+          : "Could not load personal API keys. Check Settings and retry.",
       };
       await finalizeGenerationTaskFailure(task, { ...failure, durationMs: 0 });
       return { status: "failed", ...failure };
@@ -342,21 +362,57 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
 
     const taskProvider =
       task.provider === "fal" || task.provider === "apimart" ? task.provider : undefined;
-    return runWithUserMediaByok({ ...userByok, taskProvider }, async () => {
+    const providerRequest = createProviderRequestIdRecorder(task);
+    const reader = savedRequest
+      ? new ProviderResultReader(savedRequest, options.shutdownSignal)
+      : undefined;
+    const signal = reader?.signal ?? options.shutdownSignal;
+    const runProviderTask = <T>(fn: () => Promise<T>) => {
+      if (task.provider !== "fal" && task.provider !== "apimart") {
+        throw new Error(`Unsupported generation provider: ${task.provider ?? "missing"}`);
+      }
+      return providerGates[task.provider].run(() => withProviderSignal(signal, fn));
+    };
+
+    const context = {
+      ...userByok,
+      taskProvider,
+      signal,
+      onFalAccepted: providerRequest.record,
+    } as const;
+    return runWithUserMediaByok(context, async () => {
+      if (
+        savedRequest &&
+        !legacy &&
+        savedRequest.credentials !== credentialFingerprint(task.provider)
+      ) {
+        const failure = {
+          errorCode: "BYOK_CREDENTIALS_UNAVAILABLE",
+          errorMessage:
+            "The original provider key or endpoint is unavailable. Check the provider history before retrying.",
+        };
+        const failed = await finalizeGenerationTaskFailure(task, {
+          ...failure,
+          durationMs: 0,
+          providerRequestId: task.providerRequestId,
+        });
+        return failed ? { status: "failed", ...failure } : { status: "deferred" };
+      }
       const startedAt = Date.now();
-      const providerRequest = createProviderRequestIdRecorder(task);
+
       const lostClaim = new Error("Provider dispatch not authorized");
       let dispatched = false;
       // Waiting for capacity and preparing inputs may outlive the lease. Check
       // ownership inside the gate, immediately before entering the adapter.
       const authorizeDispatch = async () => {
-        if ((await beginProviderSubmission(task)) !== "saved") throw lostClaim;
+        if (reader || signal?.aborted) throw lostClaim;
+        if ((await beginProviderSubmission(task)) !== "saved" || signal?.aborted) throw lostClaim;
         dispatched = true;
       };
       // A poll or download error can look like a submission error. Once the
       // adapter accepted the task, or acceptance is ambiguous, never resubmit.
       const safeToRetry = (error: unknown) => {
-        if (!isRetryableProviderError(error)) return false;
+        if (reader || !isRetryableProviderError(error)) return false;
         if (!dispatched) return true;
         return (
           !providerRequest.current() &&
@@ -365,8 +421,20 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           error.status === 429
         );
       };
-      const retryProvider = async (error: unknown): Promise<TaskExecutionResult | null> => {
-        if (error === lostClaim) return { status: "deferred" };
+      const handleProviderError = async (error: unknown): Promise<TaskExecutionResult | null> => {
+        if (error === lostClaim || options.shutdownSignal?.aborted) return { status: "deferred" };
+        if (reader) {
+          const failure = getProviderTaskFailure(recoveryError(error, reader), {
+            retryable: false,
+            recovery: true,
+          });
+          const failed = await finalizeGenerationTaskFailure(task, {
+            ...failure,
+            durationMs: Date.now() - startedAt,
+            providerRequestId: task.providerRequestId,
+          });
+          return failed ? { status: "failed", ...failure } : { status: "deferred" };
+        }
         if (!safeToRetry(error) || task.attemptCount >= MAX_TASK_ATTEMPTS) return null;
         if (dispatched && (await allowProviderRetry(task)) !== "saved")
           return { status: "deferred" };
@@ -384,7 +452,8 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         let generation: GenerateMultipleImagesResult;
 
         try {
-          generation = await runProviderTask(task, async () => {
+          generation = await runProviderTask(async () => {
+            if (reader && tagged.operation !== "decompose") return reader.images(tagged);
             if (tagged.operation === "upscale") {
               await authorizeDispatch();
               const result = await options.aiService.upscaleImage({
@@ -519,15 +588,18 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                 task.providerModel === "nano-banana-3"
                   ? task.providerModel
                   : "nano-banana-3");
-              await authorizeDispatch();
-              const pipeline = await options.aiService.decomposeImage({
+              const params = {
                 imageUrl: tagged.payload.imageUrl,
                 model: decomposeModel,
                 textMode: tagged.payload.textMode,
                 prompt: tagged.payload.prompt,
                 mode: tagged.payload.mode,
                 onProviderRequestId: providerRequest.record,
-              });
+              };
+              if (!reader) await authorizeDispatch();
+              const pipeline = reader
+                ? await reader.layers(params)
+                : await options.aiService.decomposeImage(params);
               providerRequest.record(pipeline.providerRequestId);
               if (pipeline.layers.length === 0) {
                 throw new DecomposeNoSubjectError();
@@ -617,7 +689,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
             return { status: "failed", ...failure };
           }
 
-          const retry = await retryProvider(error);
+          const retry = await handleProviderError(error);
           if (retry) return retry;
 
           const failure = getProviderTaskFailure(error, {
@@ -663,7 +735,8 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         let generation: GenerateVideoResult;
 
         try {
-          generation = await runProviderTask(task, async () => {
+          generation = await runProviderTask(async () => {
+            if (reader) return reader.video(request.model ?? task.providerModel, "edit");
             const preparedUrls =
               taggedEdit.inputPreparation === "media-v1" &&
               taggedEdit.metadata?.preparedInputUrls?.length
@@ -691,7 +764,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           providerRequest.record(generation.providerRequestId);
         } catch (error) {
           await providerRequest.flush();
-          const retry = await retryProvider(error);
+          const retry = await handleProviderError(error);
           if (retry) return retry;
 
           const failure = getProviderTaskFailure(error, {
@@ -732,19 +805,21 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       let generation: GenerateVideoResult;
 
       try {
-        if (request.model === MUSE_VIDEO_2_MODEL_ID) {
+        if (!reader && request.model === MUSE_VIDEO_2_MODEL_ID) {
           const spec = readGenerationExecutionSpec(task.requestPayload);
           request = readMuseAssets(request, spec);
           if (request.referenceVideos?.length)
             request.referenceVideos = museVideoSnapshots(spec, request.referenceVideos.length);
         }
-        const catalogExecutionSpec = isCatalogVideoModelId(request.model)
-          ? readGenerationExecutionSpec(task.requestPayload)
-          : null;
-        if (isCatalogVideoModelId(request.model) && !catalogExecutionSpec) {
+        const catalogExecutionSpec =
+          !reader && isCatalogVideoModelId(request.model)
+            ? readGenerationExecutionSpec(task.requestPayload)
+            : null;
+        if (!reader && isCatalogVideoModelId(request.model) && !catalogExecutionSpec) {
           throw new Error("Catalog video task is missing its compiled execution spec");
         }
-        generation = await runProviderTask(task, async () => {
+        generation = await runProviderTask(async () => {
+          if (reader) return reader.video(request.model ?? task.providerModel, "generation");
           const preparedUrls =
             taggedVideo.inputPreparation === "media-v1" &&
             taggedVideo.metadata?.preparedInputUrls?.length
@@ -779,7 +854,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         providerRequest.record(generation.providerRequestId);
       } catch (error) {
         await providerRequest.flush();
-        const retry = await retryProvider(error);
+        const retry = await handleProviderError(error);
         if (retry) return retry;
 
         const failure = getProviderTaskFailure(error, {

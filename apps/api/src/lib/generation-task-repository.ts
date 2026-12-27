@@ -3,8 +3,9 @@ import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { db } from "../db";
 import type * as schema from "../db/schema";
 import { generationTasks } from "../db/schema";
-import { prepareDelivery } from "../worker/delivery-checkpoint";
+import { hasPendingSubmission, prepareDelivery } from "../worker/delivery-checkpoint";
 import { finalizeGenerationTaskFailure } from "./generation-task-finalization";
+import { isSelfHostMode } from "./self-host-mode";
 
 export const MAX_TASK_ATTEMPTS = 3;
 export const deliveryFailure = {
@@ -60,7 +61,10 @@ function byCurrentClaimFence(claim: TaskClaimFence) {
 }
 
 export class GenerationTaskRepository {
-  constructor(private readonly database: Database = db) {}
+  constructor(
+    private readonly database: Database = db,
+    private readonly reclaimBefore?: Date,
+  ) {}
 
   async getTaskById(taskId: string) {
     const [task] = await this.database
@@ -98,7 +102,9 @@ export class GenerationTaskRepository {
     options: ClaimNextQueuedTaskOptions,
   ): Promise<ClaimedGenerationTask | null> {
     const now = resolveNow(options.now);
-    const staleBefore = new Date(now.getTime() - options.staleAfterMs);
+    const staleBefore = new Date(
+      Math.max(now.getTime() - options.staleAfterMs, this.reclaimBefore?.getTime() ?? -Infinity),
+    );
     const nowIso = now.toISOString();
     const staleBeforeIso = staleBefore.toISOString();
 
@@ -164,8 +170,19 @@ export class GenerationTaskRepository {
         .from(generationTasks)
         .where(eq(generationTasks.id, claim.id));
       if (claim.exhausted) {
-        await finalizeGenerationTaskFailure(task, { ...deliveryFailure, durationMs: 0 }, tx);
-        return null;
+        const [continued] =
+          isSelfHostMode() && task.providerRequestId
+            ? await tx
+                .update(generationTasks)
+                .set({ attemptCount: task.attemptCount + 1 })
+                .where(and(byCurrentClaimFence(task), hasPendingSubmission(tx, task, now)))
+                .returning({ number: generationTasks.attemptCount })
+            : [];
+        if (!continued) {
+          await finalizeGenerationTaskFailure(task, { ...deliveryFailure, durationMs: 0 }, tx);
+          return null;
+        }
+        task.attemptCount = continued.number;
       }
       const running = { ...task, status: "running" as const };
       await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);

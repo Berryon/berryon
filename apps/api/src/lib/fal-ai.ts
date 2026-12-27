@@ -141,7 +141,19 @@ export async function generateFalImages(
   });
   notifyProviderRequestId(params.onProviderRequestId, result.requestId);
 
-  if (params.editableSvg) {
+  return downloadFalImages(result, modelId, dimensions, params.editableSvg, startTime);
+}
+
+export type FalResult = { data: unknown; requestId: string };
+
+export async function downloadFalImages(
+  result: FalResult,
+  modelId: string,
+  dimensions: { width: number; height: number },
+  editableSvg: boolean | undefined,
+  startTime: number,
+): Promise<GenerateMultipleImagesResult> {
+  if (editableSvg) {
     const svg = (result.data as { svg?: { url?: string } })?.svg;
     if (!svg?.url || !/^https?:\/\/[^\s]+$/i.test(svg.url))
       throw new Error("Missing fal SVG artwork URL");
@@ -204,7 +216,13 @@ export async function removeFalBackground(
     onEnqueue: params.onProviderRequestId,
   });
   notifyProviderRequestId(params.onProviderRequestId, result.requestId);
+  return downloadFalBackground(result, startTime);
+}
 
+export async function downloadFalBackground(
+  result: FalResult,
+  startTime: number,
+): Promise<RemoveBackgroundResult> {
   const data = result.data as {
     image?: { url: string; width?: number; height?: number; content_type?: string };
   };
@@ -252,7 +270,13 @@ export async function vectorizeFalImage(
     onEnqueue: params.onProviderRequestId,
   });
   notifyProviderRequestId(params.onProviderRequestId, result.requestId);
+  return downloadFalVector(result, startTime);
+}
 
+export async function downloadFalVector(
+  result: FalResult,
+  startTime: number,
+): Promise<VectorizeImageResult> {
   const data = result.data as {
     image?: { url: string; content_type?: string };
   };
@@ -310,7 +334,13 @@ export async function upscaleFalImage(params: UpscaleImageParams): Promise<Upsca
     onEnqueue: params.onProviderRequestId,
   });
   notifyProviderRequestId(params.onProviderRequestId, result.requestId);
+  return downloadFalUpscale(result, startTime);
+}
 
+export async function downloadFalUpscale(
+  result: FalResult,
+  startTime: number,
+): Promise<UpscaleImageResult> {
   const data = result.data as {
     image?: { url: string; width?: number; height?: number; content_type?: string };
   };

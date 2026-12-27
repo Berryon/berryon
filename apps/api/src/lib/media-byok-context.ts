@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { createHash } from "node:crypto";
 import type { FalClient } from "@fal-ai/client";
 import * as falClientModule from "@fal-ai/client";
 import { parseFalSubmissionResponse } from "@repo/generation-core";
@@ -6,6 +7,8 @@ import { env } from "../env";
 import { isSelfHostMode } from "./self-host-mode";
 
 export interface MediaByokContext {
+  signal?: AbortSignal;
+  onFalAccepted?: (requestId: string, endpoint: string) => Promise<unknown> | undefined;
   taskProvider?: "fal" | "apimart";
   apimartApiKey?: string;
   apimartBaseUrl?: string;
@@ -19,6 +22,11 @@ let configuredServerFalKey: string | undefined;
 
 const fetchFalRequest: typeof fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input);
+  const ctx = getActiveMediaByok();
+  if (ctx?.signal) {
+    const signal = init?.signal;
+    init = { ...init, signal: signal ? AbortSignal.any([signal, ctx.signal]) : ctx.signal };
+  }
   const method = init?.method ?? (input instanceof Request ? input.method : "GET");
   if (method.toUpperCase() !== "POST" || url.hostname !== "queue.fal.run") {
     return fetch(input, init);
@@ -28,7 +36,8 @@ const fetchFalRequest: typeof fetch = async (input, init) => {
     response = await fetch(input, { ...init, redirect: "error" });
     if (response.ok) {
       const receipt = await response.json();
-      parseFalSubmissionResponse(receipt);
+      const { providerRequestId } = parseFalSubmissionResponse(receipt);
+      if (ctx?.onFalAccepted) await ctx.onFalAccepted(providerRequestId, url.pathname.slice(1));
       return Response.json(receipt, { status: response.status });
     }
     if (response.status < 500) {
@@ -120,4 +129,17 @@ export function getFalClient(): FalClient {
     configuredServerFalKey = key;
   }
   return falClientModule.fal;
+}
+
+export function credentialFingerprint(provider: string) {
+  const byok = getActiveMediaByok();
+  const fal = provider === "fal";
+  const personal = Boolean((fal ? byok?.falApiKey : byok?.apimartApiKey)?.trim());
+  const { apiKey, baseUrl } = fal
+    ? { apiKey: getActiveFalApiKey(), baseUrl: "https://queue.fal.run" }
+    : getActiveApimartCredentials();
+  if (!apiKey) return undefined;
+  return createHash("sha256")
+    .update(JSON.stringify([provider, personal, baseUrl, apiKey]))
+    .digest("hex");
 }

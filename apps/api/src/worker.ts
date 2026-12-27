@@ -1,7 +1,9 @@
 import { closeDatabase, getDb } from "./db";
 import { ensureCloudSecurityReady } from "./lib/cloud-security-loader";
+import { isDesktopMode } from "./lib/desktop-security";
 import { createFalTaskRunner } from "./lib/fal-task-runner";
 import { GenerationTaskRepository } from "./lib/generation-task-repository";
+import { isSelfHostMode } from "./lib/self-host-mode";
 import { getDefaultAIService, getDefaultR2Service } from "./middleware/services";
 import { clearTerminalDeliveries } from "./worker/delivery-checkpoint";
 import { executeTask } from "./worker/execute-task";
@@ -33,6 +35,7 @@ export interface WorkerEnv {
 
 export interface StartWorkerOptions {
   signal?: AbortSignal;
+  shutdownSignal?: AbortSignal;
   closeDbOnExit?: boolean;
   registerSignalHandlers?: boolean;
 }
@@ -148,8 +151,13 @@ export async function startWorker(env: WorkerEnv, options: StartWorkerOptions = 
 
   const generationLoop = generationClaimsEnabled
     ? (() => {
-        const repository = new GenerationTaskRepository();
+        const desktop = isSelfHostMode() && isDesktopMode() && env.DB_DRIVER === "pglite";
+        const repository = new GenerationTaskRepository(
+          undefined,
+          desktop ? new Date(Date.now() - 1) : undefined,
+        );
         const runTask = createFalTaskRunner({
+          shutdownSignal: desktop ? options.shutdownSignal : undefined,
           aiService: getDefaultAIService(),
           r2Service: getDefaultR2Service(),
           providerConcurrency: {

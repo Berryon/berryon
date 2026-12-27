@@ -348,6 +348,7 @@ export async function startDesktopRuntime(
 
     activeListener = getRequestListener(hostApp.fetch);
 
+    const shutdownController = new AbortController();
     const shouldRunWorker = options.enableWorker ?? true;
     let closed = false;
     let desiredRunning = shouldRunWorker;
@@ -422,6 +423,7 @@ export async function startDesktopRuntime(
         },
         {
           signal: abort.signal,
+          shutdownSignal: shutdownController.signal,
           closeDbOnExit: false,
           registerSignalHandlers: false,
         },
@@ -481,6 +483,7 @@ export async function startDesktopRuntime(
       clearRestartTimer();
       if (questionRecoveryTimer) clearInterval(questionRecoveryTimer);
       if (uploadCleanupTimer) clearInterval(uploadCleanupTimer);
+      shutdownController.abort();
       await pauseWorker();
       await Promise.allSettled([
         questionRecoveryInFlight ?? Promise.resolve(),

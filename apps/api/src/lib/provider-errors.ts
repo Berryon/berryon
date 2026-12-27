@@ -8,6 +8,7 @@ export interface ProviderTaskFailure {
 
 interface ProviderTaskFailureOptions {
   retryable: boolean;
+  recovery?: boolean;
 }
 
 type FalValidationDetail = {
@@ -73,6 +74,15 @@ export function getProviderTaskFailure(
   error: unknown,
   options: ProviderTaskFailureOptions,
 ): ProviderTaskFailure {
+  if (
+    options.recovery &&
+    isRecord(error) &&
+    [error.status, error.code].some((status) => status === 404 || status === 410)
+  )
+    return {
+      errorCode: "PROVIDER_REQUEST_EXPIRED",
+      errorMessage: "The provider no longer has this request or result.",
+    };
   if (isApimartTimeoutError(error)) {
     return {
       errorCode: ERROR_CODES.TIMEOUT,

@@ -26,6 +26,7 @@ const media = {
 type Kind = keyof typeof media;
 const submitted = new Map<string, Kind>();
 const polls = new Set<string>();
+const outcomes = new Map<string, "failed" | "expired">();
 let failNext = false;
 let holdSubmission = false;
 let gate: Promise<void> | undefined;
@@ -65,7 +66,12 @@ const provider = createServer(async (req, res) => {
   if (url.pathname === `/v1/tasks/${id}`) {
     polls.add(id);
     await gate;
-    if (failNext) {
+    if (res.destroyed) return;
+    if (outcomes.get(id) === "expired") {
+      res.writeHead(404).end();
+      return;
+    }
+    if (failNext || outcomes.get(id) === "failed") {
       failNext = false;
       return send({
         status: "failed",
@@ -98,7 +104,6 @@ async function boot() {
       PATH: process.env.PATH,
       GENERATION_WORKER_POLL_INTERVAL_MS: "50",
       GENERATION_TASK_HEARTBEAT_INTERVAL_MS: "250",
-      GENERATION_TASK_STALE_AFTER_MS: "3000",
     },
   });
   const record = (chunk: Buffer) => {
@@ -336,9 +341,8 @@ it("serves reads and commits canvas saves during concurrent claims and deliverie
   });
 });
 
-async function inFlight() {
-  holdResults();
-  const id = await submit();
+async function inFlight(kind: Kind = "image") {
+  const id = await submit(kind);
   const requestId = await vi.waitUntil(async () => {
     const task = await status(id);
     return task.status === "running" && task.providerRequestId && polls.has(task.providerRequestId)
@@ -350,6 +354,7 @@ async function inFlight() {
 
 it("drains on pause and claims queued work after resume without resubmitting", async () => {
   const count = submitted.size;
+  holdResults();
   const { id, requestId } = await inFlight();
   child.send("pause");
   expect(await message()).toBe("pausing");
@@ -365,29 +370,101 @@ it("drains on pause and claims queued work after resume without resubmitting", a
   expect(submitted.size).toBe(count + 2);
 });
 
-it("never resubmits after a crash before or after persisting the provider ID", async () => {
-  const count = submitted.size;
-  const { id, requestId } = await inFlight();
-  holdSubmission = true;
-  const pendingId = await submit();
-  await vi.waitUntil(() => submitted.size === count + 2, wait);
-  expect(await status(pendingId)).toMatchObject({ status: "running", providerRequestId: null });
+async function restart(graceful: boolean, requestIds: string[]) {
   const exit = once(child, "exit", { signal: AbortSignal.timeout(5000) });
-  child.kill("SIGKILL");
-  await exit;
+  if (graceful) child.send("shutdown");
+  else child.kill("SIGKILL");
+  expect(await exit).toEqual(graceful ? [0, null] : [null, "SIGKILL"]);
+  polls.clear();
   release();
   await boot();
-  expect(await terminal(id)).toMatchObject({
+  await vi.waitUntil(() => requestIds.every((id) => polls.has(id)), {
+    timeout: 4000,
+    interval: 50,
+  });
+}
+
+it.each(["quit", "kill"])(
+  "recovers an image and video after %s with one submission each",
+  async (mode) => {
+    const count = submitted.size;
+    holdResults();
+    const pair = await Promise.all([inFlight("image"), inFlight("video")]);
+    await restart(
+      mode === "quit",
+      pair.map((t) => t.requestId),
+    );
+    for (const { id, requestId } of pair) {
+      const task = await terminal(id);
+      const kind = submitted.get(requestId)!;
+      expect(task).toMatchObject({
+        status: "succeeded",
+        providerRequestId: requestId,
+        attemptCount: 2,
+        results: [{ mediaType: kind }],
+      });
+      const url = new URL(task.results![0].url);
+      expect(await readFile(path.join(root, decodeURIComponent(url.pathname)))).toEqual(
+        media[kind],
+      );
+    }
+    expect(submitted.size).toBe(count + 2);
+  },
+  70000,
+);
+
+it("ends failed and expired provider requests on restart without resubmission", async () => {
+  const count = submitted.size;
+  holdResults();
+  const [failed, expired] = await Promise.all([inFlight(), inFlight("video")]);
+  outcomes.set(failed.requestId, "failed");
+  outcomes.set(expired.requestId, "expired");
+  await restart(false, [failed.requestId, expired.requestId]);
+  expect(await terminal(failed.id)).toMatchObject({
     status: "failed",
-    errorCode: "GENERATION_DELIVERY_TIMEOUT",
-    providerRequestId: requestId,
+    errorCode: "PROVIDER_INVALID_REQUEST",
+    providerRequestId: failed.requestId,
     attemptCount: 2,
   });
+  expect(await terminal(expired.id)).toMatchObject({
+    status: "failed",
+    errorCode: "PROVIDER_REQUEST_EXPIRED",
+    providerRequestId: expired.requestId,
+    attemptCount: 2,
+  });
+  expect(submitted.size).toBe(count + 2);
+}, 70000);
+
+it("never resubmits after a crash before ID persistence", async () => {
+  const count = submitted.size;
+  holdResults();
+  holdSubmission = true;
+  const pendingId = await submit();
+  await vi.waitUntil(() => submitted.size === count + 1, wait);
+  expect(await status(pendingId)).toMatchObject({ status: "running", providerRequestId: null });
+  await restart(false, []);
   expect(await terminal(pendingId)).toMatchObject({
     status: "failed",
     errorCode: "GENERATION_DELIVERY_TIMEOUT",
     providerRequestId: null,
     attemptCount: 2,
   });
-  expect(submitted.size).toBe(count + 2);
+  expect(polls.size).toBe(0);
+  expect(submitted.size).toBe(count + 1);
+}, 70000);
+
+it("fails before polling if the personal key was removed", async () => {
+  const count = submitted.size;
+  holdResults();
+  const { id, requestId } = await inFlight();
+  await api("byok/apimart", undefined, "DELETE");
+  await restart(false, []);
+  expect(await terminal(id)).toMatchObject({
+    status: "failed",
+    errorCode: "BYOK_CREDENTIALS_UNAVAILABLE",
+    providerRequestId: requestId,
+    attemptCount: 2,
+  });
+  expect(polls.size).toBe(0);
+  expect(submitted.size).toBe(count + 1);
 }, 70000);

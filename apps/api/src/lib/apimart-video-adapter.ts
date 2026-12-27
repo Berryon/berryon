@@ -143,7 +143,7 @@ export class ApimartVideoGenerationAdapter {
           await this.resolveGenerationMedia(params, deadlineMs),
         );
     const taskId = await this.submitGeneration(requestBody, deadlineMs);
-    params.onProviderRequestId?.(taskId);
+    await params.onProviderRequestId?.(taskId);
     return this.downloadCompletedVideo(taskId, startTime, deadlineMs);
   }
   async editVideo(params: EditVideoParams): Promise<GenerateVideoResult> {
@@ -152,7 +152,7 @@ export class ApimartVideoGenerationAdapter {
     const media = await this.resolveEditMedia(params, deadlineMs);
     const requestBody = buildApimartVideoEditBody(params, media);
     const taskId = await this.submitGeneration(requestBody, deadlineMs);
-    params.onProviderRequestId?.(taskId);
+    await params.onProviderRequestId?.(taskId);
     return this.downloadCompletedVideo(taskId, startTime, deadlineMs);
   }
   private async resolveGenerationMedia(
@@ -229,7 +229,7 @@ export class ApimartVideoGenerationAdapter {
     return parseSubmittedTaskId(json);
   }
 
-  private async downloadCompletedVideo(
+  async downloadCompletedVideo(
     taskId: string,
     startTime: number,
     deadlineMs: number,

@@ -78,17 +78,36 @@ Use **File → Open Workspace Data Folder** in the desktop menu to inspect or ba
 
 ## Interrupted generations
 
-Sleep pauses new claims while the worker drains in-flight tasks. A forced process exit leaves
-the last heartbeat on disk. After restart, the worker can reclaim the task when that heartbeat
-is stale (five minutes by default).
+Sleep stops new claims and lets active work drain. Quitting stops the worker from waiting
+for the provider. When you reopen the app, the desktop worker immediately reclaims work
+left by the previous process. The workspace lock allows only one desktop worker. Docker
+Self-Host workers still wait for the previous worker's heartbeat to go stale.
 
-The worker records submission intent before contacting the provider. From that commit until
-the result bytes or an upload receipt are checkpointed, a crash can leave the provider outcome
-unknown. This includes both the interval before a request ID is saved and the interval while
-polling or downloading with a saved ID. On reclaim, the worker fails that task with
-`GENERATION_DELIVERY_TIMEOUT` instead of submitting it again. A saved request ID alone does
-not resume polling. The provider may still finish and charge for the original request.
-Check the provider's history before manually retrying, since Retry creates a new generation.
+After APIMart or fal accepts a generation, Berryon saves the request ID before polling.
+On restart it checks the original key and endpoint, polls the same request, downloads the
+result and saves it locally. It never submits another generation to recover a result.
+If the result bytes or upload receipt are already saved, Berryon uses them directly.
+
+This works for APIMart images (including Midjourney, editable SVG, inpaint, upscale and
+layer decomposition), video generation and video edits. It also works for fal queue
+images, editable SVG, background removal, vectorization, upscale, expansion, Bria layers,
+video generation and video edits. The experimental Replicate Qwen pipeline has no saved
+prediction ID. Its optional fal upscale ID only identifies the background, so it cannot
+recover the full set of layers. Synchronous tools and private-avatar setup run outside
+the generation worker.
+
+Recovery waits up to 30 minutes per run and ends 24 hours after acceptance, even across
+restarts. The provider may remove a request or download sooner. If the original key or
+endpoint changes, recovery stops with `BYOK_CREDENTIALS_UNAVAILABLE`. For requests saved
+before this feature, Berryon can verify only a personal key unchanged since before the
+attempt began.
+
+A quit or crash after submission starts but before the ID is saved can still leave a
+paid request without a local result. In that case the task ends with
+`GENERATION_DELIVERY_TIMEOUT`. A failed provider request, an expired result, or a failed
+download or local save can also prevent delivery. **Check the provider's history before
+using Retry.** Retry creates a new generation and may incur another charge.
 
 Run `cd apps/api && npx vitest run src/test/desktop-worker.test.ts` to exercise the desktop
-runtime with a loopback APIMart server, including forced exits on both sides of ID persistence.
+runtime with a loopback APIMart server, including graceful quits and forced exits on both
+sides of ID persistence.

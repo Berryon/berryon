@@ -1,0 +1,225 @@
+import { setTimeout as sleep } from "node:timers/promises";
+import {
+  getFalOrdinaryImageEditEndpoint,
+  getFalOrdinaryImageEndpoint,
+  parseFalQueueStatus,
+  readGenerationExecutionSpec,
+} from "@repo/generation-core";
+import { extractImageTaskPayload, type TaggedImageTaskPayload } from "@repo/shared";
+import type { IAIService } from "../services/types";
+import type { ProviderRecovery } from "../worker/delivery-checkpoint";
+import { ApimartImageGenerationAdapter } from "./apimart-image-adapter";
+import {
+  ApimartMidjourneyAdapter,
+  canApimartMidjourneyExecuteModel,
+} from "./apimart-midjourney-adapter";
+import { ApimartTimeoutError } from "./apimart-provider-http";
+import { ApimartVideoGenerationAdapter } from "./apimart-video-adapter";
+import { downloadBriaLayers } from "./bria-decompose";
+import { decomposeImageViaApimart, decomposeImageViaNanoBanana3 } from "./decompose";
+import {
+  downloadFalBackground,
+  downloadFalImages,
+  downloadFalUpscale,
+  downloadFalVector,
+  type FalResult,
+} from "./fal-ai";
+import { calculateDimensions, FAL_VIDEO_EDIT_MAP, FAL_VIDEO_T2V_MAP } from "./fal-ai-utils";
+import { downloadFalExpansion } from "./fal-expand-image";
+import { downloadFalVideoResult } from "./fal-video-subscribe";
+import type { ClaimedTaskExecutionPayload } from "./generation-task-repository";
+import type { GenerateImageResult, GenerateMultipleImagesResult } from "./generation-types";
+import { getActiveApimartCredentials, getFalClient } from "./media-byok-context";
+import { unpackGeneratedArtwork } from "./unpack-generated-artwork";
+
+export function legacyFalEndpoint(task: ClaimedTaskExecutionPayload) {
+  const spec = readGenerationExecutionSpec(task.requestPayload);
+  if (spec?.adapterKind.startsWith("fal-")) return spec.endpoint;
+  const model = task.providerModel;
+  if (task.type === "video_generate") return FAL_VIDEO_T2V_MAP[model];
+  if (task.type === "video_edit") return FAL_VIDEO_EDIT_MAP[model];
+  const tagged = extractImageTaskPayload(task.requestPayload);
+  switch (tagged.operation) {
+    case "generate":
+      if (tagged.payload.editableSvg) return "google/nano-banana-3/svg-layering";
+      return tagged.payload.referenceImages?.length
+        ? getFalOrdinaryImageEditEndpoint(model)
+        : getFalOrdinaryImageEndpoint(model);
+    case "bg_remove":
+      return "fal-ai/bria/background/remove";
+    case "decompose":
+      return model === "bria-ad-delayer" ? "bria/ad-delayer" : undefined;
+    case "upscale":
+    case "expand":
+    case "vectorize":
+      return model;
+    default:
+      return undefined;
+  }
+}
+
+function apimart() {
+  const { apiKey, baseUrl } = getActiveApimartCredentials();
+  if (!apiKey) throw new Error("Missing APIMart key");
+  return { apiKey, baseUrl };
+}
+
+export async function withProviderSignal<T>(
+  signal: AbortSignal | undefined,
+  fn: () => Promise<T>,
+): Promise<T> {
+  if (!signal) return fn();
+  signal.throwIfAborted();
+  let stop!: () => void;
+  const aborted = new Promise<never>((_, reject) => {
+    stop = () => reject(signal.reason);
+    signal.addEventListener("abort", stop, { once: true });
+  });
+  try {
+    return await Promise.race([fn(), aborted]);
+  } finally {
+    signal.removeEventListener("abort", stop);
+  }
+}
+
+export class ProviderResultReader {
+  readonly deadlineMs: number;
+  readonly signal: AbortSignal;
+  constructor(
+    private readonly saved: ProviderRecovery,
+    shutdown?: AbortSignal,
+  ) {
+    this.deadlineMs = Math.min(saved.deadline.getTime(), Date.now() + 30 * 60_000);
+    const remaining = this.deadlineMs - Date.now();
+    const timeout =
+      remaining <= 0
+        ? AbortSignal.abort(new ApimartTimeoutError("Provider recovery deadline expired"))
+        : AbortSignal.timeout(remaining);
+    this.signal = shutdown ? AbortSignal.any([shutdown, timeout]) : timeout;
+  }
+
+  private async falResult(): Promise<FalResult> {
+    const { falEndpoint, requestId } = this.saved;
+    if (!falEndpoint || !/^[\w-]+$/.test(requestId))
+      throw new Error("Invalid fal recovery receipt");
+    const { queue } = getFalClient();
+    const options = { requestId, abortSignal: this.signal };
+    for (;;) {
+      this.signal.throwIfAborted();
+      const status = await queue.status(falEndpoint, options);
+      if (parseFalQueueStatus(status) === "completed") {
+        const { data } = await queue.result(falEndpoint, options);
+        return { data, requestId };
+      }
+      await sleep(2000, undefined, { signal: this.signal });
+    }
+  }
+
+  async video(modelId: string, operation: "generation" | "edit") {
+    const start = Date.now();
+    const { requestId, falEndpoint } = this.saved;
+    if (!falEndpoint)
+      return new ApimartVideoGenerationAdapter(apimart()).downloadCompletedVideo(
+        requestId,
+        start,
+        this.deadlineMs,
+      );
+    const { data } = await this.falResult();
+    return downloadFalVideoResult(
+      data as Parameters<typeof downloadFalVideoResult>[0],
+      modelId,
+      start,
+      operation,
+      requestId,
+    );
+  }
+
+  async layers(
+    params: Parameters<IAIService["decomposeImage"]>[0],
+  ): ReturnType<IAIService["decomposeImage"]> {
+    if (this.saved.falEndpoint) {
+      if (params.model !== "bria-ad-delayer") throw new Error("Unsupported layer recovery");
+      const start = Date.now();
+      return downloadBriaLayers(await this.falResult(), params.textMode ?? "svg", start);
+    }
+    const read =
+      params.model === "seedream-5-pro" ? decomposeImageViaApimart : decomposeImageViaNanoBanana3;
+    return read(params, { requestId: this.saved.requestId, deadlineMs: this.deadlineMs });
+  }
+
+  async images(
+    tagged: Exclude<TaggedImageTaskPayload, { operation: "decompose" }>,
+  ): Promise<GenerateMultipleImagesResult> {
+    const start = Date.now();
+    const { requestId, falEndpoint } = this.saved;
+    if (!falEndpoint) {
+      const adapter = new ApimartImageGenerationAdapter(apimart());
+      if (tagged.operation === "generate") {
+        const { model, editableSvg } = tagged.payload;
+        if (model && canApimartMidjourneyExecuteModel(model))
+          return new ApimartMidjourneyAdapter(apimart()).downloadImages(
+            requestId,
+            start,
+            this.deadlineMs,
+          );
+        if (editableSvg && model === "nano-banana-3") {
+          const { svgText } = await adapter.downloadSvg(requestId, start, this.deadlineMs);
+          const { layers } = await unpackGeneratedArtwork(svgText);
+          const totalDurationMs = Date.now() - start;
+          return {
+            images: layers.map((layer) => ({ ...layer, durationMs: totalDurationMs })),
+            totalDurationMs,
+            providerRequestId: requestId,
+          };
+        }
+      }
+      const result = await adapter.downloadImages(requestId, start, this.deadlineMs);
+      if (tagged.operation !== "generate") result.images = result.images.slice(0, 1);
+      return result;
+    }
+    const result = await this.falResult();
+    if (tagged.operation === "generate") {
+      const { model, aspectRatio, imageSize, editableSvg } = tagged.payload;
+      return downloadFalImages(
+        result,
+        model ?? "nano-banana-2",
+        calculateDimensions(aspectRatio ?? "1:1", imageSize ?? "1K"),
+        editableSvg,
+        start,
+      );
+    }
+    let image: GenerateImageResult;
+    switch (tagged.operation) {
+      case "bg_remove":
+        image = await downloadFalBackground(result, start);
+        break;
+      case "vectorize":
+        image = await downloadFalVector(result, start);
+        break;
+      case "expand":
+        image = await downloadFalExpansion(
+          result.data,
+          falEndpoint,
+          tagged.payload.targetWidth,
+          tagged.payload.targetHeight,
+          start,
+        );
+        break;
+      case "upscale": {
+        const upscaled = await downloadFalUpscale(result, start);
+        const { default: sharp } = await import("sharp");
+        const { width, height } = await sharp(upscaled.imageData).metadata();
+        image = { ...upscaled, width, height };
+        break;
+      }
+      default:
+        throw new Error("Unsupported fal operation");
+    }
+    return { images: [image], totalDurationMs: image.durationMs, providerRequestId: requestId };
+  }
+}
+export function recoveryError(error: unknown, reader: ProviderResultReader) {
+  if (reader.signal.aborted || reader.deadlineMs <= Date.now())
+    return new ApimartTimeoutError("Provider recovery deadline expired");
+  return error;
+}

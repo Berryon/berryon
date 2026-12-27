@@ -48,6 +48,27 @@ describe("byok-store cloud-mode isolation", () => {
     expect(dbImportSpy).not.toHaveBeenCalled();
   });
 
+  it("requires the same unchanged personal key for a pre-upgrade provider ID", async () => {
+    vi.stubEnv("SELF_HOST_MODE", "true");
+    vi.stubEnv("BYOK_ENCRYPTION_KEY", "test-byok-secret-with-at-least-32-chars");
+    const original = { provider: "fal", startedAt: new Date(2000) };
+    const saved = {
+      provider: "fal",
+      encryptedKey: encryptApiKey("original", { aad: "desktop-user:fal" }),
+      updatedAt: new Date(1000),
+    };
+    mockState.rows = [saved];
+    expect((await getByokOverridesForUser("desktop-user", original))?.falApiKey).toBe("original");
+    mockState.rows = [{ ...saved, updatedAt: new Date(3000) }];
+    await expect(getByokOverridesForUser("desktop-user", original)).rejects.toThrow(
+      "original personal",
+    );
+    mockState.rows = [];
+    await expect(getByokOverridesForUser("desktop-user", original)).rejects.toThrow(
+      "original personal",
+    );
+  });
+
   it("preserves allowed loopback base URLs and fails closed when local endpoints are disabled", async () => {
     vi.stubEnv("SELF_HOST_MODE", "true");
     vi.stubEnv("DESKTOP_MODE", "true");
