@@ -14,7 +14,7 @@ import { ApiError, projectId, setup } from "./use-node-flow-test-harness";
 
 const dom = installDomTestGlobals();
 after(() => dom.restore());
-const { flowRunView } = await import("./use-flow-server-runs");
+const { flowRunPollInterval, flowRunView } = await import("./use-flow-server-runs");
 
 function fixture() {
   const base = createNodeFlowDocument();
@@ -174,4 +174,13 @@ test("readback proves a lost PATCH committed before the run finished", async () 
   assert.equal(harness.render().document.runs.length, 1);
   assert.equal(harness.render().dirty, false);
   harness.unmount();
+});
+
+test("a canvas stops asking for runs when the server does not offer them", () => {
+  const { runs } = fixture().server.list;
+  const active = [{ ...runs[0]!, status: "active" as const }];
+  assert.equal(flowRunPollInterval({ enabled: false, revision: 1, runs }), false);
+  assert.equal(flowRunPollInterval({ enabled: false, revision: 1, runs: active }), 2000);
+  assert.equal(flowRunPollInterval({ enabled: true, revision: 1, runs }), 10000);
+  assert.equal(flowRunPollInterval(undefined), 10000);
 });

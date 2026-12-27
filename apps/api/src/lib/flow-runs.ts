@@ -156,6 +156,8 @@ export async function approveFlowRun(userId: string, input: FlowApproval) {
   });
 }
 
+const RECENT_RUNS = 20;
+
 export async function listFlowRuns(userId: string, projectId: string): Promise<FlowRunList> {
   return db.transaction(
     async (tx) => {
@@ -179,7 +181,7 @@ export async function listFlowRuns(userId: string, projectId: string): Promise<F
         .from(flowRuns)
         .where(and(eq(flowRuns.projectId, projectId), eq(flowRuns.userId, userId)))
         .orderBy(desc(isNull(flowRuns.finishedAt)), desc(flowRuns.sequence))
-        .limit(60);
+        .limit(RECENT_RUNS);
       const items = runs.length
         ? await tx
             .select({
@@ -487,7 +489,7 @@ async function prepare(c: Claim, checkpoint?: Checkpoint) {
 
 async function admit(c: Claim, step: Step, checkpoint?: Checkpoint) {
   const req = step.submission!.request;
-  if (req.kind === "image-edit") reject("FLOW_INVALID_INPUT", 400);
+  if (req.kind !== "image" && req.kind !== "video") reject("FLOW_INVALID_INPUT", 400);
   const command =
     req.kind === "image"
       ? prepareFlowImageGeneration(req.input)(null)
@@ -600,19 +602,25 @@ export async function advanceFlowRun(checkpoint?: Checkpoint) {
   return true;
 }
 
+const SWEEP_LANES = 4;
+
 export function startFlowSweep() {
   let running: Promise<void> | undefined;
   let stopped = false;
-  async function pass() {
+  async function lane() {
     for (let i = 0; i < 8 && !stopped; i++) if (!(await advanceFlowRun())) break;
+  }
+  async function pass() {
+    const lanes = await Promise.allSettled(Array.from({ length: SWEEP_LANES }, lane));
+    for (const result of lanes)
+      if (result.status === "rejected")
+        appLogger.error({ err: result.reason }, "Flow sweep failed");
   }
   function tick() {
     if (!running && !stopped)
-      running = pass()
-        .catch((err) => appLogger.error({ err }, "Flow sweep failed"))
-        .finally(() => {
-          running = undefined;
-        });
+      running = pass().finally(() => {
+        running = undefined;
+      });
   }
   const timer = setInterval(tick, env.FLOW_SERVER_RUNS === "true" ? 2500 : 30000);
   timer.unref();

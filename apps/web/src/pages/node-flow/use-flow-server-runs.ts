@@ -40,13 +40,18 @@ async function getRuns(
     throw error;
   }
 }
+export function flowRunPollInterval(list: FlowRunList | undefined): number | false {
+  if (list?.runs.some(flowRunActive)) return 2000;
+  return list?.enabled === false ? false : 10000;
+}
+
 export function useFlowRunFeed(projectId: string, ownerId: string | undefined) {
   const client = useQueryClient();
   const query = useQuery({
     queryKey: ["flow-runs", ownerId, projectId],
     queryFn: ({ signal }) => getRuns(projectId, ownerId, signal),
     enabled: !!ownerId,
-    refetchInterval: (q) => (q.state.data?.runs.some(flowRunActive) ? 2000 : 10000),
+    refetchInterval: (q) => flowRunPollInterval(q.state.data),
     refetchOnWindowFocus: "always",
     refetchOnMount: "always",
   });
