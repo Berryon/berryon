@@ -51,7 +51,10 @@ const APIMART_VIDEO_MODELS = [
   MUSE_VIDEO_2_MODEL_ID,
 ] as const satisfies readonly VideoModel[];
 
-const APIMART_VIDEO_EDIT_MODELS = ["happy-horse"] as const satisfies readonly VideoModel[];
+const APIMART_VIDEO_EDIT_MODELS = [
+  "happy-horse",
+  "happywan",
+] as const satisfies readonly VideoModel[];
 
 const apimartImageModels = new Set<string>(APIMART_IMAGE_MODELS);
 const apimartMidjourneyModels = new Set<string>(APIMART_MIDJOURNEY_MODELS);
@@ -81,6 +84,7 @@ export const WORKFLOW_CAPABILITY_KEYS = [
   capabilityKey("decompose", "apimart", "seedream-5-pro"),
   capabilityKey("decompose", "fal", "bria-ad-delayer"),
   ...APIMART_VIDEO_MODELS.map((model) => capabilityKey("video_generate", "apimart", model)),
+  capabilityKey("video_edit", "fal", "fal-ai/seedvr/upscale/video"),
   ...APIMART_VIDEO_EDIT_MODELS.map((model) => capabilityKey("video_edit", "apimart", model)),
 ] as const;
 
@@ -90,6 +94,8 @@ export function getWorkflowCapabilityProvider(input: {
   mediaInputCount?: number;
   tariffs?: PricingTariffSnapshot | null;
 }): AIProvider | null {
+  if (input.taskType === "video_edit" && input.providerModel === "fal-ai/seedvr/upscale/video")
+    return "fal";
   if (input.taskType === "image_inpaint") {
     return input.providerModel === "nano-banana-3" || input.providerModel === "gpt-image-2-official"
       ? "apimart"

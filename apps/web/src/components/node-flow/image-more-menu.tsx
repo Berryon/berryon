@@ -1,3 +1,4 @@
+import { GridNineIcon } from "@phosphor-icons/react";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -46,50 +47,64 @@ export function NodeFlowImageMoreMenu({ source, disabled, onSplit }: NodeFlowIma
   );
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="nf-media-tool"
-          data-image-more-trigger="true"
-          disabled={unavailable || splitting}
-          aria-label={t("imageTools.moreTitle")}
-          title={t("imageTools.moreTitle")}
-        >
-          <FlowIcon name="toolbar-more" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        side="bottom"
-        align="start"
-        sideOffset={8}
-        aria-label={t("imageTools.moreTitle")}
-        className="nf-image-controls-popover nf-image-more-popover nodrag nopan nowheel"
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="nf-media-tool"
+        disabled={unavailable || splitting}
+        aria-label={t(splitting ? "imageTools.splitting" : "aiEdit.splitNine")}
+        title={t("aiEdit.splitNine")}
+        onClick={() => void split(3)}
       >
-        <div ref={nodeFlowWheelGuard} className="nf-image-more-list">
-          <span className="nf-image-more-heading">{t("imageTools.quickSplit")}</span>
-          {NODE_FLOW_IMAGE_GRID_SIZES.map((grid) => (
-            <Button
-              key={grid}
-              type="button"
-              variant="ghost"
-              className="nf-image-more-option"
-              data-image-split={grid}
-              disabled={unavailable || splitting}
-              onClick={() => void split(grid)}
-            >
-              {t("imageTools.splitGrid", { size: grid })}
-            </Button>
-          ))}
-          {splitting && (
-            <span role="status" className="nf-image-more-status">
-              {t("imageTools.splitting")}
-            </span>
-          )}
-        </div>
-      </PopoverContent>
-    </Popover>
+        <GridNineIcon aria-hidden />
+      </Button>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="nf-media-tool"
+            data-image-more-trigger="true"
+            disabled={unavailable || splitting}
+            aria-label={t("imageTools.moreTitle")}
+            title={t("imageTools.moreTitle")}
+          >
+            <FlowIcon name="toolbar-more" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          side="bottom"
+          align="start"
+          sideOffset={8}
+          aria-label={t("imageTools.moreTitle")}
+          className="nf-image-controls-popover nf-image-more-popover nodrag nopan nowheel"
+        >
+          <div ref={nodeFlowWheelGuard} className="nf-image-more-list">
+            <span className="nf-image-more-heading">{t("imageTools.quickSplit")}</span>
+            {NODE_FLOW_IMAGE_GRID_SIZES.map((grid) => (
+              <Button
+                key={grid}
+                type="button"
+                variant="ghost"
+                className="nf-image-more-option"
+                data-image-split={grid}
+                disabled={unavailable || splitting}
+                onClick={() => void split(grid)}
+              >
+                {t("imageTools.splitGrid", { size: grid })}
+              </Button>
+            ))}
+            {splitting && (
+              <span role="status" className="nf-image-more-status">
+                {t("imageTools.splitting")}
+              </span>
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
+    </>
   );
 }

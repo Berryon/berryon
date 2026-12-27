@@ -23,6 +23,7 @@ import {
   buildApimartVideoGenerationBody,
 } from "./apimart-video-adapter";
 import { getValidatedCatalogVideoModel } from "./catalog-video-model";
+import { falVideoEditSubmission } from "./fal-video-request";
 import type { SubmitGenerationRequest } from "./generation-task-pricing";
 import { buildSeedreamLayerizeBody } from "./seedream-layerize-adapter";
 
@@ -157,6 +158,14 @@ export function compileGenerationExecutionSpec(
     );
   }
 
+  if (
+    request.type === "video_edit" &&
+    provider === "fal" &&
+    request.request.model === "fal-ai/seedvr/upscale/video"
+  ) {
+    const { endpoint, input } = falVideoEditSubmission(request.request);
+    return spec("fal-video", endpoint, input);
+  }
   if (request.type === "video_edit" && provider === "apimart") {
     return spec(
       "apimart-video",

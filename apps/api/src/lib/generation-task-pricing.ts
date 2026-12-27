@@ -34,6 +34,7 @@ import {
   quoteUpscaleMicroUsd,
   quoteVideoEditMicroUsd,
   quoteVideoMicroUsd,
+  quoteVideoToolMicroUsd,
   resolveImageOutputCount,
 } from "@repo/shared";
 import type { generationTasks } from "../db/schema";
@@ -218,6 +219,7 @@ export async function getTaskQuote(
   }
 
   if (input.type === "video_edit") {
+    if ("tool" in input.request) return quoteVideoToolMicroUsd(input.request, runtime);
     return quoteVideoEditMicroUsd(
       {
         duration: input.request.inputDuration,

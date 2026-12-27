@@ -13,7 +13,6 @@ import {
 } from "@repo/shared";
 import sharp from "sharp";
 import {
-  buildFalVideoEditRequest,
   buildFalVideoRequest,
   calculateDimensions,
   downloadFalFile,
@@ -22,7 +21,11 @@ import {
   resolveToUrl,
   resolveVideoToUrl,
 } from "./fal-ai-utils";
-import { assertFalVideoEditRequest, assertFalVideoRequest } from "./fal-video-request";
+import {
+  assertFalVideoEditRequest,
+  assertFalVideoRequest,
+  falVideoEditSubmission,
+} from "./fal-video-request";
 import { downloadFalVideoResult, subscribeFalVideo } from "./fal-video-subscribe";
 import type {
   EditVideoParams,
@@ -415,18 +418,16 @@ export async function editFalVideo(params: EditVideoParams): Promise<GenerateVid
     Promise.all((params.referenceImages ?? []).map(resolveToUrl)),
   ]);
 
-  const { endpoint: falEndpoint, input } = buildFalVideoEditRequest({
-    prompt: params.prompt,
-    model: modelId,
+  const { endpoint: falEndpoint, input } = falVideoEditSubmission(
+    params,
     videoUrl,
-    resolution: params.resolution,
     referenceImageUrls,
-  });
+  );
 
   console.log("[fal.ai] Starting video edit", {
     model: modelId,
     falEndpoint,
-    resolution: input.resolution,
+    resolution: params.resolution,
     referenceImageCount: referenceImageUrls.length,
   });
 

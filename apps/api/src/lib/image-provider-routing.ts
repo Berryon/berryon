@@ -57,7 +57,11 @@ export function getGenerationTaskProvider(params: ProviderRoutingParams): {
       ? getImageRequestProvider(params.request, registeredProvider)
       : registeredProvider;
 
-  if (!isSelfHostMode() || isImageTool(params.taskType)) {
+  if (
+    !isSelfHostMode() ||
+    isImageTool(params.taskType) ||
+    (params.taskType === "video_edit" && params.providerModel === "happywan")
+  ) {
     return { provider, registeredProvider };
   }
 
@@ -96,7 +100,12 @@ export function canExecuteGenerationTaskProvider(
     taskType: string;
   },
 ): boolean {
-  if (isSelfHostMode() && isImageTool(params.taskType) && aiService.canExecuteProvider) {
+  if (
+    isSelfHostMode() &&
+    (isImageTool(params.taskType) ||
+      (params.taskType === "video_edit" && params.providerModel === "happywan")) &&
+    aiService.canExecuteProvider
+  ) {
     return (
       aiService.canExecuteProvider(params.provider) &&
       aiService.canExecuteModel(params.providerModel)
