@@ -22,18 +22,20 @@ import { refreshWebPricingTariffs } from "@/lib/pricing-tariffs-client";
 import type { useNodeFlow } from "./use-node-flow";
 import type { NodeFlowGroupExecutionController } from "./use-node-flow-group-execution";
 
-async function getRuns(
+export async function getRuns(
   projectId: string,
   ownerId: string | undefined,
   signal?: AbortSignal,
 ): Promise<FlowRunList> {
   try {
-    return await unwrap(
+    const list = await unwrap(
       quietApi.api["flow-runs"][":projectId"].$get(
         { param: { projectId } },
         { ...accountRequest(ownerId), init: { signal, cache: "no-store" } },
       ),
     );
+    if (!Array.isArray(list.runs)) throw new Error("Unexpected run list");
+    return list;
   } catch (error) {
     if (error instanceof ApiError && error.status === 404 && !error.code)
       return { enabled: false, runs: [], revision: 0 };

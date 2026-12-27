@@ -14,7 +14,7 @@ import { ApiError, projectId, setup } from "./use-node-flow-test-harness";
 
 const dom = installDomTestGlobals();
 after(() => dom.restore());
-const { flowRunPollInterval, flowRunView } = await import("./use-flow-server-runs");
+const { flowRunPollInterval, flowRunView, getRuns } = await import("./use-flow-server-runs");
 
 function fixture() {
   const base = createNodeFlowDocument();
@@ -183,4 +183,13 @@ test("a canvas stops asking for runs when the server does not offer them", () =>
   assert.equal(flowRunPollInterval({ enabled: false, revision: 1, runs: active }), 2000);
   assert.equal(flowRunPollInterval({ enabled: true, revision: 1, runs }), 10000);
   assert.equal(flowRunPollInterval(undefined), 10000);
+});
+
+test("an unexpected run list is an error instead of a broken canvas", async (t) => {
+  const reply = (body: unknown, status = 200) =>
+    t.mock.method(globalThis, "fetch", async () => Response.json(body, { status }));
+  reply({ success: true, data: { items: [] } });
+  await assert.rejects(getRuns(projectId, "owner"), /Unexpected run list/);
+  reply("404 Not Found", 404);
+  assert.deepEqual(await getRuns(projectId, "owner"), { enabled: false, runs: [], revision: 0 });
 });

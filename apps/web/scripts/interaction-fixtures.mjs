@@ -263,6 +263,11 @@ export async function installFixtures(context, delays = new Map()) {
         json: { success: true, data: { entries: [entry], pagination: { total: 1 } } },
       });
     }
+    if (path.startsWith("/api/flow-runs/"))
+      return route.fulfill({
+        headers,
+        json: { success: true, data: { enabled: false, revision: 0, runs: [] } },
+      });
     if (path === "/api/projects/list") {
       const { editorType, page, limit } = req.postDataJSON();
       const rows =
