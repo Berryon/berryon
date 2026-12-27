@@ -16,6 +16,8 @@ test("sanitizes review invitation path tokens and project query tokens", () => {
 });
 
 test("recognizes review URLs without changing ordinary URLs", () => {
+  assert.equal(sanitizeReviewUrl("/review/flow/one#secret"), "/review/flow/one");
+  assert.equal(isReviewUrl("/review/flow/one#secret"), true);
   const ordinaryUrl = "/projects/project-1?token=ordinary-filter";
   assert.equal(isReviewUrl("/review/project/project-1?token=secret"), true);
   assert.equal(isReviewUrl("/review/invite/secret"), true);
