@@ -23,6 +23,27 @@ import { workspaceDrawers } from "./canvas-workspace-drawers";
 import { skillCopy } from "./skill-catalog";
 
 export const canvas = {
+  inspiration: {
+    title: "图片灵感",
+    count: "已选 {{count}} 张",
+    item: "图 {{number}}",
+    light: "光影",
+    composition: "构图",
+    palette: "配色",
+    material: "材质",
+    hint: "点选图片，指定参考重点。仅供灵感参考。",
+    apply: "把设计要求加入输入框",
+    expired: "预览不可用",
+    preview: "放大查看{{label}}",
+    rights: "外部图片仅供参考，使用权尚未核实。",
+    select: "选作参考",
+    remove: "取消选择",
+    similar: "找相似方向",
+    more: "请按这些视觉特征再搜一组参考图，仅找灵感，先别生图。视觉描述「{{description}}」",
+    prompt: "请按这些参考要点整理设计方案，保留我的主体，先别生图。{{brief}}",
+    added: "已加入输入框，可编辑后发送。",
+    busy: "请等当前操作结束，再切换到 Agent 模式添加。",
+  },
   delivery,
   appendLab,
   newModel: "NEW",

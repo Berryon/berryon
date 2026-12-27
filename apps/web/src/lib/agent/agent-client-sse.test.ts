@@ -6,6 +6,7 @@ import { i18n } from "@/i18n";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { postCanvasActionAck } from "./agent-action-ack";
 import { processSSEEvent } from "./agent-sse-events";
+import { inspirationPreview } from "./inspiration-previews";
 
 function resetAgentStore(): void {
   useAgentStore.setState({
@@ -595,4 +596,50 @@ test("invalid question, steering and completion frames still reject the stream",
       SyntaxError,
     );
   }
+});
+
+test("temporary image previews ignore stale requests and attach to the right visual action", async () => {
+  resetAgentStore();
+  const id = crypto.randomUUID(),
+    projectId = "inspiration",
+    requestId = "active",
+    url = "https://search-image.deepseeksvc.com/image/session";
+  const store = useAgentStore.getState();
+  store.beginRequest(projectId, requestId, new AbortController());
+  store.addMessage("assistant", "Here are two directions.");
+  const emit = (event: string, data: unknown, request = requestId) =>
+    processSSEEvent(`event: ${event}\ndata: ${JSON.stringify(data)}`, fakeEditor, {
+      request: { projectId, requestId: request },
+    });
+  await emit("inspiration_previews", [{ id, url }], "stale");
+  assert.equal(inspirationPreview(id), undefined);
+  await emit("inspiration_previews", [{ id, url }]);
+  const notes = {
+    label: "Morning",
+    light: "soft",
+    composition: "offset",
+    palette: "peach",
+    material: "glass",
+  };
+  const webSearch = {
+    mode: "text_to_image",
+    sources: [{ url: "https://example.org", title: "Morning" }],
+    cards: [{ id, sourceIndex: 0, notes }],
+    retrievedAt: new Date().toISOString(),
+  };
+  await emit("action_status", {
+    toolCallId: "search",
+    type: "web_search",
+    status: "success",
+    label: "Search",
+    webSearch,
+  });
+  const action = useAgentStore
+    .getState()
+    .chatHistory.at(-1)
+    ?.segments.find((s) => s.type === "action");
+  assert.deepEqual(action?.action.webSearch, webSearch);
+  assert.equal(inspirationPreview(id), url);
+  assert.equal(JSON.stringify(action).includes(url), false);
+  store.finishRequest(requestId);
 });

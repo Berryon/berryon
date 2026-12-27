@@ -255,6 +255,108 @@ describe("handleWebSearch", () => {
     expect(ctx.toolResultTexts[0]?.text).not.toContain("127.0.0.1");
   });
 
+  it("combines two searches in one review, preserves attribution, and keeps expiring URLs out of history", async () => {
+    const thumb = "https://search-image.deepseeksvc.com/image/";
+    const bytes = await Promise.all(
+      ["blue", "red"].map((background) =>
+        sharp({ create: { width: 150, height: 150, channels: 3, background } })
+          .png()
+          .toBuffer(),
+      ),
+    );
+    const fetchMock = vi.fn<typeof fetch>(async (url, init) => {
+      if (String(url).startsWith(thumb))
+        return new Response(new Uint8Array(bytes[String(url).endsWith("blue") ? 0 : 1]), {
+          headers: { "content-type": "image/png" },
+        });
+      const { query } = JSON.parse(String(init?.body));
+      return Response.json({
+        results: [
+          {
+            url: `https://example.com/${query}`,
+            title: query,
+            image: { thumbnail_url: thumb + query },
+          },
+        ],
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const notes = {
+      label: "Warm",
+      light: "Soft",
+      composition: "Diagonal",
+      palette: "Scarlet",
+      material: "Paper",
+    };
+    const curateImages = vi.fn(async () => ({ picks: [{ index: 2, ...notes }] }));
+    const ctx = makeContext({ curateImages }),
+      stream = makeStream();
+    const result = await handleWebSearch(
+      {
+        toolUseId: "two",
+        name: "web_search",
+        input: { mode: "text_to_image", query: "blue", alternateQuery: "red" },
+      },
+      stream,
+      ctx,
+    );
+    expect(curateImages).toHaveBeenCalledTimes(1);
+    expect(result.webSearch?.cards).toEqual([{ id: expect.any(String), sourceIndex: 0, notes }]);
+    expect(result.webSearch?.sources[0].url).toBe("https://example.com/red");
+    expect(ctx.webSearchBudget?.attempts).toBe(2);
+    expect(mockRecordAgentRunUsage).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify([result, ctx.toolResultTexts])).not.toContain(thumb);
+    expect(stream.writeSSE).toHaveBeenCalledWith({
+      event: "inspiration_previews",
+      data: JSON.stringify([{ id: result.webSearch?.cards?.[0].id, url: `${thumb}red` }]),
+    });
+  });
+
+  it("keeps sources if one direction fails and the vision model is unavailable", async () => {
+    const bytes = await sharp({
+      create: { width: 150, height: 150, channels: 3, background: "blue" },
+    })
+      .png()
+      .toBuffer();
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response("", { status: 503 }))
+        .mockResolvedValueOnce(
+          Response.json({
+            results: [
+              {
+                title: "Shape",
+                url: "https://example.com/shape",
+                image: { thumbnail_url: "https://search-image.deepseeksvc.com/image/a" },
+              },
+            ],
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(new Uint8Array(bytes), { headers: { "content-type": "image/png" } }),
+        ),
+    );
+    const curateImages = vi.fn().mockRejectedValue(new Error("model unavailable"));
+    const ctx = makeContext({ curateImages });
+    const result = await handleWebSearch(
+      {
+        toolUseId: "partial",
+        name: "web_search",
+        input: { mode: "text_to_image", query: "leaf", alternateQuery: "shape" },
+      },
+      makeStream(),
+      ctx,
+    );
+    expect(result.status).toBe("success");
+    expect(curateImages).toHaveBeenCalledOnce();
+    expect(result.webSearch?.sources).toHaveLength(1);
+    expect(result.webSearch?.cards).toBeUndefined();
+    expect(mockRecordAgentRunUsage).toHaveBeenCalledOnce();
+    expect(JSON.parse(ctx.toolResultTexts[0].text).partialSearch).toBe(true);
+  });
+
   it("crops after EXIF orientation and before resizing, without forwarding the original", async () => {
     const sourceJpeg = await sharp({
       create: {

@@ -37,6 +37,7 @@ import type { EmitActionContext } from "./emit-action";
 import { verifyCopyWithModel } from "./generation-copy-verifier";
 import { isGenerationPolicyBlock } from "./generation-policy";
 import { ImageReferenceCorrectionError } from "./image-reference-recovery";
+import { curateWithModel } from "./inspiration";
 import { createCanvasDispatchPersistence } from "./mastra-canvas-dispatch-persistence";
 import { deepSeekStep } from "./mastra-model";
 import {
@@ -412,6 +413,7 @@ export async function runMastraAgentRuntime({
       ...(resume && resume.question.kind !== "image" ? [resume.answer].flat() : []),
       ...(copySources ?? [userMessage]),
     ],
+    curateImages: curateWithModel(usageMeter.model({ model, identity }, "visual_research")),
     verifyCopy: verifyCopyWithModel(
       usageMeter.model({ model, identity }, "copy_verifier"),
       abort.signal,

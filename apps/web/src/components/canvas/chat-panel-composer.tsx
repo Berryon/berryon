@@ -5,8 +5,10 @@ import {
   type ChangeEvent,
   type DragEvent,
   type ReactNode,
+  type Ref,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
@@ -88,10 +90,12 @@ function getChatDraftStorageKey(projectId: string | null) {
 }
 
 export function ChatPanelComposer({
+  directionRef,
   disabled = false,
   onInitialDraftHandled,
   accessory,
 }: {
+  directionRef?: Ref<(text: string) => boolean>;
   disabled?: boolean;
   onInitialDraftHandled?: () => void;
   /** Project-level generation context shown beside the skill picker, e.g. the brand kit. */
@@ -275,6 +279,19 @@ export function ChatPanelComposer({
     composerEditorRef.current?.insertReferences(pendingReferences, false);
     setPendingReferences([]);
   }, [pendingReferences]);
+  useImperativeHandle(directionRef, () => (text: string) => {
+    if (
+      composerDisabled ||
+      isSubmitting ||
+      isWorking ||
+      chatComposerMode !== "agent" ||
+      !projectId ||
+      useAIStore.getState().projectId !== projectId ||
+      useAgentStore.getState().activeProjectId !== projectId
+    )
+      return false;
+    return composerEditorRef.current?.appendDirection?.(text) ?? false;
+  });
   const canUseSelectedCanvasImages = selectedCanvasReferences.length > 0;
   const canSend =
     !composerDisabled &&

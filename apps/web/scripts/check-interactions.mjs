@@ -81,6 +81,21 @@ try {
       '[data-agent-composer-input]:focus [data-composer-skill="photo-to-oil-painting"]',
     );
     await skillChip.getByRole("button", { name: "Remove skill", exact: true }).waitFor();
+    await button("Preview Quiet studio").click();
+    await dialog.getByText("Matte paper").waitFor();
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    await button("Quiet studio").click();
+    await page.locator("[data-inspiration]").getByRole("button", { name: "Material" }).click();
+    await button("Add direction to prompt").click();
+    const composer = page.locator("[data-agent-composer-input]").first();
+    await composer.filter({ hasText: "Matte paper" }).waitFor();
+    assert.ok((await composer.innerText()).includes("Matte paper"));
+    assert.equal(
+      await composer.locator('[data-composer-skill="photo-to-oil-painting"]').count(),
+      1,
+    );
+    console.log("PASS Visual references preview, Escape and draft insertion");
     await button("Model preferences").click();
     const automatic = dialog.getByRole("switch", { name: "Auto" });
     const models = dialog.getByRole("checkbox");

@@ -34,6 +34,7 @@ export interface ChatComposerEditorHandle extends ComposerPinCommands {
   insertMentionTrigger: () => void;
   insertReferences: (refs: RefImage[], focus?: boolean) => void;
   insertSkill: (skill: ComposerSkillAttrs | null, fromPicker?: boolean) => void;
+  appendDirection?: (text: string) => boolean;
   insertText: (text: string) => void;
   restore: (document: SerializedComposerDocument) => void;
   updateReference: (id: string, patch: Partial<ComposerReferenceAttrs>) => void;
@@ -312,6 +313,14 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
           // The picker unmounts its focused button before the next frame.
           if (fromPicker) editor.view.focus();
           else focusComposerEditor(editor);
+        },
+        appendDirection(text) {
+          if (!editor?.isEditable || editor.view.composing || !text) return false;
+          const end = editor.state.doc.content.size - 1;
+          const prefix = editor.isEmpty ? "" : " ";
+          editor.view.dispatch(editor.state.tr.insertText(prefix + text, end, end));
+          focusComposerEditor(editor, "end");
+          return true;
         },
         insertText(text) {
           if (!editor || !text) return;

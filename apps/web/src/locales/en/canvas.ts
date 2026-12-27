@@ -23,6 +23,28 @@ import { workspaceDrawers } from "./canvas-workspace-drawers";
 import { skillCopy } from "./skill-catalog";
 
 export const canvas = {
+  inspiration: {
+    title: "Visual references",
+    count: "{{count}} selected",
+    item: "No. {{number}}",
+    light: "Light",
+    composition: "Layout",
+    palette: "Color",
+    material: "Material",
+    hint: "Pick images and choose what to borrow. For inspiration only.",
+    apply: "Add direction to prompt",
+    expired: "Preview unavailable",
+    preview: "Preview {{label}}",
+    rights: "External reference only. Reuse rights have not been verified.",
+    select: "Select reference",
+    remove: "Deselect",
+    similar: "Find similar",
+    more: "Search for more visual references like these. Do not generate yet. Visual traits: “{{description}}”",
+    prompt:
+      "Keep my subject and draft a design plan using these visual traits. Do not generate yet. {{brief}}",
+    added: "Added to your draft. Review before sending.",
+    busy: "Wait for the current action to finish and switch to Agent mode.",
+  },
   delivery,
   appendLab,
   newModel: "NEW",
