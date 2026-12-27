@@ -106,7 +106,12 @@ jobs:
         if: runner.os == 'macOS'
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
-        run: brew install cmake meson ninja nasm pkgconf
+        run: |
+          pipx install meson==1.9.1
+          pipx install ninja==1.13.0
+          for tool in cmake nasm pkgconf; do
+            command -v "$tool" >/dev/null || brew install "$tool"
+          done
       - name: Install FFmpeg build tools (Linux)
         if: runner.os == 'Linux'
         run: |
