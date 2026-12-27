@@ -161,3 +161,29 @@ export interface TtsGenerateResult {
   mimeType: string;
   durationSeconds: number | null;
 }
+
+export const AUDIO_CLIP_MODELS = {
+  music: { label: "AI Music v6.1", minSeconds: 10, maxSeconds: 180, maxText: 1000 },
+  effect: { label: "ElevenLabs Sound Effects v2", minSeconds: 1, maxSeconds: 22, maxText: 450 },
+} as const;
+
+function clipFields(model: keyof typeof AUDIO_CLIP_MODELS) {
+  const spec = AUDIO_CLIP_MODELS[model];
+  return {
+    text: z.string().trim().min(1).max(spec.maxText),
+    durationSeconds: z.number().int().min(spec.minSeconds).max(spec.maxSeconds),
+    requestKey: z.string().trim().min(1).max(128),
+    approvedMicroUsd: z.number().int().nonnegative(),
+  };
+}
+
+export const audioClipSchema = z.discriminatedUnion("model", [
+  z.strictObject({ model: z.literal("music"), ...clipFields("music"), instrumental: z.boolean() }),
+  z.strictObject({ model: z.literal("effect"), ...clipFields("effect") }),
+]);
+
+export const audioGenerateSchema = z.union([ttsGenerateSchema, audioClipSchema]);
+export type AudioClipRequest = z.infer<typeof audioClipSchema>;
+export type AudioClipInput =
+  | Omit<Extract<AudioClipRequest, { model: "music" }>, "requestKey">
+  | Omit<Extract<AudioClipRequest, { model: "effect" }>, "requestKey">;
