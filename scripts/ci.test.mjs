@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { classifyChanges, discoverWorkspace } from "./ci.mjs";
+import { classifyChanges, discoverWorkspace, typecheckArgs } from "./ci.mjs";
 
 const ossWorkspace = {
   rootScripts: {
@@ -172,5 +172,19 @@ test("model launches and public content validation build the web app when presen
         file,
       );
     }
+  }
+});
+
+test("typechecks reuse Turbo results locally and always run from scratch in CI", () => {
+  const local = typecheckArgs(["@repo/api", "@repo/web"], false);
+  assert.ok(!local.includes("--force"));
+  assert.deepEqual(local.slice(-2), ["--filter=@repo/api", "--filter=@repo/web"]);
+  assert.ok(typecheckArgs(["@repo/api"], true).includes("--force"));
+});
+
+test("every TypeScript package exposes the shared typecheck task", () => {
+  const { packages } = discoverWorkspace();
+  for (const path of ["apps/api", "apps/web", "packages/shared", "packages/generation-core"]) {
+    assert.ok(packages.find((pkg) => pkg.path === path)?.scripts.typecheck, path);
   }
 });
