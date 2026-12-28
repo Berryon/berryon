@@ -30,6 +30,7 @@ function renderTopBar(selfHostMode: boolean) {
     "./canvas-agent-launcher": {},
     "./canvas-page-tabs": {},
     "./canvas-project-menu": {},
+    "./canvas-top-bar-parts": { TopBarEnd: "end", TopBarPill: "pill", TopBarStart: "start" },
     "./publish-modal": { PublishModal },
   };
   runInNewContext(
