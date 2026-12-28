@@ -1,5 +1,22 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  CaretDownIcon,
+  DownloadSimpleIcon,
+  FilmStripIcon,
+  FolderSimpleIcon,
+  VideoCameraIcon,
+  XIcon,
+} from "@phosphor-icons/react";
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Shimmer } from "@/components/ui/shimmer";
 import {
   createNodeFlowEditorZip,
   exportNodeFlowEditorHandoff,
@@ -7,7 +24,14 @@ import {
   type NodeFlowEditorHandoffFormat,
   type NodeFlowEditorHandoffReadme,
 } from "@/lib/node-flow-editor-handoff";
+import {
+  canExportNodeFlowFilmMp4,
+  exportNodeFlowTimelineFilm,
+  getNodeFlowFilmFileName,
+  type NodeFlowFilmExportProgress,
+} from "@/lib/node-flow-film-export";
 import type { NodeFlowTimelinePlan } from "@/lib/node-flow-timeline";
+import type { NodeFlowTimelineExport, NodeFlowTimelineHandle } from "./timeline";
 
 export type NodeFlowEditorHandoffSink = (
   format: NodeFlowEditorHandoffFormat,
@@ -18,15 +42,22 @@ export type NodeFlowEditorHandoffSink = (
 export interface NodeFlowEditorHandoffProps {
   plan: NodeFlowTimelinePlan;
   onExport?: NodeFlowEditorHandoffSink;
+  film?: {
+    sink?: NodeFlowTimelineExport;
+    handleRef?: Ref<NodeFlowTimelineHandle>;
+    onBusy?: (busy: boolean) => void;
+    pause: () => void;
+  };
 }
 
+type Format = NodeFlowEditorHandoffFormat | "film";
 type HandoffState =
   | { kind: "idle" }
-  | { kind: "preparing"; format: NodeFlowEditorHandoffFormat }
-  | { kind: "done"; format: NodeFlowEditorHandoffFormat; url: string; fileName: string }
+  | { kind: "preparing"; format: Format; progress?: NodeFlowFilmExportProgress }
+  | { kind: "done"; format: Format; url: string; fileName: string }
   | {
       kind: "error";
-      format: NodeFlowEditorHandoffFormat;
+      format: Format;
       code?: string;
       fileName?: string | null;
     };
@@ -47,7 +78,7 @@ function readmeFor(t: (key: string) => string): NodeFlowEditorHandoffReadme {
   };
 }
 
-export function NodeFlowEditorHandoff({ plan, onExport }: NodeFlowEditorHandoffProps) {
+export function NodeFlowEditorHandoff({ plan, onExport, film }: NodeFlowEditorHandoffProps) {
   const { t } = useTranslation("nodeFlow");
   const [state, setState] = useState<HandoffState>({ kind: "idle" });
   const controllerRef = useRef<AbortController | null>(null);
@@ -61,8 +92,9 @@ export function NodeFlowEditorHandoff({ plan, onExport }: NodeFlowEditorHandoffP
     [objectUrl],
   );
 
-  const run = async (format: NodeFlowEditorHandoffFormat) => {
+  const run = async (format: Format) => {
     if (state.kind === "preparing" || plan.shots.length === 0) return;
+    film?.pause();
     const controller = new AbortController();
     controllerRef.current?.abort();
     controllerRef.current = controller;
@@ -99,7 +131,26 @@ export function NodeFlowEditorHandoff({ plan, onExport }: NodeFlowEditorHandoffP
             readme: readmeFor(t),
           });
         });
-      const result = await sink(format, plan, controller.signal);
+      const exportFilm = async () => {
+        let last = -1;
+        const result = await (film?.sink ?? exportNodeFlowTimelineFilm)(
+          plan,
+          (progress) => {
+            const percent = Math.floor(
+              (progress.completedSeconds / Math.max(progress.totalSeconds, 0.001)) * 100,
+            );
+            if (controller.signal.aborted || (last === percent && progress.phase === "rendering"))
+              return;
+            last = percent;
+            setState({ kind: "preparing", format, progress });
+          },
+          { quality: plan.exportQuality },
+        );
+        return { blob: result.blob, fileName: getNodeFlowFilmFileName(plan, result.mimeType) };
+      };
+      const result =
+        format === "film" ? await exportFilm() : await sink(format, plan, controller.signal);
+      if (controller.signal.aborted) return;
       const url = typeof URL.createObjectURL === "function" ? URL.createObjectURL(result.blob) : "";
       setState({ kind: "done", format, url, fileName: result.fileName });
     } catch (error) {
@@ -118,6 +169,7 @@ export function NodeFlowEditorHandoff({ plan, onExport }: NodeFlowEditorHandoffP
   };
 
   const errorText = (error: HandoffState & { kind: "error" }): string => {
+    if (error.format === "film") return t("timeline.exportFailed");
     if (error.code === "no-shots") return t("timeline.editorHandoff.errors.noShots");
     if (error.code === "media-download-failed")
       return t("timeline.editorHandoff.errors.mediaDownloadFailed", { name: error.fileName ?? "" });
@@ -126,63 +178,127 @@ export function NodeFlowEditorHandoff({ plan, onExport }: NodeFlowEditorHandoffP
     return t("timeline.editorHandoff.failed");
   };
 
+  const trigger = useRef<HTMLButtonElement>(null);
+  useImperativeHandle(film?.handleRef, () => ({
+    exportFilm: () => void run("film"),
+    revealExport: () => trigger.current?.focus(),
+  }));
+  const busy = state.kind === "preparing";
+  const onBusy = film?.onBusy;
+  useEffect(() => {
+    onBusy?.(busy);
+  }, [busy, onBusy]);
+  const progress = state.kind === "preparing" ? state.progress : null;
+  const percent = progress
+    ? Math.floor((100 * progress.completedSeconds) / Math.max(0.001, progress.totalSeconds))
+    : 0;
+  const projects = (["fcpxml", "capcut"] as const).map((format) => {
+    const content = (
+      <>
+        {format === "fcpxml" ? <FolderSimpleIcon /> : <FilmStripIcon />}
+        {t(`timeline.editorHandoff.${format}`)}
+      </>
+    );
+    const props = {
+      [`data-editor-handoff-${format}`]: "true",
+      title: format === "capcut" ? t("timeline.editorHandoff.capcutHint") : undefined,
+    };
+    return film ? (
+      <DropdownMenuItem key={format} {...props} onSelect={() => void run(format)}>
+        {content}
+      </DropdownMenuItem>
+    ) : (
+      <Button
+        key={format}
+        {...props}
+        variant="ghost"
+        disabled={busy}
+        onClick={() => void run(format)}
+      >
+        {content}
+      </Button>
+    );
+  });
   return (
-    <div className="nf-timeline-editor-handoff flex flex-col gap-2" data-editor-handoff="true">
-      <div className="nf-timeline-footer-row">
-        <span className="nf-timeline-transition-label">{t("timeline.editorHandoff.title")}</span>
-      </div>
-      <p className="nf-timeline-hint">{t("timeline.editorHandoff.hint")}</p>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className="nf-timeline-transition-option whitespace-nowrap disabled:opacity-50"
-          data-editor-handoff-fcpxml="true"
-          disabled={state.kind === "preparing"}
-          onClick={() => void run("fcpxml")}
-        >
-          {t("timeline.editorHandoff.fcpxml")}
-        </button>
-        <button
-          type="button"
-          className="nf-timeline-transition-option whitespace-nowrap disabled:opacity-50"
-          data-editor-handoff-capcut="true"
-          disabled={state.kind === "preparing"}
-          onClick={() => void run("capcut")}
-        >
-          {t("timeline.editorHandoff.capcut")}
-        </button>
-      </div>
-      <p className="nf-timeline-hint">{t("timeline.editorHandoff.capcutHint")}</p>
+    <div className="flex items-center gap-2 text-xs" data-editor-handoff>
       {state.kind === "preparing" && (
-        <div className="nf-timeline-footer-row">
-          <span className="nf-timeline-shot-duration">{t("timeline.editorHandoff.preparing")}</span>
-          <button
-            type="button"
-            className="nf-timeline-transition-option"
-            data-editor-handoff-cancel="true"
+        <>
+          <Shimmer
+            role="progressbar"
+            aria-label={t("timeline.exporting")}
+            aria-valuenow={progress?.phase === "rendering" ? percent : undefined}
+          >
+            {progress && progress.phase !== "loading"
+              ? t("timeline.rendering", { percent })
+              : progress
+                ? t("timeline.preparing", { index: progress.shotIndex, count: progress.shotCount })
+                : t("timeline.editorHandoff.preparing")}
+          </Shimmer>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="h-8 rounded-full text-xs"
+            data-editor-handoff-cancel
             onClick={cancel}
           >
             {t("cancel")}
-          </button>
-        </div>
+          </Button>
+        </>
       )}
       {state.kind === "done" && (
-        <div className="nf-timeline-result" data-editor-handoff-result="true">
-          <a
-            className="nf-timeline-download"
-            data-editor-handoff-download="true"
-            href={state.url}
-            download={state.fileName}
-          >
-            {t("timeline.download")}
+        <Button asChild variant="secondary" size="sm" className="h-8 rounded-full text-xs">
+          <a data-editor-handoff-download href={state.url} download={state.fileName}>
+            <DownloadSimpleIcon />
+            {t("timeline.download")} · {state.fileName.split(".").pop()?.toUpperCase()}
           </a>
-        </div>
+        </Button>
       )}
       {state.kind === "error" && (
-        <p className="nf-timeline-error" role="alert" data-editor-handoff-error="true">
+        <div
+          className="flex items-center gap-1 text-destructive max-sm:absolute max-sm:inset-x-2 max-sm:top-14 max-sm:rounded-xl max-sm:bg-popover max-sm:p-2"
+          role="alert"
+          data-editor-handoff-error
+        >
           {errorText(state)}
-        </p>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7"
+            aria-label={t("close")}
+            onClick={cancel}
+          >
+            <XIcon />
+          </Button>
+        </div>
       )}
+      {film
+        ? !busy && (
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  ref={trigger}
+                  size="sm"
+                  className="h-8 rounded-full px-4 text-[13px]"
+                  disabled={!plan.shots.length}
+                >
+                  {t("timeline.exportMenu")}
+                  <CaretDownIcon />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-60 text-[13px]">
+                <DropdownMenuItem onSelect={() => void run("film")}>
+                  <VideoCameraIcon />
+                  {canExportNodeFlowFilmMp4() ? "MP4" : "WebM"}
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    {plan.exportQuality}
+                  </span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                {projects}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )
+        : projects}
     </div>
   );
 }

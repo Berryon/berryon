@@ -24,8 +24,16 @@ after(() => dom.restore());
 function fixture() {
   const document = createNodeFlowDocument();
   document.nodes.push(
-    createNodeFlowNode("video", { x: 0, y: 0 }, { id: "a" }),
-    createNodeFlowNode("video", { x: 0, y: 200 }, { id: "b" }),
+    createNodeFlowNode(
+      "video",
+      { x: 0, y: 0 },
+      { id: "a", media: { id: "m-a", url: "https://cdn.test/a.mp4" } },
+    ),
+    createNodeFlowNode(
+      "video",
+      { x: 0, y: 200 },
+      { id: "b", media: { id: "m-b", url: "https://cdn.test/b.mp4" } },
+    ),
     createNodeFlowNode(
       "audio",
       { x: 300, y: 0 },
@@ -113,9 +121,8 @@ function mount(canCommit = () => true) {
     tab: async (tab: Tab) => act(async () => view.rerender(<Host tab={tab} />)),
     shot: (index = 0) => buildNodeFlowTimeline(current).shots[index],
     upload: (name: string, index = 1) => {
-      const input = find(
-        `[data-timeline-shot-index="${index}"] [data-timeline-voiceover-upload-input]`,
-      );
+      fireEvent.click(view.container.querySelectorAll("[data-film-clip]")[index - 1]!);
+      const input = find("[data-timeline-voiceover-upload-input]");
       fireEvent.change(input, { target: { files: [new File(["audio"], name)] } });
       assert.ok(uploads.has(name));
     },

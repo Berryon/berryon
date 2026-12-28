@@ -1,6 +1,9 @@
+import { MicrophoneIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import type { NodeFlowDocument } from "@repo/shared";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import { Shimmer } from "@/components/ui/shimmer";
 import {
   audioDisplayName,
   type NodeFlowTimelineShotPlan,
@@ -74,35 +77,47 @@ export function VoiceoverControl({
     }
   };
   return (
-    <>
-      <span className="nf-timeline-transition-label">{t("timeline.voiceoverLabel")}</span>
+    <div className="grid gap-2">
+      <span className="flex items-center gap-2">
+        <MicrophoneIcon size={16} />
+        {t("timeline.voiceoverLabel")}
+      </span>
       {url || boundNodeId ? (
         <>
-          <span className="nf-timeline-shot-duration" data-timeline-voiceover="true">
+          <span className="truncate text-xs" data-timeline-voiceover="true">
             {boundNodeId
               ? t("timeline.voiceoverFromNode", { title: name || t("timeline.untitledAudio") })
               : audioDisplayName(url ?? "", name)}
           </span>
-          <button
+          <Button
+            size="sm"
+            variant="secondary"
             type="button"
-            className="nf-timeline-transition-option"
+            className="rounded-xl bg-muted px-3 py-2 text-xs hover:bg-accent"
             data-timeline-voiceover-clear="true"
             onClick={() => void bindNode(null)}
           >
             {t("timeline.removeVoiceover")}
-          </button>
+          </Button>
         </>
       ) : (
         <>
-          <button
+          <Button
+            size="sm"
+            variant="secondary"
             type="button"
-            className="nf-timeline-transition-option disabled:opacity-50"
+            className="rounded-xl bg-muted px-3 py-2 text-xs hover:bg-accent disabled:opacity-50"
             data-timeline-voiceover-upload="true"
             disabled={!uploadAudio || uploading}
             onClick={() => inputRef.current?.click()}
           >
-            {uploading ? t("timeline.uploading") : t("timeline.uploadVoiceover")}
-          </button>
+            <UploadSimpleIcon />
+            {uploading ? (
+              <Shimmer>{t("timeline.uploading")}</Shimmer>
+            ) : (
+              t("timeline.uploadVoiceover")
+            )}
+          </Button>
           <input
             ref={inputRef}
             type="file"
@@ -118,7 +133,7 @@ export function VoiceoverControl({
           />
           {audioNodes.length > 0 && (
             <select
-              className="h-[26px] max-w-[11rem] rounded-full border border-border bg-background px-2 text-xs text-foreground"
+              className="h-9 w-full rounded-xl border border-border bg-background px-2 text-xs text-foreground"
               data-timeline-voiceover-node="true"
               aria-label={t("timeline.pickVoiceoverNode")}
               value=""
@@ -137,10 +152,10 @@ export function VoiceoverControl({
         </>
       )}
       {error && (
-        <p className="nf-timeline-error" role="alert" data-timeline-voiceover-upload-error="true">
+        <p className="text-destructive" role="alert" data-timeline-voiceover-upload-error="true">
           {t("timeline.uploadFailed")}
         </p>
       )}
-    </>
+    </div>
   );
 }

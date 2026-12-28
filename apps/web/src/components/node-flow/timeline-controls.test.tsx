@@ -41,8 +41,26 @@ const VIDEO = {
 function fixture(): NodeFlowDocument {
   const document = createNodeFlowDocument();
   document.nodes.push(
-    createNodeFlowNode("video", { x: 0, y: 0 }, { id: "v1", title: "Opening", video: VIDEO }),
-    createNodeFlowNode("video", { x: 0, y: 100 }, { id: "v2", title: "Closing", video: VIDEO }),
+    createNodeFlowNode(
+      "video",
+      { x: 0, y: 0 },
+      {
+        id: "v1",
+        title: "Opening",
+        media: { id: "m-Opening", url: "https://cdn.test/video.mp4" },
+        video: VIDEO,
+      },
+    ),
+    createNodeFlowNode(
+      "video",
+      { x: 0, y: 100 },
+      {
+        id: "v2",
+        title: "Closing",
+        media: { id: "m-Closing", url: "https://cdn.test/video.mp4" },
+        video: VIDEO,
+      },
+    ),
     createNodeFlowNode(
       "audio",
       { x: 400, y: 0 },
@@ -87,12 +105,17 @@ test("a later canvas video node is offered in the add-shot picker, not auto-adde
       createNodeFlowNode(
         "video",
         { x: 0, y: 300 },
-        { id: "final", title: "Final film", video: VIDEO },
+        {
+          id: "final",
+          title: "Final film",
+          media: { id: "m-Finalfilm", url: "https://cdn.test/video.mp4" },
+          video: VIDEO,
+        },
       ),
     ],
   };
   const { state, view } = mount(withExtra);
-  assert.equal(window.document.querySelectorAll("[data-timeline-shot-index]").length, 2);
+  assert.equal(window.document.querySelectorAll("[data-film-clip]").length, 2);
   const picker = view.container.ownerDocument.querySelector(
     "[data-timeline-add-shot]",
   ) as HTMLSelectElement;
@@ -111,15 +134,16 @@ test("a later canvas video node is offered in the add-shot picker, not auto-adde
 
 test("the voiceover picker lists only audio nodes with media and binds the chosen node", async () => {
   const { state } = mount(fixture());
+  fireEvent.click(window.document.querySelectorAll("[data-film-clip]")[1]!);
   const pickers = [
     ...window.document.querySelectorAll<HTMLSelectElement>("[data-timeline-voiceover-node]"),
   ];
-  assert.equal(pickers.length, 2, "one picker per shot");
+  assert.equal(pickers.length, 1, "only selected clip");
   const labels = [...(pickers[0] as HTMLSelectElement).options].map((option) => option.textContent);
   assert.ok(labels.includes("Narration 1"));
   assert.ok(!labels.includes("Not generated"));
   await act(async () => {
-    fireEvent.change(pickers[1] as HTMLSelectElement, { target: { value: "a1" } });
+    fireEvent.change(pickers[0] as HTMLSelectElement, { target: { value: "a1" } });
   });
   const shot = buildNodeFlowTimeline(state.current).shots[1];
   assert.equal(shot?.nodeId, "v2");
@@ -203,7 +227,6 @@ test("the new timeline keys exist in both locales", () => {
     "voiceoverFromNode",
     "untitledAudio",
     "addShot",
-    "addShotNoMedia",
     "untitledVideo",
     "removeShot",
     "quality",
@@ -218,6 +241,7 @@ test("the new timeline keys exist in both locales", () => {
 
 test("an audio node can supply persisted film music without changing voiceovers", () => {
   const { state } = mount(fixture());
+  fireEvent.click(window.document.querySelector("[data-film-music]")!);
   const picker = window.document.querySelector<HTMLSelectElement>("[data-timeline-music]")!;
   assert.deepEqual(
     [...picker.options].map((option) => option.value).filter((value) => value.startsWith("node:")),
@@ -233,5 +257,54 @@ test("an audio node can supply persisted film music without changing voiceovers"
   const switched = buildNodeFlowTimeline(state.current);
   assert.equal(switched.audio.musicUrl, null);
   assert.equal(switched.audio.musicTrack, "rain-ambient");
+  cleanup();
+});
+
+test("film shortcuts leave text, composing input and key repeats alone", () => {
+  const { state, view } = mount(fixture());
+  const area = view.container.querySelector("textarea")!;
+  const workspace = view.container.querySelector("[data-film-workspace]")!;
+  fireEvent.keyDown(area, { key: "Delete" });
+  fireEvent.keyDown(workspace, { key: "Delete", repeat: true });
+  fireEvent.keyDown(workspace, { key: "Backspace", isComposing: true, keyCode: 229 });
+  assert.equal(buildNodeFlowTimeline(state.current).shots.length, 2);
+  fireEvent.keyDown(workspace, { key: "Delete" });
+  assert.deepEqual(
+    buildNodeFlowTimeline(state.current).shots.map((shot) => shot.nodeId),
+    ["v2"],
+  );
+  fireEvent.keyDown(workspace, { key: "Delete" });
+  assert.equal(buildNodeFlowTimeline(state.current).shots.length, 1);
+  cleanup();
+});
+
+test("cancellation ignores late export progress and completion", async () => {
+  const handleRef = React.createRef<import("./timeline").NodeFlowTimelineHandle>();
+  type Result = import("@/lib/node-flow-film-export").NodeFlowFilmExportResult;
+  let finish!: (file: Result) => void;
+  const result = new Promise<Result>((resolve) => {
+    finish = resolve;
+  });
+  const { view } = mount(fixture(), {
+    handleRef,
+    onExport: async (_plan: unknown, report: (progress: unknown) => void) => {
+      const file = await result;
+      report({ phase: "done", completedSeconds: 10, totalSeconds: 10, shotIndex: 2, shotCount: 2 });
+      return file;
+    },
+  });
+  await act(async () => handleRef.current?.exportFilm());
+  fireEvent.click(view.container.querySelector("[data-editor-handoff-cancel]")!);
+  await act(async () =>
+    finish({
+      blob: new Blob(["x"]),
+      mimeType: "video/mp4",
+      durationSeconds: 10,
+      width: 1280,
+      height: 720,
+    }),
+  );
+  assert.equal(view.container.querySelector("[data-editor-handoff-download]"), null);
+  assert.equal(view.container.querySelector("[data-editor-handoff-cancel]"), null);
   cleanup();
 });
