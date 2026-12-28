@@ -13,7 +13,12 @@ const code = transformSync(readFileSync(new URL("./first-purchase.ts", import.me
 }).code;
 
 function harness(
-  profile: { id: string; hasPurchased?: boolean; billingEnabled?: boolean },
+  profile: {
+    id: string;
+    hasPurchased?: boolean;
+    billingEnabled?: boolean;
+    balanceMicroUsd?: number;
+  },
   billingEnabled = true,
 ) {
   let reads = 0;
@@ -123,6 +128,7 @@ test("first use prompts once, stops the current submission, and permits an expli
     id: "new-user",
     hasPurchased: false,
     billingEnabled: true,
+    balanceMicroUsd: 0,
   });
   assert.equal(await h.prompt("new-user"), true);
   assert.equal(h.opened, 1);
@@ -141,6 +147,7 @@ test("only a newly opened first-use dialog receives the optional Runner context"
     id: "measured-owner",
     hasPurchased: false,
     billingEnabled: true,
+    balanceMicroUsd: 0,
   });
   const context = { toolSlug: "ai-watermark-remover", source: "tool_runner" } as const;
   assert.equal(await h.prompt("measured-owner", context), true);
@@ -158,7 +165,8 @@ test("only a newly opened first-use dialog receives the optional Runner context"
 test("purchased users, self-host, and unknown payment state bypass the promotion", async () => {
   for (const profile of [
     { hasPurchased: true, billingEnabled: true },
-    { hasPurchased: false, billingEnabled: false },
+    { hasPurchased: false, billingEnabled: false, balanceMicroUsd: 0 },
+    { hasPurchased: false, billingEnabled: true },
     { billingEnabled: true },
     {},
   ]) {
@@ -171,11 +179,28 @@ test("purchased users, self-host, and unknown payment state bypass the promotion
   }
 });
 
+test("a new user with a signup bonus creates first and sees the dialog only once the balance is gone", async () => {
+  const profile = {
+    id: "bonus-user",
+    hasPurchased: false,
+    billingEnabled: true,
+    balanceMicroUsd: 300_000,
+  };
+  const h = harness(profile);
+  assert.equal(await h.prompt("bonus-user"), false);
+  assert.equal(h.opened, 0);
+  assert.equal(h.paywalls.length, 0);
+  profile.balanceMicroUsd = 0;
+  assert.equal(await h.prompt("bonus-user"), true);
+  assert.equal(h.opened, 1);
+});
+
 test("concurrent first-use attempts both stop and open only one dialog", async () => {
   const h = harness({
     id: "parallel-user",
     hasPurchased: false,
     billingEnabled: true,
+    balanceMicroUsd: 0,
   });
   const outcomes = await Promise.all([h.prompt("parallel-user"), h.prompt("parallel-user")]);
   assert.deepEqual(outcomes, [true, true]);
@@ -187,6 +212,7 @@ test("profile errors and an account switch propagate without opening a purchase 
     id: "different-user",
     hasPurchased: false,
     billingEnabled: true,
+    balanceMicroUsd: 0,
   });
   await assert.rejects(h.prompt("original-user"));
   const offline = new Error("offline");
@@ -250,7 +276,7 @@ test("acknowledgement survives a new page session without spilling to another ac
 });
 
 test("self-host generation never loads a purchase profile or opens a paywall", async () => {
-  const h = harness({ id: "local", hasPurchased: false }, false);
+  const h = harness({ id: "local", hasPurchased: false, balanceMicroUsd: 0 }, false);
   assert.equal(await h.prompt("local"), false);
   assert.equal(h.reads, 0);
   assert.equal(h.opened, 0);
