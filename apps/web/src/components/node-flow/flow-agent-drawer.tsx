@@ -20,6 +20,7 @@ import { BerryOrbit } from "@/components/common/berryon-loader";
 import { openSettingsModal } from "@/components/settings/settings-context";
 import { env } from "@/env";
 import { flowAgentFocus } from "@/lib/flow-agent-steps";
+import { flowAgentSuggestions } from "@/lib/flow-agent-suggestions";
 import { getNodeFlowNodeSize } from "@/lib/node-flow";
 import { selectNodeFlowNodes } from "@/pages/node-flow/node-flow-selection";
 import type { FlowAgentRunController } from "@/pages/node-flow/use-flow-agent-run";
@@ -273,6 +274,35 @@ function OpenDrawer({
       <output className="grid flex-1 place-items-center" aria-label={t("loading")}>
         <BerryOrbit className="size-5" />
       </output>
+    );
+  else if (!hasContent && flow.nodes.length > 0)
+    body = (
+      <AgentEmptyState title={t("flowAgent.continueTitle")}>
+        <ul className="mt-4 space-y-2">
+          {flowAgentSuggestions(flow).map(({ key, node }) => {
+            const title =
+              node?.title || (node ? t(`media.${node.type === "video" ? "video" : "image"}`) : "");
+            return (
+              <li key={key}>
+                <button
+                  type="button"
+                  disabled={locked}
+                  onClick={() =>
+                    pickStarter(
+                      t(`flowAgent.suggestions.${key}`, {
+                        node: node ? flowNodeToken(node.id, title) : "",
+                      }),
+                    )
+                  }
+                  className="w-full rounded-xl border border-border/75 bg-card/60 px-3.5 py-2.5 text-left text-[13px] leading-5 text-foreground transition-colors wrap-anywhere hover:border-border hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                >
+                  {t(`flowAgent.suggestions.${key}`, { node: `“${title}”` })}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </AgentEmptyState>
     );
   else if (!hasContent)
     body = (

@@ -6,6 +6,7 @@ import {
   flowAgentFailures,
   flowAgentFocus,
   flowAgentItem,
+  flowAgentLabels,
   flowAgentReportItems,
   flowAgentServerItems,
   flowAgentUncharged,
@@ -123,4 +124,25 @@ test("a located node is centred in the area the panels leave free", () => {
   assert.equal(Math.round(screenY), 440);
   assert.ok(flowAgentFocus({ ...node, height: 4000 }, view, covered).zoom < 0.2);
   assert.equal(flowAgentFocus(node, { ...view, zoom: 0.1 }, covered).zoom, 0.5);
+});
+
+test("long names keep the part that tells items apart", () => {
+  const label = (...titles: string[]) => {
+    const items = titles.map((title) => ({ ...flowAgentItem(film(), "x", "queued"), title }));
+    return items.map((item) => flowAgentLabels(items, 24).get(item));
+  };
+  assert.deepEqual(label("镜头1 首帧", "Shot 2"), ["镜头1 首帧", "Shot 2"]);
+  const long = label(
+    "镜头1 首帧：红围巾咖啡师在清晨的小店里准备开店",
+    "镜头2 首帧：红围巾咖啡师在清晨的小店里打奶泡",
+  );
+  assert.ok(long.every((text) => text && text.length <= 24 && text.includes("…")));
+  assert.match(long[0]!, /^镜头1.*准备开店$/);
+  assert.match(long[1]!, /^镜头2.*打奶泡$/);
+  const middle = label(
+    "A slow vertical coffee film, morning, final version",
+    "A slow vertical coffee film, evening, final version",
+  );
+  assert.equal(new Set(middle).size, 2);
+  assert.match(middle[0]!, /morning/);
 });

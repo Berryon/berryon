@@ -6,7 +6,7 @@ import {
   PlusIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import type { NodeFlowDocument } from "@repo/shared";
+import { type NodeFlowDocument, parseFlowMessage } from "@repo/shared";
 import { type ClipboardEvent, type DragEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -39,7 +39,11 @@ import { useCostLabel } from "@/lib/billing-display";
 import { flowAgentPicture } from "@/lib/flow-agent-steps";
 import type { FlowAgentRunController } from "@/pages/node-flow/use-flow-agent-run";
 import { useAgentStore } from "@/stores/use-agent-store";
-import { FlowAgentKindIcon, useFlowAgentMentionItems } from "./flow-agent-mention";
+import {
+  FlowAgentKindIcon,
+  flowAgentDraftDocument,
+  useFlowAgentMentionItems,
+} from "./flow-agent-mention";
 import type { FlowAgentDraft } from "./use-flow-agent-queue";
 import { FLOW_AGENT_UPLOAD_ACCEPT, type useFlowAgentUploads } from "./use-flow-agent-uploads";
 
@@ -117,6 +121,12 @@ export function FlowAgentComposer({
     const saved = readDraft(projectId);
     if (saved && !useAgentStore.getState().composerDraft) editor.current.restore(saved);
   }, [disabled, projectId]);
+
+  useEffect(() => {
+    if (!parseFlowMessage(draft).some(({ type }) => type === "node")) return;
+    editor.current?.restore(serializeComposerDocument(flowAgentDraftDocument(draft)));
+    editor.current?.focus("end");
+  }, [draft]);
 
   const selected = document.nodes.filter((node) => selectedIds.includes(node.id));
   const selectionKey = selected.map(({ id }) => id).join();

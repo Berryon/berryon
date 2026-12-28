@@ -363,6 +363,22 @@ export function flowRunNotice(
   return chinese ? "确认后就开始生成。" : "Generation starts once you approve.";
 }
 
+const SAYS_APPROVAL =
+  /(?:确认|批准|同意)(?:后|之后|即可|就)|请[^。！？]{0,8}(?:确认|批准)|(?:once|after|when|until) (?:you|it is|it's) (?:approve|confirm)|(?:approve|confirm) (?:it|this|to|and|the)\b/iu;
+
+export function flowRunReply(
+  note: unknown,
+  state: FlowAgentRunReceipt["state"],
+  language: CopyLanguageHint,
+  media = false,
+): string {
+  const notice = flowRunNotice(state, language, media);
+  const said = typeof note === "string" ? note.replace(/[<>]/gu, " ").trim() : "";
+  if (!said) return notice;
+  if (state === "awaiting_approval" && SAYS_APPROVAL.test(said)) return said;
+  return `${said}\n\n${notice}`;
+}
+
 export function describeFlowAcknowledgement(
   toolName: string,
   graph: FlowGraphSession,

@@ -100,7 +100,9 @@ export function buildAgentProcessTrace(
       kind,
       description,
       duration:
-        action.durationMs === undefined ? undefined : `${(action.durationMs / 1000).toFixed(1)}s`,
+        action.durationMs === undefined || action.durationMs < 100
+          ? undefined
+          : `${(action.durationMs / 1000).toFixed(1)}s`,
       webSearch: action.webSearch,
       webFetch: action.webFetch,
     };

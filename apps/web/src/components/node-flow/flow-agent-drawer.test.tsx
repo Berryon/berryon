@@ -82,11 +82,12 @@ function sse(...events: Array<[string, unknown]>) {
   );
 }
 
-function setup(controller: () => FlowAgentRunController = () => run) {
+function setup(controller: () => FlowAgentRunController = () => run, empty = false) {
   let document: NodeFlowDocument = createNodeFlowDocument();
-  document.nodes.push(
-    createNodeFlowNode("image", { x: 0, y: 0 }, { id: "shot", title: "Shot 1", prompt: "Day" }),
-  );
+  if (!empty)
+    document.nodes.push(
+      createNodeFlowNode("image", { x: 0, y: 0 }, { id: "shot", title: "Shot 1", prompt: "Day" }),
+    );
   const history = createNodeFlowHistory();
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const view = () => (
@@ -272,7 +273,7 @@ test("the approval appears only after the Agent finished, and can be pressed at 
 
 test("a starting idea fills the composer without sending it", async () => {
   respond = () => assert.fail("nothing may be sent");
-  const { container, findByRole } = setup();
+  const { container, findByRole } = setup(() => run, true);
   fireEvent.click(await findByRole("button", { name: /Food ad/ }));
   await waitFor(() =>
     assert.equal(
@@ -390,4 +391,22 @@ test("an unsent draft with a reference comes back after a reload", async () => {
     ),
   );
   assert.ok(localStorage.getItem(`berryon-chat-draft:${projectId}`));
+});
+
+test("a canvas with content offers changes to it, with a real reference and no idea pictures", async () => {
+  respond = () => assert.fail("nothing may be sent");
+  const { container, findByRole, queryByRole } = setup();
+  const night = await findByRole("button", { name: "Turn “Shot 1” into a night scene" });
+  assert.equal(queryByRole("button", { name: /Food ad/ }), null);
+  await waitFor(() => assert.ok(container.querySelector('[contenteditable="true"]')));
+  fireEvent.click(night);
+  const input = container.querySelector("[data-agent-composer-input]")!;
+  await waitFor(() =>
+    assert.equal(
+      input.querySelector("[data-composer-reference]")?.getAttribute("data-composer-reference"),
+      "shot",
+    ),
+  );
+  assert.match(input.textContent ?? "", /^Turn .*Shot 1.* into a night scene$/);
+  assert.doesNotMatch(useAgentStore.getState().composerDraft, /node:/);
 });
