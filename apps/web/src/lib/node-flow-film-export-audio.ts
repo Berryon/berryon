@@ -21,14 +21,19 @@ export interface LoadedShot {
   voiceover: AudioBuffer | null;
 }
 
-export async function loadShotAudio(url: string): Promise<AudioBuffer | null> {
+export async function loadShotAudio(
+  url: string,
+  signal?: AbortSignal,
+): Promise<AudioBuffer | null> {
   try {
-    const response = await fetch(url, { mode: "cors" });
+    signal?.throwIfAborted();
+    const response = await fetch(url, { mode: "cors", signal });
     if (!response.ok) return null;
     const buffer = await response.arrayBuffer();
     const context = new OfflineAudioContext(2, 48_000, 48_000);
     return await context.decodeAudioData(buffer);
   } catch {
+    signal?.throwIfAborted();
     return null;
   }
 }
@@ -37,11 +42,12 @@ const musicTrackCache = new Map<string, AudioBuffer>();
 
 async function loadMusicTrack(
   track: Exclude<NodeFlowTimelineAudioPlan["musicTrack"], "none">,
+  signal?: AbortSignal,
 ): Promise<AudioBuffer> {
   const cached = musicTrackCache.get(track);
   if (cached) return cached;
   const path = NODE_FLOW_MUSIC_TRACK_URLS[track];
-  const response = await fetch(new URL(path, window.location.origin).toString());
+  const response = await fetch(new URL(path, window.location.origin).toString(), { signal });
   if (!response.ok) throw new Error(`could not load the selected music track (${path})`);
   const buffer = await response.arrayBuffer();
   const context = new OfflineAudioContext(2, 48_000, 48_000);
@@ -50,15 +56,18 @@ async function loadMusicTrack(
   return decoded;
 }
 
-async function loadNodeFlowCustomAudio(url: string): Promise<AudioBuffer> {
-  const decoded = await loadShotAudio(url);
+async function loadNodeFlowCustomAudio(url: string, signal?: AbortSignal): Promise<AudioBuffer> {
+  const decoded = await loadShotAudio(url, signal);
   if (!decoded) throw new Error("could not load the uploaded audio track");
   return decoded;
 }
 
-export async function loadVoiceover(url: string | null): Promise<AudioBuffer | null> {
+export async function loadVoiceover(
+  url: string | null,
+  signal?: AbortSignal,
+): Promise<AudioBuffer | null> {
   if (!url) return null;
-  const decoded = await loadShotAudio(url);
+  const decoded = await loadShotAudio(url, signal);
   if (!decoded) throw new Error("could not load a shot voiceover audio file");
   return decoded;
 }
@@ -75,6 +84,7 @@ export async function mixNodeFlowFilmAudio(
   transition: "cut" | "fade",
   audio: NodeFlowTimelineAudioPlan,
   cues: ReturnType<typeof getNodeFlowTimelineSubtitleCues>,
+  signal?: AbortSignal,
 ): Promise<AudioBuffer> {
   const sampleRate = 48_000;
   const context = new OfflineAudioContext(2, Math.ceil(totalSeconds * sampleRate), sampleRate);
@@ -104,9 +114,9 @@ export async function mixNodeFlowFilmAudio(
   }
 
   const musicBuffer = audio.musicUrl
-    ? await loadNodeFlowCustomAudio(audio.musicUrl)
+    ? await loadNodeFlowCustomAudio(audio.musicUrl, signal)
     : audio.musicTrack !== "none"
-      ? await loadMusicTrack(audio.musicTrack)
+      ? await loadMusicTrack(audio.musicTrack, signal)
       : null;
   const voiceWindows: Array<{ start: number; end: number }> = [];
   let voiceOffset = 0;
@@ -178,7 +188,9 @@ export async function mixNodeFlowFilmAudio(
     shotOffset += shot.trim.duration;
   }
 
+  signal?.throwIfAborted();
   const mixed = await context.startRendering();
+  signal?.throwIfAborted();
   // Approximate delivery normalization: stable RMS plus a soft limiter (not EBU R128 measured).
   let sumSquares = 0;
   let count = 0;

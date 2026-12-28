@@ -1,15 +1,14 @@
-import {
-  CaretDownIcon,
-  ClosedCaptioningIcon,
-  SlidersHorizontalIcon,
-  SpeakerHighIcon,
-} from "@phosphor-icons/react";
+import { ClosedCaptioningIcon, SpeakerHighIcon } from "@phosphor-icons/react";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { isNodeFlowFilmQuality, NODE_FLOW_FILM_QUALITIES } from "@/lib/node-flow-film-quality";
+import {
+  NODE_FLOW_FILM_QUALITIES,
+  resolveNodeFlowFilmAspectRatio,
+  resolveNodeFlowFilmOutput,
+} from "@/lib/node-flow-film-quality";
 import {
   buildNodeFlowSrt,
   type NodeFlowTimelinePlan,
@@ -21,8 +20,6 @@ import {
 import { cn } from "@/lib/utils";
 import type { Commit, Shot } from "./film-editor-cut";
 
-export const fieldClass =
-  "h-9 w-full truncate rounded-xl border border-border bg-muted px-3 text-xs outline-none focus-visible:ring-1 focus-visible:ring-ring";
 function Caption({ shot, commit }: { shot: Shot; commit: Commit }) {
   const { t } = useTranslation("nodeFlow");
   const [draft, setDraft] = useState<string | null>(null);
@@ -65,6 +62,7 @@ export function Inspector({
   commit,
   voiceover,
   source,
+  musicSelected,
   subtitles,
   onSubtitles,
   locked,
@@ -75,6 +73,7 @@ export function Inspector({
   commit: Commit;
   voiceover: ReactNode;
   source: ReactNode;
+  musicSelected: boolean;
   subtitles: boolean;
   onSubtitles: (v: boolean) => void;
   locked: boolean;
@@ -82,14 +81,22 @@ export function Inspector({
   const { t } = useTranslation("nodeFlow");
   const id = useId();
   const group = useRef("");
-  const volume = shot ? "shotAudioVolume" : "musicVolume";
+  const volume = !musicSelected ? "shotAudioVolume" : "musicVolume";
   const value = Math.round(plan.audio[volume] * 100);
   const srt = buildNodeFlowSrt(plan);
+  const aspectRatio = resolveNodeFlowFilmAspectRatio(
+    plan.shots.map((s) => ({ width: s.width ?? 0, height: s.height ?? 0, seconds: s.duration })),
+  );
+
   return (
     <fieldset disabled={locked} className="flex min-w-0 flex-col gap-5 p-5 text-[13px]">
       <div className="flex items-center gap-2">
         <h2 className="min-w-0 flex-1 truncate text-sm font-medium" title={shot?.title}>
-          {shot ? shot.title || t("timeline.untitledVideo") : t("timeline.music")}
+          {shot
+            ? shot.title || t("timeline.untitledVideo")
+            : musicSelected
+              ? music
+              : t("timeline.filmSettings")}
         </h2>
         {shot && (
           <span className="text-xs tabular-nums text-muted-foreground">
@@ -97,12 +104,12 @@ export function Inspector({
           </span>
         )}
       </div>
-      {!shot && source}
-      {(shot || music) && (
+
+      {!shot && (
         <label className="grid gap-3">
           <span className="flex items-center gap-2">
             <SpeakerHighIcon size={16} />
-            {t(shot ? "timeline.shotVolume" : "timeline.musicVolume")}
+            {t(!musicSelected ? "timeline.shotVolume" : "timeline.musicVolume")}
             <span className="ml-auto text-xs tabular-nums text-muted-foreground">{value}%</span>
           </span>
           <input
@@ -130,13 +137,9 @@ export function Inspector({
           {voiceover}
         </>
       )}
-      <details className="group border-t border-border pt-4">
-        <summary className="flex cursor-pointer list-none items-center gap-2 text-muted-foreground hover:text-foreground">
-          <SlidersHorizontalIcon size={16} />
-          {t("timeline.advanced")}
-          <CaretDownIcon className="ml-auto group-open:rotate-180" size={16} />
-        </summary>
-        <div className="mt-4 grid gap-4 text-xs">
+      {musicSelected && source}
+      {!shot && !musicSelected && (
+        <div className="grid gap-4 border-t border-border pt-4 text-xs">
           <label htmlFor={`${id}subtitles`} className="flex items-center justify-between gap-2">
             {t("timeline.subtitles")}
             <Switch
@@ -168,26 +171,33 @@ export function Inspector({
               />
             </label>
           )}
-          <label className="grid gap-2">
+          <div className="grid gap-2">
             {t("timeline.quality")}
-            <select
-              className={fieldClass}
-              data-timeline-quality
-              value={plan.exportQuality}
-              title={t("timeline.qualityHint")}
-              onChange={(e) => {
-                const quality = e.target.value;
-                if (isNodeFlowFilmQuality(quality))
-                  commit((doc) => setNodeFlowTimelineExportQuality(doc, quality));
-              }}
-            >
+            <div className="flex gap-1 rounded-xl bg-muted p-1" title={t("timeline.qualityHint")}>
               {NODE_FLOW_FILM_QUALITIES.map((q) => (
-                <option key={q} value={q}>
-                  {t(`timeline.quality${q}`)}
-                </option>
+                <Button
+                  key={q}
+                  data-timeline-quality={q}
+                  size="sm"
+                  variant="ghost"
+                  aria-pressed={plan.exportQuality === q}
+                  className={cn(
+                    "h-11 flex-1 flex-col gap-0 rounded-lg px-1 text-xs",
+                    plan.exportQuality === q && "bg-background text-foreground",
+                  )}
+                  onClick={() => commit((doc) => setNodeFlowTimelineExportQuality(doc, q))}
+                >
+                  {q}
+                  <span className="text-[11px] text-muted-foreground">
+                    {Number(
+                      (resolveNodeFlowFilmOutput(q, aspectRatio).videoBitrate / 1000000).toFixed(2),
+                    )}{" "}
+                    Mbps
+                  </span>
+                </Button>
               ))}
-            </select>
-          </label>
+            </div>
+          </div>
           <div className="grid gap-2">
             {t("timeline.transition")}
             <div className="flex rounded-xl bg-muted p-1">
@@ -209,7 +219,7 @@ export function Inspector({
             </div>
           </div>
         </div>
-      </details>
+      )}
     </fieldset>
   );
 }

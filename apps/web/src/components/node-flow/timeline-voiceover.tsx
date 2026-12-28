@@ -3,6 +3,7 @@ import type { NodeFlowDocument } from "@repo/shared";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Shimmer } from "@/components/ui/shimmer";
 import {
   audioDisplayName,
@@ -132,22 +133,37 @@ export function VoiceoverControl({
             }}
           />
           {audioNodes.length > 0 && (
-            <select
-              className="h-9 w-full rounded-xl border border-border bg-background px-2 text-xs text-foreground"
-              data-timeline-voiceover-node="true"
-              aria-label={t("timeline.pickVoiceoverNode")}
-              value=""
-              onChange={(event) => {
-                if (event.target.value) void bindNode(event.target.value);
-              }}
-            >
-              <option value="">{t("timeline.pickVoiceoverNode")}</option>
-              {audioNodes.map((node) => (
-                <option key={node.nodeId} value={node.nodeId}>
-                  {node.title || t("timeline.untitledAudio")}
-                </option>
-              ))}
-            </select>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="rounded-xl text-xs"
+                  data-timeline-voiceover-node
+                >
+                  {t("timeline.pickVoiceoverNode")}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                collisionPadding={12}
+                aria-label={t("timeline.pickVoiceoverNode")}
+                className="max-h-64 overflow-y-auto rounded-2xl p-1.5"
+              >
+                {audioNodes.map((node) => (
+                  <Button
+                    key={node.nodeId}
+                    data-voice-choice={node.nodeId}
+                    variant="ghost"
+                    size="sm"
+                    className="w-full justify-start text-xs"
+                    onClick={() => void bindNode(node.nodeId)}
+                  >
+                    <span className="truncate">{node.title || t("timeline.untitledAudio")}</span>
+                  </Button>
+                ))}
+              </PopoverContent>
+            </Popover>
           )}
         </>
       )}

@@ -1,8 +1,8 @@
-import { FilmStripIcon, MusicNotesIcon, PlusIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { FilmStripIcon, MusicNotesIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { memo, type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePointerDrag } from "@/hooks/use-pointer-drag";
-import type { NodeFlowTimelineCandidate, NodeFlowTimelinePlan } from "@/lib/node-flow-timeline";
+import type { NodeFlowTimelinePlan } from "@/lib/node-flow-timeline";
 import { cn } from "@/lib/utils";
 import { clock, type Shot, startOf, type Trim, trimBy } from "./film-editor-cut";
 
@@ -79,10 +79,9 @@ export function FilmStrip({
   time,
   zoom,
   playing,
-  candidates,
+  add,
   music,
-  onMusic,
-  onAdd,
+
   onSeek,
   onPick,
   onReorder,
@@ -90,15 +89,13 @@ export function FilmStrip({
   onPreview,
 }: {
   plan: NodeFlowTimelinePlan;
-  selected: string | null;
+  selected?: string;
   locked: boolean;
   time: number;
   zoom: number;
   playing: boolean;
-  candidates: NodeFlowTimelineCandidate[];
-  music: string | null;
-  onMusic: () => void;
-  onAdd: (id: string) => void;
+  add: React.ReactNode;
+  music: React.ReactNode;
   onSeek: (time: number) => void;
   onPick: (id: string, time: number) => void;
   onReorder: (id: string, target: string) => void;
@@ -324,50 +321,11 @@ export function FilmStrip({
                 </div>
               );
             })}
-            {candidates.length > 0 && !locked && (
-              <label
-                title={t("timeline.addShot")}
-                className="relative ml-3 grid size-8 place-items-center rounded-full bg-muted hover:bg-accent focus-within:ring-2"
-              >
-                <PlusIcon size={16} />
-                <select
-                  aria-label={t("timeline.addShot")}
-                  data-timeline-add-shot
-                  className="absolute inset-0 size-full cursor-pointer opacity-0"
-                  value=""
-                  onChange={(e) => onAdd(e.target.value)}
-                >
-                  <option value="" disabled>
-                    {t("timeline.addShot")}
-                  </option>
-                  {candidates.map((c) => (
-                    <option key={c.nodeId} value={c.nodeId}>
-                      {c.title || t("timeline.untitledVideo")}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+            {add}
           </div>
-          {shots.length > 0 && (
-            <button
-              type="button"
-              data-film-music
-              onClick={onMusic}
-              aria-pressed={selected === null}
-              className={cn(
-                "mt-2 flex h-10 min-w-32 items-center gap-2 truncate rounded-lg border px-3 text-xs",
-                music
-                  ? "border-border bg-accent"
-                  : "border-dashed border-border bg-muted/30 text-muted-foreground hover:bg-muted",
-                selected === null && "ring-1 ring-foreground",
-              )}
-              style={{ width: width || "100%" }}
-            >
-              {music ? <MusicNotesIcon size={16} /> : <PlusIcon size={16} />}
-              <span className="sticky left-3 truncate">{music || t("timeline.addMusic")}</span>
-            </button>
-          )}
+          <div className="mt-2 h-10 min-w-32" style={{ width }}>
+            {music}
+          </div>
           <div
             className="pointer-events-none absolute inset-y-0 z-30 w-px bg-foreground shadow-sm"
             style={{ left: x }}

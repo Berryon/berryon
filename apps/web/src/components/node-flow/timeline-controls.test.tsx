@@ -116,14 +116,10 @@ test("a later canvas video node is offered in the add-shot picker, not auto-adde
   };
   const { state, view } = mount(withExtra);
   assert.equal(window.document.querySelectorAll("[data-film-clip]").length, 2);
-  const picker = view.container.ownerDocument.querySelector(
-    "[data-timeline-add-shot]",
-  ) as HTMLSelectElement;
-  assert.ok(picker);
-  assert.ok([...picker.options].some((option) => option.value === "final"));
-  await act(async () => {
-    fireEvent.change(picker, { target: { value: "final" } });
-  });
+  fireEvent.click(view.container.querySelector("[data-timeline-add-shot=toolbar]")!);
+  assert.ok(window.document.querySelector<HTMLButtonElement>('[data-film-option="v1"]')?.disabled);
+  fireEvent.click(window.document.querySelector('[data-film-option="final"]')!);
+  fireEvent.click(window.document.querySelector("[data-film-confirm-add]")!);
   assert.deepEqual(
     buildNodeFlowTimeline(state.current).shots.map((shot) => shot.nodeId),
     ["v1", "v2", "final"],
@@ -135,15 +131,13 @@ test("a later canvas video node is offered in the add-shot picker, not auto-adde
 test("the voiceover picker lists only audio nodes with media and binds the chosen node", async () => {
   const { state } = mount(fixture());
   fireEvent.click(window.document.querySelectorAll("[data-film-clip]")[1]!);
-  const pickers = [
-    ...window.document.querySelectorAll<HTMLSelectElement>("[data-timeline-voiceover-node]"),
-  ];
-  assert.equal(pickers.length, 1, "only selected clip");
-  const labels = [...(pickers[0] as HTMLSelectElement).options].map((option) => option.textContent);
-  assert.ok(labels.includes("Narration 1"));
-  assert.ok(!labels.includes("Not generated"));
+  const picker = window.document.querySelector("[data-timeline-voiceover-node]")!;
+  fireEvent.click(picker);
+  assert.equal(window.document.querySelectorAll("[data-voice-choice]").length, 1);
+  const choice = window.document.querySelector('[data-voice-choice="a1"]')!;
+  assert.equal(choice.textContent, "Narration 1");
   await act(async () => {
-    fireEvent.change(pickers[0] as HTMLSelectElement, { target: { value: "a1" } });
+    fireEvent.click(choice);
   });
   const shot = buildNodeFlowTimeline(state.current).shots[1];
   assert.equal(shot?.nodeId, "v2");
@@ -177,24 +171,28 @@ test("the chosen export quality is passed to the exporter", async () => {
       };
     },
   });
-  const select = window.document.querySelector("[data-timeline-quality]") as HTMLSelectElement;
-  assert.equal(select.value, "1080p");
-  fireEvent.change(select, { target: { value: "720p" } });
+  fireEvent.click(window.document.querySelector("[data-film-settings]")!);
+  assert.equal(
+    window.document.querySelector('[data-timeline-quality="1080p"]')?.getAttribute("aria-pressed"),
+    "true",
+  );
+  fireEvent.click(window.document.querySelector('[data-timeline-quality="720p"]')!);
   await act(async () => {
     assert.ok(handleRef.current);
     handleRef.current.exportFilm();
   });
-  assert.deepEqual(calls, [{ quality: "720p" }]);
+  assert.deepEqual(
+    calls.map((c) => c?.quality),
+    ["720p"],
+  );
   cleanup();
 });
 
 test("a bound voiceover keeps its audio node title while that node's media is cleared", async () => {
   const { state, view } = mount(fixture());
-  const picker = window.document.querySelectorAll<HTMLSelectElement>(
-    "[data-timeline-voiceover-node]",
-  )[0] as HTMLSelectElement;
+  fireEvent.click(window.document.querySelector("[data-timeline-voiceover-node]")!);
   await act(async () => {
-    fireEvent.change(picker, { target: { value: "a1" } });
+    fireEvent.click(window.document.querySelector('[data-voice-choice="a1"]')!);
   });
   // Regeneration clears the node's media; the binding must still read as that node.
   const cleared: NodeFlowDocument = {
@@ -230,8 +228,8 @@ test("the new timeline keys exist in both locales", () => {
     "untitledVideo",
     "removeShot",
     "quality",
-    "quality1080p",
-    "quality720p",
+    "filmSettings",
+    "addClips",
   ] as const;
   for (const key of keys) {
     assert.ok(nodeFlowEn.timeline[key], `en ${key}`);
@@ -242,18 +240,18 @@ test("the new timeline keys exist in both locales", () => {
 test("an audio node can supply persisted film music without changing voiceovers", () => {
   const { state } = mount(fixture());
   fireEvent.click(window.document.querySelector("[data-film-music]")!);
-  const picker = window.document.querySelector<HTMLSelectElement>("[data-timeline-music]")!;
-  assert.deepEqual(
-    [...picker.options].map((option) => option.value).filter((value) => value.startsWith("node:")),
-    ["node:a1"],
-  );
-  fireEvent.change(picker, { target: { value: "node:a1" } });
+  assert.equal(window.document.querySelectorAll('[data-film-track^="node:"]').length, 1);
+  fireEvent.click(window.document.querySelector('[data-film-track="node:a1"]')!);
   const plan = buildNodeFlowTimeline(nodeFlowDocumentSchema.parse(state.current));
   assert.equal(plan.audio.musicUrl, "https://cdn.test/a1.mp3");
   assert.equal(plan.audio.musicName, "Narration 1");
   assert.ok(plan.shots.every((shot) => !shot.voiceoverUrl));
-  assert.equal(picker.selectedOptions[0]?.textContent, "Narration 1");
-  fireEvent.change(picker, { target: { value: "rain-ambient" } });
+  assert.match(
+    window.document.querySelector("[data-film-music]")?.textContent ?? "",
+    /Narration 1/,
+  );
+  fireEvent.click(window.document.querySelector("[data-film-replace]")!);
+  fireEvent.click(window.document.querySelector('[data-film-track="rain-ambient"]')!);
   const switched = buildNodeFlowTimeline(state.current);
   assert.equal(switched.audio.musicUrl, null);
   assert.equal(switched.audio.musicTrack, "rain-ambient");

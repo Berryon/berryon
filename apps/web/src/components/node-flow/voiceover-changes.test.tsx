@@ -157,7 +157,10 @@ test("picking a node and then clearing it supersedes an earlier upload", async (
   const film = mount();
   film.upload("first.wav");
   await act(async () => {
-    film.change("timeline-voiceover-node", "voice");
+    fireEvent.click(window.document.querySelector("[data-timeline-voiceover-node]")!);
+  });
+  await act(async () => {
+    fireEvent.click(window.document.querySelector('[data-voice-choice="voice"]')!);
   });
   assert.equal(film.shot()?.voiceoverNodeId, "voice");
   await film.click("timeline-voiceover-clear");
@@ -261,7 +264,9 @@ test("removing and re-adding the same shot drops its previous upload", async () 
   const film = mount();
   film.upload("first.wav");
   await film.click("timeline-remove-shot");
-  film.change("timeline-add-shot", "a");
+  fireEvent.click(window.document.querySelector("[data-timeline-add-shot=toolbar]")!);
+  fireEvent.click(window.document.querySelector('[data-film-option="a"]')!);
+  fireEvent.click(window.document.querySelector("[data-film-confirm-add]")!);
   await film.finish("first.wav");
   assert.equal(film.shot(1)?.nodeId, "a");
   assert.equal(film.shot(1)?.voiceoverUrl, null);

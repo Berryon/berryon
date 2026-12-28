@@ -3,12 +3,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Shimmer } from "@/components/ui/shimmer";
+import { drawNodeFlowFilmSubtitle } from "@/lib/node-flow-film-export";
 import { FADE_SECONDS, getNodeFlowMusicDuckLevel } from "@/lib/node-flow-film-export-audio";
 import {
   resolveNodeFlowFilmAspectRatio,
   resolveNodeFlowFilmOutput,
 } from "@/lib/node-flow-film-quality";
-import { layoutNodeFlowSubtitle } from "@/lib/node-flow-film-subtitle";
 import { NODE_FLOW_MUSIC_TRACK_URLS, type NodeFlowTimelinePlan } from "@/lib/node-flow-timeline";
 import { frameAt, type Trim } from "./film-editor-cut";
 
@@ -85,6 +85,16 @@ export function FilmPreview({
     })),
   );
   const { width, height } = resolveNodeFlowFilmOutput("720p", ratio);
+  const caption = useRef<HTMLCanvasElement>(null);
+  const subtitleSize = resolveNodeFlowFilmOutput(plan.exportQuality ?? "1080p", ratio);
+  const narration = shot?.narration;
+  useLayoutEffect(() => {
+    const ctx = caption.current?.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, subtitleSize.width, subtitleSize.height);
+    if (narration)
+      drawNodeFlowFilmSubtitle(ctx, narration, subtitleSize.width, subtitleSize.height);
+  }, [narration, subtitleSize.width, subtitleSize.height]);
   const next = plan.shots[(frame?.index ?? 0) + 1];
   const position =
     trim && trim.nodeId === shot?.nodeId
@@ -188,14 +198,6 @@ export function FilmPreview({
         {t("timeline.empty")}
       </div>
     );
-  const caption = shot.narration
-    ? layoutNodeFlowSubtitle(shot.narration, width, height * 0.046, (value, size) => {
-        const ctx = canvas.current?.getContext("2d");
-        if (!ctx) return value.length * size;
-        ctx.font = `600 ${size}px sans-serif`;
-        return ctx.measureText(value).width;
-      })
-    : null;
   return (
     <>
       {[shot, next].map(
@@ -279,14 +281,13 @@ export function FilmPreview({
           style={{ opacity: fade }}
         >
           <canvas ref={canvas} width={width} height={height} className="size-full" />
-          {caption && (
-            <span
-              className="pointer-events-none absolute inset-x-0 bottom-[7.5%] whitespace-pre-line font-medium text-foreground [text-shadow:0_1px_3px_var(--background)]"
-              style={{ fontSize: `${(100 * caption.fontSize) / height}cqh` }}
-            >
-              {caption.lines.join("\n")}
-            </span>
-          )}
+          <canvas
+            aria-hidden
+            ref={caption}
+            width={subtitleSize.width}
+            height={subtitleSize.height}
+            className="pointer-events-none absolute inset-0 size-full"
+          />
         </button>
         {status === "loading" && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center text-xs">

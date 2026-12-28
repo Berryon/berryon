@@ -144,7 +144,7 @@ export function NodeFlowEditorHandoff({ plan, onExport, film }: NodeFlowEditorHa
             last = percent;
             setState({ kind: "preparing", format, progress });
           },
-          { quality: plan.exportQuality },
+          { quality: plan.exportQuality, signal: controller.signal },
         );
         return { blob: result.blob, fileName: getNodeFlowFilmFileName(plan, result.mimeType) };
       };
