@@ -1,3 +1,7 @@
+# Focused tests
+
+Run `pnpm --filter @repo/web test:run <file, directory or quoted glob>...`. Pass related paths in one command so they share processes. Avoid calling `node --test` directly: it starts one process per file.
+
 # Interaction changes
 
 - Use shared overlay primitives in `src/components/ui` for workspace dialogs, sheets, menus and pickers. For a custom layer, pass a numeric `style.zIndex` so nested portals can inherit it. When a menu opens another picker, use `handoffScope` and `onSelectAfterClose` as described in `docs/UI_COMPONENT_GUIDELINES.md`.
