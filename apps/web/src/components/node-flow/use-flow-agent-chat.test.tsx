@@ -147,3 +147,23 @@ test("a server run started here carries on once with its planned next step", asy
   await settle();
   assert.deepEqual(reports, ["mine"]);
 });
+
+test("a run that needs no reply stays in the conversation as one result", async () => {
+  let finished: FlowAgentRunReport | null = {
+    type: "flow_run",
+    nodes: [{ nodeId: "a", title: "Shot 1", result: "succeeded" }],
+  };
+  const { result, rerender } = renderChat(true, null, () => ({
+    finished,
+    takeFinished: () => {
+      finished = null;
+    },
+  }));
+  await waitFor(() => assert.equal(result.current.messages.length, 2));
+  rerender({ projectId: "one", open: true });
+  assert.deepEqual(
+    result.current.messages.map(({ segments }) => segments[0]?.type),
+    ["text", "flow_run"],
+  );
+  assert.deepEqual(reports, []);
+});

@@ -56,11 +56,6 @@ export class FlowGraphSession {
     return ids.map((id) => this.alias(id)).join(", ");
   }
 
-  titles(ids: readonly string[]): string[] {
-    const byId = new Map(this.graph.nodes.map((node) => [node.id, node.title]));
-    return ids.flatMap((id) => byId.get(id) || []);
-  }
-
   describeCreated(created: Record<string, string>): string {
     return JSON.stringify(
       Object.fromEntries(Object.entries(created).map(([ref, id]) => [ref, this.alias(id)])),

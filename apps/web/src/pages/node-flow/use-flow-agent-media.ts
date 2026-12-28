@@ -17,11 +17,12 @@ type Options = Pick<NodeFlowGroupExecutionArgs, "flow" | "availableMicroUsd"> & 
   recordImageEdit?: NodeFlowEditor["recordImageEdit"];
   reserve: (total: number) => boolean;
   onReport: (report: FlowAgentRunReport) => void;
+  onFinished?: (report: FlowAgentRunReport) => void;
 };
 
 export function useFlowAgentMedia(options: Options) {
   const { t } = useTranslation("nodeFlow");
-  const { flow, recordImageEdit, onReport, billingEnabled } = options;
+  const { flow, recordImageEdit, onReport, onFinished, billingEnabled } = options;
   const [batch, setBatch] = useState<Batch | null>(null);
   const current = useRef<Batch | null>(null);
   const pending = useRef<AbortController | null>(null);
@@ -94,7 +95,8 @@ export function useFlowAgentMedia(options: Options) {
     setBatch(current.current);
     if (failed || followUp)
       onReport({ type: "flow_run", nodes: results, ...(followUp && { followUp }) });
-  }, [batch, flow, onReport, t]);
+    else onFinished?.({ type: "flow_run", nodes: results });
+  }, [batch, flow, onReport, onFinished, t]);
 
   const prepare = (action: RequestFlowMediaAction, signal: AbortSignal) =>
     prepareFlowMedia(flow.readDocument(), action, {

@@ -5,10 +5,11 @@ import { useTranslation } from "react-i18next";
 import { agentMessageKeys, useAgentMessages } from "@/hooks/use-agent-messages";
 import type { FlowAgentHost } from "@/lib/agent/agent-sse-events";
 import { FlowAgentRequestError, sendFlowAgentMessage } from "@/lib/agent/flow-agent-client";
+import { flowAgentDockPadding } from "@/lib/flow-agent-steps";
 import { commitFlowAgentEdit, snapshotFlowAgentGraph } from "@/lib/node-flow-agent-graph";
 import type { FlowAgentRunController } from "@/pages/node-flow/use-flow-agent-run";
 import type { NodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
-import { useAgentStore } from "@/stores/use-agent-store";
+import { type AgentPanelSide, useAgentStore } from "@/stores/use-agent-store";
 
 const MAX_AUTOMATIC_TURNS = 6;
 
@@ -28,6 +29,7 @@ export function useFlowAgentChat({
   readDocument,
   run,
   open,
+  side = "left",
 }: {
   projectId: string;
   ownerId: string;
@@ -37,18 +39,26 @@ export function useFlowAgentChat({
     Partial<
       Pick<
         FlowAgentRunController,
-        "serverRuns" | "startedHere" | "waiting" | "refresh" | "media" | "running"
+        | "serverRuns"
+        | "startedHere"
+        | "waiting"
+        | "refresh"
+        | "media"
+        | "running"
+        | "finished"
+        | "takeFinished"
       >
     >;
   open: boolean;
+  side?: AgentPanelSide;
 }) {
   const { t } = useTranslation("nodeFlow");
   const queryClient = useQueryClient();
   const [error, setError] = useState<FlowAgentChatError | null>(null);
   const [opened, setOpened] = useState(open);
   if (open && !opened) setOpened(true);
-  const live = useRef({ editor, readDocument, run, t });
-  live.current = { editor, readDocument, run, t };
+  const live = useRef({ editor, readDocument, run, side, t });
+  live.current = { editor, readDocument, run, side, t };
   const automaticTurns = useRef(0);
 
   const owned = useAgentStore(
@@ -110,7 +120,11 @@ export function useFlowAgentChat({
         setTimeout(() => {
           void live.current.editor.graph.fitView({
             nodes: createdIds.map((id) => ({ id })),
-            padding: { top: "90px", bottom: "90px", left: "90px", right: "460px" },
+            padding: flowAgentDockPadding(
+              live.current.side,
+              useAgentStore.getState().agentPanelWidth,
+              window.innerWidth,
+            ),
             maxZoom: 1,
             duration: reduced ? 0 : 300,
           });
@@ -139,8 +153,8 @@ export function useFlowAgentChat({
         ),
         host,
       });
-      if (outcome === "duplicate")
-        await queryClient.invalidateQueries({ queryKey: agentMessageKeys.detail(projectId) });
+      const saved = queryClient.invalidateQueries({ queryKey: agentMessageKeys.detail(projectId) });
+      if (outcome === "duplicate") await saved;
       return true;
     } catch (caught) {
       if (caught instanceof DOMException && caught.name === "AbortError") return false;
@@ -164,8 +178,19 @@ export function useFlowAgentChat({
     void deliverReport.current(report);
   }, [owned, report, takeReport, working]);
 
+  const { finished: result, takeFinished } = run;
+  useEffect(() => {
+    if (!result || !owned || !takeFinished) return;
+    takeFinished();
+    useAgentStore.getState().addMessageSegments("user", [result]);
+  }, [owned, result, takeFinished]);
+
   const continueRun = async (continueRunId: string) => {
     if (!owned || useAgentStore.getState().isWorking) return;
+    const { data } = await history.refetch();
+    const store = useAgentStore.getState();
+    if (store.isWorking || store.activeProjectId !== projectId) return;
+    if (data) store.hydrateMessages(projectId, data.messages, ownerId);
     await deliver({ continueRunId });
     await run.refresh?.();
   };

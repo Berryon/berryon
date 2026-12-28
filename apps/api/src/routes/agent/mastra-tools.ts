@@ -397,8 +397,7 @@ export function buildMastraTools(input: {
                     if (acknowledgement.flowResult.run) {
                       const { note } = prepared.action.tool.input;
                       const notice = flowRunNotice(
-                        input.emitCtx.flowGraph,
-                        acknowledgement.flowResult.run,
+                        acknowledgement.flowResult.run.state,
                         input.request.responseLanguage ?? input.emitCtx.userMessage,
                         toolSpec.name === "edit_media",
                       );

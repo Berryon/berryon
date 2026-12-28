@@ -1,92 +1,111 @@
+import type { NodeFlowDocument } from "@repo/shared";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
 import { useCostLabel } from "@/lib/billing-display";
+import { type FlowAgentItemState, flowAgentItem } from "@/lib/flow-agent-steps";
 import type { FlowAgentMediaController } from "@/pages/node-flow/use-flow-agent-media";
+import {
+  FlowAgentCard,
+  FlowAgentCardButton,
+  FlowAgentNote,
+  FlowAgentThumbnail,
+} from "./flow-agent-steps-card";
 
 export function FlowAgentMediaCard({
   media,
+  document,
   disabled,
+  onLocate,
 }: {
   media: FlowAgentMediaController;
+  document: NodeFlowDocument;
   disabled: boolean;
+  onLocate?: (nodeId: string) => void;
 }) {
   const { t } = useTranslation("nodeFlow");
-  const label = useCostLabel("approval");
+  const costLabel = useCostLabel("approval");
   const { batch } = media;
   if (!batch) return null;
   const { phase, items, results, totalMicroUsd } = batch;
-  const cost = totalMicroUsd === null ? "" : label(totalMicroUsd);
+  const cost = totalMicroUsd === null ? "" : costLabel(totalMicroUsd);
   const pending = phase === "pending" || phase === "changed";
+  const itemState = (index: number): FlowAgentItemState => {
+    if (phase === "running") return "active";
+    const result = results?.[index]?.result;
+    if (!result) return "pending";
+    return result === "succeeded" ? "done" : "failed";
+  };
+  let title = t("flowAgent.media.title");
+  if (phase === "running") title = t("flowAgent.media.running");
+  else if (phase === "checking") title = t("flowAgent.media.checking");
+  else if (phase === "failed") title = t("flowAgent.media.failed");
+  const errors = [...new Set(results?.flatMap(({ error }) => error ?? []))];
+  let note = "";
+  if (phase === "changed") note = t("flowAgent.media.changed");
+  if (phase === "blocked") note = t("flowAgent.media.blocked");
   return (
-    <section className="nf-flow-agent-run" aria-label={t("flowAgent.media.title")}>
-      <div className="nf-flow-agent-run-head">
-        <span>{t("flowAgent.media.title")}</span>
-        <span>{cost}</span>
-      </div>
-      <ul className="nf-flow-agent-run-steps">
-        {items.map(({ sourceTitle, title, request, edit }, index) => {
-          const result = results?.[index];
+    <FlowAgentCard
+      label={t("flowAgent.media.title")}
+      title={title}
+      active={phase === "running" || phase === "checking"}
+      footer={
+        phase === "running" ? null : (
+          <>
+            {note ? <FlowAgentNote alert>{note}</FlowAgentNote> : null}
+            {errors.map((error) => (
+              <FlowAgentNote key={error} alert>
+                {error}
+              </FlowAgentNote>
+            ))}
+            {pending && totalMicroUsd === null ? (
+              <FlowAgentNote>{t("flowAgent.run.providerHint")}</FlowAgentNote>
+            ) : null}
+            <div className="mt-2 flex min-h-8 items-center justify-end gap-1.5">
+              <FlowAgentCardButton onClick={media.dismiss}>
+                {t(
+                  pending || phase === "checking"
+                    ? "flowAgent.media.dismiss"
+                    : "flowAgent.media.close",
+                )}
+              </FlowAgentCardButton>
+              {pending && !disabled ? (
+                <FlowAgentCardButton primary onClick={() => void media.approve()}>
+                  {t("flowAgent.media.approve", { cost }).trim()}
+                </FlowAgentCardButton>
+              ) : null}
+            </div>
+          </>
+        )
+      }
+    >
+      <ul className="space-y-2.5">
+        {items.map(({ sourceTitle, title: operation, edit }, index) => {
+          const source = flowAgentItem(document, edit.nodeId, itemState(index));
+          const node = document.nodes.find(({ id }) => id === edit.nodeId);
           return (
             <li key={JSON.stringify(edit)}>
-              <div className="min-w-0 [overflow-wrap:anywhere]">
-                <strong>{title}</strong> · {sourceTitle}
-                {edit.prompt && <div>{edit.prompt}</div>}
-                {result?.error && <div className="text-amber-200">{result.error}</div>}
-              </div>
-              <span>
-                {result
-                  ? result.result === "succeeded"
-                    ? t("flowAgent.media.done")
-                    : t("groupExecution.status.failed")
-                  : totalMicroUsd === null
-                    ? ""
-                    : label(request.approvedMicroUsd)}
-              </span>
+              <button
+                type="button"
+                disabled={!node || !onLocate}
+                onClick={() => onLocate?.(edit.nodeId)}
+                className="group flex w-full min-w-0 items-start gap-2.5 rounded-[10px] text-left text-xs leading-5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className="w-12 shrink-0">
+                  <FlowAgentThumbnail item={{ ...source, result: node?.media?.url ?? null }} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium text-foreground">{operation}</span>
+                  <span className="block truncate text-muted-foreground">{sourceTitle}</span>
+                  {edit.prompt ? (
+                    <span className="line-clamp-2 text-muted-foreground wrap-break-word">
+                      {edit.prompt}
+                    </span>
+                  ) : null}
+                </span>
+              </button>
             </li>
           );
         })}
       </ul>
-      {phase === "changed" && (
-        <p role="alert" className="nf-flow-agent-note">
-          {t("flowAgent.media.changed")}
-        </p>
-      )}
-      {phase === "blocked" && (
-        <p role="alert" className="nf-flow-agent-note">
-          {t("flowAgent.media.blocked")}
-        </p>
-      )}
-      {phase === "checking" && (
-        <p role="status" className="nf-flow-agent-note">
-          {t("flowAgent.steps.edit_media.running")}
-        </p>
-      )}
-      {totalMicroUsd === null && (
-        <p className="nf-flow-agent-note">{t("groupExecution.providerHint")}</p>
-      )}
-      {phase === "running" ? (
-        <p role="status" className="nf-flow-agent-note">
-          {t("groupExecution.status.active")}
-        </p>
-      ) : (
-        <div className="nf-flow-agent-run-actions flex-wrap">
-          {pending && (
-            <Button
-              type="button"
-              size="sm"
-              disabled={disabled}
-              onClick={() => void media.approve()}
-            >
-              {t("flowAgent.media.approve", { cost }).trim()}
-            </Button>
-          )}
-          <Button type="button" size="sm" variant="ghost" onClick={media.dismiss}>
-            {t(
-              pending || phase === "checking" ? "flowAgent.media.dismiss" : "flowAgent.media.close",
-            )}
-          </Button>
-        </div>
-      )}
-    </section>
+    </FlowAgentCard>
   );
 }

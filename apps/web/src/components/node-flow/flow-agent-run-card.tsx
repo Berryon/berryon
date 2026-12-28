@@ -1,232 +1,289 @@
-import { type FlowRunView, flowRunActive, flowRunCanContinue } from "@repo/shared";
+import {
+  type FlowRunView,
+  flowRunActive,
+  flowRunCanContinue,
+  type NodeFlowDocument,
+} from "@repo/shared";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
+import { Shimmer } from "@/components/ui/shimmer";
 import { useCostLabel } from "@/lib/billing-display";
+import {
+  type FlowAgentItemState,
+  flowAgentItem,
+  flowAgentServerItems,
+} from "@/lib/flow-agent-steps";
+import { findChangedFlowAgentNodes } from "@/lib/node-flow-agent-graph";
 import type { FlowAgentRunController } from "@/pages/node-flow/use-flow-agent-run";
+import { openRechargeDialog } from "@/stores/use-recharge-store";
+import { FlowAgentReport } from "./flow-agent-report";
+import {
+  FlowAgentCard,
+  FlowAgentCardButton,
+  FlowAgentNote,
+  FlowAgentSteps,
+} from "./flow-agent-steps-card";
+
+export function flowAgentRunFailed(run: Pick<FlowAgentRunController, "request" | "view">) {
+  return !!run.request && (run.view.phase === "failed" || run.view.phase === "timedOut");
+}
 
 export function FlowAgentRunCard({
   run,
+  document,
   disabled,
   working,
+  reported,
+  failureShown = false,
   onContinue,
+  onLocate,
 }: {
-  working?: boolean;
-  onContinue?: (id: string) => void;
   run: FlowAgentRunController;
+  document: NodeFlowDocument;
   disabled: boolean;
+  working?: boolean;
+  reported?: ReadonlySet<string>;
+  failureShown?: boolean;
+  onContinue?: (id: string) => void;
+  onLocate?: (nodeId: string) => void;
 }) {
   const { t } = useTranslation("nodeFlow");
+  const { t: canvas } = useTranslation("canvas");
   const costLabel = useCostLabel("approval");
   const { request, plan, view, running, billingEnabled } = run;
   if (!request || !plan || run.serverRuns?.some(flowRunActive)) {
     const runs =
       run.serverRuns?.filter(
-        (r, index) =>
-          flowRunActive(r) ||
-          (!r.agent?.continued && flowRunCanContinue(r.status, r.agent?.followUp)) ||
-          (index === 0 && (r.status === "review" || r.status === "stopped")),
+        (item, index) =>
+          !reported?.has(item.id) &&
+          (flowRunActive(item) ||
+            (!item.agent?.continued && flowRunCanContinue(item.status, item.agent?.followUp)) ||
+            (index === 0 && (item.status === "review" || item.status === "stopped"))),
       ) ?? [];
     return (
       <>
-        {runs.map((r) => (
-          <ServerCard
-            key={r.id}
-            item={r}
-            disabled={disabled || working || run.waiting || running}
-            stop={run.stop}
-            onContinue={onContinue}
-          />
-        ))}
+        {runs.map((item) =>
+          flowRunActive(item) ? (
+            <ServerProgress
+              key={item.id}
+              item={item}
+              document={document}
+              stop={run.stop}
+              onLocate={onLocate}
+            />
+          ) : (
+            <FlowAgentServerReport
+              key={item.id}
+              item={item}
+              document={document}
+              busy={disabled || working || run.waiting || running}
+              onContinue={onContinue}
+              onLocate={onLocate}
+            />
+          ),
+        )}
       </>
     );
   }
-  if (run.starting)
-    return (
-      <p role="status" className="nf-flow-agent-note">
-        {t("flowAgent.run.starting")}
-      </p>
-    );
-  const { phase } = view;
-  const failed = phase === "failed" || phase === "timedOut";
-  const pending = plan.steps.filter((step) => step.runStatus !== "succeeded");
-  const total = running ? view.confirmedTotalMicroUsd : plan.totalMicroUsd;
-  const priced = !billingEnabled || plan.totalMicroUsd !== null;
-  const price = (microUsd: number | null) =>
-    billingEnabled && microUsd !== null ? costLabel(microUsd) : "";
 
-  const stepState = (nodeId: string, microUsd: number | null) => {
-    if (view.activeNodeIds.includes(nodeId)) return t("groupExecution.status.active");
-    if (view.blockedNodeIds.includes(nodeId)) return t("groupExecution.status.blocked");
-    if (view.failedNodeIds.includes(nodeId)) return t("groupExecution.status.failed");
-    if (running) return t("groupExecution.status.queued");
-    return price(microUsd);
+  const { phase } = view;
+  const failed = flowAgentRunFailed(run) && !running;
+  if (failed && failureShown) return null;
+  const pending = plan.steps.filter((step) => step.runStatus !== "succeeded");
+  const itemState = (nodeId: string): FlowAgentItemState => {
+    if (view.activeNodeIds.includes(nodeId)) return "active";
+    if (view.failedNodeIds.includes(nodeId)) return "failed";
+    if (view.blockedNodeIds.includes(nodeId)) return "skipped";
+    if (!pending.some((step) => step.nodeId === nodeId)) return "done";
+    return running ? "queued" : "pending";
   };
+  const shown = running || failed ? plan.steps : pending;
+  const steps = (
+    <FlowAgentSteps
+      document={document}
+      compact={!failed && (!running || run.starting)}
+      items={shown.map(({ nodeId, title }) =>
+        flowAgentItem(document, nodeId, itemState(nodeId), { title }),
+      )}
+      onLocate={onLocate}
+    />
+  );
+  const label = t("flowAgent.run.title");
+
+  if (running && !run.starting) {
+    const total = view.totalCount || shown.length;
+    return (
+      <FlowAgentCard
+        label={label}
+        title={t("flowAgent.run.progress", { done: view.completedCount, total })}
+        active
+        progress={{ done: view.completedCount, total }}
+        action={
+          <FlowAgentCardButton onClick={() => void run.cancel()}>
+            {t("groupExecution.stop")}
+          </FlowAgentCardButton>
+        }
+      >
+        {steps}
+      </FlowAgentCard>
+    );
+  }
+
+  const price = billingEnabled && plan.totalMicroUsd !== null ? costLabel(plan.totalMicroUsd) : "";
+  const priced = !billingEnabled || plan.totalMicroUsd !== null;
+  const unaffordable = plan.reasons?.includes("insufficientBalance") || run.problem === "balance";
+  const stale =
+    !!request.proposal && !!findChangedFlowAgentNodes(document, request.proposal.expectedRevisions);
+  const pressable = !stale && !disabled && !working && priced;
+  let note: ReactNode = null;
+  if (unaffordable) note = t("flowAgent.run.balance");
+  else if (run.problem === "unconfirmed") note = t("groupExecution.unconfirmed");
+  else if (stale) note = t("flowAgent.run.changed");
+  else if (run.problem === "changed") note = t("flowAgent.run.recheck");
+  else if (phase === "changed")
+    note = t(billingEnabled ? "groupExecution.changed" : "groupExecution.inputsChanged");
+  else if (failed) note = t("flowAgent.run.failed");
+  else if (phase === "stopped") note = t("groupExecution.stopped");
+  else if (!plan.canRun || !priced) note = t("flowAgent.run.blocked");
+
+  let primary: ReactNode = null;
+  if (run.starting || run.waiting)
+    primary = (
+      <Shimmer role="status" className="text-xs text-muted-foreground">
+        {t(run.starting ? "flowAgent.run.starting" : "flowAgent.run.syncing")}
+      </Shimmer>
+    );
+  else if (unaffordable && !run.held)
+    primary = (
+      <FlowAgentCardButton primary onClick={() => openRechargeDialog("insufficient_balance")}>
+        {canvas("chat.actionFailure.recharge")}
+      </FlowAgentCardButton>
+    );
+  else if (pressable && failed)
+    primary = (
+      <FlowAgentCardButton primary onClick={() => void run.retry()}>
+        {t("flowAgent.run.retry")}
+      </FlowAgentCardButton>
+    );
+  else if (pressable && plan.canRun)
+    primary = (
+      <FlowAgentCardButton primary onClick={() => void run.approve()}>
+        {t("flowAgent.run.approve", { cost: price }).trim()}
+      </FlowAgentCardButton>
+    );
 
   return (
-    <section className="nf-flow-agent-run" aria-label={t("flowAgent.run.title")}>
-      <div className="nf-flow-agent-run-head">
-        <span>
-          {running
-            ? t("flowAgent.run.progress", { done: view.completedCount, total: view.totalCount })
-            : t("flowAgent.run.title")}
-        </span>
-        <span>{price(total)}</span>
-      </div>
-      <ul className="nf-flow-agent-run-steps">
-        {pending.map((step) => (
-          <li key={step.nodeId}>
-            <span>{step.title || t(`media.${step.type}`)}</span>
-            <span>{stepState(step.nodeId, step.microUsd)}</span>
-          </li>
-        ))}
-      </ul>
-      {run.server && (
-        <p className="nf-flow-agent-note">
-          {t(billingEnabled ? "flowAgent.run.serverHint" : "groupExecution.serverHint")}
-        </p>
-      )}
-      {(run.problem || plan.reasons?.includes("insufficientBalance")) && (
-        <p role="alert" className="nf-flow-agent-note">
-          {t(
-            run.problem === "unconfirmed"
-              ? "groupExecution.unconfirmed"
-              : run.problem === "changed"
-                ? "flowAgent.run.changed"
-                : "flowAgent.run.balance",
-          )}
-        </p>
-      )}
-      {phase === "changed" && (
-        <p role="alert" className="nf-flow-agent-note">
-          {t(billingEnabled ? "groupExecution.changed" : "groupExecution.inputsChanged")}
-        </p>
-      )}
-      {(failed || phase === "stopped") && (
-        <p role="status" className="nf-flow-agent-note">
-          {t(failed ? "flowAgent.run.failed" : "groupExecution.stopped")}
-        </p>
-      )}
-      {!running && !failed && !plan.canRun && !plan.reasons?.includes("insufficientBalance") && (
-        <p role="alert" className="nf-flow-agent-note">
-          {t("flowAgent.run.blocked")}
-        </p>
-      )}
-      {!billingEnabled && !running && (
-        <p className="nf-flow-agent-note">{t("groupExecution.providerHint")}</p>
-      )}
-      <div className="nf-flow-agent-run-actions">
-        {running ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="ml-auto"
-            onClick={() => void run.cancel()}
-          >
-            {t("groupExecution.stop")}
-          </Button>
-        ) : (
-          <>
-            <Button
-              type="button"
-              size="sm"
-              disabled={disabled || run.waiting || !priced || (!failed && !plan.canRun)}
-              onClick={() => void (failed ? run.retry() : run.approve())}
-            >
-              {failed
-                ? t("groupExecution.retry")
-                : t("flowAgent.run.approve", { cost: price(plan.totalMicroUsd) }).trim()}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={run.held}
-              onClick={run.dismiss}
-            >
-              {t("flowAgent.run.dismiss")}
-            </Button>
-          </>
-        )}
-      </div>
-    </section>
+    <FlowAgentCard
+      label={label}
+      title={t(failed ? "flowAgent.run.failedTitle" : "flowAgent.run.title")}
+      footer={
+        <>
+          {note ? <FlowAgentNote alert>{note}</FlowAgentNote> : null}
+          {!billingEnabled && !note ? (
+            <FlowAgentNote>{t("flowAgent.run.providerHint")}</FlowAgentNote>
+          ) : null}
+          <div className="mt-2 flex min-h-8 items-center justify-end gap-1.5">
+            {run.held || run.starting ? null : (
+              <FlowAgentCardButton onClick={run.dismiss}>
+                {t("flowAgent.run.dismiss")}
+              </FlowAgentCardButton>
+            )}
+            {primary}
+          </div>
+        </>
+      }
+    >
+      {steps}
+    </FlowAgentCard>
   );
 }
 
-function ServerCard({
+function ServerProgress({
   item,
-  disabled,
+  document,
   stop,
-  onContinue,
+  onLocate,
 }: {
   item: FlowRunView;
-  disabled: boolean;
+  document: NodeFlowDocument;
   stop: (id: string) => void;
-  onContinue?: (id: string) => void;
+  onLocate?: (nodeId: string) => void;
 }) {
   const { t } = useTranslation("nodeFlow");
-  const active = flowRunActive(item);
-  const done = item.steps.filter((s) =>
-    ["succeeded", "partial", "skipped"].includes(s.phase),
-  ).length;
-  const status = {
-    stopping: "groupExecution.stopping",
-    active: "groupExecution.serverRunning",
-    review:
-      item.reason === "INSUFFICIENT_BALANCE"
-        ? "flowAgent.run.balance"
-        : item.reason === "FLOW_CHANGED"
-          ? "flowAgent.run.changed"
-          : "flowAgent.run.blocked",
-    stopped: "flowAgent.runStatus.cancelled",
-    failed: "flowAgent.run.failed",
-    partial: "groupExecution.partial",
-    completed: "groupExecution.status.succeeded",
-  } as const;
-  const phaseLabels = {
-    admitted: "groupExecution.status.active",
-    succeeded: "groupExecution.status.succeeded",
-    skipped: "groupExecution.status.succeeded",
-    failed: "groupExecution.status.failed",
-    blocked: "flowAgent.run.notStarted",
-    cancelled: "flowAgent.runStatus.cancelled",
-    partial: "flowAgent.run.partial",
-    waiting: "groupExecution.status.queued",
-    prepared: "groupExecution.status.queued",
-  } as const;
+  const items = flowAgentServerItems(document, item);
+  const progress = {
+    done: items.filter(({ state }) => state === "done").length,
+    total: items.length,
+  };
+  const stopping = item.status === "stopping";
   return (
-    <section className="nf-flow-agent-run" aria-label={t("flowAgent.run.title")}>
-      <div className="nf-flow-agent-run-head">
-        <span>{t(status[item.status])}</span>
-        <span>
-          {done}/{item.steps.length}
-        </span>
-      </div>
-      <ul className="nf-flow-agent-run-steps">
-        {item.steps.map(({ nodeId, phase }) => (
-          <li key={nodeId}>
-            <span>{item.agent?.titles[nodeId]}</span>
-            <span>{t(phaseLabels[phase])}</span>
-          </li>
-        ))}
-      </ul>
-      {active ? (
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={item.status === "stopping"}
-          onClick={() => stop(item.id)}
-        >
-          {t("groupExecution.stop")}
-        </Button>
-      ) : item.status === "review" || item.status === "stopped" ? null : (
-        <>
-          {item.agent?.followUp && <p className="nf-flow-agent-note">{item.agent.followUp}</p>}
-          <Button size="sm" disabled={disabled} onClick={() => onContinue?.(item.id)}>
-            {t("flowAgent.run.continue")}
-          </Button>
-        </>
-      )}
-    </section>
+    <FlowAgentCard
+      label={t("flowAgent.run.title")}
+      title={t(stopping ? "flowAgent.run.stopping" : "flowAgent.run.progress", progress)}
+      active
+      progress={progress}
+      action={
+        stopping ? null : (
+          <FlowAgentCardButton onClick={() => stop(item.id)}>
+            {t("groupExecution.stop")}
+          </FlowAgentCardButton>
+        )
+      }
+    >
+      <FlowAgentSteps document={document} items={items} onLocate={onLocate} />
+    </FlowAgentCard>
+  );
+}
+
+const PHASE_RESULTS = {
+  succeeded: "succeeded",
+  partial: "succeeded",
+  skipped: "succeeded",
+  failed: "failed",
+} as const;
+
+export function FlowAgentServerReport({
+  item,
+  document,
+  busy,
+  onContinue,
+  onLocate,
+}: {
+  item: FlowRunView;
+  document: NodeFlowDocument;
+  busy?: boolean;
+  onContinue?: (id: string) => void;
+  onLocate?: (nodeId: string) => void;
+}) {
+  const { t } = useTranslation("nodeFlow");
+  const paused = {
+    INSUFFICIENT_BALANCE: "flowAgent.run.balance",
+    FLOW_CHANGED: "flowAgent.run.changed",
+  } as const;
+  let note: string | undefined;
+  if (item.status === "review")
+    note = t(paused[item.reason as keyof typeof paused] ?? "flowAgent.run.blocked");
+  if (item.status === "stopped") note = t("flowAgent.runStatus.cancelled");
+  const next = !item.agent?.continued && flowRunCanContinue(item.status, item.agent?.followUp);
+  return (
+    <FlowAgentReport
+      document={document}
+      run={item}
+      nodes={item.steps.map(({ nodeId, phase, errorCode }) => ({
+        nodeId,
+        title: item.agent?.titles[nodeId] ?? "",
+        result: PHASE_RESULTS[phase as keyof typeof PHASE_RESULTS] ?? "not_started",
+        ...(errorCode && { error: errorCode }),
+      }))}
+      note={note}
+      onLocate={onLocate}
+      action={
+        next && !busy ? (
+          <FlowAgentCardButton primary onClick={() => onContinue?.(item.id)}>
+            {t(item.status === "completed" ? "flowAgent.run.continue" : "flowAgent.run.retry")}
+          </FlowAgentCardButton>
+        ) : null
+      }
+    />
   );
 }
