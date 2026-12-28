@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { SharedFlow, SharedFlowNode } from "@repo/shared";
 import { getNodeFlowNodeRect } from "./node-flow-placement";
-import { toSharedFlowDocument } from "./shared-flow-document";
+import {
+  type MeasuredMedia,
+  toSharedFlowDocument,
+  toSharedFlowNodes,
+} from "./shared-flow-document";
 
 const node = (id: string, type: SharedFlowNode["type"], x: number, y: number): SharedFlowNode => ({
   id,
@@ -62,4 +66,15 @@ test("a clip that was never made waits in the shape of its keyframe", () => {
 
 test("cards never carry the prompt", () => {
   assert.equal(JSON.stringify(toSharedFlowDocument(flow, {}, url)).includes("Secret plan"), false);
+});
+
+test("nodes rebuilt after a picture loads stay measured, so their edges keep their anchors", () => {
+  const states: MeasuredMedia[] = [{}, { "media-0": { width: 900, height: 1600 } }];
+  for (const measured of states)
+    for (const node of toSharedFlowNodes(
+      toSharedFlowDocument(flow, measured, url),
+      flow.nodes,
+      "1",
+    ))
+      assert.deepEqual(node.measured, { width: node.width, height: node.height });
 });

@@ -1,7 +1,6 @@
-import type { NodeFlowNode, SharedFlow, SharedFlowNode } from "@repo/shared";
+import type { SharedFlow } from "@repo/shared";
 import {
   Handle,
-  type Node,
   type NodeProps,
   Position,
   ReactFlow,
@@ -37,12 +36,15 @@ import { NodeFlowZoom } from "@/components/node-flow/workbench-zoom";
 import { env } from "@/env";
 import { getNodeFlowNodeSize, type NodeFlowSize } from "@/lib/node-flow-node-size";
 import { hasOpenRadixOverlay } from "@/lib/overlay-keyboard";
-import { type MeasuredMedia, toSharedFlowDocument } from "@/lib/shared-flow-document";
+import {
+  type MeasuredMedia,
+  type SharedNode,
+  toSharedFlowDocument,
+  toSharedFlowNodes,
+} from "@/lib/shared-flow-document";
 import { hasSharedDetails, SharedFlowDetails, SharedPromptButton } from "./shared-flow-details";
 import "@xyflow/react/dist/style.css";
 import "../node-flow/canvas.css";
-
-type SharedNode = Node<{ node: NodeFlowNode; shared: SharedFlowNode }, "shared">;
 
 interface SharedCanvasActions {
   allowCopy: boolean;
@@ -53,7 +55,7 @@ interface SharedCanvasActions {
 
 const SharedCanvasContext = createContext<SharedCanvasActions | null>(null);
 const FIT = {
-  padding: { top: "84px", bottom: "72px", left: "28px", right: "28px" },
+  padding: { top: "108px", bottom: "72px", left: "28px", right: "28px" },
   minZoom: 0.05,
   maxZoom: 1,
 } as const;
@@ -233,17 +235,7 @@ function Canvas({ projectId, flow }: { projectId: string; flow: SharedFlow }) {
     [flow, measured, mediaUrl],
   );
   const nodes = useMemo(
-    () =>
-      document.nodes.map(
-        (node, index): SharedNode => ({
-          id: node.id,
-          type: "shared",
-          position: node.position,
-          ...getNodeFlowNodeSize(node),
-          selected: node.id === selectedId,
-          data: { node, shared: flow.nodes[index]! },
-        }),
-      ),
+    () => toSharedFlowNodes(document, flow.nodes, selectedId),
     [document, flow.nodes, selectedId],
   );
   const edges = useMemo(

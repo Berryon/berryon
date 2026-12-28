@@ -3,10 +3,17 @@ import {
   type NodeFlowDocument,
   type NodeFlowNode,
   type SharedFlow,
+  type SharedFlowNode,
 } from "@repo/shared";
-import { getNodeFlowRatioSize, type NodeFlowSize } from "./node-flow-node-size";
+import type { Node } from "@xyflow/react";
+import {
+  getNodeFlowNodeSize,
+  getNodeFlowRatioSize,
+  type NodeFlowSize,
+} from "./node-flow-node-size";
 import { openNodeFlowDocument } from "./node-flow-placement";
 
+export type SharedNode = Node<{ node: NodeFlowNode; shared: SharedFlowNode }, "shared">;
 export type MeasuredMedia = Readonly<Record<string, NodeFlowSize>>;
 
 function keyframeShape(flow: SharedFlow, nodeId: string, measured: MeasuredMedia) {
@@ -41,4 +48,23 @@ export function toSharedFlowDocument(
     };
   });
   return openNodeFlowDocument({ ...createNodeFlowDocument(), nodes, edges: flow.edges });
+}
+
+export function toSharedFlowNodes(
+  document: NodeFlowDocument,
+  shared: readonly SharedFlowNode[],
+  selectedId: string | null,
+): SharedNode[] {
+  return document.nodes.map((node, index) => {
+    const size = getNodeFlowNodeSize(node);
+    return {
+      id: node.id,
+      type: "shared",
+      position: node.position,
+      ...size,
+      measured: size,
+      selected: node.id === selectedId,
+      data: { node, shared: shared[index]! },
+    };
+  });
 }
