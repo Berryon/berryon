@@ -167,3 +167,41 @@ export function flowAgentUncharged(
     return step ? step.charged === 0 : getNodeFlowRun(document, nodeId)?.status === "failed";
   });
 }
+
+const width = (character: string) => (character.charCodeAt(0) > 0x2e7f ? 2 : 1);
+
+function shortenMiddle(title: string, limit: number): string {
+  const characters = Array.from(title);
+  const total = characters.reduce((sum, character) => sum + width(character), 0);
+  if (total <= limit) return title;
+  const take = (source: string[], budget: number) => {
+    let used = 0;
+    return source.filter((character) => {
+      used += width(character);
+      return used <= budget;
+    });
+  };
+  const head = take(characters, Math.ceil((limit - 1) / 2));
+  const tail = take([...characters].reverse(), Math.floor((limit - 1) / 2)).reverse();
+  return `${head.join("").trimEnd()}…${tail.join("").trimStart()}`;
+}
+
+export function flowAgentLabels(items: readonly FlowAgentItem[], limit: number) {
+  const titles = items.map(({ title }) => Array.from(title));
+  const labels = items.map(({ title }) => shortenMiddle(title, limit));
+  const repeated = labels.filter((label, index) => labels.indexOf(label) !== index);
+  return new Map(
+    items.map((item, index) => {
+      if (!repeated.includes(labels[index])) return [item, labels[index]];
+      const rivals = titles.filter(
+        (_, other) => labels[other] === labels[index] && items[other].title !== item.title,
+      );
+      const own = titles[index];
+      const differs = own.findIndex((character, at) =>
+        rivals.some((rival) => rival[at] !== character),
+      );
+      if (differs < 0) return [item, labels[index]];
+      return [item, shortenMiddle(`…${own.slice(differs).join("")}`, limit)];
+    }),
+  );
+}

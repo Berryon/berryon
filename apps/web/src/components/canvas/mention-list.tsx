@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
+import { useBrokenMedia } from "@/hooks/use-broken-media";
 import type { MentionItem } from "@/hooks/use-mention-items";
 
 export type MentionCategory = "reference" | "project" | "assets";
@@ -74,10 +75,12 @@ export function MentionListThumbnail({
   alt?: string;
   icon?: ReactNode;
 }) {
-  if (src)
+  const picture = useBrokenMedia(src);
+  if (picture.src)
     return (
       <OptimizedCdnImage
-        src={src}
+        src={picture.src}
+        onError={picture.onError}
         preset="thumb"
         alt={alt}
         className="h-6 w-6 shrink-0 rounded object-cover"

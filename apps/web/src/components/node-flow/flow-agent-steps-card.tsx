@@ -11,7 +11,8 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Shimmer } from "@/components/ui/shimmer";
-import { type FlowAgentItem, groupFlowAgentItems } from "@/lib/flow-agent-steps";
+import { useBrokenMedia } from "@/hooks/use-broken-media";
+import { type FlowAgentItem, flowAgentLabels, groupFlowAgentItems } from "@/lib/flow-agent-steps";
 import { cn } from "@/lib/utils";
 
 const TYPE_ICONS: Record<NonNullable<FlowAgentItem["type"]>, PhosphorIcon> = {
@@ -101,6 +102,10 @@ export function FlowAgentCard({
 
 export function FlowAgentThumbnail({ item }: { item: FlowAgentItem }) {
   const { t } = useTranslation("nodeFlow");
+  const video = useBrokenMedia(item.type === "video" ? item.result : null);
+  const picture = useBrokenMedia(
+    item.type === "video" ? item.reference : (item.result ?? item.reference),
+  );
   if (item.state === "skipped")
     return (
       <span className="grid aspect-square w-full place-items-center rounded-[10px] border border-border border-dashed px-1 text-center text-[11px] leading-4 text-muted-foreground transition-colors group-enabled:group-hover:border-foreground/40">
@@ -108,7 +113,6 @@ export function FlowAgentThumbnail({ item }: { item: FlowAgentItem }) {
       </span>
     );
   const TypeIcon = item.state === "failed" ? WarningIcon : TYPE_ICONS[item.type ?? "image"];
-  const image = item.type === "video" ? item.reference : (item.result ?? item.reference);
   const settled = item.result !== null && item.state !== "active";
   const mediaClass = cn(
     "absolute inset-0 h-full w-full object-cover object-top",
@@ -116,20 +120,27 @@ export function FlowAgentThumbnail({ item }: { item: FlowAgentItem }) {
   );
   return (
     <span className="relative grid aspect-square w-full place-items-center overflow-hidden rounded-[10px] border border-border/60 bg-background/60 text-muted-foreground transition-colors group-enabled:group-hover:border-foreground/40">
-      {item.result && item.type === "video" ? (
+      {video.src ? (
         <video
           muted
           playsInline
           preload="metadata"
-          src={item.result}
-          poster={item.reference ?? undefined}
+          src={video.src}
+          poster={picture.src}
+          onError={video.onError}
           aria-hidden
           className={mediaClass}
         />
-      ) : image ? (
-        <CdnImage src={image} alt="" loading="lazy" className={mediaClass} />
+      ) : picture.src ? (
+        <CdnImage
+          src={picture.src}
+          onError={picture.onError}
+          alt=""
+          loading="lazy"
+          className={mediaClass}
+        />
       ) : null}
-      {settled ? null : (
+      {settled && (video.src || picture.src) ? null : (
         <TypeIcon
           className={cn(
             "relative h-4 w-4",
@@ -138,7 +149,7 @@ export function FlowAgentThumbnail({ item }: { item: FlowAgentItem }) {
           )}
         />
       )}
-      {settled && item.type === "video" ? (
+      {settled && item.type === "video" && (video.src || picture.src) ? (
         <VideoCameraIcon
           weight="fill"
           className="absolute bottom-1 left-1 h-3 w-3 text-foreground drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]"
@@ -150,15 +161,18 @@ export function FlowAgentThumbnail({ item }: { item: FlowAgentItem }) {
 
 export function FlowAgentTile({
   item,
+  label,
   compact = false,
   onLocate,
 }: {
   item: FlowAgentItem;
+  label?: string;
   compact?: boolean;
   onLocate?: (nodeId: string) => void;
 }) {
   const { t } = useTranslation("nodeFlow");
   const TypeIcon = TYPE_ICONS[item.type ?? "image"];
+  const reference = useBrokenMedia(item.reference);
   const title = item.title || t(`media.${item.type === "video" ? "video" : "image"}`);
   return (
     <button
@@ -181,9 +195,10 @@ export function FlowAgentTile({
       {compact ? (
         <>
           <span className="grid h-5 w-5 shrink-0 place-items-center overflow-hidden rounded-full text-muted-foreground">
-            {item.reference ? (
+            {reference.src ? (
               <CdnImage
-                src={item.reference}
+                src={reference.src}
+                onError={reference.onError}
                 alt=""
                 className="h-full w-full object-cover object-top"
               />
@@ -191,13 +206,13 @@ export function FlowAgentTile({
               <TypeIcon className="h-3.5 w-3.5" />
             )}
           </span>
-          <span className="truncate">{title}</span>
+          <span className="truncate">{label || title}</span>
         </>
       ) : (
         <>
           <FlowAgentThumbnail item={item} />
-          <span className="mt-1 block truncate text-[11px] leading-4 text-muted-foreground group-enabled:group-hover:text-foreground">
-            <Shimmer active={item.state === "active"}>{title}</Shimmer>
+          <span className="mt-1 block max-h-8 overflow-hidden text-[11px] leading-4 text-muted-foreground wrap-anywhere group-enabled:group-hover:text-foreground">
+            <Shimmer active={item.state === "active"}>{label || title}</Shimmer>
           </span>
         </>
       )}
@@ -218,6 +233,7 @@ export function FlowAgentSteps({
 }) {
   const { t } = useTranslation("nodeFlow");
   const groups = groupFlowAgentItems(document, items);
+  const labels = flowAgentLabels(items, compact ? 40 : 24);
   return (
     <ol className="space-y-3">
       {groups.map((group) => (
@@ -233,7 +249,13 @@ export function FlowAgentSteps({
             }
           >
             {group.items.map((item) => (
-              <FlowAgentTile key={item.nodeId} item={item} compact={compact} onLocate={onLocate} />
+              <FlowAgentTile
+                key={item.nodeId}
+                item={item}
+                label={labels.get(item)}
+                compact={compact}
+                onLocate={onLocate}
+              />
             ))}
           </div>
         </li>

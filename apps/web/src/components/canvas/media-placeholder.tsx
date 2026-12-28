@@ -1,5 +1,5 @@
 import { ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 
@@ -10,7 +10,7 @@ export interface MediaPlaceholderProps {
   frameHeight: number | string;
   queuePosition?: number | null;
   progressFraction?: number;
-  detail?: string;
+  detail?: ReactNode;
   label?: string;
   zoomStable?: boolean;
 }

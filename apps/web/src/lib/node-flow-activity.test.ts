@@ -34,3 +34,13 @@ test("server steps read as queued until admitted, and settled steps or runs are 
     null,
   ]);
 });
+
+test("a failed step, its followers and a node the user changed are told apart", () => {
+  const serverRuns = [run("active", { bad: "failed", next: "blocked", now: "admitted" })];
+  const work = { ...idle, serverRuns };
+  assert.equal(getNodeFlowActivity("bad", work), "failed");
+  assert.equal(getNodeFlowActivity("next", work), "notStarted");
+  const changedNodeIds = new Set(["bad", "now"]);
+  assert.equal(getNodeFlowActivity("bad", { ...work, changedNodeIds }), null);
+  assert.equal(getNodeFlowActivity("now", { ...work, changedNodeIds }), "running");
+});

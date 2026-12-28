@@ -96,11 +96,15 @@ export type CreateMenu = {
   direction?: "input" | "output";
 };
 
-export function useNodeFlowEditor(flow: FlowController, paused = false) {
+export function useNodeFlowEditor(
+  flow: FlowController,
+  paused = false,
+  drawnNodes: NodeFlowDocument["nodes"] = flow.document.nodes,
+) {
   const { t } = useTranslation("nodeFlow");
   const graph = useReactFlow();
   const [nodes, setNodes, onNodesChange] = useNodesState<EditorNode>(
-    flow.document.nodes.map((node) => ({
+    drawnNodes.map((node) => ({
       id: node.id,
       type: node.type,
       position: node.position,
@@ -200,7 +204,7 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     if (selected) setEdges((previous) => syncNodeFlowEdgeSelection(previous, previous, true));
     setNodes((previous) => {
       const prior = new Map(previous.map((node) => [node.id, node]));
-      const next = flow.document.nodes.map(
+      const next = drawnNodes.map(
         (node): EditorNode => ({
           ...prior.get(node.id),
           id: node.id,
@@ -224,7 +228,7 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
         window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       );
     });
-  }, [flow.document.nodes, setEdges, setNodes]);
+  }, [drawnNodes, setEdges, setNodes]);
   useEffect(() => {
     const deadlines = nodes.flatMap((node) => (node.data.exitAt ? [node.data.exitAt] : []));
     if (!deadlines.length) return;

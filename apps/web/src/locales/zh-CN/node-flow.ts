@@ -464,6 +464,8 @@ export const nodeFlow = {
     cancelled: "已取消",
     partial: "部分完成",
     emptyResult: "未返回结果",
+    notStarted: "未开始",
+    editAfterRun: "本次生成结束后可编辑",
   },
   errors: {
     contentPolicy: "模型服务的内容审核拒绝了本次请求。请检查描述与参考图。",

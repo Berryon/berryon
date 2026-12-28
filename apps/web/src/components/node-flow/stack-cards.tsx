@@ -170,7 +170,10 @@ export function NodeFlowStackCards({ showEdges = true }: { showEdges?: boolean }
   const flow = useReactFlow();
   const canvasWidth = useStore((state) => state.width);
   const canvasHeight = useStore((state) => state.height);
-  const frames = useMemo(() => getNodeFlowStackFrames(ui.document), [ui.document]);
+  const frames = useMemo(
+    () => getNodeFlowStackFrames(ui.previewDocument ?? ui.document),
+    [ui.document, ui.previewDocument],
+  );
   const dropFeedback = ui.stackDropFeedback ?? null;
   const galleryRefs = useRef(new Map<string, HTMLElement>());
   const galleryRefCallbacks = useRef(new Map<string, (element: HTMLElement | null) => void>());

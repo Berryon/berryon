@@ -2,6 +2,7 @@ import { ArrowDownIcon, ArrowUpRightIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
+import { useBrokenMedia } from "@/hooks/use-broken-media";
 import { cn } from "@/lib/utils";
 
 export function AgentEmptyState({
@@ -12,7 +13,7 @@ export function AgentEmptyState({
 }: {
   icon?: ReactNode;
   title: string;
-  description: string;
+  description?: string;
   children?: ReactNode;
 }) {
   return (
@@ -36,7 +37,9 @@ export function AgentEmptyState({
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">{title}</p>
-            <p className="mt-0.5 text-[11.5px] leading-4 text-muted-foreground">{description}</p>
+            {description ? (
+              <p className="mt-0.5 text-[11.5px] leading-4 text-muted-foreground">{description}</p>
+            ) : null}
           </div>
         </div>
 
@@ -63,6 +66,7 @@ export function AgentStarterCard({
   onClick: () => void;
   className?: string;
 }) {
+  const cover = useBrokenMedia(coverSrc);
   return (
     <button
       type="button"
@@ -73,9 +77,10 @@ export function AgentStarterCard({
         className,
       )}
     >
-      {coverSrc ? (
+      {cover.src ? (
         <CdnImage
-          src={coverSrc}
+          src={cover.src}
+          onError={cover.onError}
           alt={title}
           loading="lazy"
           decoding="async"

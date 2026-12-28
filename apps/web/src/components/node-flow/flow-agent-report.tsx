@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { billingEnabled } from "@/lib/billing-display";
 import {
   flowAgentFailures,
+  flowAgentLabels,
   flowAgentReportItems,
   flowAgentUncharged,
 } from "@/lib/flow-agent-steps";
@@ -28,6 +29,7 @@ export function FlowAgentReport({
 }) {
   const { t, i18n } = useTranslation("nodeFlow");
   const items = flowAgentReportItems(document, nodes, run);
+  const labels = flowAgentLabels(items, 24);
   const done = nodes.filter(({ result }) => result === "succeeded").length;
   const unfinished = nodes.length - done;
   const failures = flowAgentFailures(document, nodes);
@@ -53,6 +55,7 @@ export function FlowAgentReport({
           <FlowAgentTile
             key={`${item.nodeId}:${nodes[index]?.title}`}
             item={item}
+            label={labels.get(item)}
             onLocate={onLocate}
           />
         ))}

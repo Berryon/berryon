@@ -1,9 +1,16 @@
-import { ArrowClockwiseIcon, PencilSimpleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import {
+  ArrowClockwiseIcon,
+  ImageIcon,
+  PencilSimpleIcon,
+  WarningIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useBrokenMedia } from "@/hooks/use-broken-media";
 import { cn } from "@/lib/utils";
 
 export type ComposerReferenceUploadState = "uploading" | "ready" | "failed";
@@ -19,11 +26,11 @@ export interface ComposerReferenceAttrs {
 
 export function ComposerReferenceChipView({
   attrs,
-  src,
+  src: source,
   onRemove,
   selected = false,
   disabled = false,
-  fallback = <PencilSimpleIcon className="h-3.5 w-3.5" />,
+  fallback,
   missing = false,
   onRetry,
   ...props
@@ -38,6 +45,8 @@ export function ComposerReferenceChipView({
   onRetry?: () => void;
 } & Record<`data-${string}`, string | undefined>) {
   const { t } = useTranslation("canvas");
+  const { src, onError } = useBrokenMedia(source);
+  const EmptyIcon = source ? ImageIcon : PencilSimpleIcon;
   const isUploading = attrs.uploadState === "uploading";
   const isFailed = attrs.uploadState === "failed";
 
@@ -68,6 +77,7 @@ export function ComposerReferenceChipView({
                 {src ? (
                   <OptimizedCdnImage
                     src={src}
+                    onError={onError}
                     preset="tiny"
                     alt=""
                     className="h-full w-full object-cover"
@@ -75,7 +85,7 @@ export function ComposerReferenceChipView({
                     decoding="async"
                   />
                 ) : (
-                  fallback
+                  (fallback ?? <EmptyIcon className="h-3.5 w-3.5" />)
                 )}
                 {isUploading ? (
                   <span className="absolute inset-0 grid place-items-center bg-background/70">
