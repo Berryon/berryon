@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useNodeFlowDialogReturnFocus } from "./dialog-return-focus";
+import { balancedColumns } from "./option-columns";
 
 export interface MediaToolSubmit {
   label: string;
@@ -154,7 +155,7 @@ export function ToolChoices<T extends string | number>({
   options,
   value,
   onChange,
-  columns = 3,
+  max = 3,
   disabled = false,
 }: {
   options: readonly {
@@ -166,15 +167,14 @@ export function ToolChoices<T extends string | number>({
   }[];
   value: T | undefined;
   onChange: (value: T) => void;
-  columns?: 2 | 3 | 4;
+  max?: number;
   disabled?: boolean;
 }) {
+  const columns = balancedColumns(options.length, max);
   return (
     <div
-      className={cn(
-        "grid gap-1.5",
-        { 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4" }[columns],
-      )}
+      className="grid gap-1.5"
+      style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
     >
       {options.map((option) => (
         <button
@@ -199,6 +199,9 @@ export function ToolChoices<T extends string | number>({
   );
 }
 
+const TRACK_CLASS =
+  "appearance-none rounded-full outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-background [&::-moz-range-thumb]:bg-foreground [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-background [&::-webkit-slider-thumb]:bg-foreground";
+
 export function ToolRange({
   label,
   value,
@@ -207,6 +210,7 @@ export function ToolRange({
   max,
   step = 1,
   format = (next) => `${next}%`,
+  track,
   ...props
 }: {
   label: string;
@@ -216,6 +220,7 @@ export function ToolRange({
   max: number;
   step?: number;
   format?: (value: number) => string;
+  track?: string;
 } & Omit<ComponentProps<"input">, "value" | "onChange" | "min" | "max" | "step" | "type">) {
   return (
     <label className="grid gap-2 text-xs">
@@ -227,7 +232,11 @@ export function ToolRange({
         type="range"
         aria-label={label}
         aria-valuetext={format(value)}
-        className="h-1.5 w-full min-w-0 cursor-pointer accent-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        className={cn(
+          "h-1.5 w-full min-w-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
+          track ? TRACK_CLASS : "accent-foreground",
+        )}
+        style={track ? { background: track } : undefined}
         min={min}
         max={max}
         step={step}

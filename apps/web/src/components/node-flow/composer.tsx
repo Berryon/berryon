@@ -108,7 +108,7 @@ function videoFramePlanPreview(
 
 function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean }) {
   const { t } = useTranslation("nodeFlow");
-  const costLabel = useCostLabel("approval");
+  const costLabel = useCostLabel();
   const batchResultMode = useNodeFlowBatchResultMode();
   const ui = useNodeFlowUI();
   const imageEdit = useNodeFlowImageEdit();

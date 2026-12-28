@@ -1,6 +1,7 @@
 import type { NodeFlowNode } from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { CanvasPlayerHandle } from "@/components/canvas/canvas-media-session";
 import { ComposerModeTabs } from "@/components/canvas/video-input-mode-select";
 import { Shimmer } from "@/components/ui/shimmer";
 import {
@@ -9,6 +10,7 @@ import {
   type NodeFlowVideoSegment,
 } from "@/lib/node-flow-video-cut";
 import { MediaToolDialog, ToolField, ToolRange } from "./media-tool-dialog";
+import { ToolVideoPreview } from "./tool-video-preview";
 
 const SAMPLE_INTERVAL_SECONDS = 0.5;
 const SAMPLE_FPS = 1 / SAMPLE_INTERVAL_SECONDS;
@@ -162,7 +164,7 @@ export function NodeFlowVideoTrimDialog({
   const [cutCount, setCutCount] = useState(0);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const playerRef = useRef<CanvasPlayerHandle>(null);
   const created = useRef(false);
   const detectRef = useRef(detectCuts ?? sampleNodeFlowVideoCuts);
   detectRef.current = detectCuts ?? sampleNodeFlowVideoCuts;
@@ -226,7 +228,8 @@ export function NodeFlowVideoTrimDialog({
   };
 
   const seek = (time: number) => {
-    if (videoRef.current) videoRef.current.currentTime = time;
+    const player = playerRef.current;
+    if (player) player.restore({ ...player.read(), currentTime: time, playing: false });
   };
   const points = [
     { key: "start", label: t("videoTrim.trimStart"), value: trimStart, set: setTrimStart },
@@ -277,17 +280,14 @@ export function NodeFlowVideoTrimDialog({
       submit={submit}
       preview={
         url && (
-          <video
-            ref={videoRef}
-            className="max-h-[min(56dvh,520px)] max-w-full rounded-lg max-sm:max-h-[26dvh]"
-            data-video-trim-preview="true"
+          <ToolVideoPreview
             src={url}
-            muted
-            playsInline
-            preload="metadata"
-            controls
-            aria-label={node.title || t("videoTrim.title")}
-            onLoadedMetadata={(event) => applyMetadataDuration(event.currentTarget.duration)}
+            label={node.title || t("videoTrim.title")}
+            width={node.media?.width}
+            height={node.media?.height}
+            durationHint={duration}
+            playerRef={playerRef}
+            onDuration={applyMetadataDuration}
           />
         )
       }

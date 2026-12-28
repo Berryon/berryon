@@ -57,7 +57,7 @@ for (const [lng, nodeFlow] of [
       const create = () =>
         ui.getByRole("button", { name: new RegExp(t.create) }) as HTMLButtonElement;
       async function submit(size: "1K" | "2K") {
-        assert.match(create().textContent ?? "", size === "1K" ? /\$0\.04236/ : /\$0\.06252/);
+        assert.match(create().textContent ?? "", size === "1K" ? /\$0\.043/ : /\$0\.063/);
         const count = requests.length;
         await act(async () => {
           fireEvent.click(create());
@@ -79,7 +79,7 @@ for (const [lng, nodeFlow] of [
     };
 
     const relight = open("relight");
-    fireEvent.click(relight.ui.getByText(t.above));
+    fireEvent.click(relight.ui.getByRole("radio", { name: nodeFlow.light.above }));
     fireEvent.change(relight.ui.getByLabelText(t.temperature), { target: { value: "3100" } });
     const light = await relight.submit("1K");
     assert.ok(light.prompt.includes(t.above));
@@ -91,20 +91,21 @@ for (const [lng, nodeFlow] of [
 
     const storyboard = open("storyboard");
     const area = storyboard.ui.getByRole("textbox") as HTMLTextAreaElement;
-    assert.equal(area.value, t.storyboardPrompt);
-    fireEvent.change(area, { target: { value: "   " } });
-    assert.equal(storyboard.create().disabled, true);
-    fireEvent.change(area, { target: { value: "  Edited storyboard  " } });
+    assert.equal(area.value, "");
+    assert.ok(!storyboard.ui.baseElement.textContent?.includes(t.storyboardPrompt.slice(0, 40)));
+    const plain = await storyboard.submit("2K");
+    assert.equal(plain.prompt, t.storyboardPrompt);
+    assert.equal(plain.image.aspectRatio, "16:9");
+    fireEvent.change(area, { target: { value: "  She opens the shop  " } });
     const grid = await storyboard.submit("2K");
-    assert.equal(grid.image.aspectRatio, "16:9");
-    assert.equal(grid.prompt, "Edited storyboard");
+    assert.ok(grid.prompt.startsWith(t.storyboardPrompt));
+    assert.ok(grid.prompt.endsWith("She opens the shop"));
 
     const turnaround = open("turnaround");
-    assert.equal(
-      (turnaround.ui.getByRole("textbox") as HTMLTextAreaElement).value,
-      t.turnaroundPrompt,
-    );
-    assert.equal((await turnaround.submit("2K")).image.aspectRatio, "3:2");
+    assert.ok(!turnaround.ui.baseElement.textContent?.includes(t.turnaroundPrompt.slice(0, 40)));
+    const sheet = await turnaround.submit("2K");
+    assert.equal(sheet.prompt, t.turnaroundPrompt);
+    assert.equal(sheet.image.aspectRatio, "3:2");
   });
 }
 

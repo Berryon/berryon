@@ -30,7 +30,6 @@ import { Shimmer } from "@/components/ui/shimmer";
 import { env } from "@/env";
 import { ApiError } from "@/lib/api";
 import { useCostLabel } from "@/lib/billing-display";
-import { isComposingKey } from "@/lib/ime-keyboard";
 import { getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
 import { collectUpstreamNodeImages, collectUpstreamNodeTexts } from "@/lib/node-flow-agent-plan";
 import { ComposerFooter, ComposerSubmit } from "./composer-footer";
@@ -42,6 +41,7 @@ import {
   requestFlowTextGenerate,
 } from "./flow-ai-client";
 import { useSelectionFrame } from "./selected-node-frame";
+import { submitOnEnter } from "./submit-on-enter";
 
 export interface NodeFlowTextAiPanelProps {
   node: NodeFlowNode;
@@ -267,15 +267,18 @@ export function TextAiActions({ ai }: { ai: TextAi }) {
 
 export function TextAiComposer({ ai }: { ai: TextAi }) {
   const { t } = useTranslation("nodeFlow");
-  const costLabel = useCostLabel("approval");
+  const costLabel = useCostLabel();
   if (!ai.action) return null;
   const price = ai.approvedMicroUsd === undefined ? null : costLabel(ai.approvedMicroUsd);
   const label = t(`textAi.quickActions.${ai.action}`);
   const close = t("close");
   return (
-    <div className={floatingComposerClass} data-text-ai-composer={ai.action}>
+    <div className={floatingComposerClass} data-node-composer data-text-ai-composer={ai.action}>
       <ComposerSheen />
-      <div className="relative flex h-10 items-center justify-between pr-2 pl-3.5">
+      <div
+        data-composer-title
+        className="relative flex h-10 items-center justify-between pr-2 pl-3.5"
+      >
         <span className="text-xs font-medium">{label}</span>
         <button
           type="button"
@@ -298,13 +301,7 @@ export function TextAiComposer({ ai }: { ai: TextAi }) {
           placeholder={t("textAi.instructionPlaceholder")}
           aria-label={label}
           onChange={(event) => ai.setInstruction(event.target.value)}
-          onKeyDown={(event) => {
-            if (isComposingKey(event.nativeEvent)) return;
-            if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && !event.repeat) {
-              event.preventDefault();
-              void ai.run();
-            }
-          }}
+          onKeyDown={(event) => submitOnEnter(event, () => void ai.run())}
         />
       </ComposerPromptWell>
       {ai.error && (

@@ -110,7 +110,7 @@ export function NodeFlowGroupExecutionDialog({
   disabled = false,
 }: NodeFlowGroupExecutionDialogProps) {
   const { t } = useTranslation("nodeFlow");
-  const costLabel = useCostLabel("approval");
+  const costLabel = useCostLabel();
   const tariffVersion = usePricingTariffVersion();
   const plan = useMemo(
     () =>

@@ -6,6 +6,7 @@ import {
   type ReactNode,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -15,6 +16,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { shallow } from "zustand/shallow";
 import { FloatingToolbarButton, floatingToolbarClass } from "@/components/canvas/floating-surface";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import {
@@ -32,6 +34,8 @@ import { nodeFlowWheelGuard } from "./wheel-guard";
 
 const BAR_INSET = 64;
 const COMPACT_WIDTH = 760;
+const PHONE_WIDTH = 640;
+const CHROME = "[data-canvas-chrome], .react-flow__minimap, nav > .pointer-events-auto";
 const FOCUSABLE = "[contenteditable='true'], textarea:not(:disabled)";
 
 const SelectionFrameContext = createContext({
@@ -78,6 +82,49 @@ function useCanvasInsets(pane: HTMLElement | null): CanvasInsets {
     };
   }, [pane]);
   return insets;
+}
+
+function readChrome(pane: HTMLElement): LayoutRect[] {
+  const root = pane.closest(".node-flow-canvas") ?? pane.parentElement ?? pane;
+  const origin = pane.getBoundingClientRect();
+  return [...root.querySelectorAll(CHROME)].flatMap((element) => {
+    const rect = element.getBoundingClientRect();
+    if (!rect.width || !rect.height) return [];
+    return [{ x: rect.x - origin.x, y: rect.y - origin.y, w: rect.width, h: rect.height }];
+  });
+}
+
+const sameRects = (a: readonly LayoutRect[], b: readonly LayoutRect[]) =>
+  a.length === b.length && a.every((rect, index) => shallow(rect, b[index]));
+
+function useCanvasChrome(pane: HTMLElement | null, insets: CanvasInsets): LayoutRect[] {
+  const [chrome, setChrome] = useState<LayoutRect[]>([]);
+  useLayoutEffect(() => {
+    void insets;
+    if (!pane) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const next = readChrome(pane);
+      setChrome((previous) => (sameRects(previous, next) ? previous : next));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    const observer = new MutationObserver(schedule);
+    const root = pane.closest(".node-flow-canvas") ?? pane;
+    observer.observe(root, { childList: true, subtree: true });
+    root.addEventListener("transitionend", schedule);
+    window.addEventListener("resize", schedule);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      observer.disconnect();
+      root.removeEventListener("transitionend", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [pane, insets]);
+  return chrome;
 }
 
 function useMeasured() {
@@ -132,19 +179,31 @@ export function SelectionFrame({
   toolbar,
   toolbarClassName,
   composer,
+  composerTitle,
 }: {
   nodeIds: readonly string[];
   label: string;
   toolbar?: ReactNode;
   toolbarClassName?: string;
   composer?: ReactNode;
+  composerTitle?: string;
 }) {
+  const { t } = useTranslation("nodeFlow");
   const graph = useReactFlow();
   const pane = useStore((state) => state.domNode);
   const paneSize = useStore((state) => ({ w: state.width, h: state.height }), shallow);
   const [panX, panY, zoom] = useStore((state) => state.transform, shallow);
   const bounds = useStore((state) => selectionBounds(state, nodeIds), shallow);
   const insets = useCanvasInsets(pane);
+  const chrome = useCanvasChrome(pane, insets);
+  const phone = paneSize.w > 0 && paneSize.w < PHONE_WIDTH;
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const hasComposer = Boolean(composer);
+  const hadComposer = useRef(hasComposer);
+  useEffect(() => {
+    if (hasComposer && !hadComposer.current) setSheetOpen(true);
+    hadComposer.current = hasComposer;
+  }, [hasComposer]);
   const [toolbarSize, toolbarRef] = useMeasured();
   const [composerSize, measureComposer] = useMeasured();
   const composerElement = useRef<HTMLDivElement | null>(null);
@@ -175,7 +234,7 @@ export function SelectionFrame({
   const toolbarRect = node && toolbar && toolbarSize ? placeToolbar(node, toolbarSize, area) : null;
 
   let placement: ComposerPlacement | null = null;
-  if (node && composer && composerSize && (!toolbar || toolbarSize)) {
+  if (!phone && node && composer && composerSize && (!toolbar || toolbarSize)) {
     if (memory.current.key !== key) memory.current = { key, placement: null };
     const own = new Set(nodeIds);
     placement = placeComposer({
@@ -183,6 +242,7 @@ export function SelectionFrame({
       toolbar: toolbarRect,
       area,
       composer: composerSize,
+      chrome,
       current: memory.current.placement,
       neighbours: graph
         .getNodes()
@@ -198,12 +258,18 @@ export function SelectionFrame({
     });
     memory.current.placement = placement ?? memory.current.placement;
   }
-  const composerHidden = Boolean(composer && composerSize && !placement);
+  const composerHidden = phone
+    ? hasComposer && !sheetOpen
+    : Boolean(composer && composerSize && !placement);
 
-  const live = useRef({ bounds, area, composerSize, toolbarSize, zoom });
-  live.current = { bounds, area, composerSize, toolbarSize, zoom };
+  const live = useRef({ bounds, area, composerSize, toolbarSize, zoom, phone });
+  live.current = { bounds, area, composerSize, toolbarSize, zoom, phone };
   const revealComposer = useCallback(() => {
     const current = live.current;
+    if (current.phone) {
+      setSheetOpen(true);
+      return;
+    }
     if (!current.bounds) return;
     focusWhenVisible.current = true;
     void graph.setViewport(
@@ -263,7 +329,7 @@ export function SelectionFrame({
             {toolbar}
           </div>
         )}
-        {composer && (
+        {composer && !phone && (
           // biome-ignore lint/a11y/noStaticElementInteractions: contains the composer's own controls.
           <div
             ref={composerRef}
@@ -280,6 +346,28 @@ export function SelectionFrame({
           >
             {composer}
           </div>
+        )}
+        {composer && phone && (
+          <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+            <SheetContent
+              side="bottom"
+              aria-describedby={undefined}
+              data-composer-sheet
+              className="nodrag nopan nowheel flex max-h-[78dvh] flex-col gap-0 rounded-t-2xl p-0 font-sans [&_[data-node-composer]]:border-0 [&_[data-node-composer]]:bg-transparent [&_[data-node-composer]]:backdrop-blur-none [&_[data-composer-sheen]]:hidden [&_[data-composer-title]]:hidden"
+              onOpenAutoFocus={(event) => {
+                event.preventDefault();
+                (event.currentTarget as HTMLElement).focus({ preventScroll: true });
+              }}
+              onKeyDown={keepArrowKeys}
+            >
+              <SheetTitle className="shrink-0 px-3.5 pt-4 pb-2 text-sm font-semibold">
+                {composerTitle ?? t("selected.prompt")}
+              </SheetTitle>
+              <div className="min-h-0 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
+                {composer}
+              </div>
+            </SheetContent>
+          </Sheet>
         )}
       </TooltipProvider>
     </SelectionFrameContext>,

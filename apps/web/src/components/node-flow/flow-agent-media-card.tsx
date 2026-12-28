@@ -22,7 +22,7 @@ export function FlowAgentMediaCard({
   onLocate?: (nodeId: string) => void;
 }) {
   const { t } = useTranslation("nodeFlow");
-  const costLabel = useCostLabel("approval");
+  const costLabel = useCostLabel();
   const { batch } = media;
   if (!batch) return null;
   const { phase, items, results, totalMicroUsd } = batch;

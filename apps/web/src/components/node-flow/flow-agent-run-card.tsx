@@ -49,7 +49,7 @@ export function FlowAgentRunCard({
 }) {
   const { t } = useTranslation("nodeFlow");
   const { t: canvas } = useTranslation("canvas");
-  const costLabel = useCostLabel("approval");
+  const costLabel = useCostLabel();
   const { request, plan, view, running, billingEnabled } = run;
   if (!request || !plan || run.serverRuns?.some(flowRunActive)) {
     const runs =

@@ -225,16 +225,22 @@ function CropDialogSession({ source, onOpenChange, onConfirm }: CropDialogSessio
       }
     >
       <ToolField label={t("aiEdit.ratio")} aside={`${outputWidth} × ${outputHeight}`}>
-        <ToolChoices
-          value={ratioId}
-          onChange={selectRatio}
-          disabled={pending}
-          options={NODE_FLOW_CROP_RATIOS.map((option) => ({
-            value: option.id,
-            label: option.labelKey ? t(option.labelKey) : cropRatioLabel(option),
-            icon: option.labelKey ? undefined : <AspectRatioIcon ratio={option.id} size={20} />,
-          }))}
-        />
+        <div className="grid gap-1.5">
+          {[NODE_FLOW_CROP_RATIOS.slice(0, 2), NODE_FLOW_CROP_RATIOS.slice(2)].map((group) => (
+            <ToolChoices
+              key={group[0]?.id}
+              max={5}
+              value={ratioId}
+              onChange={selectRatio}
+              disabled={pending}
+              options={group.map((option) => ({
+                value: option.id,
+                label: option.labelKey ? t(option.labelKey) : cropRatioLabel(option),
+                icon: option.labelKey ? undefined : <AspectRatioIcon ratio={option.id} size={20} />,
+              }))}
+            />
+          ))}
+        </div>
       </ToolField>
     </MediaToolDialog>
   );

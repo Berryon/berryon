@@ -115,7 +115,7 @@ export function taskThumbnail(doc: NodeFlowDocument, { node, lifecycle }: NodeFl
 function RetryTask({ node, lifecycle, disabled }: { disabled?: boolean } & NodeFlowActiveTask) {
   const ui = useOptionalNodeFlowUI();
   const { t } = useTranslation("nodeFlow");
-  const price = useCostLabel("approval");
+  const price = useCostLabel();
   const run = lifecycle.run;
   if (
     !ui ||
