@@ -29,6 +29,7 @@ import {
 import { briaDecompositionUnavailable } from "./decomposition-availability";
 import { imageCallOutputCount } from "./deliverables/image-output-count";
 import { type EmitActionContext, emitPreparedToolAction, prepareToolAction } from "./emit-action";
+import { describeFlowAcknowledgement, flowRunNotice } from "./flow-tools";
 import { generationPolicyNotice, isGenerationPolicyBlock } from "./generation-policy";
 import { isRedoSourceQuestion, prepareImageEditTarget } from "./image-edit-target";
 import { REFERENCE_NOT_FOUND } from "./image-reference-recovery";
@@ -369,11 +370,16 @@ export function buildMastraTools(input: {
                 if (!acknowledgement) throw new Error("Canvas action acknowledgement timed out");
                 if (acknowledgement.status === "error") {
                   toolSucceeded = false;
-                  resultText = `[${toolSpec.name}] Error: ${acknowledgement.error || "Canvas action failed"}`;
-                  if (acknowledgement.flowResult && input.emitCtx.flowGraph) {
-                    input.emitCtx.flowGraph.update(acknowledgement.flowResult);
-                    resultText += `\nCurrent canvas: ${input.emitCtx.flowGraph.describe()}`;
-                  }
+                  const failure = acknowledgement.error || "Canvas action failed";
+                  resultText =
+                    acknowledgement.flowResult && input.emitCtx.flowGraph
+                      ? describeFlowAcknowledgement(
+                          toolSpec.name,
+                          input.emitCtx.flowGraph,
+                          acknowledgement.flowResult,
+                          failure,
+                        )
+                      : `[${toolSpec.name}] Error: ${failure}`;
                   status = {
                     ...status,
                     status: "error",
@@ -383,9 +389,25 @@ export function buildMastraTools(input: {
                   status = { ...status, status: "success" };
                   resultText = `[${toolSpec.name}] Canvas action succeeded`;
                   if (acknowledgement.flowResult && input.emitCtx.flowGraph) {
-                    const { flowGraph } = input.emitCtx;
-                    flowGraph.update(acknowledgement.flowResult);
-                    resultText = `[${toolSpec.name}] Applied. New node ids: ${flowGraph.describeCreated(acknowledgement.flowResult.created)}. Current canvas: ${flowGraph.describe()}`;
+                    resultText = describeFlowAcknowledgement(
+                      toolSpec.name,
+                      input.emitCtx.flowGraph,
+                      acknowledgement.flowResult,
+                    );
+                    if (acknowledgement.flowResult.run) {
+                      const { note } = prepared.action.tool.input;
+                      const notice = flowRunNotice(
+                        input.emitCtx.flowGraph,
+                        acknowledgement.flowResult.run,
+                        input.request.responseLanguage ?? input.emitCtx.userMessage,
+                      );
+                      input.finishWithMessage?.(
+                        typeof note === "string" && note.trim()
+                          ? `${note.replace(/[<>]/gu, " ").trim()}\n${notice}`
+                          : notice,
+                      );
+                      input.stop();
+                    }
                   } else if (acknowledgement.canvasContext) {
                     const canvasContext = selectLatestCanvasContext(
                       input.emitCtx.canvasContext,

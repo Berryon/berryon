@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createMockServices } from "../../test/mocks";
 import { FlowGraphSession } from "./flow-graph-session";
-import { handleEditFlow, handleReadFlow } from "./flow-tools";
+import { flowRunNotice, handleEditFlow, handleReadFlow, handleRunNodes } from "./flow-tools";
 import type { EmitActionContext } from "./tool-execution";
 import { buildFlowAgentTools } from "./tools";
 
@@ -31,7 +31,7 @@ function setup() {
 describe("flow tools", () => {
   it("offers only free tools with schemas that avoid nested unions", async () => {
     const tools = await buildFlowAgentTools();
-    expect(tools.map((tool) => tool.name)).toEqual(["read_flow", "edit_flow"]);
+    expect(tools.map((tool) => tool.name)).toEqual(["read_flow", "edit_flow", "run_nodes"]);
     expect(JSON.stringify(tools)).not.toContain("oneOf");
   });
 
@@ -68,5 +68,43 @@ describe("flow tools", () => {
       );
     expect(await read("n1")).toEqual({ status: "success" });
     expect(await read("real-id")).toMatchObject({ status: "error" });
+  });
+
+  it("requests runnable nodes only and never claims they were generated", async () => {
+    const { ctx, writeSSE } = setup();
+    ctx.flowGraph = new FlowGraphSession({
+      nodes: [
+        { id: "image-id", type: "image", title: "Shot 1", revision: "r1" },
+        { id: "text-id", type: "text", title: "Script", revision: "r2" },
+      ],
+      edges: [],
+      selectedNodeIds: [],
+    });
+    const run = (nodeIds: string[], toolUseId: string) =>
+      handleRunNodes(
+        { toolUseId, name: "run_nodes", input: { nodeIds, regenerate: null, followUp: null } },
+        { writeSSE },
+        ctx,
+      );
+    expect(await run(["n2"], "text")).toMatchObject({ status: "error" });
+    expect(writeSSE).not.toHaveBeenCalled();
+    expect(await run(["n1", "n1"], "image")).toEqual({ status: "dispatched" });
+    expect(JSON.parse(writeSSE.mock.calls[0]![0].data)).toMatchObject({
+      _type: "request_flow_run",
+      nodeIds: ["image-id"],
+      regenerate: false,
+      expectedRevisions: { "image-id": "r1" },
+    });
+    const receipt = {
+      state: "awaiting_approval" as const,
+      nodeIds: ["image-id"],
+      totalMicroUsd: 120_000,
+    };
+    expect(flowRunNotice(ctx.flowGraph, receipt, "生成镜头")).toBe(
+      "请在卡片上确认生成：Shot 1，预计 $0.12。确认后才会开始。",
+    );
+    expect(flowRunNotice(ctx.flowGraph, { ...receipt, totalMicroUsd: null }, "Run it")).toBe(
+      "Approve the generation on the card: Shot 1. Nothing starts until you do.",
+    );
   });
 });

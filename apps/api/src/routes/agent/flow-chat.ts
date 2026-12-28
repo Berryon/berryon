@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { zValidator } from "@hono/zod-validator";
-import { ERROR_CODES, flowAgentChatRequestSchema } from "@repo/shared";
+import { type AgentMessageSegment, ERROR_CODES, flowAgentChatRequestSchema } from "@repo/shared";
 import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
@@ -24,6 +24,7 @@ import { verifyProjectAccess } from "../ai-images/helpers";
 import { finalizeAgentRun, startAgentRun } from "./agent-run-persistence";
 import { FlowGraphSession } from "./flow-graph-session";
 import { buildFlowSystemBlocks, buildFlowUserMessage } from "./flow-prompt";
+import { loadRecentGenerationTaskSummaries } from "./generation-task-context";
 import {
   createMastraModel,
   type MastraModelConfig,
@@ -31,7 +32,7 @@ import {
 } from "./mastra-model";
 import { runMastraAgentRuntime } from "./mastra-runtime";
 import { loadRecentAgentMessageHistory } from "./message-history";
-import { formatHistoryMessageContent } from "./prompt-messages";
+import { formatFlowRunReport, formatHistoryMessageContent } from "./prompt-messages";
 import {
   conversationLanguage,
   languageHistory,
@@ -39,6 +40,7 @@ import {
 } from "./response-language";
 import { buildFlowAgentTools } from "./tools";
 
+const FLOW_TASK_EVIDENCE_LIMIT = 50;
 const flowChatLogger = appLogger.child({ component: "flow-agent-chat" });
 
 export interface FlowChatRouteOptions {
@@ -57,7 +59,8 @@ export function createFlowChatRoute({
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
     const userId = session.user.id;
-    const { projectId, clientSubmissionId, message, graph, uiLocale } = c.req.valid("json");
+    const { projectId, clientSubmissionId, message, runReport, graph, uiLocale } =
+      c.req.valid("json");
 
     try {
       await refreshPricingTariffsIfStale();
@@ -112,9 +115,10 @@ export function createFlowChatRoute({
       );
     }
 
-    const [stored, tools] = await Promise.all([
+    const [stored, tools, taskSummaries] = await Promise.all([
       loadRecentAgentMessageHistory(projectId, userId),
       buildFlowAgentTools(),
+      loadRecentGenerationTaskSummaries(projectId, userId, FLOW_TASK_EVIDENCE_LIMIT),
     ]);
     const history = stored.messages.flatMap((entry): AgentTextMessage[] => {
       const role = entry.role === "assistant" ? "assistant" : "user";
@@ -122,7 +126,10 @@ export function createFlowChatRoute({
       return content.trim() ? [{ role, content }] : [];
     });
     const flowGraph = new FlowGraphSession(graph);
-    const content = [{ type: "text" as const, content: message }];
+    const content: AgentMessageSegment[] = [runReport ?? { type: "text", content: message ?? "" }];
+    const userText = runReport
+      ? formatFlowRunReport(runReport, (nodeId) => flowGraph.describeIds([nodeId]))
+      : (message ?? "");
     const spoken = languageHistory(stored.messages, userId);
     if (stored.earlierLanguage)
       spoken.unshift([{ type: "text", content: "", conversationLanguage: stored.earlierLanguage }]);
@@ -131,7 +138,10 @@ export function createFlowChatRoute({
       system: buildFlowSystemBlocks(),
       initialMessages: [
         ...history,
-        { role: "user", content: buildFlowUserMessage({ message, graph: flowGraph, language }) },
+        {
+          role: "user",
+          content: buildFlowUserMessage({ message: userText, graph: flowGraph, language }),
+        },
       ],
       tools,
     });
@@ -146,7 +156,7 @@ export function createFlowChatRoute({
       requestId: c.var.requestId,
       selectedSkillId: null,
       clientSubmissionId,
-      userMessage: { text: message, content: withConversationLanguage(content, language) },
+      userMessage: { text: userText, content: withConversationLanguage(content, language) },
     });
     if (started.duplicate)
       return ok(c, { runId: started.runId, duplicate: true, status: started.status });
@@ -174,7 +184,8 @@ export function createFlowChatRoute({
         userMessageId: started.userMessageId,
         projectId,
         userId,
-        userMessage: message,
+        userMessage: userText,
+        taskSummaries,
         aiService: c.var.aiService,
         flowGraph,
         waitForCanvasActionAcknowledgements: true,

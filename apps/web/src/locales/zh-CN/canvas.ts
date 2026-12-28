@@ -194,6 +194,7 @@ export const canvas = {
       readCanvas: "查看画布",
       readFlow: "读取节点",
       editFlow: "修改画布",
+      runNodes: "申请生成",
       webSearch: "搜索网页",
       webSearchImages: "搜索图片参考",
       webSearchByImage: "以图搜图",

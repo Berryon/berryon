@@ -249,6 +249,56 @@ describe("POST /flow/chat", () => {
     ]);
   });
 
+  it("ends the turn with a server-written notice once a run is requested", async () => {
+    const { model, post } = createApp(() => ({
+      id: "run",
+      name: "run_nodes",
+      input: { nodeIds: ["n2"], regenerate: null, followUp: null, note: "Removed the <b> actor." },
+    }));
+    await drive(post, await post("/chat", body("Generate shot 3")), () => ({
+      success: true,
+      flowResult: {
+        created: {},
+        graph,
+        run: { state: "awaiting_approval", nodeIds: ["node-3"], totalMicroUsd: 90_000 },
+      },
+    }));
+    expect(model.doStreamCalls).toHaveLength(1);
+    const [run] = await db.select().from(agentRuns).where(eq(agentRuns.projectId, projectId));
+    expect(run?.status).toBe("completed");
+    const stored = await db
+      .select()
+      .from(agentMessages)
+      .where(eq(agentMessages.projectId, projectId))
+      .orderBy(asc(agentMessages.createdAt));
+    const reply = JSON.stringify(stored[1]?.content);
+    expect(reply).toContain("Nothing starts until you do");
+    expect(reply).toContain("Removed the");
+    expect(reply).not.toContain("<b>");
+  });
+
+  it("continues from a run report and stores it as a report, not as user words", async () => {
+    const { model, post } = createApp(() => "<message>Shot 3 was blocked.</message>");
+    const { message: _message, ...rest } = body("unused");
+    const runReport = {
+      type: "flow_run",
+      followUp: "Generate the videos",
+      nodes: [{ nodeId: "node-3", title: "Shot 3", result: "failed", error: "Blocked" }],
+    };
+    await drive(post, await post("/chat", { ...rest, runReport }), () => ({ success: true }));
+    const prompt = JSON.stringify(model.doStreamCalls[0]?.prompt);
+    expect(prompt).toContain("not a new user request");
+    expect(prompt).toContain("n2");
+    expect(prompt).toContain("Generate the videos");
+    const [stored] = await db
+      .select()
+      .from(agentMessages)
+      .where(eq(agentMessages.projectId, projectId))
+      .orderBy(asc(agentMessages.createdAt));
+    expect(stored?.content).toEqual([runReport]);
+    expect((await post("/chat", { ...rest, message: "Both", runReport })).status).toBe(400);
+  });
+
   it("runs one submission once", async () => {
     const { model, post } = createApp(() => "<message>Hello.</message>");
     const request = body("Hello");

@@ -17,6 +17,7 @@ export const flowAgentNodeSnapshotSchema = z.object({
     .optional(),
   hasMedia: z.boolean().optional(),
   running: z.boolean().optional(),
+  awaitingApproval: z.boolean().optional(),
   revision: z.string().min(1).max(32),
 });
 export type FlowAgentNodeSnapshot = z.infer<typeof flowAgentNodeSnapshotSchema>;
@@ -67,17 +68,61 @@ export const editFlowActionSchema = z.object({
 });
 export type EditFlowAction = z.infer<typeof editFlowActionSchema>;
 
+export const requestFlowRunActionSchema = z.object({
+  _type: z.literal("request_flow_run"),
+  runId: z.guid(),
+  projectId: z.guid(),
+  toolCallId: z.string().min(1),
+  nodeIds: z.array(nodeRefSchema).min(1).max(50),
+  regenerate: z.boolean(),
+  followUp: z.string().trim().min(1).max(500).optional(),
+  expectedRevisions: z.record(nodeRefSchema, z.string().min(1).max(32)),
+});
+export type RequestFlowRunAction = z.infer<typeof requestFlowRunActionSchema>;
+
+export const flowAgentRunReceiptSchema = z.object({
+  state: z.enum(["awaiting_approval", "started"]),
+  nodeIds: z.array(nodeRefSchema).min(1).max(50),
+  totalMicroUsd: z.number().int().nonnegative().nullable(),
+});
+export type FlowAgentRunReceipt = z.infer<typeof flowAgentRunReceiptSchema>;
+
+export const FLOW_AGENT_RUN_RESULTS = ["succeeded", "failed", "not_started"] as const;
+
+export const flowAgentRunReportSchema = z.object({
+  type: z.literal("flow_run"),
+  followUp: z.string().trim().min(1).max(500).optional(),
+  nodes: z
+    .array(
+      z.object({
+        nodeId: nodeRefSchema,
+        title: z.string().max(255),
+        result: z.enum(FLOW_AGENT_RUN_RESULTS),
+        error: z.string().max(500).optional(),
+      }),
+    )
+    .min(1)
+    .max(50),
+});
+export type FlowAgentRunReport = z.infer<typeof flowAgentRunReportSchema>;
+
 export const flowAgentEditResultSchema = z.object({
   graph: flowAgentGraphSchema,
   created: z.record(z.string().min(1).max(64), nodeRefSchema),
+  run: flowAgentRunReceiptSchema.optional(),
 });
 export type FlowAgentEditResult = z.infer<typeof flowAgentEditResultSchema>;
 
-export const flowAgentChatRequestSchema = z.object({
-  projectId: z.guid(),
-  clientSubmissionId: z.guid(),
-  message: z.string().trim().min(1).max(10_000),
-  graph: flowAgentGraphSchema,
-  uiLocale: z.string().trim().min(2).max(35).optional(),
-});
+export const flowAgentChatRequestSchema = z
+  .object({
+    projectId: z.guid(),
+    clientSubmissionId: z.guid(),
+    message: z.string().trim().min(1).max(10_000).optional(),
+    runReport: flowAgentRunReportSchema.optional(),
+    graph: flowAgentGraphSchema,
+    uiLocale: z.string().trim().min(2).max(35).optional(),
+  })
+  .refine((request) => Boolean(request.message) !== Boolean(request.runReport), {
+    message: "Send either a message or a run report",
+  });
 export type FlowAgentChatRequest = z.infer<typeof flowAgentChatRequestSchema>;

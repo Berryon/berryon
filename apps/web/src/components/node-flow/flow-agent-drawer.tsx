@@ -5,14 +5,25 @@ import { useTranslation } from "react-i18next";
 import { AgentBalanceBlock, isBalanceBlockedRun } from "@/components/canvas/agent-balance-block";
 import { openSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { env } from "@/env";
+import { useCostLabel } from "@/lib/billing-display";
 import { isComposingKey } from "@/lib/ime-keyboard";
+import type { FlowAgentRunController } from "@/pages/node-flow/use-flow-agent-run";
 import type { NodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
+import { FlowAgentRunCard } from "./flow-agent-run-card";
 import { flowAgentUndoGroup, useFlowAgentChat } from "./use-flow-agent-chat";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./flow-agent-drawer.css";
 
 const MAX_MESSAGE_LENGTH = 10_000;
+const AUTO_BUDGETS = [1_000_000, 5_000_000, 20_000_000];
 
 export interface NodeFlowAgentDrawerProps {
   projectId: string;
@@ -23,6 +34,7 @@ export interface NodeFlowAgentDrawerProps {
     "commit" | "graph" | "selectedIds" | "undo" | "undoGroup" | "canUndo"
   >;
   readDocument: () => NodeFlowDocument;
+  run: FlowAgentRunController;
   open: boolean;
   locked?: boolean;
   onClose: () => void;
@@ -34,20 +46,22 @@ export function NodeFlowAgentDrawer({
   nodeCount,
   editor,
   readDocument,
+  run,
   open,
   locked = false,
   onClose,
 }: NodeFlowAgentDrawerProps) {
   const { t } = useTranslation("nodeFlow");
+  const costLabel = useCostLabel("compact");
   const [input, setInput] = useState("");
-  const chat = useFlowAgentChat({ projectId, ownerId, editor, readDocument, open });
+  const chat = useFlowAgentChat({ projectId, ownerId, editor, readDocument, run, open });
   const bodyRef = useRef<HTMLDivElement>(null);
   const lastMessage = chat.messages.at(-1);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: new content is the scroll trigger
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight });
-  }, [open, lastMessage?.id, lastMessage?.segments, chat.error]);
+  }, [open, lastMessage?.id, lastMessage?.segments, chat.error, run.request]);
 
   if (!open) return null;
 
@@ -78,9 +92,20 @@ export function NodeFlowAgentDrawer({
           {segment.message}
         </div>
       );
+    if (segment.type === "flow_run") {
+      const count = (result: string) =>
+        segment.nodes.filter((node) => node.result === result).length;
+      const failed = count("failed") + count("not_started");
+      return (
+        <div key={key} className="nf-flow-agent-step" data-state={failed ? "failed" : "done"}>
+          {t("flowAgent.run.succeeded", { count: count("succeeded") })}
+          {failed > 0 && ` · ${t("flowAgent.run.unfinished", { count: failed })}`}
+        </div>
+      );
+    }
     if (segment.type !== "action") return null;
     const { type, status } = segment.action;
-    if (type !== "edit_flow" && type !== "read_flow") return null;
+    if (type !== "edit_flow" && type !== "read_flow" && type !== "run_nodes") return null;
     let state: "running" | "done" | "failed" = "running";
     if (status === "success") state = "done";
     else if (status === "error") state = "failed";
@@ -181,6 +206,7 @@ export function NodeFlowAgentDrawer({
             </div>
           );
         })}
+        <FlowAgentRunCard run={run} disabled={locked} />
         {chat.error && (
           <div role="alert" className="nf-flow-agent-alert" data-kind={chat.error.kind}>
             <span>
@@ -236,7 +262,34 @@ export function NodeFlowAgentDrawer({
             </Button>
           )}
         </form>
-        <p className="nf-flow-agent-hint">{t("flowAgent.hint")}</p>
+        {run.billingEnabled ? (
+          <div className="nf-flow-agent-budget">
+            <Select
+              value={run.autoBudgetMicroUsd === null ? "ask" : "auto"}
+              onValueChange={(value) =>
+                run.setAutoBudgetMicroUsd(value === "ask" ? null : Number(value))
+              }
+            >
+              <SelectTrigger className="h-8 text-xs" aria-label={t("flowAgent.budget.label")}>
+                <SelectValue>
+                  {run.autoBudgetMicroUsd === null
+                    ? t("flowAgent.budget.ask")
+                    : t("flowAgent.budget.left", { cost: costLabel(run.autoBudgetMicroUsd) })}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ask">{t("flowAgent.budget.ask")}</SelectItem>
+                {AUTO_BUDGETS.map((amount) => (
+                  <SelectItem key={amount} value={String(amount)}>
+                    {t("flowAgent.budget.auto", { cost: costLabel(amount) })}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : (
+          <p className="nf-flow-agent-hint">{t("flowAgent.hint")}</p>
+        )}
       </footer>
     </aside>
   );

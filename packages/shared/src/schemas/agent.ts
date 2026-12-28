@@ -11,7 +11,12 @@ import {
   generationTaskStatusSchema,
 } from "./generation-task";
 import { mediaReferenceSchema } from "./media-reference";
-import { editFlowActionSchema, flowAgentEditResultSchema } from "./node-flow-agent";
+import {
+  editFlowActionSchema,
+  flowAgentEditResultSchema,
+  flowAgentRunReportSchema,
+  requestFlowRunActionSchema,
+} from "./node-flow-agent";
 
 export const AGENT_RUN_STATUSES = [
   "running",
@@ -250,6 +255,7 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
   createScriptActionSchema,
   updateScriptActionSchema,
   editFlowActionSchema,
+  requestFlowRunActionSchema,
 ]);
 
 // --- Action status schema (SSE action_status events) ---
@@ -493,6 +499,7 @@ export const agentMessageSegmentSchema = z.discriminatedUnion("type", [
   agentMessageErrorSegmentSchema,
   agentMessageSkillSegmentSchema,
   agentMessagePinsSegmentSchema.extend({ conversationLanguage }),
+  flowAgentRunReportSchema,
 ]);
 
 // --- Agent Runtime v2 event schemas ---

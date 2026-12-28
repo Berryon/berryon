@@ -204,3 +204,56 @@
 .node-flow-canvas .nf-flow-agent-step[data-state="failed"] {
   color: #fde68a;
 }
+
+.node-flow-canvas .nf-flow-agent-run {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 12px;
+  background: #1c1c1c;
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.node-flow-canvas .nf-flow-agent-run-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+
+.node-flow-canvas .nf-flow-agent-run-steps {
+  max-height: 180px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.node-flow-canvas .nf-flow-agent-run-steps li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+  color: #cfcfcf;
+  font-size: 12px;
+}
+
+.node-flow-canvas .nf-flow-agent-run-steps li > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.node-flow-canvas .nf-flow-agent-run-steps li > span:last-child {
+  flex: none;
+  color: #9e9e9e;
+}
+
+.node-flow-canvas .nf-flow-agent-run-actions {
+  display: flex;
+  gap: 8px;
+}

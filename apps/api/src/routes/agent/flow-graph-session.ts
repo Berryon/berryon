@@ -14,6 +14,8 @@ type ResolvedEdit =
   | { operations: FlowAgentOperation[]; expectedRevisions: Record<string, string> }
   | { error: string };
 
+const RUNNABLE_TYPES = new Set(["image", "video"]);
+
 export class FlowGraphSession {
   private readonly aliasById = new Map<string, string>();
   private readonly idByAlias = new Map<string, string>();
@@ -42,6 +44,15 @@ export class FlowGraphSession {
       edges,
       selected: this.graph.selectedNodeIds.map((id) => this.alias(id)),
     });
+  }
+
+  describeIds(ids: readonly string[]): string {
+    return ids.map((id) => this.alias(id)).join(", ");
+  }
+
+  titles(ids: readonly string[]): string[] {
+    const byId = new Map(this.graph.nodes.map((node) => [node.id, node.title]));
+    return ids.flatMap((id) => byId.get(id) || []);
   }
 
   describeCreated(created: Record<string, string>): string {
@@ -108,6 +119,25 @@ export class FlowGraphSession {
     return { operations: resolved, expectedRevisions };
   }
 
+  resolveRun(
+    aliases: readonly string[],
+  ): { nodeIds: string[]; expectedRevisions: Record<string, string> } | { error: string } {
+    const errors: string[] = [];
+    const nodes = [...new Set(aliases)].flatMap((alias) => {
+      const node = this.find(alias);
+      if (!node) errors.push(`Unknown node "${alias}".`);
+      else if (!RUNNABLE_TYPES.has(node.type))
+        errors.push(`"${alias}" is a ${node.type} node. Only image and video nodes can run.`);
+      else if (node.running) errors.push(`"${alias}" is already running.`);
+      return node ? [node] : [];
+    });
+    if (errors.length > 0) return { error: errors.join(" ") };
+    return {
+      nodeIds: nodes.map((node) => node.id),
+      expectedRevisions: Object.fromEntries(nodes.map((node) => [node.id, node.revision])),
+    };
+  }
+
   private find(alias: string): FlowAgentNodeSnapshot | undefined {
     const id = this.idByAlias.get(alias.trim());
     return id ? this.graph.nodes.find((node) => node.id === id) : undefined;
@@ -139,6 +169,7 @@ export class FlowGraphSession {
       prompt: field(node.prompt),
       hasMedia: node.hasMedia,
       running: node.running,
+      awaitingApproval: node.awaitingApproval,
     };
   }
 }

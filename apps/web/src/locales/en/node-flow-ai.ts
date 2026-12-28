@@ -58,11 +58,34 @@ export const nodeFlowAi = {
         done: "Canvas updated",
         failed: "This edit was not applied",
       },
+      run_nodes: {
+        running: "Preparing the request…",
+        done: "Generation request ready",
+        failed: "The request was not accepted",
+      },
       read_flow: {
         running: "Reading nodes…",
         done: "Read nodes",
         failed: "Could not read nodes",
       },
+    },
+    run: {
+      title: "Generate these nodes",
+      approve: "Generate {{cost}}",
+      dismiss: "Not now",
+      progress: "Generating {{done}}/{{total}}",
+      failed: "Some nodes failed.",
+      blocked: "These nodes cannot run right now. Check their inputs or your balance.",
+      succeeded_one: "{{count}} node generated",
+      succeeded_other: "{{count}} nodes generated",
+      unfinished_one: "{{count}} not finished",
+      unfinished_other: "{{count}} not finished",
+    },
+    budget: {
+      label: "When to ask before generating",
+      ask: "Ask before every generation",
+      auto: "Generate automatically up to {{cost}}",
+      left: "Automatic · {{cost}} left",
     },
     runStatus: {
       cancelled: "Stopped",
@@ -74,7 +97,7 @@ export const nodeFlowAi = {
     placeholder: "Describe a workflow or a change…",
     send: "Send",
     stop: "Stop",
-    hint: "The agent edits nodes only. You start every generation.",
+    hint: "The agent asks before generating. Your provider may charge for each request.",
     failed: "The Flow Agent could not respond. Please try again.",
     missingKeyCallout:
       "No LLM provider key is configured. Add a provider key in Settings -> BYOK API Keys.",
