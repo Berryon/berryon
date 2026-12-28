@@ -16,6 +16,7 @@
     }
   },
   "scripts": {
+    "typecheck": "test -f .turbo/typecheck/types/apps/api/src/client.d.ts || rm -rf .turbo/typecheck && tsc --emitDeclarationOnly --declarationMap false --outDir .turbo/typecheck/types --checkers 1 --incremental --tsBuildInfoFile .turbo/typecheck/tsbuildinfo",
     "dev": "portless run --name api.berryon tsx watch --import ./src/bootstrap.ts src/index.ts",
     "dev:fixed-port": "tsx watch --import ./src/bootstrap.ts src/index.ts",
     "build": "tsc",

@@ -1,6 +1,8 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "globalPassThroughEnv": ["GA4_PROPERTY_ID", "GA4_SERVICE_ACCOUNT_FILE", "npm_config_user_agent"],
+  "cacheMaxAge": "7d",
+  "cacheMaxSize": "2GB",
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
@@ -9,6 +11,16 @@
     "dev": {
       "cache": false,
       "persistent": true
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"],
+      "outputs": [".turbo/typecheck/**"],
+      "outputLogs": "new-only"
+    },
+    "@repo/worker#typecheck": {
+      "dependsOn": ["@repo/api#typecheck"],
+      "outputs": [".turbo/typecheck/**"],
+      "outputLogs": "new-only"
     },
     "lint": {
       "dependsOn": ["^lint"]

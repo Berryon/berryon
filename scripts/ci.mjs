@@ -239,6 +239,18 @@ function isApiFullDbInput(file) {
   );
 }
 
+export function typecheckArgs(names, ci = Boolean(process.env.CI)) {
+  return [
+    "exec",
+    "turbo",
+    "run",
+    "typecheck",
+    "--continue=dependencies-successful",
+    ...(ci ? ["--force"] : []),
+    ...names.map((name) => `--filter=${name}`),
+  ];
+}
+
 async function runStaticSlice(files, scope, workspace, base) {
   const { rootScripts, byPath } = workspace;
   const hasRoot = (name) => Object.hasOwn(rootScripts, name);
@@ -346,10 +358,16 @@ async function runStaticSlice(files, scope, workspace, base) {
     );
   }
 
-  // Parallel typechecks for every affected package
+  // Turbo reuses unchanged results locally. CI always checks from scratch.
+  const typechecked = scope.packages.filter((path) => byPath.get(path)?.scripts.typecheck);
+  if (typechecked.length) {
+    fastTasks.push(() =>
+      runCommand("typecheck", typecheckArgs(typechecked.map((path) => byPath.get(path).name))),
+    );
+  }
   for (const pkgPath of scope.packages) {
     const pkg = byPath.get(pkgPath);
-    if (!pkg) continue;
+    if (!pkg || typechecked.includes(pkgPath)) continue;
     if (pkgPath === "apps/web") {
       fastTasks.push(async () => {
         await runCommand("web:typegen", ["--filter", pkg.name, "exec", "react-router", "typegen"]);
