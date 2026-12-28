@@ -237,7 +237,9 @@ for (const path of marketingGenerationClearanceRoutes) {
 let isShuttingDown = false;
 
 // Canvas text context has a separate budget from generation commands.
-baseApp.use("/api/agent/chat", bodyLimit({ maxSize: 5 * 1024 * 1024 }));
+for (const path of ["/api/agent/chat", "/api/agent/flow/chat"]) {
+  baseApp.use(path, bodyLimit({ maxSize: 5 * 1024 * 1024 }));
+}
 
 const app = baseApp
   .get("/", (c) => c.notFound())

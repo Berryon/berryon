@@ -25,6 +25,13 @@ export type NodeFlowGroupExecutionRunStatus =
   | "failed"
   | "unknown";
 
+export interface NodeFlowExecutionTarget {
+  id: string;
+  title: string;
+  nodeIds: readonly string[];
+  regenerate?: Readonly<Record<string, string | null>>;
+}
+
 export interface NodeFlowGroupExecutionStep {
   nodeId: string;
   title: string;
@@ -102,10 +109,21 @@ function isGroupNodeDone(node: NodeFlowNode, runStatus: NodeFlowGroupExecutionRu
 export function isNodeFlowGroupExecutionNodeDone(
   document: NodeFlowDocument,
   nodeId: string,
+  target?: NodeFlowExecutionTarget,
 ): boolean {
+  if (awaitsRegeneration(document, nodeId, target)) return false;
   const node = document.nodes.find((item) => item.id === nodeId);
   if (!node || !isGeneratingNode(node)) return false;
   return isGroupNodeDone(node, readNodeFlowGroupExecutionRunStatus(document, nodeId));
+}
+
+function awaitsRegeneration(
+  document: NodeFlowDocument,
+  nodeId: string,
+  target?: NodeFlowExecutionTarget,
+): boolean {
+  const baseline = target?.regenerate?.[nodeId];
+  return baseline !== undefined && (getNodeFlowRun(document, nodeId)?.id ?? null) === baseline;
 }
 
 /** Reason order is stable so the preflight always lists blockers in the same priority. */
@@ -156,10 +174,13 @@ const RUN_INPUT_REASON: Record<string, NodeFlowGroupExecutionReason> = {
  */
 export function planNodeFlowGroupExecution(
   document: NodeFlowDocument,
-  groupId: string,
+  source: string | NodeFlowExecutionTarget,
   options: NodeFlowGroupExecutionOptions = {},
 ): NodeFlowGroupExecutionPlan | null {
-  const group = (document.groups ?? []).find((item) => item.id === groupId);
+  const group: NodeFlowExecutionTarget | undefined =
+    typeof source === "string"
+      ? (document.groups ?? []).find((item) => item.id === source)
+      : source;
   if (!group) return null;
 
   const nodesById = new Map(document.nodes.map((node) => [node.id, node]));
@@ -180,7 +201,11 @@ export function planNodeFlowGroupExecution(
   const doneIds = new Set<string>();
   for (const node of members) {
     const lifecycleStatus = readNodeFlowGroupExecutionRunStatus(document, node.id);
-    if (isGeneratingNode(node) && isGroupNodeDone(node, lifecycleStatus)) {
+    if (
+      isGeneratingNode(node) &&
+      isGroupNodeDone(node, lifecycleStatus) &&
+      !awaitsRegeneration(document, node.id, group)
+    ) {
       doneIds.add(node.id);
       runStatusByNode.set(node.id, "succeeded");
     } else {
@@ -532,6 +557,7 @@ export function checkNodeFlowGroupStep(
   document: NodeFlowDocument,
   step: NodeFlowGroupExecutionStep,
   billingEnabled = true,
+  target?: NodeFlowExecutionTarget,
 ): "missing" | "changed" | null {
   const node = document.nodes.find((item) => item.id === step.nodeId);
   if (
@@ -542,7 +568,7 @@ export function checkNodeFlowGroupStep(
   )
     return "missing";
   if (step.runStatus === "succeeded")
-    return isNodeFlowGroupExecutionNodeDone(document, node.id) ? null : "changed";
+    return isNodeFlowGroupExecutionNodeDone(document, node.id, target) ? null : "changed";
   const live = previewNodeFlowGroupStep(document, node, step.runStatus === "unknown");
   const projected = step.pendingSourceIds.length
     ? previewNodeFlowGroupStep(

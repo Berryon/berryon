@@ -300,3 +300,24 @@
   font-size: 11px;
   line-height: 15px;
 }
+
+.node-flow-canvas .nf-audio-modes {
+  display: flex;
+  padding: 3px;
+  gap: 3px;
+  border-radius: 9px;
+  background: hsl(var(--muted));
+}
+.node-flow-canvas .nf-audio-modes button {
+  flex: 1;
+  border-radius: 6px;
+  padding: 4px;
+  font-size: 11px;
+  color: hsl(var(--muted-foreground));
+  cursor: pointer;
+}
+.node-flow-canvas .nf-audio-modes button[aria-pressed="true"] {
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+}

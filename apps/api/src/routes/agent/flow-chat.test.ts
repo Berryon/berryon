@@ -1,0 +1,344 @@
+import "./output-review.test-support";
+import { randomUUID } from "node:crypto";
+import type { EditFlowAction, FlowAgentEditResult, FlowAgentGraph } from "@repo/shared";
+import { asc, eq } from "drizzle-orm";
+import { Hono } from "hono";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { db } from "../../db";
+import { agentEvents, agentMessages, agentRuns, projects } from "../../db/schema";
+import { servicesMiddleware } from "../../middleware/services";
+import { createTestProject, createTestUser } from "../../test/setup";
+import actionsRoute from "./actions";
+import { createScriptedModel, type ModelResponder } from "./agent-question-journey.test-helpers";
+import { createFlowChatRoute } from "./flow-chat";
+import type { MastraAgentLanguageModel } from "./mastra-model";
+
+const owner = "flow-agent-owner";
+vi.mock("../../lib/mock-session", async (load) => ({
+  ...(await load<typeof import("../../lib/mock-session")>()),
+  getSessionOrMock: async () => ({ user: { id: owner }, session: { id: "session" } }),
+}));
+
+const graph: FlowAgentGraph = {
+  nodes: [2, 3].map((shot) => ({
+    id: `node-${shot}`,
+    type: "image",
+    title: `Shot ${shot}`,
+    prompt: `Day, shot ${shot}`,
+    revision: `r${shot}`,
+  })),
+  edges: [],
+  selectedNodeIds: [],
+};
+
+type Ack = { success: boolean; error?: string; flowResult?: FlowAgentEditResult };
+
+describe("POST /flow/chat", () => {
+  let projectId = "";
+
+  beforeEach(async () => {
+    await createTestUser({ id: owner, balanceMicroUsd: 1_000_000 });
+    projectId = (await createTestProject(owner)).id;
+    await db.update(projects).set({ editorType: "flow" }).where(eq(projects.id, projectId));
+  });
+
+  function createApp(respond: ModelResponder) {
+    const model = createScriptedModel(respond);
+    const app = new Hono()
+      .use("*", servicesMiddleware())
+      .route(
+        "/chat",
+        createFlowChatRoute({
+          createModel: () => ({
+            model: model as unknown as MastraAgentLanguageModel,
+            identity: { provider: "mock", protocol: "openai-chat-completions", model: "mock" },
+          }),
+        }),
+      )
+      .route("/actions", actionsRoute);
+    const post = (path: string, body: unknown) =>
+      app.request(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    return { model, post };
+  }
+
+  const body = (message: string) => ({
+    projectId,
+    clientSubmissionId: randomUUID(),
+    message,
+    graph,
+  });
+
+  async function drive(
+    post: ReturnType<typeof createApp>["post"],
+    response: Response,
+    onEdit: (action: EditFlowAction) => Ack,
+  ) {
+    expect(response.status).toBe(200);
+    const actions: EditFlowAction[] = [];
+    const events: string[] = [];
+    let buffer = "";
+    const decoder = new TextDecoder();
+    for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
+      buffer += decoder.decode(chunk, { stream: true });
+      const frames = buffer.split("\n\n");
+      buffer = frames.pop() ?? "";
+      for (const frame of frames) {
+        const event = /^event: (.*)$/m.exec(frame)?.[1] ?? "";
+        events.push(event);
+        if (event !== "action") continue;
+        const action = JSON.parse(/^data: (.*)$/m.exec(frame)![1]!) as EditFlowAction;
+        actions.push(action);
+        const { runId, toolCallId } = action;
+        const ack = await post("/actions/ack", {
+          runId,
+          projectId,
+          toolCallId,
+          ...onEdit(action),
+        });
+        expect(ack.status).toBe(200);
+      }
+    }
+    return { actions, events };
+  }
+
+  it("edits one shot, reads the canvas back and keeps the conversation", async () => {
+    const { model, post } = createApp((step) =>
+      step === 0
+        ? {
+            id: "edit",
+            name: "edit_flow",
+            input: { operations: [{ type: "update_node", nodeId: "n2", prompt: "Night, shot 3" }] },
+          }
+        : "<message>Shot 3 is now at night.</message>",
+    );
+    const { actions, events } = await drive(
+      post,
+      await post("/chat", body("Make shot 3 a night scene")),
+      () => ({
+        success: true,
+        flowResult: {
+          created: {},
+          graph: {
+            ...graph,
+            nodes: [graph.nodes[0]!, { ...graph.nodes[1]!, prompt: "Night, shot 3" }],
+          },
+        },
+      }),
+    );
+
+    expect(actions).toHaveLength(1);
+    expect(actions[0]).toMatchObject({
+      _type: "edit_flow",
+      operations: [{ type: "update_node", nodeId: "node-3", prompt: "Night, shot 3" }],
+      expectedRevisions: { "node-3": "r3" },
+    });
+    expect(events.at(-1)).toBe("done");
+    const [first, second] = model.doStreamCalls.map((call) => JSON.stringify(call.prompt));
+    expect(first).toContain("Shot 3");
+    expect(first).not.toContain("node-3");
+    expect(second).toContain("Applied");
+    expect(second).toContain("Night, shot 3");
+    const [run] = await db.select().from(agentRuns).where(eq(agentRuns.projectId, projectId));
+    expect(run?.status).toBe("completed");
+    const messages = await db
+      .select()
+      .from(agentMessages)
+      .where(eq(agentMessages.projectId, projectId))
+      .orderBy(asc(agentMessages.createdAt));
+    expect(messages.map((message) => message.role)).toEqual(["user", "assistant"]);
+    expect(messages[0]?.content).toMatchObject([
+      { type: "text", content: "Make shot 3 a night scene", conversationLanguage: { tag: "en" } },
+    ]);
+    expect(JSON.stringify(messages[1]?.content)).toContain("Shot 3 is now at night.");
+  });
+
+  it("keeps a requested reply language when the next message is in another one", async () => {
+    const { model, post } = createApp(() => "<message>好的，画布上有两个镜头。</message>");
+    const edit = () => {
+      throw new Error("No edit expected");
+    };
+    await drive(post, await post("/chat", body("Please reply in Chinese from now on")), edit);
+    await drive(post, await post("/chat", body("What shots are on the canvas?")), edit);
+    const last = JSON.stringify(model.doStreamCalls.at(-1)?.prompt.at(-1));
+    expect(last).toContain("What shots are on the canvas?");
+    expect(last).toContain("Response language: Chinese");
+  });
+
+  it("shows the model the current canvas after a rejected edit so it can retry", async () => {
+    const edit = (id: string, prompt: string) => ({
+      id,
+      name: "edit_flow",
+      input: { operations: [{ type: "update_node", nodeId: "n2", prompt }] },
+    });
+    const { model, post } = createApp((step) => {
+      if (step === 0) return edit("first", "Night");
+      if (step === 1) return edit("second", "User wording at night");
+      return "<message>Shot 3 is now at night.</message>";
+    });
+    const userVersion = { ...graph.nodes[1]!, prompt: "User wording", revision: "r3b" };
+    const changed = { ...graph, nodes: [graph.nodes[0]!, userVersion] };
+    const { actions } = await drive(
+      post,
+      await post("/chat", body("Make shot 3 a night scene")),
+      (action) =>
+        action.expectedRevisions["node-3"] === "r3b"
+          ? { success: true, flowResult: { created: {}, graph: changed } }
+          : {
+              success: false,
+              error: "The user changed Shot 3 after you read it.",
+              flowResult: { created: {}, graph: changed },
+            },
+    );
+    expect(actions.map((action) => action.expectedRevisions)).toEqual([
+      { "node-3": "r3" },
+      { "node-3": "r3b" },
+    ]);
+    expect(JSON.stringify(model.doStreamCalls[1]?.prompt)).toContain("User wording");
+  });
+
+  it("never sends the browser an edit that deletes a node the user made", async () => {
+    const { model, post } = createApp((step) =>
+      step === 0
+        ? {
+            id: "delete",
+            name: "edit_flow",
+            input: { operations: [{ type: "remove_node", nodeId: "n1" }] },
+          }
+        : "<message>You can delete Shot 2 on the canvas.</message>",
+    );
+    const { actions } = await drive(post, await post("/chat", body("Delete shot 2")), () => {
+      throw new Error("No edit expected");
+    });
+    expect(actions).toEqual([]);
+    expect(JSON.stringify(model.doStreamCalls[1]?.prompt)).toContain("only the user can delete");
+  });
+
+  it("accepts null for unused fields and explains a missing required one", async () => {
+    const unused = { refId: null, nodeType: null, source: null, target: null, title: null };
+    const { model, post } = createApp((step) => {
+      if (step > 1) return "<message>Done.</message>";
+      return {
+        id: `edit-${step}`,
+        name: "edit_flow",
+        input: {
+          operations: [
+            {
+              ...unused,
+              type: "update_node",
+              nodeId: step === 0 ? null : "n1",
+              text: null,
+              prompt: "Night",
+              column: null,
+              row: null,
+            },
+          ],
+        },
+      };
+    });
+    const { actions } = await drive(post, await post("/chat", body("Make shot 2 night")), () => ({
+      success: true,
+      flowResult: { created: {}, graph },
+    }));
+    expect(JSON.stringify(model.doStreamCalls[1]?.prompt)).toContain("operations.0.nodeId");
+    expect(actions.map((action) => action.operations)).toEqual([
+      [{ type: "update_node", nodeId: "node-2", prompt: "Night" }],
+    ]);
+  });
+
+  it("ends the turn with a server-written notice once a run is requested", async () => {
+    const { model, post } = createApp(() => ({
+      id: "run",
+      name: "run_nodes",
+      input: { nodeIds: ["n2"], regenerate: null, followUp: null, note: "Removed the <b> actor." },
+    }));
+    await drive(post, await post("/chat", body("Generate shot 3")), () => ({
+      success: true,
+      flowResult: {
+        created: {},
+        graph,
+        run: { state: "awaiting_approval", nodeIds: ["node-3"], totalMicroUsd: 90_000 },
+      },
+    }));
+    expect(model.doStreamCalls).toHaveLength(1);
+    const [run] = await db.select().from(agentRuns).where(eq(agentRuns.projectId, projectId));
+    expect(run?.status).toBe("completed");
+    const stored = await db
+      .select()
+      .from(agentMessages)
+      .where(eq(agentMessages.projectId, projectId))
+      .orderBy(asc(agentMessages.createdAt));
+    const reply = JSON.stringify(stored[1]?.content);
+    expect(reply).toContain("Nothing starts until you do");
+    expect(reply).toContain("Removed the");
+    expect(reply).not.toContain("<b>");
+  });
+
+  it("continues from a run report and stores it as a report, not as user words", async () => {
+    const { model, post } = createApp(() => "<message>Shot 3 was blocked.</message>");
+    const { message: _message, ...rest } = body("unused");
+    const runReport = {
+      type: "flow_run",
+      followUp: "Generate the videos",
+      nodes: [{ nodeId: "node-3", title: "Shot 3", result: "failed", error: "Blocked" }],
+    };
+    await drive(post, await post("/chat", { ...rest, runReport }), () => ({ success: true }));
+    const prompt = JSON.stringify(model.doStreamCalls[0]?.prompt);
+    expect(prompt).toContain("not a new user request");
+    expect(prompt).toContain("n2");
+    expect(prompt).toContain("Generate the videos");
+    const [stored] = await db
+      .select()
+      .from(agentMessages)
+      .where(eq(agentMessages.projectId, projectId))
+      .orderBy(asc(agentMessages.createdAt));
+    expect(stored?.content).toEqual([runReport]);
+    expect((await post("/chat", { ...rest, message: "Both", runReport })).status).toBe(400);
+  });
+
+  it("runs one submission once", async () => {
+    const { model, post } = createApp(() => "<message>Hello.</message>");
+    const request = body("Hello");
+    await drive(post, await post("/chat", request), () => ({ success: true }));
+    const repeated = await post("/chat", request);
+    expect(await repeated.json()).toMatchObject({ data: { duplicate: true, status: "completed" } });
+    expect(model.doStreamCalls).toHaveLength(1);
+  });
+
+  it("refuses other projects, other editors and an empty balance before any model call", async () => {
+    const { model, post } = createApp(() => "<message>Hello.</message>");
+    await createTestUser({ id: "someone-else" });
+    const foreign = await createTestProject("someone-else");
+    expect((await post("/chat", { ...body("Hi"), projectId: foreign.id })).status).toBe(403);
+    const design = await createTestProject(owner);
+    expect((await post("/chat", { ...body("Hi"), projectId: design.id })).status).toBe(400);
+    await db.execute(`update "user" set balance_micro_usd = 0 where id = '${owner}'`);
+    expect((await post("/chat", body("Hi"))).status).toBe(402);
+    expect(model.doStreamCalls).toHaveLength(0);
+    expect(await db.select().from(agentEvents)).toHaveLength(0);
+  });
+
+  it("accepts a flow result only for a flow edit", async () => {
+    const { post } = createApp(() => "<message>Hello.</message>");
+    const runId = randomUUID();
+    await db.insert(agentRuns).values({ id: runId, projectId, userId: owner, model: "mock" });
+    await db.insert(agentEvents).values({
+      runId,
+      projectId,
+      userId: owner,
+      type: "tool_call",
+      payload: { toolCallId: "move", toolName: "move_shape", mutatesCanvas: true },
+    });
+    const response = await post("/actions/ack", {
+      runId,
+      projectId,
+      toolCallId: "move",
+      success: true,
+      flowResult: { created: {}, graph },
+    });
+    expect(response.status).toBe(400);
+  });
+});

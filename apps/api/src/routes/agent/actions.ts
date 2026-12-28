@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { zValidator } from "@hono/zod-validator";
-import { agentContextSchema } from "@repo/shared";
+import { agentContextSchema, flowAgentEditResultSchema } from "@repo/shared";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -21,6 +21,7 @@ const actionAckSchema = z.object({
   success: z.boolean(),
   error: z.string().max(500).optional(),
   canvasContext: agentContextSchema.optional(),
+  flowResult: flowAgentEditResultSchema.optional(),
   canvasChange: z
     .object({
       action: z.enum(["create", "update", "delete"]),
@@ -152,6 +153,9 @@ const actionsRoute = new Hono().post("/ack", zValidator("json", actionAckSchema)
   ) {
     return errors.badRequest(c, "Canvas observation does not match the dispatched tool");
   }
+  if (input.flowResult && !["edit_flow", "run_nodes"].includes(callPayload.toolName)) {
+    return errors.badRequest(c, "Flow result does not match the dispatched tool");
+  }
   const suppliedCanvasChange = validateCanvasChange(
     input.canvasChange,
     callPayload.toolName,
@@ -209,6 +213,7 @@ const actionsRoute = new Hono().post("/ack", zValidator("json", actionAckSchema)
             mutatesCanvas: true,
             costsCredits: callPayload.costsCredits,
             canvasContext: input.success ? input.canvasContext : undefined,
+            flowResult: input.flowResult,
           },
         })
         .onConflictDoNothing({ target: agentEvents.id });

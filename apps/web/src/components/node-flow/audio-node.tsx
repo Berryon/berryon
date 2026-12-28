@@ -7,6 +7,7 @@ import {
   formatNodeFlowAudioDuration,
   NODE_FLOW_AUDIO_WAVEFORM_BARS,
 } from "@/lib/node-flow-audio-node";
+import { useOptionalNodeFlowUI } from "./context";
 import { FlowIcon } from "./flow-icons";
 import "./audio-node.css";
 
@@ -63,6 +64,7 @@ export function NodeFlowAudioNodeCard({
   loadPeaks,
 }: NodeFlowAudioNodeCardProps) {
   const { t } = useTranslation("nodeFlow");
+  const generating = useOptionalNodeFlowUI()?.isNodeSubmitting?.(node.id);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [bars, setBars] = useState<number[]>(placeholderBars);
   const [playing, setPlaying] = useState(false);
@@ -112,14 +114,18 @@ export function NodeFlowAudioNodeCard({
     return (
       <div className="nf-audio-node nf-audio-node-empty" data-audio-node="true">
         <FlowIcon name="audio-node" />
-        <p className="nf-audio-node-empty-text">{t("audioNode.empty")}</p>
+        <p className="nf-audio-node-empty-text">
+          {t(generating ? "audioNode.generating" : "audioNode.empty")}
+        </p>
       </div>
     );
   }
 
   return (
     <div className="nf-audio-node" data-audio-node="true">
-      <p className="nf-audio-node-title">{node.title || t("audioNode.title")}</p>
+      <p className="nf-audio-node-title">
+        {generating ? t("audioNode.generating") : node.title || t("audioNode.title")}
+      </p>
       {/* biome-ignore lint/a11y/useMediaCaption: generated/uploaded audio has no caption track */}
       <audio
         ref={audioRef}

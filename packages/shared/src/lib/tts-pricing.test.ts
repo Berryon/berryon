@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { quoteTtsMicroUsd } from "./tts-pricing";
+import { audioGenerateSchema } from "../schemas/tts";
+import { quoteAudioClipMicroUsd, quoteTtsMicroUsd } from "./tts-pricing";
 
 it.each([
   ["kokoro", 0, 0, 0, 0],
@@ -31,4 +32,31 @@ it.each([NaN, Infinity, -Infinity, -1, 0.99])("normalizes %s to an empty request
     supplierMicroUsd: 0,
     microUsd: 0,
   });
+});
+
+it("prices music per request and effects by requested seconds", () => {
+  expect(quoteAudioClipMicroUsd("music", 30)).toEqual({ supplierMicroUsd: 62500, microUsd: 75000 });
+  expect(quoteAudioClipMicroUsd("effect", 22)).toEqual({
+    supplierMicroUsd: 44000,
+    microUsd: 52800,
+  });
+  const effect = {
+    model: "effect",
+    text: "rain",
+    requestKey: "abc",
+    durationSeconds: 22,
+    approvedMicroUsd: 52800,
+  };
+  expect(audioGenerateSchema.safeParse(effect).success).toBe(true);
+  for (const patch of [
+    { durationSeconds: 23 },
+    { durationSeconds: 1.1 },
+    { instrumental: true },
+    { requestKey: "" },
+    { approvedMicroUsd: undefined },
+    { model: "music" },
+  ]) {
+    expect(audioGenerateSchema.safeParse({ ...effect, ...patch }).success).toBe(false);
+  }
+  expect(audioGenerateSchema.safeParse({ text: "hello" }).success).toBe(true);
 });

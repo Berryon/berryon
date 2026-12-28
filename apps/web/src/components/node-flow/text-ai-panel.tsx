@@ -1,6 +1,7 @@
 import { SparkleIcon } from "@phosphor-icons/react";
 import {
   FLOW_TEXT_AI_MODES,
+  type FlowAgentOperation,
   type FlowTextAiMode,
   type FlowTextGenerateRequest,
   type FlowTextGenerateResponse,
@@ -24,11 +25,7 @@ import { env } from "@/env";
 import { ApiError } from "@/lib/api";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import { getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
-import {
-  collectUpstreamNodeImages,
-  collectUpstreamNodeTexts,
-  type FlowAgentApplicableOperation,
-} from "@/lib/node-flow-agent-plan";
+import { collectUpstreamNodeImages, collectUpstreamNodeTexts } from "@/lib/node-flow-agent-plan";
 import { useNodeFlowUI } from "./context";
 import {
   classifyFlowAiError,
@@ -190,7 +187,7 @@ export function NodeFlowTextAiPanel({
 
   const spawnShots = (items: readonly FlowTextStoryboardShot[]) => {
     if (!items.length || locked) return;
-    const ops: FlowAgentApplicableOperation[] = items.map((shot, index) => ({
+    const ops: FlowAgentOperation[] = items.map((shot, index) => ({
       type: "add_node",
       refId: `shot-${index + 1}`,
       nodeType: shot.mediaType,

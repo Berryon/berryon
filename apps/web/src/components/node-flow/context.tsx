@@ -1,4 +1,6 @@
 import type {
+  AudioClipInput,
+  FlowAgentOperation,
   NodeFlowDocument,
   NodeFlowGroupColor,
   NodeFlowImageDraft,
@@ -10,13 +12,13 @@ import { createContext, useContext } from "react";
 import type {
   ApplyFlowAgentOperationsOptions,
   ApplyFlowAgentOperationsResult,
-  FlowAgentApplicableOperation,
 } from "@/lib/node-flow-agent-plan";
 import type { FlowImageToolRequest } from "@/lib/node-flow-image-operation";
 import type { NodeFlowImagePreferencePatch } from "@/lib/node-flow-image-preferences";
 import type { NodeFlowAutoLayoutMode } from "@/lib/node-flow-layout-types";
 import type { NodeFlowResultPreviewSnapshot } from "@/lib/node-flow-result-preview";
 import type { NodeFlowStackDropFeedback } from "@/lib/node-flow-stack-drag";
+import type { NodeFlowAudioGenerationInput } from "./audio-node-panel";
 
 export type SubmitMediaEdit<T = FlowImageToolRequest | NodeFlowVideoEdit> = (
   sourceId: string,
@@ -106,17 +108,8 @@ export interface NodeFlowUIContextValue {
   /** D05: opens the trim/smart-cut dialog for a video node (host mounts the dialog). */
   onTrimVideo?: (nodeId: string) => void;
   /** D06: generate TTS audio for an audio node (host owns generation + subtitle node). */
-  onGenerateAudio?: (
-    nodeId: string,
-    input: {
-      approvedMicroUsd?: number;
-      model: string;
-      text: string;
-      voiceId: string;
-      speed: number;
-      withSubtitles: boolean;
-    },
-  ) => Promise<void> | void;
+  getRunningAudioClip?: (id: string) => AudioClipInput | undefined;
+  onGenerateAudio?: (nodeId: string, input: NodeFlowAudioGenerationInput) => Promise<void> | void;
   /** D06: opens the audio upload flow for an audio node. */
   onUploadAudio?: (nodeId: string) => void;
   onSaveResult: (mediaId: string) => void;
@@ -133,7 +126,7 @@ export interface NodeFlowUIContextValue {
   ) => boolean;
   onRestoreResultPreview: (nodeId: string, snapshot: NodeFlowResultPreviewSnapshot) => boolean;
   onApplyFlowOperations?: (
-    operations: readonly FlowAgentApplicableOperation[],
+    operations: readonly FlowAgentOperation[],
     options?: ApplyFlowAgentOperationsOptions,
   ) => ApplyFlowAgentOperationsResult | null;
 }

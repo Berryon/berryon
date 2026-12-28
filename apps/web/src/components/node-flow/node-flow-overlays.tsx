@@ -41,10 +41,6 @@ import { NodeFlowSubjectsDialog } from "@/components/node-flow/subjects";
 import { NodeFlowVideoTrimDialog } from "@/components/node-flow/video-trim-dialog";
 import { downloadFile, encodeImageBlob } from "@/lib/download-utils";
 import { isNodeFlowNodeLocked } from "@/lib/node-flow";
-import type {
-  ApplyFlowAgentOperationsResult,
-  FlowAgentApplicableOperation,
-} from "@/lib/node-flow-agent-plan";
 import { canGroupNodeFlowSelection, groupableNodeFlowNodeIds } from "@/lib/node-flow-groups";
 import { insertHistoryResult } from "@/lib/node-flow-history-insert";
 import { resolveNodeFlowMenuTargetIds } from "@/lib/node-flow-keys";
@@ -58,9 +54,7 @@ import {
 import type { NodeFlowVideoSegment } from "@/lib/node-flow-video-cut";
 import { hasOpenRadixOverlay, isEditableKeyboardTarget } from "@/lib/overlay-keyboard";
 import { NODE_FLOW_UPLOAD_ACCEPT } from "@/pages/node-flow/node-flow-upload-batch";
-import type { CreateMenu, useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
-
-type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;
+import type { CreateMenu, NodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
 
 /** Context-menu pin actions (frozen `pin-<color>` strings) mapped to the persisted pin colors. */
 const PIN_ACTION_COLORS: Partial<Record<NodeFlowContextAction, NodeFlowPinColor>> = {
@@ -140,6 +134,7 @@ export interface NodeFlowOverlaysProps {
   batchHost: HTMLElement | null;
   batchOpen: boolean;
   readDocument?: () => NodeFlowDocument;
+  agentRun?: import("@/pages/node-flow/use-flow-agent-run").FlowAgentRunController;
   conflict?: boolean;
   /** Submits one node's generation; the batch queue panel drives it sequentially. */
   runNode: (
@@ -162,9 +157,6 @@ export interface NodeFlowOverlaysProps {
     segments: NodeFlowVideoSegment[],
     mode: "trim" | "smart",
   ) => Promise<void>;
-  onApplyFlowOperations?: (
-    operations: readonly FlowAgentApplicableOperation[],
-  ) => ApplyFlowAgentOperationsResult | null;
 }
 
 /**
@@ -202,6 +194,7 @@ export function NodeFlowOverlays({
   batchHost,
   batchOpen,
   readDocument,
+  agentRun,
   conflict = false,
   runNode,
   openPlaylistId,
@@ -212,7 +205,6 @@ export function NodeFlowOverlays({
   trimVideoNodeId,
   onCloseTrimVideo,
   onCreateVideoSegments,
-  onApplyFlowOperations,
 }: NodeFlowOverlaysProps) {
   const { t } = useTranslation("nodeFlow");
   const [subjectsOpen, setSubjectsOpen] = useState(false);
@@ -465,19 +457,18 @@ export function NodeFlowOverlays({
         open={batchOpen}
         container={batchHost}
       />
-      {FLOW_AGENT_ENABLED && onApplyFlowOperations && (
+      {FLOW_AGENT_ENABLED && ownerId && readDocument && agentRun && (
         <NodeFlowAgentDrawer
+          key={ownerId}
           projectId={projectId}
-          document={document}
-          selectedNodeIds={editor.selectedIds}
+          ownerId={ownerId}
+          nodeCount={document.nodes.length}
+          editor={editor}
+          readDocument={readDocument}
+          run={agentRun}
           open={chrome.agentOpen}
           locked={locked}
-          onOpenChange={(open) => {
-            if (!open) dispatchChrome({ type: "close-agent" });
-          }}
-          onApplyOperations={onApplyFlowOperations}
-          onUndo={editor.undo}
-          canUndo={editor.canUndo}
+          onClose={() => dispatchChrome({ type: "close-agent" })}
         />
       )}
       {trimVideoNodeId &&

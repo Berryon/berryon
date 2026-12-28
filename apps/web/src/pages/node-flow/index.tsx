@@ -68,6 +68,7 @@ import {
   nodeFlowUploadType,
 } from "./node-flow-upload-batch";
 import { createRailAddMenuHover } from "./rail-add-menu-hover";
+import { useFlowAgentRun } from "./use-flow-agent-run";
 import { useNodeFlow } from "./use-node-flow";
 import { useNodeFlowAgentPanel } from "./use-node-flow-agent-panel";
 import { useNodeFlowAudioNode } from "./use-node-flow-audio-node";
@@ -129,12 +130,6 @@ function NodeFlowEditor({
   const flow = useNodeFlow(projectId, initial, name, { billingEnabled, paused });
   const editor = useNodeFlowEditor(flow, paused);
   const videoTrim = useNodeFlowVideoTrim(flow.document, editor);
-  const audioNode = useNodeFlowAudioNode(
-    flow.document,
-    editor,
-    (nodeId) => upload(nodeId),
-    account?.id,
-  );
   const hasSavedViewport =
     initial.viewportInitialized ??
     (initial.nodes.length > 0 ||
@@ -180,6 +175,11 @@ function NodeFlowEditor({
     availableMicroUsd: billingEnabled ? account?.balanceMicroUsd : undefined,
     billingEnabled,
   });
+  const agentRun = useFlowAgentRun({
+    flow,
+    availableMicroUsd: billingEnabled ? account?.balanceMicroUsd : undefined,
+    billingEnabled,
+  });
   const [saveDialog, setSaveDialog] = useState<{
     id: string;
     ownerId: string;
@@ -200,6 +200,15 @@ function NodeFlowEditor({
     showEdges,
   });
   const ownerId = !sessionPending && session?.user.id ? session.user.id : null;
+  const audioNode = useNodeFlowAudioNode(
+    flow.document,
+    editor,
+    (nodeId) => upload(nodeId),
+    !paused && ownerId && ownerId === account?.id ? ownerId : undefined,
+    projectId,
+    flow.save,
+  );
+
   useEffect(() => {
     setSaveDialog((dialog) => (dialog?.ownerId === ownerId ? dialog : null));
     setLibraryOwner((current) => (current === ownerId ? current : null));
@@ -473,7 +482,7 @@ function NodeFlowEditor({
         document: flow.document,
         disabled: locked,
         busy: flow.busy,
-        isNodeSubmitting: (nodeId) => flow.submittingNodeIds.includes(nodeId),
+        isNodeSubmitting: (nodeId) => flow.submittingNodeIds.includes(nodeId) || audioNode.generating.has(nodeId),
         pollingError: flow.pollingError,
         imageDisplayZoom,
         onImageLoad: editor.loadImage,
@@ -854,8 +863,8 @@ function NodeFlowEditor({
           batchHost={batchHost}
           batchOpen={batchOpen}
           readDocument={flow.readDocument}
+          agentRun={agentRun}
           conflict={flow.conflict}
-          onApplyFlowOperations={agentPanel.applyFlowOperations}
         />
         {account?.isAdmin && (
           <FlowShowcasePublishDialog

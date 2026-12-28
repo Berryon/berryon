@@ -266,7 +266,7 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
   }, [pasteSequence]);
 
   const commit = useCallback(
-    (update: (document: NodeFlowDocument) => NodeFlowDocument, group?: string) => {
+    (update: (document: NodeFlowDocument) => NodeFlowDocument, group?: string): boolean => {
       let accepted = false;
       try {
         if (flow.conflict) return false;
@@ -509,6 +509,7 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     (
       id: string,
       update: Partial<Pick<NodeFlowNode, "title" | "draft" | "media" | "text" | "size">>,
+      generatedAudio = false,
     ) => {
       return commit(
         (document) => ({
@@ -526,7 +527,7 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
             return merged;
           }),
         }),
-        `edit-${id}`,
+        generatedAudio ? `audio-result:${id}` : `edit-${id}`,
       );
     },
     [commit],
@@ -825,6 +826,7 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     branch,
     ...resultActions,
     updateNode,
+    setAudioPending: history.setAudioPending,
     updateImageDraft,
     selectImageModel,
     getImageModelDraft: imagePreferences.forModel,
@@ -852,6 +854,9 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     redo,
     canUndo: history.canUndo(),
     canRedo: history.canRedo(),
+    undoGroup: history.currentGroup(),
     graph,
   };
 }
+
+export type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;

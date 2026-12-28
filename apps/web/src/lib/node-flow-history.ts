@@ -23,6 +23,7 @@ export function createNodeFlowHistory() {
   const past: GraphSnapshot[] = [];
   const future: GraphSnapshot[] = [];
   let group: string | undefined;
+  const pendingAudio = new Set<string>();
 
   const snapshot = ({
     nodes,
@@ -50,6 +51,12 @@ export function createNodeFlowHistory() {
     // Never drop an owner node that currently owns an active run or newer generated media.
     for (const activeId of activeRunByNode) {
       if (!targetNodeIds.has(activeId)) return null;
+    }
+    for (const id of pendingAudio) {
+      const live = liveNodesById.get(id);
+      const previous = target.nodes.find((node) => node.id === id);
+      if (!live || previous?.type !== "audio" || previous.media?.url !== live.media?.url)
+        return null;
     }
     const mergedNodes = target.nodes.map((node) => {
       const live = liveNodesById.get(node.id);
@@ -143,6 +150,10 @@ export function createNodeFlowHistory() {
   };
 
   return {
+    setAudioPending(id: string, active: boolean) {
+      if (active) pendingAudio.add(id);
+      else pendingAudio.delete(id);
+    },
     sync(_document: NodeFlowDocument) {
       // System-owned run polling updates no longer clear unrelated graph undo/redo history.
     },
@@ -157,6 +168,25 @@ export function createNodeFlowHistory() {
         return;
       // Automatic variant calibration must not add Undo steps or discard pending Redo.
       if (editGroup === "image-load") return;
+      if (editGroup?.startsWith("audio-result:")) {
+        const id = editGroup.slice("audio-result:".length);
+        const result = after.nodes.find((node) => node.id === id);
+        const original = before.nodes.find((node) => node.id === id);
+        if (!result || !original) return;
+        for (const entry of [...past, ...future]) {
+          entry.nodes = entry.nodes.map((node) =>
+            node.id === id && node.type === "audio" && node.media?.url === original.media?.url
+              ? {
+                  ...node,
+                  media: result.media,
+                  origin: null,
+                  title: node.title === original.title ? result.title : node.title,
+                }
+              : node,
+          );
+        }
+        return;
+      }
       if (!editGroup || editGroup !== group) past.push(snapshot(before));
       if (past.length > 40) past.shift();
       future.length = 0;
@@ -182,6 +212,7 @@ export function createNodeFlowHistory() {
       group = undefined;
       return restored;
     },
+    currentGroup: () => (past.length > 0 ? group : undefined),
     canUndo: () => past.length > 0,
     canRedo: () => future.length > 0,
   };

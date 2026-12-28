@@ -1,0 +1,149 @@
+import type { FlowAgentRunReport, NodeFlowDocument } from "@repo/shared";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { agentMessageKeys, useAgentMessages } from "@/hooks/use-agent-messages";
+import type { FlowAgentHost } from "@/lib/agent/agent-sse-events";
+import { FlowAgentRequestError, sendFlowAgentMessage } from "@/lib/agent/flow-agent-client";
+import { commitFlowAgentEdit, snapshotFlowAgentGraph } from "@/lib/node-flow-agent-graph";
+import type { FlowAgentRunController } from "@/pages/node-flow/use-flow-agent-run";
+import type { NodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
+import { useAgentStore } from "@/stores/use-agent-store";
+
+const MAX_AUTOMATIC_TURNS = 6;
+
+export function flowAgentUndoGroup(runId: string) {
+  return `flow-agent:${runId}`;
+}
+
+export interface FlowAgentChatError {
+  kind: "not-configured" | "error";
+  message: string;
+}
+
+export function useFlowAgentChat({
+  projectId,
+  ownerId,
+  editor,
+  readDocument,
+  run,
+  open,
+}: {
+  projectId: string;
+  ownerId: string;
+  editor: Pick<NodeFlowEditor, "commit" | "graph" | "selectedIds">;
+  readDocument: () => NodeFlowDocument;
+  run: Pick<FlowAgentRunController, "submit" | "report" | "takeReport" | "awaitingNodeIds">;
+  open: boolean;
+}) {
+  const { t } = useTranslation("nodeFlow");
+  const queryClient = useQueryClient();
+  const [error, setError] = useState<FlowAgentChatError | null>(null);
+  const [opened, setOpened] = useState(open);
+  if (open && !opened) setOpened(true);
+  const live = useRef({ editor, readDocument, run, t });
+  live.current = { editor, readDocument, run, t };
+  const automaticTurns = useRef(0);
+
+  const owned = useAgentStore(
+    (state) => state.activeProjectId === projectId && state.activeUserId === ownerId,
+  );
+  const messages = useAgentStore((state) => state.chatHistory);
+  const working = useAgentStore((state) => state.isWorking);
+
+  useEffect(() => {
+    useAgentStore.getState().setActiveProject(projectId, ownerId);
+    return () => {
+      const store = useAgentStore.getState();
+      if (store.activeProjectId === projectId) store.interrupt();
+    };
+  }, [projectId, ownerId]);
+
+  const history = useAgentMessages(opened ? projectId : undefined, ownerId);
+  useEffect(() => {
+    if (owned && history.data)
+      useAgentStore.getState().hydrateMessages(projectId, history.data.messages, ownerId);
+  }, [history.data, owned, ownerId, projectId]);
+
+  const host: FlowAgentHost = {
+    projectId,
+    execute: (action) => {
+      const graph = () =>
+        snapshotFlowAgentGraph(live.current.readDocument(), live.current.editor.selectedIds);
+      if (action._type === "request_flow_run") {
+        const outcome = live.current.run.submit(action);
+        return "error" in outcome
+          ? { success: false, error: outcome.error, result: { graph: graph(), created: {} } }
+          : { success: true, result: { graph: graph(), created: {}, run: outcome.receipt } };
+      }
+      const outcome = commitFlowAgentEdit(live.current.editor.commit, action, {
+        group: flowAgentUndoGroup(action.runId),
+        defaultTitle: (type) => live.current.t(`media.${type}`),
+      });
+      const created = outcome.success ? outcome.created : {};
+      const createdIds = Object.values(created);
+      if (createdIds.length > 0) {
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        setTimeout(() => {
+          void live.current.editor.graph.fitView({
+            nodes: createdIds.map((id) => ({ id })),
+            padding: { top: "90px", bottom: "90px", left: "90px", right: "460px" },
+            maxZoom: 1,
+            duration: reduced ? 0 : 300,
+          });
+        }, 60);
+      }
+      return {
+        success: outcome.success,
+        ...(outcome.success ? {} : { error: outcome.error }),
+        result: { graph: graph(), created },
+      };
+    },
+  };
+
+  const deliver = async (message: string | FlowAgentRunReport): Promise<boolean> => {
+    setError(null);
+    try {
+      const outcome = await sendFlowAgentMessage({
+        userId: ownerId,
+        message,
+        graph: snapshotFlowAgentGraph(readDocument(), editor.selectedIds, run.awaitingNodeIds()),
+        host,
+      });
+      if (outcome === "duplicate")
+        await queryClient.invalidateQueries({ queryKey: agentMessageKeys.detail(projectId) });
+      return true;
+    } catch (caught) {
+      if (caught instanceof DOMException && caught.name === "AbortError") return false;
+      const status = caught instanceof FlowAgentRequestError ? caught.status : 0;
+      setError({
+        kind: status === 503 ? "not-configured" : "error",
+        message: caught instanceof FlowAgentRequestError && status > 0 ? caught.message : "",
+      });
+      return false;
+    }
+  };
+
+  const deliverReport = useRef(deliver);
+  deliverReport.current = deliver;
+  const { report, takeReport } = run;
+  useEffect(() => {
+    if (!report || !owned || working) return;
+    takeReport();
+    if (automaticTurns.current >= MAX_AUTOMATIC_TURNS) return;
+    automaticTurns.current += 1;
+    void deliverReport.current(report);
+  }, [owned, report, takeReport, working]);
+
+  return {
+    messages: owned ? messages : [],
+    working: owned && working,
+    loadingHistory: history.isPending && opened,
+    error,
+    send: (message: string) => {
+      automaticTurns.current = 0;
+      return deliver(message);
+    },
+    stop: () => useAgentStore.getState().interrupt(),
+  };
+}
