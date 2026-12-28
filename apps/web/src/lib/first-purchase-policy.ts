@@ -26,6 +26,12 @@ export function acknowledgeFirstPurchase(userId: string) {
 export function shouldPromptFirstPurchase(profile: {
   hasPurchased?: boolean;
   billingEnabled?: boolean;
+  balanceMicroUsd?: number;
 }): boolean {
-  return profile.billingEnabled !== false && profile.hasPurchased === false;
+  return (
+    profile.billingEnabled !== false &&
+    profile.hasPurchased === false &&
+    profile.balanceMicroUsd !== undefined &&
+    profile.balanceMicroUsd <= 0
+  );
 }
