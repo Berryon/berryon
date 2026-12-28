@@ -176,6 +176,7 @@ jobs:
           args=(--config electron-builder.yml)
           if [ "$RUNNER_OS" = "macOS" ] && [ -z "${CSC_LINK:-}" ]; then
             args+=(-c.mac.identity=-)
+            export CSC_FOR_PULL_REQUEST=true
           elif [ "$RUNNER_OS" = "macOS" ] && [ "$PUBLISHING" = "true" ]; then
             args+=(-c.forceCodeSigning=true)
           fi
