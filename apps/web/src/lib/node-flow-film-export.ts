@@ -34,6 +34,7 @@ export interface NodeFlowFilmExportProgress {
 }
 
 export interface NodeFlowFilmExportOptions {
+  signal?: AbortSignal;
   /**
    * Output resolution; overrides the plan's persisted `exportQuality`. When neither is set (a single
    * trimmed clip) the export keeps the source frame size.
@@ -172,9 +173,20 @@ export function getNodeFlowFilmFileName(plan: NodeFlowTimelinePlan, mimeType: st
   return `berryon-film-${total}s.${extensionFor(mimeType)}`;
 }
 
-function waitForEvent(target: EventTarget, event: string, errorEvent?: string): Promise<void> {
+function waitForEvent(
+  target: EventTarget,
+  event: string,
+  errorEvent?: string,
+  signal?: AbortSignal,
+): Promise<void> {
   return new Promise((resolve, reject) => {
+    const abort = () => {
+      cleanup();
+      reject(signal?.reason);
+    };
+    signal?.addEventListener("abort", abort, { once: true });
     const cleanup = () => {
+      signal?.removeEventListener("abort", abort);
       target.removeEventListener(event, onSuccess);
       if (errorEvent) target.removeEventListener(errorEvent, onError);
     };
@@ -191,14 +203,81 @@ function waitForEvent(target: EventTarget, event: string, errorEvent?: string): 
   });
 }
 
-async function loadVideo(url: string): Promise<HTMLVideoElement> {
+type RegisterCleanup = (release: () => void) => void;
+
+async function runExport(
+  signal: AbortSignal | undefined,
+  work: (defer: RegisterCleanup) => Promise<NodeFlowFilmExportResult>,
+) {
+  signal?.throwIfAborted();
+  const cleanups: Array<() => void> = [];
+  const release = () => {
+    for (const cleanup of cleanups.splice(0).reverse()) cleanup();
+  };
+  signal?.addEventListener("abort", release, { once: true });
+  try {
+    return await work((cleanup) => {
+      if (signal?.aborted) cleanup();
+      else cleanups.push(cleanup);
+    });
+  } catch (error) {
+    signal?.throwIfAborted();
+    throw error;
+  } finally {
+    signal?.removeEventListener("abort", release);
+    release();
+  }
+}
+
+async function loadVideo(url: string, defer: RegisterCleanup, signal?: AbortSignal) {
+  signal?.throwIfAborted();
   const video = document.createElement("video");
   video.crossOrigin = "anonymous";
   video.preload = "auto";
   video.playsInline = true;
+  defer(() => {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  });
   video.src = url;
-  if (video.readyState < 1) await waitForEvent(video, "loadedmetadata", "error");
+  if (video.readyState < 1) await waitForEvent(video, "loadedmetadata", "error", signal);
   return video;
+}
+
+async function delay(ms: number, signal?: AbortSignal) {
+  signal?.throwIfAborted();
+  await new Promise<void>((resolve, reject) => {
+    const cancel = () => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", cancel);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", cancel, { once: true });
+  });
+  signal?.throwIfAborted();
+}
+
+async function playClip(video: HTMLVideoElement, signal?: AbortSignal) {
+  signal?.throwIfAborted();
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  signal?.addEventListener("abort", stop, { once: true });
+  try {
+    await Promise.race([
+      waitForEvent(video, "seeked", "error", controller.signal).catch(() => undefined),
+      delay(2500, controller.signal),
+    ]);
+    signal?.throwIfAborted();
+    await Promise.race([video.play().catch(() => undefined), delay(2500, controller.signal)]);
+    signal?.throwIfAborted();
+  } finally {
+    signal?.removeEventListener("abort", stop);
+    stop();
+  }
 }
 
 function drawCover(
@@ -224,7 +303,7 @@ function drawCover(
 
 const SUBTITLE_FONT_FAMILY = '"PingFang SC", "Songti SC", "Noto Sans SC", sans-serif';
 
-function drawSubtitle(
+export function drawNodeFlowFilmSubtitle(
   context: CanvasRenderingContext2D,
   text: string,
   width: number,
@@ -268,6 +347,15 @@ export async function exportNodeFlowTimelineFilmWebm(
   onProgress?: (progress: NodeFlowFilmExportProgress) => void,
   options: NodeFlowFilmExportOptions = {},
 ): Promise<NodeFlowFilmExportResult> {
+  return runExport(options.signal, (defer) => renderWebm(plan, onProgress, options, defer));
+}
+async function renderWebm(
+  plan: NodeFlowTimelinePlan,
+  onProgress: ((progress: NodeFlowFilmExportProgress) => void) | undefined,
+  options: NodeFlowFilmExportOptions,
+  defer: RegisterCleanup,
+) {
+  const { signal } = options;
   const shots = plan.shots.filter(
     (shot) => Boolean(shot.mediaUrl) && shot.trimEnd > shot.trimStart,
   );
@@ -289,6 +377,9 @@ export async function exportNodeFlowTimelineFilmWebm(
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AudioContextClass) throw new Error("this browser does not support audio mixing");
   const audioContext = new AudioContextClass();
+  defer(() => {
+    void audioContext.close();
+  });
   await Promise.race([
     audioContext.resume().catch(() => undefined),
     new Promise((resolve) => setTimeout(resolve, 1500)),
@@ -304,10 +395,11 @@ export async function exportNodeFlowTimelineFilmWebm(
       shotIndex: index + 1,
       shotCount: shots.length,
     });
-    const video = await loadVideo(shot.mediaUrl!);
+    const video = await loadVideo(shot.mediaUrl!, defer, signal);
     const trim = resolveNodeFlowFilmTrim(shot.trimStart, shot.trimEnd, video.duration);
-    const audio = await loadShotAudio(shot.mediaUrl!);
-    const voiceover = await loadVoiceover(shot.voiceoverUrl);
+    const audio = await loadShotAudio(shot.mediaUrl!, signal);
+    const voiceover = await loadVoiceover(shot.voiceoverUrl, signal);
+    signal?.throwIfAborted();
     video.pause();
     loaded.push({ video, audio, trim, narration: shot.narration, voiceover });
   }
@@ -326,6 +418,11 @@ export async function exportNodeFlowTimelineFilmWebm(
   context.fillRect(0, 0, width, height);
 
   const audioDestination = audioContext.createMediaStreamDestination();
+  defer(() =>
+    audioDestination.stream.getTracks().forEach((track) => {
+      track.stop();
+    }),
+  );
   const renderStart = audioContext.currentTime + 0.25;
 
   // Phase 2: mix shot ambience + music once, then play it on the recording timeline.
@@ -336,6 +433,7 @@ export async function exportNodeFlowTimelineFilmWebm(
       plan.transition,
       plan.audio,
       getNodeFlowTimelineSubtitleCues(plan),
+      signal,
     );
     const mixedSource = audioContext.createBufferSource();
     mixedSource.buffer = mixed;
@@ -343,7 +441,13 @@ export async function exportNodeFlowTimelineFilmWebm(
     mixedSource.start(renderStart);
   }
 
+  signal?.throwIfAborted();
   const canvasStream = canvas.captureStream(OUTPUT_FPS);
+  defer(() =>
+    canvasStream.getTracks().forEach((track) => {
+      track.stop();
+    }),
+  );
   const stream = new MediaStream([
     ...canvasStream.getVideoTracks(),
     ...audioDestination.stream.getAudioTracks(),
@@ -360,92 +464,69 @@ export async function exportNodeFlowTimelineFilmWebm(
   const stopped = new Promise<void>((resolve) => {
     recorder.onstop = () => resolve();
   });
+  defer(() => {
+    if (recorder.state !== "inactive") recorder.stop();
+  });
   recorder.start(500);
-  await new Promise((resolve) =>
-    setTimeout(resolve, Math.max(0, (renderStart - audioContext.currentTime) * 1000)),
-  );
+  await delay(Math.max(0, (renderStart - audioContext.currentTime) * 1000), signal);
 
-  try {
-    // Phase 3: play each muted clip (autoplay-safe; audio is already scheduled) into the canvas.
-    let elapsedTotal = 0;
-    for (const [index, shot] of loaded.entries()) {
+  // Phase 3: play each muted clip (autoplay-safe; audio is already scheduled) into the canvas.
+  let elapsedTotal = 0;
+  for (const [index, shot] of loaded.entries()) {
+    emit({
+      phase: "rendering",
+      completedSeconds: elapsedTotal,
+      totalSeconds,
+      shotIndex: index + 1,
+      shotCount: loaded.length,
+    });
+    const video = shot.video;
+    // Force the clip to fetch frame data: metadata alone leaves readyState 1, and seeking to 0 is
+    // a no-op, so nudge currentTime before waiting for the seek. Playback is best-effort; the
+    // render loop is wall-clock driven, so a blocked play() still yields a (static) shot frame.
+    const nudge = shot.trim.start === 0 ? 0.001 : shot.trim.start;
+    video.currentTime = Math.min(nudge, Math.max(0, video.duration - 0.01));
+    await playClip(video, signal);
+
+    const shotStartedAt = performance.now();
+    const shotDurationMs = shot.trim.duration * 1000;
+    await delay(0, signal);
+    while (true) {
+      const elapsed = performance.now() - shotStartedAt;
+      const shotProgress = Math.min(1, elapsed / shotDurationMs);
+      drawCover(context, video, width, height);
+      drawNodeFlowFilmSubtitle(context, shot.narration, width, height);
+      if (plan.transition === "fade") {
+        const fadeIn = Math.max(0, 1 - elapsed / (FADE_SECONDS * 1000));
+        const fadeOut = Math.max(0, 1 - (shotDurationMs - elapsed) / (FADE_SECONDS * 1000));
+        const blackAlpha = Math.max(fadeIn, fadeOut);
+        if (blackAlpha > 0) {
+          context.fillStyle = `rgba(0,0,0,${blackAlpha})`;
+          context.fillRect(0, 0, width, height);
+        }
+      }
       emit({
         phase: "rendering",
-        completedSeconds: elapsedTotal,
+        completedSeconds: Math.min(totalSeconds, elapsedTotal + shotProgress * shot.trim.duration),
         totalSeconds,
         shotIndex: index + 1,
         shotCount: loaded.length,
       });
-      const video = shot.video;
-      // Force the clip to fetch frame data: metadata alone leaves readyState 1, and seeking to 0 is
-      // a no-op, so nudge currentTime before waiting for the seek. Playback is best-effort; the
-      // render loop is wall-clock driven, so a blocked play() still yields a (static) shot frame.
-      const nudge = shot.trim.start === 0 ? 0.001 : shot.trim.start;
-      video.currentTime = Math.min(nudge, Math.max(0, video.duration - 0.01));
-      await Promise.race([
-        waitForEvent(video, "seeked", "error").catch(() => undefined),
-        new Promise((resolve) => setTimeout(resolve, 2500)),
-      ]);
-      await Promise.race([
-        video.play().catch(() => undefined),
-        new Promise((resolve) => setTimeout(resolve, 2500)),
-      ]);
-      const shotStartedAt = performance.now();
-      const shotDurationMs = shot.trim.duration * 1000;
-      await new Promise<void>((resolve) => {
-        const renderFrame = () => {
-          const elapsed = performance.now() - shotStartedAt;
-          const shotProgress = Math.min(1, elapsed / shotDurationMs);
-          drawCover(context, video, width, height);
-          drawSubtitle(context, shot.narration, width, height);
-          if (plan.transition === "fade") {
-            const fadeIn = Math.max(0, 1 - elapsed / (FADE_SECONDS * 1000));
-            const fadeOut = Math.max(0, 1 - (shotDurationMs - elapsed) / (FADE_SECONDS * 1000));
-            const blackAlpha = Math.max(fadeIn, fadeOut);
-            if (blackAlpha > 0) {
-              context.fillStyle = `rgba(0,0,0,${blackAlpha})`;
-              context.fillRect(0, 0, width, height);
-            }
-          }
-          emit({
-            phase: "rendering",
-            completedSeconds: Math.min(
-              totalSeconds,
-              elapsedTotal + shotProgress * shot.trim.duration,
-            ),
-            totalSeconds,
-            shotIndex: index + 1,
-            shotCount: loaded.length,
-          });
-          if (elapsed >= shotDurationMs || video.ended) {
-            video.pause();
-            resolve();
-            return;
-          }
-          // Use a timer rather than rAF: canvas capture must keep producing frames even when the
-          // browser throttles animation frames for an occluded/background window.
-          setTimeout(renderFrame, 16);
-        };
-        setTimeout(renderFrame, 0);
-      });
-      elapsedTotal += shot.trim.duration;
+      if (elapsed >= shotDurationMs || video.ended) {
+        video.pause();
+        break;
+      }
+      // Use a timer rather than rAF: canvas capture must keep producing frames even when the
+      // browser throttles animation frames for an occluded/background window.
+      await delay(16, signal);
     }
-    const remainingMs = renderStart + totalSeconds - audioContext.currentTime;
-    if (remainingMs > 0) await new Promise((resolve) => setTimeout(resolve, remainingMs * 1000));
-    recorder.stop();
-    await stopped;
-  } catch (error) {
-    if (recorder.state !== "inactive") recorder.stop();
-    throw error;
-  } finally {
-    loaded.forEach((shot) => {
-      shot.video.pause();
-    });
-    canvasStream.getTracks().forEach((track) => {
-      track.stop();
-    });
-    void audioContext.close();
+    elapsedTotal += shot.trim.duration;
   }
+  const remainingMs = renderStart + totalSeconds - audioContext.currentTime;
+  if (remainingMs > 0) await delay(remainingMs * 1000, signal);
+  recorder.stop();
+  await stopped;
+  signal?.throwIfAborted();
   const blob = new Blob(chunks, { type: mimeType });
   emit({
     phase: "done",
@@ -485,6 +566,15 @@ async function exportNodeFlowTimelineFilmMp4(
   onProgress?: (progress: NodeFlowFilmExportProgress) => void,
   options: NodeFlowFilmExportOptions = {},
 ): Promise<NodeFlowFilmExportResult> {
+  return runExport(options.signal, (defer) => renderMp4(plan, onProgress, options, defer));
+}
+async function renderMp4(
+  plan: NodeFlowTimelinePlan,
+  onProgress: ((progress: NodeFlowFilmExportProgress) => void) | undefined,
+  options: NodeFlowFilmExportOptions,
+  defer: RegisterCleanup,
+) {
+  const { signal } = options;
   const shots = plan.shots.filter(
     (shot) => Boolean(shot.mediaUrl) && shot.trimEnd > shot.trimStart,
   );
@@ -512,10 +602,11 @@ async function exportNodeFlowTimelineFilmMp4(
       shotIndex: index + 1,
       shotCount: shots.length,
     });
-    const video = await loadVideo(shot.mediaUrl!);
+    const video = await loadVideo(shot.mediaUrl!, defer, signal);
     const trim = resolveNodeFlowFilmTrim(shot.trimStart, shot.trimEnd, video.duration);
-    const audio = await loadShotAudio(shot.mediaUrl!);
-    const voiceover = await loadVoiceover(shot.voiceoverUrl);
+    const audio = await loadShotAudio(shot.mediaUrl!, signal);
+    const voiceover = await loadVoiceover(shot.voiceoverUrl, signal);
+    signal?.throwIfAborted();
     video.pause();
     loaded.push({ video, audio, trim, narration: shot.narration, voiceover });
   }
@@ -547,6 +638,7 @@ async function exportNodeFlowTimelineFilmMp4(
     throw new DOMException("This browser cannot encode the film as MP4", "NotSupportedError");
   }
 
+  signal?.throwIfAborted();
   const target = new ArrayBufferTarget();
   const muxer = new Muxer({
     target,
@@ -563,146 +655,143 @@ async function exportNodeFlowTimelineFilmMp4(
       encoderError = error instanceof Error ? error : new Error(String(error));
     },
   });
-  try {
-    videoEncoder.configure(videoConfig);
-    // Encode audio first: a faster-than-realtime track that needs no rendering loop.
-    if (hasAudio) {
-      const mixed = await mixNodeFlowFilmAudio(
-        loaded,
-        totalSeconds,
-        plan.transition,
-        plan.audio,
-        getNodeFlowTimelineSubtitleCues(plan),
-      );
-      const audioEncoder = new AudioEncoder({
-        output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
-        error: (error) => {
-          encoderError = error instanceof Error ? error : new Error(String(error));
-        },
+  defer(() => {
+    if (videoEncoder.state !== "closed") videoEncoder.close();
+  });
+  videoEncoder.configure(videoConfig);
+  // Encode audio first: a faster-than-realtime track that needs no rendering loop.
+  if (hasAudio) {
+    const mixed = await mixNodeFlowFilmAudio(
+      loaded,
+      totalSeconds,
+      plan.transition,
+      plan.audio,
+      getNodeFlowTimelineSubtitleCues(plan),
+      signal,
+    );
+    signal?.throwIfAborted();
+    const audioEncoder = new AudioEncoder({
+      output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+      error: (error) => {
+        encoderError = error instanceof Error ? error : new Error(String(error));
+      },
+    });
+    defer(() => {
+      if (audioEncoder.state !== "closed") audioEncoder.close();
+    });
+    audioEncoder.configure(AAC_CONFIG);
+    const framesPerChunk = 1024;
+    for (let start = 0; start < mixed.length; start += framesPerChunk) {
+      if (signal && start > 0 && start % (framesPerChunk * 128) === 0) await delay(0, signal);
+      signal?.throwIfAborted();
+      if (encoderError) throw encoderError;
+      const frames = Math.min(framesPerChunk, mixed.length - start);
+      const planar = new Float32Array(frames * 2);
+      planar.set(mixed.getChannelData(0).subarray(start, start + frames), 0);
+      planar.set(mixed.getChannelData(1).subarray(start, start + frames), frames);
+      const audioData = new AudioData({
+        format: "f32-planar",
+        sampleRate: 48_000,
+        numberOfFrames: frames,
+        numberOfChannels: 2,
+        timestamp: Math.round((start / 48_000) * 1_000_000),
+        data: planar,
       });
-      audioEncoder.configure(AAC_CONFIG);
-      const framesPerChunk = 1024;
-      for (let start = 0; start < mixed.length; start += framesPerChunk) {
-        if (encoderError) throw encoderError;
-        const frames = Math.min(framesPerChunk, mixed.length - start);
-        const planar = new Float32Array(frames * 2);
-        planar.set(mixed.getChannelData(0).subarray(start, start + frames), 0);
-        planar.set(mixed.getChannelData(1).subarray(start, start + frames), frames);
-        const audioData = new AudioData({
-          format: "f32-planar",
-          sampleRate: 48_000,
-          numberOfFrames: frames,
-          numberOfChannels: 2,
-          timestamp: Math.round((start / 48_000) * 1_000_000),
-          data: planar,
-        });
+      try {
         audioEncoder.encode(audioData);
+      } finally {
         audioData.close();
       }
-      await audioEncoder.flush();
-      audioEncoder.close();
     }
-
-    let frameIndex = 0;
-    const totalFrames = Math.round(totalSeconds * OUTPUT_FPS);
-    for (const [index, shot] of loaded.entries()) {
-      const video = shot.video;
-      video.muted = true;
-      const nudge = shot.trim.start === 0 ? 0.001 : shot.trim.start;
-      video.currentTime = Math.min(nudge, Math.max(0, video.duration - 0.01));
-      await Promise.race([
-        waitForEvent(video, "seeked", "error").catch(() => undefined),
-        new Promise((resolve) => setTimeout(resolve, 2500)),
-      ]);
-      await Promise.race([
-        video.play().catch(() => undefined),
-        new Promise((resolve) => setTimeout(resolve, 2500)),
-      ]);
-      const shotFrames = Math.max(1, Math.round(shot.trim.duration * OUTPUT_FPS));
-      const shotStartedAt = performance.now();
-      await new Promise<void>((resolve) => {
-        let encodedFrames = 0;
-        const tick = () => {
-          if (encoderError) {
-            resolve();
-            return;
-          }
-          drawCover(context, video, width, height);
-          drawSubtitle(context, shot.narration, width, height);
-          const elapsed = performance.now() - shotStartedAt;
-          if (plan.transition === "fade") {
-            const fadeIn = Math.max(0, 1 - elapsed / (FADE_SECONDS * 1000));
-            const fadeOut = Math.max(
-              0,
-              1 - (shot.trim.duration * 1000 - elapsed) / (FADE_SECONDS * 1000),
-            );
-            const blackAlpha = Math.max(fadeIn, fadeOut);
-            if (blackAlpha > 0) {
-              context.fillStyle = `rgba(0,0,0,${blackAlpha})`;
-              context.fillRect(0, 0, width, height);
-            }
-          }
-          const dueFrames = Math.min(shotFrames, Math.floor((elapsed / 1000) * OUTPUT_FPS) + 1);
-          while (encodedFrames < dueFrames) {
-            const frame = new VideoFrame(canvas, {
-              timestamp: Math.round((frameIndex / OUTPUT_FPS) * 1_000_000),
-              duration: Math.round(1_000_000 / OUTPUT_FPS),
-            });
-            videoEncoder.encode(frame, { keyFrame: frameIndex % (OUTPUT_FPS * 2) === 0 });
-            frame.close();
-            encodedFrames += 1;
-            frameIndex += 1;
-          }
-          emit({
-            phase: "rendering",
-            completedSeconds: Math.min(totalSeconds, frameIndex / OUTPUT_FPS),
-            totalSeconds,
-            shotIndex: index + 1,
-            shotCount: loaded.length,
-          });
-          if (encodedFrames >= shotFrames) {
-            resolve();
-            return;
-          }
-          setTimeout(tick, 4);
-        };
-        setTimeout(tick, 4);
-      });
-      if (encoderError) throw encoderError;
-      video.pause();
-    }
-    while (frameIndex < totalFrames) {
-      const frame = new VideoFrame(canvas, {
-        timestamp: Math.round((frameIndex / OUTPUT_FPS) * 1_000_000),
-        duration: Math.round(1_000_000 / OUTPUT_FPS),
-      });
-      videoEncoder.encode(frame, { keyFrame: false });
-      frame.close();
-      frameIndex += 1;
-    }
-    await videoEncoder.flush();
-    if (encoderError) throw encoderError;
-    videoEncoder.close();
-    muxer.finalize();
-    const blob = new Blob([target.buffer], { type: "video/mp4" });
-    emit({
-      phase: "done",
-      completedSeconds: totalSeconds,
-      totalSeconds,
-      shotIndex: shots.length,
-      shotCount: shots.length,
-    });
-    return { blob, mimeType: "video/mp4", durationSeconds: totalSeconds, width, height };
-  } catch (error) {
-    try {
-      if (videoEncoder.state !== "closed") videoEncoder.close();
-    } catch {}
-    throw error;
-  } finally {
-    loaded.forEach((shot) => {
-      shot.video.pause();
-    });
+    await audioEncoder.flush();
+    signal?.throwIfAborted();
+    audioEncoder.close();
   }
+
+  let frameIndex = 0;
+  const totalFrames = Math.round(totalSeconds * OUTPUT_FPS);
+  for (const [index, shot] of loaded.entries()) {
+    const video = shot.video;
+    video.muted = true;
+    const nudge = shot.trim.start === 0 ? 0.001 : shot.trim.start;
+    video.currentTime = Math.min(nudge, Math.max(0, video.duration - 0.01));
+    await playClip(video, signal);
+
+    const shotFrames = Math.max(1, Math.round(shot.trim.duration * OUTPUT_FPS));
+    const shotStartedAt = performance.now();
+    let encodedFrames = 0;
+    while (encodedFrames < shotFrames) {
+      await delay(4, signal);
+      if (encoderError) throw encoderError;
+      drawCover(context, video, width, height);
+      drawNodeFlowFilmSubtitle(context, shot.narration, width, height);
+      const elapsed = performance.now() - shotStartedAt;
+      if (plan.transition === "fade") {
+        const fadeIn = Math.max(0, 1 - elapsed / (FADE_SECONDS * 1000));
+        const fadeOut = Math.max(
+          0,
+          1 - (shot.trim.duration * 1000 - elapsed) / (FADE_SECONDS * 1000),
+        );
+        const blackAlpha = Math.max(fadeIn, fadeOut);
+        if (blackAlpha > 0) {
+          context.fillStyle = `rgba(0,0,0,${blackAlpha})`;
+          context.fillRect(0, 0, width, height);
+        }
+      }
+      const dueFrames = Math.min(shotFrames, Math.floor((elapsed / 1000) * OUTPUT_FPS) + 1);
+      while (encodedFrames < dueFrames) {
+        signal?.throwIfAborted();
+        const frame = new VideoFrame(canvas, {
+          timestamp: Math.round((frameIndex / OUTPUT_FPS) * 1_000_000),
+          duration: Math.round(1_000_000 / OUTPUT_FPS),
+        });
+        try {
+          videoEncoder.encode(frame, { keyFrame: frameIndex % (OUTPUT_FPS * 2) === 0 });
+        } finally {
+          frame.close();
+        }
+        encodedFrames += 1;
+        frameIndex += 1;
+      }
+      emit({
+        phase: "rendering",
+        completedSeconds: Math.min(totalSeconds, frameIndex / OUTPUT_FPS),
+        totalSeconds,
+        shotIndex: index + 1,
+        shotCount: loaded.length,
+      });
+    }
+    signal?.throwIfAborted();
+    if (encoderError) throw encoderError;
+    video.pause();
+  }
+  while (frameIndex < totalFrames) {
+    signal?.throwIfAborted();
+    const frame = new VideoFrame(canvas, {
+      timestamp: Math.round((frameIndex / OUTPUT_FPS) * 1_000_000),
+      duration: Math.round(1_000_000 / OUTPUT_FPS),
+    });
+    try {
+      videoEncoder.encode(frame, { keyFrame: false });
+    } finally {
+      frame.close();
+    }
+    frameIndex += 1;
+  }
+  await videoEncoder.flush();
+  signal?.throwIfAborted();
+  if (encoderError) throw encoderError;
+  videoEncoder.close();
+  muxer.finalize();
+  const blob = new Blob([target.buffer], { type: "video/mp4" });
+  emit({
+    phase: "done",
+    completedSeconds: totalSeconds,
+    totalSeconds,
+    shotIndex: shots.length,
+    shotCount: shots.length,
+  });
+  return { blob, mimeType: "video/mp4", durationSeconds: totalSeconds, width, height };
 }
 
 /** Export the timeline to a single file: MP4 via WebCodecs when available, WebM fallback otherwise. */
@@ -715,6 +804,7 @@ export async function exportNodeFlowTimelineFilm(
     try {
       return await exportNodeFlowTimelineFilmMp4(plan, onProgress, options);
     } catch (error) {
+      options.signal?.throwIfAborted();
       // A codec/config failure should degrade to MediaRecorder instead of failing the export.
       if (!(error instanceof Error) || error.name !== "NotSupportedError") throw error;
     }

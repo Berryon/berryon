@@ -24,8 +24,16 @@ after(() => dom.restore());
 function fixture() {
   const document = createNodeFlowDocument();
   document.nodes.push(
-    createNodeFlowNode("video", { x: 0, y: 0 }, { id: "a" }),
-    createNodeFlowNode("video", { x: 0, y: 200 }, { id: "b" }),
+    createNodeFlowNode(
+      "video",
+      { x: 0, y: 0 },
+      { id: "a", media: { id: "m-a", url: "https://cdn.test/a.mp4" } },
+    ),
+    createNodeFlowNode(
+      "video",
+      { x: 0, y: 200 },
+      { id: "b", media: { id: "m-b", url: "https://cdn.test/b.mp4" } },
+    ),
     createNodeFlowNode(
       "audio",
       { x: 300, y: 0 },
@@ -113,9 +121,8 @@ function mount(canCommit = () => true) {
     tab: async (tab: Tab) => act(async () => view.rerender(<Host tab={tab} />)),
     shot: (index = 0) => buildNodeFlowTimeline(current).shots[index],
     upload: (name: string, index = 1) => {
-      const input = find(
-        `[data-timeline-shot-index="${index}"] [data-timeline-voiceover-upload-input]`,
-      );
+      fireEvent.click(view.container.querySelectorAll("[data-film-clip]")[index - 1]!);
+      const input = find("[data-timeline-voiceover-upload-input]");
       fireEvent.change(input, { target: { files: [new File(["audio"], name)] } });
       assert.ok(uploads.has(name));
     },
@@ -150,7 +157,10 @@ test("picking a node and then clearing it supersedes an earlier upload", async (
   const film = mount();
   film.upload("first.wav");
   await act(async () => {
-    film.change("timeline-voiceover-node", "voice");
+    fireEvent.click(window.document.querySelector("[data-timeline-voiceover-node]")!);
+  });
+  await act(async () => {
+    fireEvent.click(window.document.querySelector('[data-voice-choice="voice"]')!);
   });
   assert.equal(film.shot()?.voiceoverNodeId, "voice");
   await film.click("timeline-voiceover-clear");
@@ -254,7 +264,9 @@ test("removing and re-adding the same shot drops its previous upload", async () 
   const film = mount();
   film.upload("first.wav");
   await film.click("timeline-remove-shot");
-  film.change("timeline-add-shot", "a");
+  fireEvent.click(window.document.querySelector("[data-timeline-add-shot=toolbar]")!);
+  fireEvent.click(window.document.querySelector('[data-film-option="a"]')!);
+  fireEvent.click(window.document.querySelector("[data-film-confirm-add]")!);
   await film.finish("first.wav");
   assert.equal(film.shot(1)?.nodeId, "a");
   assert.equal(film.shot(1)?.voiceoverUrl, null);

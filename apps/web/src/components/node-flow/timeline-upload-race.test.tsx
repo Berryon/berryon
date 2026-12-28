@@ -29,7 +29,6 @@ interface UploadedAudio {
   name: string;
 }
 
-/** One shot with no media so the timeline plan always exposes its voiceover control. */
 function baseDocument(): NodeFlowDocument {
   const document = createNodeFlowDocument();
   document.nodes.push(
@@ -39,6 +38,7 @@ function baseDocument(): NodeFlowDocument {
       {
         id: "shot",
         title: "Before upload",
+        media: { id: "clip", url: "https://cdn.test/clip.mp4" },
         prompt: "A quiet street",
         video: {
           model: "veo-3.1-fast-generate-preview",
