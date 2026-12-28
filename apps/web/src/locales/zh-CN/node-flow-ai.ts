@@ -26,6 +26,18 @@ export const nodeFlowAi = {
   },
   flowAgent: {
     selectedContext: "已选 {{count}} 个",
+    continueTitle: "接下来想改哪里？",
+    suggestions: {
+      consistency: "检查每个镜头里的角色长相是否一致",
+      night: "把 {{node}} 改成夜景",
+      closing: "加一个收尾镜头",
+      animate: "把 {{node}} 做成 5 秒视频",
+      fromText: "根据 {{node}} 规划分镜",
+      voiceover: "为这支片子写一段简短的旁白",
+      nextStep: "看看画布，建议最有用的下一步",
+      brief: "根据现有内容写一份简短的创意简报",
+      titles: "给每个节点起一个清楚的名字",
+    },
     emptyTitle: "想做点什么？",
     emptyDescription: "选一个想法，或直接描述。我会和你一起在画布上搭出来。",
     starters: {

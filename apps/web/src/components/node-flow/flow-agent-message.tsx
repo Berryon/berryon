@@ -74,7 +74,10 @@ export const FlowAgentMessage = memo(function FlowAgentMessage({
         if (segment.type === "error")
           return <AgentMessageErrorCard key={key} error={segment} onRetry={onRetry} />;
         return segment.type === "text" ? (
-          <AgentMessageText key={key} content={segment.content} />
+          <AgentMessageText
+            key={key}
+            content={segment.content.replace(/([^\n])\n(?!\n)/g, "$1  \n")}
+          />
         ) : null;
       })}
       {isBalanceBlockedRun(message.run) ? <AgentBalanceBlock /> : null}

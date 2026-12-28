@@ -6,6 +6,7 @@ import {
   VideoCameraIcon,
 } from "@phosphor-icons/react";
 import { type NodeFlowDocument, type NodeFlowNode, parseFlowMessage } from "@repo/shared";
+import type { JSONContent } from "@tiptap/core";
 import { useTranslation } from "react-i18next";
 import type { SerializedComposerDocument } from "@/components/canvas/chat-composer-document";
 import type { CategorizedMentionItem } from "@/components/canvas/mention-list";
@@ -42,6 +43,22 @@ export function useFlowAgentMentionItems(document: NodeFlowDocument): Categorize
         kindIcon: <FlowAgentKindIcon type={node.type} />,
       };
     });
+}
+
+export function flowAgentDraftDocument(message: string): JSONContent {
+  return {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: parseFlowMessage(message).map((part) =>
+          part.type === "text"
+            ? { type: "text", text: part.text }
+            : { type: "composerReference", attrs: { id: part.id, label: part.title } },
+        ),
+      },
+    ],
+  };
 }
 
 export function flowAgentDraftText(

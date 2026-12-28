@@ -28,6 +28,18 @@ export const nodeFlowAi = {
   },
   flowAgent: {
     selectedContext: "{{count}} selected",
+    continueTitle: "What should change here?",
+    suggestions: {
+      consistency: "Check that the character looks the same in every shot",
+      night: "Turn {{node}} into a night scene",
+      closing: "Add a closing shot",
+      animate: "Turn {{node}} into a 5-second video",
+      fromText: "Plan the shots for {{node}}",
+      voiceover: "Write a short voiceover script for this film",
+      nextStep: "Suggest the most useful next step",
+      brief: "Write a short brief from what is here",
+      titles: "Give every node a clear title",
+    },
     emptyTitle: "What are we making?",
     emptyDescription: "Pick an idea or describe your own. I build it on the canvas with you.",
     starters: {
