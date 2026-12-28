@@ -3,6 +3,9 @@ import test, { after, afterEach, beforeEach } from "node:test";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 
 const dom = installDomTestGlobals();
+const originalFetch = globalThis.fetch;
+const fetchCapturedByAuthClient: typeof fetch = async () => Response.json(null);
+globalThis.fetch = fetchCapturedByAuthClient;
 const { createElement } = await import("react");
 const { renderHook, cleanup, waitFor, act } = await import("@testing-library/react");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
@@ -17,7 +20,6 @@ const {
   useUpdateFlowShowcase,
 } = await import("./use-flow-showcases");
 
-const originalFetch = globalThis.fetch;
 const originalMockSession = env.VITE_DEV_MOCK_SESSION;
 const MOCK_USER_ID = "dev-user-00000000-0000-0000-0000-000000000000";
 let paths: string[] = [];
