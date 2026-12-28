@@ -43,7 +43,7 @@ export interface NodeFlowRunLifecycle {
 
 /** Number of outputs a run asked the provider for (video runs are always single-output). */
 export function getNodeFlowRunRequestedCount(run: NodeFlowRunRecord): number {
-  if (run.request.kind === "video") return 1;
+  if (run.request.kind !== "image") return 1;
   return run.request.input.numberOfImages ?? 1;
 }
 

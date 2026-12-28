@@ -47,6 +47,7 @@ export function getGenerationTaskProvider(params: ProviderRoutingParams): {
   const registeredProvider = isCatalogVideoModelId(params.providerModel)
     ? "apimart"
     : (params.taskType === "image_upscale" && params.providerModel !== "nano-banana-3") ||
+        params.taskType === "image_angle" ||
         params.taskType === "image_background_remove" ||
         params.taskType === "image_vectorize" ||
         params.taskType === "image_expand"
@@ -57,7 +58,11 @@ export function getGenerationTaskProvider(params: ProviderRoutingParams): {
       ? getImageRequestProvider(params.request, registeredProvider)
       : registeredProvider;
 
-  if (!isSelfHostMode() || isImageTool(params.taskType)) {
+  if (
+    !isSelfHostMode() ||
+    isImageTool(params.taskType) ||
+    (params.taskType === "video_edit" && params.providerModel === "happywan")
+  ) {
     return { provider, registeredProvider };
   }
 
@@ -96,7 +101,12 @@ export function canExecuteGenerationTaskProvider(
     taskType: string;
   },
 ): boolean {
-  if (isSelfHostMode() && isImageTool(params.taskType) && aiService.canExecuteProvider) {
+  if (
+    isSelfHostMode() &&
+    (isImageTool(params.taskType) ||
+      (params.taskType === "video_edit" && params.providerModel === "happywan")) &&
+    aiService.canExecuteProvider
+  ) {
     return (
       aiService.canExecuteProvider(params.provider) &&
       aiService.canExecuteModel(params.providerModel)

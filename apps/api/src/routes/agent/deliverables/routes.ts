@@ -19,6 +19,11 @@ import { err, errors, ok } from "../../../lib/response";
 import { requireGenerationClearance } from "../../../middleware/generation-clearance";
 import { startAgentRun } from "../agent-run-persistence";
 import type { ChatRequest } from "../chat";
+import {
+  type AgentResponseLanguage,
+  usesChineseCopy,
+  withConversationLanguage,
+} from "../response-language";
 import { getProductSkillMetadata } from "../skill-registry";
 import { loadProjectDeliverables, redo, resumeRemaining } from "./ledger";
 import { fingerprint, isDeliverablesEnabled, prepareQuote, reject } from "./plan";
@@ -94,6 +99,7 @@ export async function submitQuotedChat(
   body: ChatRequest,
   userId: string,
   sessionId: string,
+  responseLanguage: AgentResponseLanguage,
 ) {
   if (
     !body.clientSubmissionId ||
@@ -127,7 +133,9 @@ export async function submitQuotedChat(
   );
   const metadata = getProductSkillMetadata([snapshot])[0]!;
   const content = body.persistedContent.filter((s) => s.type !== "skill");
-  const message = `0 of ${slots.length} ready.`;
+  const message = usesChineseCopy({ responseLanguage })
+    ? `共 ${slots.length} 个文件，已就绪 0 个。`
+    : `0 of ${slots.length} ready.`;
   const run = await startAgentRun({
     runId: randomUUID(),
     projectId: body.projectId,
@@ -138,7 +146,10 @@ export async function submitQuotedChat(
     skillSnapshot: snapshot,
     userMessage: {
       text: body.message,
-      content: [...content, { type: "skill", skill: metadata, source: "user_selected" }],
+      content: withConversationLanguage(
+        [...content, { type: "skill", skill: metadata, source: "user_selected" }],
+        responseLanguage,
+      ),
     },
     assistantCompletion: { text: message, content: [{ type: "text", content: message }] },
     onCreated: async (tx, runId) => {

@@ -1,4 +1,4 @@
-import type { NodeFlowDocument } from "@repo/shared";
+import type { FlowRunView, NodeFlowDocument } from "@repo/shared";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -79,6 +79,8 @@ interface NodeFlowGroupExecutionDialogProps {
   ownedActiveNodeIds?: ReadonlySet<string>;
   /** Runner phase handed over by the page hook. */
   execution?: NodeFlowGroupExecutionView;
+  server?: boolean;
+  serverRun?: FlowRunView;
   onConfirm?: () => void;
   onRetry?: () => void;
   /** Stops the run and everything in flight. Closing the dialog never calls this. */
@@ -100,6 +102,8 @@ export function NodeFlowGroupExecutionDialog({
   billingEnabled = true,
   ownedActiveNodeIds,
   execution = IDLE_STATE,
+  server,
+  serverRun,
   onConfirm,
   onRetry,
   onCancel,
@@ -195,6 +199,7 @@ export function NodeFlowGroupExecutionDialog({
   // A failed run offers "retry"; otherwise unknown submissions (left over from an earlier session or
   // a stopped run) offer "recover and run" instead of leaving the group blocked.
   const canRetry =
+    !(server && hasUnknownStep) &&
     !running &&
     (failedRun || hasUnknownStep) &&
     !!onRetry &&
@@ -210,6 +215,13 @@ export function NodeFlowGroupExecutionDialog({
       : (execution.confirmedTotalMicroUsd ?? null);
 
   const stepTrailingCopy = (step: NodeFlowGroupExecutionPlan["steps"][number]) => {
+    const phaseOnServer = serverRun?.steps.find((s) => s.nodeId === step.nodeId)?.phase;
+    if (
+      running &&
+      (phaseOnServer === "succeeded" || phaseOnServer === "partial" || phaseOnServer === "skipped")
+    )
+      return t("groupExecution.status.succeeded");
+    if (running && phaseOnServer === "failed") return t("groupExecution.status.failed");
     if (execution.cancelUnavailableNodeIds?.includes(step.nodeId))
       return t("groupExecution.cancelUnavailable");
     if (execution.cancelRequestedNodeIds?.includes(step.nodeId)) return t("cancelRequested");
@@ -260,6 +272,9 @@ export function NodeFlowGroupExecutionDialog({
         <DialogTitle className="text-base font-semibold">{t("groupExecution.title")}</DialogTitle>
         <DialogDescription className="text-xs">
           {t(billingEnabled ? "groupExecution.hint" : "groupExecution.providerHint")}
+          {server && (
+            <> {t(running ? "groupExecution.serverRunning" : "groupExecution.serverHint")}</>
+          )}
         </DialogDescription>
         {plan ? (
           <div className="mt-3 space-y-3">
@@ -338,6 +353,18 @@ export function NodeFlowGroupExecutionDialog({
                   })}
                 </p>
               )}
+            {server && hasUnknownStep && <p role="alert">{t("groupExecution.recoverMember")}</p>}
+            {serverRun?.status === "stopping" && (
+              <p role="status">{t("groupExecution.stopping")}</p>
+            )}
+            {serverRun?.status === "review" && serverRun.reason === "INSUFFICIENT_BALANCE" && (
+              <p role="alert">{t("groupExecution.insufficientBalance")}</p>
+            )}
+            {!running &&
+              serverRun?.steps.some(
+                (step) => step.receipt?.status === "succeeded" && !step.attached,
+              ) && <p role="status">{t("groupExecution.inHistory")}</p>}
+            {serverRun?.status === "partial" && <p role="status">{t("groupExecution.partial")}</p>}
             {phaseCopy ? (
               <p role="status" className="text-xs text-muted-foreground">
                 {t(phaseCopy)}
@@ -351,6 +378,7 @@ export function NodeFlowGroupExecutionDialog({
           <Button
             type="button"
             variant="ghost"
+            disabled={serverRun?.status === "stopping"}
             size="sm"
             onClick={() => {
               if (running) {

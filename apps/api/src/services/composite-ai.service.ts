@@ -6,9 +6,10 @@
  * required-but-unconfigured provider both throw with a clear message.
  */
 
-import { findProviderForModel, isCatalogVideoModelId } from "@repo/shared";
+import { ANGLE_MODEL_ID, findProviderForModel, isCatalogVideoModelId } from "@repo/shared";
 import { getDefaultExpandModelId } from "../lib/expand-model";
 import type {
+  AngleImageParams,
   EditVideoParams,
   ExpandImageParams,
   GenerateImageParams,
@@ -120,6 +121,10 @@ export class CompositeAIService implements IAIService {
     return this.resolveForModel(modelId, true).inpaintImage(params);
   }
 
+  async angleImage(params: AngleImageParams): Promise<GenerateImageResult> {
+    return this.resolveForModel(ANGLE_MODEL_ID, true).angleImage(params);
+  }
+
   async expandImage(params: ExpandImageParams): Promise<GenerateImageResult> {
     const modelId = params.providerModel ?? getDefaultExpandModelId();
     return this.resolveForModel(modelId).expandImage({ ...params, providerModel: modelId });
@@ -186,7 +191,10 @@ export class CompositeAIService implements IAIService {
   }
 
   async editVideo(params: EditVideoParams): Promise<GenerateVideoResult> {
-    return this.resolveForModel(params.model ?? DEFAULT_VIDEO_EDIT_MODEL).editVideo(params);
+    return this.resolveForModel(
+      params.model ?? DEFAULT_VIDEO_EDIT_MODEL,
+      "tool" in params,
+    ).editVideo(params);
   }
 
   estimateVideoMicroUsd(params: GenerateVideoParams): number {

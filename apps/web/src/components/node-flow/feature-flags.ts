@@ -5,7 +5,7 @@
  */
 
 /** Top-right Flow Agent button and its right-hand drawer. */
-export const FLOW_AGENT_ENABLED = false;
+export const FLOW_AGENT_ENABLED = true;
 
 /**
  * Entry points that create a Playlist node (selection toolbar). Existing playlist nodes still

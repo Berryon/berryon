@@ -299,7 +299,11 @@ describe("Agent chat message segments", () => {
 
     expect(rows).toHaveLength(1);
     expect(rows[0].content).toEqual([
-      { type: "text", content: "Use this prompt direction and make another country." },
+      {
+        type: "text",
+        content: "Use this prompt direction and make another country.",
+        conversationLanguage: { tag: "en", explicit: false },
+      },
       {
         type: "references",
         items: [

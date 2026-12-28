@@ -280,8 +280,23 @@ export function buildFalVideoEditRequest(params: {
   return { endpoint: FAL_VIDEO_EDIT_MAP[model], input };
 }
 
+export function falVideoEditSubmission(
+  params: EditVideoParams,
+  videoUrl = params.videoUrl,
+  referenceImageUrls = params.referenceImages,
+) {
+  if (params.model === "fal-ai/seedvr/upscale/video")
+    return {
+      endpoint: params.model,
+      input: { video_url: videoUrl, upscale_mode: "factor", upscale_factor: params.factor },
+    };
+  if (params.model !== "happy-horse") throw new Error("This video edit requires APIMart");
+  return buildFalVideoEditRequest({ ...params, videoUrl, referenceImageUrls });
+}
+
 export function assertFalVideoEditRequest(params: EditVideoParams): void {
-  buildFalVideoEditRequest({ ...params, referenceImageUrls: params.referenceImages });
+  falVideoEditSubmission(params);
+  if (params.model === "fal-ai/seedvr/upscale/video") return;
   const short = Math.min(params.inputWidth, params.inputHeight);
   const long = Math.max(params.inputWidth, params.inputHeight);
   if (

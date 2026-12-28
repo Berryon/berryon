@@ -152,3 +152,44 @@ test("an over-long script shows no quote instead of a clamped, misleading one", 
     true,
   );
 });
+
+test("music and effects retain separate drafts, controls and caps", async () => {
+  const node = createNodeFlowNode("audio", { x: 0, y: 0 }, { id: "a", title: "Audio" });
+  const submissions: unknown[] = [];
+  const { container } = render(
+    <I18nextProvider i18n={await localizedI18n("en")}>
+      <NodeFlowAudioNodePanel
+        node={node}
+        onGenerate={(input) => submissions.push(input)}
+        onUpload={() => {}}
+      />
+    </I18nextProvider>,
+  );
+  const click = (selector: string) => fireEvent.click(container.querySelector(selector)!);
+  const text = container.querySelector("textarea")!;
+  click('[data-audio-mode="music"]');
+  fireEvent.change(text, { target: { value: "Warm piano" } });
+  click("[data-audio-tts-generate]");
+  click('input[type="checkbox"]');
+  click("[data-audio-tts-generate]");
+  click('[data-audio-mode="effect"]');
+  assert.equal(text.value, "");
+  assert.equal(container.querySelector('input[type="checkbox"]'), null);
+  fireEvent.change(text, { target: { value: "Rain" } });
+  fireEvent.change(container.querySelector('input[type="range"]')!, { target: { value: "7" } });
+  click("[data-audio-tts-generate]");
+  assert.match(container.textContent ?? "", /\$0\.0168/);
+  click('[data-audio-mode="music"]');
+  assert.equal(text.value, "Warm piano");
+  const music = {
+    model: "music",
+    text: "Warm piano",
+    durationSeconds: 30,
+    approvedMicroUsd: 75000,
+  };
+  assert.deepEqual(submissions, [
+    { ...music, instrumental: true },
+    { ...music, instrumental: false },
+    { model: "effect", text: "Rain", durationSeconds: 7, approvedMicroUsd: 16800 },
+  ]);
+});

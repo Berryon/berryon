@@ -45,4 +45,33 @@ export const timeline = {
   quality720p: "720p（2.5 Mbps，文件更小）",
   uploading: "上传中…",
   uploadFailed: "上传失败，请重试。",
+  editorHandoff: {
+    title: "在剪辑器中继续编辑",
+    hint: "下载原始片段和工程文件，即可在 Premiere、DaVinci Resolve、CapCut 或剪映中继续剪辑。",
+    fcpxml: "Premiere / DaVinci Resolve（.xml）",
+    capcut: "CapCut / 剪映（实验性）",
+    capcutHint:
+      "剪映草稿格式并非官方格式，新版本可能无法打开。下载包里的 README 说明了文件夹该放到哪里。",
+    preparing: "准备中…",
+    failed: "无法生成剪辑工程，请重试。",
+    errors: {
+      noShots: "请先生成至少一个视频镜头，再导出到剪辑器。",
+      mediaDownloadFailed: "无法下载 {{name}}，请检查素材后重试。",
+      mediaDurationFailed: "无法读取 {{name}} 的时长，请改用 .xml 导出。",
+    },
+  },
+  editorReadme: {
+    title: "剪辑工程",
+    intro: "此压缩包包含原始素材和一个工程文件，可在视频剪辑软件中重建整段剪辑。",
+    notes: "已简化的内容：",
+    fade: "淡入淡出转场已导出为硬切。",
+    ducking: "未应用音乐闪避；音乐将以恒定音量播放。",
+    captionsDefaultStyle: "字幕使用剪辑器的默认文字样式。",
+    mediaList: "素材文件：",
+    relink: "如果剪辑器提示素材离线，请将片段重新链接到本文件夹中的文件。",
+    capcutFolder:
+      "打开方法：解压后把整个文件夹移动到软件的草稿目录，再重启软件。剪映：macOS 为 ~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft，Windows 为 %LOCALAPPDATA%\\JianyingPro\\User Data\\Projects\\com.lveditor.draft。CapCut：把路径里的 JianyingPro 换成 CapCut。准确位置可在软件设置里查看。",
+    capcutExperimental: "剪映/CapCut 草稿格式并非官方格式，新版本可能无法打开此文件。",
+    capcutSuggestXml: "若无法打开，请改用 Premiere / DaVinci Resolve（.xml）导出。",
+  },
 };

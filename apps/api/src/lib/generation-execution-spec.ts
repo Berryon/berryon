@@ -2,11 +2,13 @@ import {
   buildApimartInpaintBody,
   buildApimartNanoBanana3DecomposeBody,
   buildApimartNanoBanana3UpscaleBody,
+  buildFalAngleInput,
   buildFalOrdinaryImageSubmission,
   type GenerationExecutionSpec,
 } from "@repo/generation-core";
 import {
   type AIProvider,
+  ANGLE_MODEL_ID,
   buildMuseVideo2FalRequest,
   isCatalogVideoModelId,
   MUSE_VIDEO_2_MODEL_ID,
@@ -23,6 +25,7 @@ import {
   buildApimartVideoGenerationBody,
 } from "./apimart-video-adapter";
 import { getValidatedCatalogVideoModel } from "./catalog-video-model";
+import { falVideoEditSubmission } from "./fal-video-request";
 import type { SubmitGenerationRequest } from "./generation-task-pricing";
 import { buildSeedreamLayerizeBody } from "./seedream-layerize-adapter";
 
@@ -61,6 +64,8 @@ export function compileGenerationExecutionSpec(
   provider: AIProvider,
   options: CompileGenerationExecutionSpecOptions = {},
 ): GenerationExecutionSpec | null {
+  if (request.type === "image_angle" && provider === "fal")
+    return spec("fal-image", ANGLE_MODEL_ID, buildFalAngleInput(request.request));
   if (request.type === "image_expand" && provider === "fal") {
     const { sourceWidth, sourceHeight, targetWidth, targetHeight, offsetX, offsetY } =
       request.request;
@@ -157,6 +162,14 @@ export function compileGenerationExecutionSpec(
     );
   }
 
+  if (
+    request.type === "video_edit" &&
+    provider === "fal" &&
+    request.request.model === "fal-ai/seedvr/upscale/video"
+  ) {
+    const { endpoint, input } = falVideoEditSubmission(request.request);
+    return spec("fal-video", endpoint, input);
+  }
   if (request.type === "video_edit" && provider === "apimart") {
     return spec(
       "apimart-video",

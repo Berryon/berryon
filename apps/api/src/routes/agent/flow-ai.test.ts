@@ -28,7 +28,6 @@ function setup(options: FlowAiRouteOptions = {}) {
     .mockResolvedValue(undefined);
   const resolveCredentials = vi.fn(async () => ({ openaiApiKey: "test-key" }));
   const generateText = vi.fn(async () => ({ text: "Comparison" }));
-  const planGraph = vi.fn(async () => ({ reply: "Done", operations: [] }));
   const app = createFlowAiRoute({
     getSession: async () => ({
       user: { id: "user", name: "Test", email: "test@example.com" },
@@ -46,8 +45,7 @@ function setup(options: FlowAiRouteOptions = {}) {
     verifyAccess,
     verifyMedia,
     resolveCredentials,
-    executor: { generateText, planGraph },
-    planningEnabled: true,
+    executor: { generateText },
     ...options,
   });
   const post = (images?: string[], approvedMicroUsd?: number) =>
@@ -56,13 +54,7 @@ function setup(options: FlowAiRouteOptions = {}) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...request, upstreamImages: images, approvedMicroUsd }),
     });
-  const plan = () =>
-    app.request("/plan", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ projectId: "project", message: "Plan" }),
-    });
-  return { post, plan, verifyAccess, verifyMedia, resolveCredentials, generateText, planGraph };
+  return { post, verifyAccess, verifyMedia, resolveCredentials, generateText };
 }
 
 describe("POST /text image access", () => {
@@ -156,14 +148,6 @@ describe("Flow AI usage", () => {
     });
   });
 
-  it("keeps the planner off by default without disabling text", async () => {
-    const { plan, post, planGraph, resolveCredentials } = setup({ planningEnabled: undefined });
-    expect((await plan()).status).toBe(404);
-    expect(resolveCredentials).not.toHaveBeenCalled();
-    expect(planGraph).not.toHaveBeenCalled();
-    expect((await post()).status).toBe(200);
-  });
-
   it("requires enough balance for every reference before calling the model", async () => {
     await createTestUser({ id: "user", balanceMicroUsd: 4_799 });
     const { post, generateText } = setup({ resolveCredentials: platform });
@@ -181,32 +165,29 @@ describe("Flow AI usage", () => {
     expect(await db.select().from(balanceLedger)).toHaveLength(1);
   });
 
-  it("blocks both endpoints before model execution on a drained balance", async () => {
+  it("blocks text before model execution on a drained balance", async () => {
     const chargeFlowAi = vi.fn();
-    const { post, plan, generateText, planGraph } = setup({
+    const { post, generateText } = setup({
       resolveCredentials: platform,
       isBalanceBlocked: async () => true,
       chargeFlowAi,
     });
-    for (const res of [await post(), await plan()]) {
-      expect(res.status).toBe(402);
-      expect(await res.json()).toMatchObject({ error: { code: "INSUFFICIENT_BALANCE" } });
-    }
+    const res = await post();
+    expect(res.status).toBe(402);
+    expect(await res.json()).toMatchObject({ error: { code: "INSUFFICIENT_BALANCE" } });
     expect(generateText).not.toHaveBeenCalled();
-    expect(planGraph).not.toHaveBeenCalled();
     expect(chargeFlowAi).not.toHaveBeenCalled();
   });
 
-  it("persists the base price, image surcharges and plan debit with project metadata", async () => {
-    await createTestUser({ id: "user", balanceMicroUsd: 12_000 });
-    const { post, plan } = setup({ resolveCredentials: platform });
+  it("persists the base price and image surcharges with project metadata", async () => {
+    await createTestUser({ id: "user", balanceMicroUsd: 7_200 });
+    const { post } = setup({ resolveCredentials: platform });
     expect((await post()).status).toBe(200);
     expect((await post(upstreamImages)).status).toBe(200);
-    expect((await plan()).status).toBe(200);
     expect(await getBalanceMicroUsd("user")).toBe(0);
-    expect((await plan()).status).toBe(402);
+    expect((await post()).status).toBe(402);
     const entries = await db.select().from(balanceLedger);
-    expect(entries).toHaveLength(3);
+    expect(entries).toHaveLength(2);
     expect(entries).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -219,26 +200,19 @@ describe("Flow AI usage", () => {
           amountMicroUsd: -4800,
           metadata: { endpoint: "text", imageCount: 2, projectId: "project" },
         }),
-        expect.objectContaining({
-          type: "flow_ai",
-          amountMicroUsd: -4800,
-          metadata: { endpoint: "plan", projectId: "project" },
-        }),
       ]),
     );
   });
 
   it("does not charge failed model calls", async () => {
     const chargeFlowAi = vi.fn();
-    const { post, plan, generateText, planGraph } = setup({
+    const { post, generateText } = setup({
       resolveCredentials: platform,
       isBalanceBlocked: async () => false,
       chargeFlowAi,
     });
     generateText.mockRejectedValueOnce(new Error("text unavailable"));
-    planGraph.mockRejectedValueOnce(new Error("plan unavailable"));
     expect((await post()).status).toBe(500);
-    expect((await plan()).status).toBe(500);
     expect(chargeFlowAi).not.toHaveBeenCalled();
   });
 
@@ -248,25 +222,23 @@ describe("Flow AI usage", () => {
       if (key === "self-host") vi.stubEnv("SELF_HOST_MODE", "true");
       const isBalanceBlocked = vi.fn(async () => true);
       const chargeFlowAi = vi.fn();
-      const { post, plan } = setup({
+      const { post } = setup({
         resolveCredentials: async () => (key === "self-host" ? undefined : { [key]: "personal" }),
         isBalanceBlocked,
         chargeFlowAi,
       });
       expect((await post(undefined, 0)).status).toBe(200);
-      expect((await plan()).status).toBe(200);
       expect(isBalanceBlocked).not.toHaveBeenCalled();
       expect(chargeFlowAi).not.toHaveBeenCalled();
     },
   );
 
-  it("shares 30 calls per minute across both endpoints even with BYOK", async () => {
-    const { post, plan, generateText, planGraph } = setup();
-    for (let i = 0; i < 30; i++) expect((await (i % 2 ? plan() : post())).status).toBe(200);
-    const rejected = await plan();
+  it("allows 30 calls per minute even with BYOK", async () => {
+    const { post, generateText } = setup();
+    for (let i = 0; i < 30; i++) expect((await post()).status).toBe(200);
+    const rejected = await post();
     expect(rejected.status).toBe(429);
     expect(rejected.headers.get("Retry-After")).toMatch(/^[1-9]\d*$/);
-    expect(generateText).toHaveBeenCalledTimes(15);
-    expect(planGraph).toHaveBeenCalledTimes(15);
+    expect(generateText).toHaveBeenCalledTimes(30);
   });
 });

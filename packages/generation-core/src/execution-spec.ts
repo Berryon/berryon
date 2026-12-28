@@ -38,7 +38,10 @@ function isGenerationAdapterKind(value: unknown): value is GenerationAdapterKind
 
 function isSafeEndpoint(adapterKind: GenerationAdapterKind, endpoint: string): boolean {
   if (adapterKind === "fal-video")
-    return /^meta\/muse-video-2\/(text|image|reference|video)-to-video$/.test(endpoint);
+    return (
+      endpoint === "fal-ai/seedvr/upscale/video" ||
+      /^meta\/muse-video-2\/(text|image|reference|video)-to-video$/.test(endpoint)
+    );
   const apimartEndpoint = APIMART_ENDPOINTS[adapterKind];
   if (apimartEndpoint) return endpoint === apimartEndpoint;
   return endpoint.length <= 200 && FAL_ENDPOINT.test(endpoint);

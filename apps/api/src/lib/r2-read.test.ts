@@ -5,6 +5,7 @@ import {
   generateUploadUrl,
   readR2Bytes,
   resetR2Clients,
+  streamReviewMedia,
   uploadToR2,
 } from "./r2";
 
@@ -51,6 +52,27 @@ describe("bounded R2 reads", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
+  });
+
+  it("streams review ranges without storage URLs or caching and rejects active content", async () => {
+    const signal = new AbortController().signal;
+    send.mockResolvedValueOnce({
+      Body: { transformToWebStream: () => new Response("abc").body },
+      ContentLength: 3,
+      ContentRange: "bytes 2-4/8",
+      ContentType: "video/mp4",
+    });
+    const response = await streamReviewMedia("generation-results/test/0", "bytes=2-4", signal);
+    expect(send.mock.calls[0][0].input).toMatchObject({
+      Bucket: "unit-generation",
+      Range: "bytes=2-4",
+    });
+    expect(response?.status).toBe(206);
+    expect(response?.headers.get("cache-control")).toContain("no-store");
+    expect(response?.headers.get("location")).toBeNull();
+    expect(await response?.text()).toBe("abc");
+    send.mockResolvedValueOnce({ Body: Readable.from(["abc"]), ContentType: "image/svg+xml" });
+    expect(await streamReviewMedia("private", undefined, signal)).toBeNull();
   });
 
   it("writes and retains composed media in the bucket used on later reads and cleanup", async () => {

@@ -13,6 +13,7 @@ import { sweepAgentRunCharges } from "./lib/agent-run-billing";
 import { ensureCloudSecurityReady } from "./lib/cloud-security-loader";
 import { createDesktopSecurityMiddleware, isDesktopMode } from "./lib/desktop-security";
 import { deviceIdentityMiddleware } from "./lib/device-identity";
+import { startFlowSweep } from "./lib/flow-runs";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
 import { cleanupAbandonedMediaUploads } from "./lib/media-upload-cleanup";
 import { getSessionOrMock, isMockSessionEnabled } from "./lib/mock-session";
@@ -48,6 +49,7 @@ import checkoutRoute from "./routes/checkout";
 import devRoute from "./routes/dev";
 import exploreRoute from "./routes/explore";
 import feedbackRoute from "./routes/feedback";
+import flowRunsRoute from "./routes/flow-runs";
 import flowShowcasesRoute from "./routes/flow-showcases";
 import flowTemplatesRoute from "./routes/flow-templates";
 import generationClearanceRoute from "./routes/generation-clearance";
@@ -201,8 +203,11 @@ const generationBodyLimit = bodyLimit({
 });
 
 const appGenerationClearanceRoutes = [
+  "/api/flow-runs",
   "/api/ai-images/decompose",
   "/api/ai-images/edit-video",
+  "/api/ai-images/edit-video/quote",
+  "/api/ai-images/angle",
   "/api/ai-images/expand",
   "/api/ai-images/extract-text",
   "/api/ai-images/generate",
@@ -244,7 +249,9 @@ for (const path of marketingGenerationClearanceRoutes) {
 let isShuttingDown = false;
 
 // Canvas text context has a separate budget from generation commands.
-baseApp.use("/api/agent/chat", bodyLimit({ maxSize: 5 * 1024 * 1024 }));
+for (const path of ["/api/agent/chat", "/api/agent/flow/chat"]) {
+  baseApp.use(path, bodyLimit({ maxSize: 5 * 1024 * 1024 }));
+}
 
 const app = baseApp
   .get("/", (c) => c.notFound())
@@ -268,6 +275,7 @@ const app = baseApp
     return ok(c, { discord: Boolean(auth.options.socialProviders.discord) });
   })
   .route("/api/projects", projectsRoute)
+  .route("/api/flow-runs", flowRunsRoute)
   .route("/api/project-folders", projectFoldersRoute)
   .route("/api/project-review", projectReviewRoute)
   .route("/api/subjects", subjectsRoute)
@@ -338,6 +346,7 @@ let uploadCleanupTimer: ReturnType<typeof setInterval> | undefined;
 // The sweep reads deliverable tables, so it runs only where the release switch enables the feature.
 const autoStartEnabled =
   process.env.NODE_ENV !== "test" && process.env.BERRYON_DISABLE_AUTOSTART !== "true";
+const stopFlowSweep = autoStartEnabled ? startFlowSweep() : undefined;
 const deliverableTimer =
   autoStartEnabled && process.env.AGENT_DELIVERABLE_SKILLS_ENABLED === "true"
     ? startDeliverableSweep()
@@ -428,6 +437,7 @@ if (autoStartEnabled) {
 async function gracefulShutdown(signal: string) {
   appLogger.info({ signal }, "graceful shutdown started");
   isShuttingDown = true;
+  await stopFlowSweep?.();
   clearInterval(healthTimer);
   await healthSweep;
   clearInterval(questionRecoveryTimer);

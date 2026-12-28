@@ -1,8 +1,14 @@
 import type {
   BalanceLedgerType,
   ChatComposerMode,
+  FlowRunStatus,
+  FlowStepPhase,
+  NodeFlowDocument,
+  NodeFlowRunRecord,
+  NodeFlowSubmission,
   PlanTier,
   ReferenceCard,
+  RequestFlowRunAction,
   SignupAttribution,
   SubscriptionBillingInterval,
   SubscriptionStatus,
@@ -11,6 +17,7 @@ import { relations, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   bigint,
+  bigserial,
   boolean,
   check,
   date,
@@ -22,6 +29,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { createGenerationTaskSchema } from "./schema-generation-tasks";
@@ -302,6 +310,73 @@ export const projects = pgTable(
         table.id.desc().nullsFirst(),
       )
       .where(sql`${table.deletedAt} IS NULL`),
+  ],
+);
+
+export const flowRuns = pgTable(
+  "flow_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    groupId: text("group_id").notNull(),
+    agent: jsonb("agent").$type<{
+      proposal: RequestFlowRunAction;
+      titles: Record<string, string>;
+    }>(),
+    continued: boolean("continued").notNull().default(false),
+    approvalId: uuid("approval_id").notNull(),
+    commandHash: text("command_hash").notNull(),
+    sequence: bigserial("sequence", { mode: "number" }).notNull(),
+    snapshot: jsonb("snapshot").$type<NodeFlowDocument>(),
+    approvedMicroUsd: bigint("approved_micro_usd", { mode: "number" }).notNull(),
+    status: text("status").$type<FlowRunStatus>().notNull().default("active"),
+    reason: text("reason"),
+    version: integer("version").notNull().default(0),
+    dueAt: timestamp("due_at", { withTimezone: true }).defaultNow(),
+    lease: uuid("lease"),
+    leaseUntil: timestamp("lease_until", { withTimezone: true }),
+    projectedRevision: integer("projected_revision"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("flow_runs_proposal").on(t.projectId, t.groupId).where(sql`${t.agent} is not null`),
+    uniqueIndex("flow_runs_approval").on(t.userId, t.projectId, t.approvalId),
+    uniqueIndex("flow_runs_revision").on(t.projectId, t.projectedRevision),
+    index("flow_runs_due").on(t.dueAt).where(sql`${t.dueAt} is not null`),
+    index("flow_runs_project").on(t.projectId, t.sequence),
+    check("flow_runs_total", sql`${t.approvedMicroUsd} >= 0`),
+  ],
+);
+
+export const flowRunSteps = pgTable(
+  "flow_run_steps",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    runId: uuid("run_id")
+      .notNull()
+      .references(() => flowRuns.id, { onDelete: "cascade" }),
+    nodeId: text("node_id").notNull(),
+    ordinal: integer("ordinal").notNull(),
+    dependencies: text("dependencies").array().notNull(),
+    approvedMicroUsd: bigint("approved_micro_usd", { mode: "number" }).notNull(),
+    submissionKey: uuid("submission_key").notNull().defaultRandom(),
+    phase: text("phase").$type<FlowStepPhase>().notNull(),
+    submission: jsonb("submission").$type<NodeFlowSubmission>(),
+    receipt: jsonb("receipt").$type<NodeFlowRunRecord>(),
+    attached: boolean("attached").notNull().default(false),
+    failures: integer("failures").notNull().default(0),
+    errorCode: text("error_code"),
+  },
+  (t) => [
+    uniqueIndex("flow_steps_node").on(t.runId, t.nodeId),
+    uniqueIndex("flow_steps_key").on(t.submissionKey),
+    check("flow_steps_cap", sql`${t.approvedMicroUsd} >= 0`),
   ],
 );
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseVersion, verifyFrame, verifyLibraries } from "./verify-ffmpeg.mjs";
+import { parseVersion, verifyFrame, verifyLibraries, verifyStoryboard } from "./verify-ffmpeg.mjs";
 
 const mach =
   "ffmpeg:\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)";
@@ -60,4 +60,19 @@ it("rejects incorrect metadata or a truncated PNG even when the tools exit succe
   const png = Buffer.from("89504e470d0a1a0a0000000d494844520000004000000030", "hex");
   expect(() => verifyFrame("{}", png)).toThrow(/dimensions/);
   expect(() => verifyFrame(metadata, png)).toThrow(/PNG/);
+});
+
+describe("FFmpeg storyboard", () => {
+  const jpeg = (width, height) => {
+    const bytes = Buffer.from("ffd8ffe000040000ffc0000b0800000000010000", "hex");
+    bytes.writeUInt16BE(height, 13);
+    bytes.writeUInt16BE(width, 15);
+    return bytes;
+  };
+
+  it("accepts only a complete two by two sheet", () => {
+    expect(() => verifyStoryboard(jpeg(1280, 960))).not.toThrow();
+    expect(() => verifyStoryboard(jpeg(640, 480))).toThrow(/dimensions/);
+    expect(() => verifyStoryboard(Buffer.from("not a jpeg"))).toThrow(/JPEG/);
+  });
 });

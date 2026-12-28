@@ -10,6 +10,7 @@ const { I18nextProvider } = await import("react-i18next");
 const i18next = await import("i18next");
 const { nodeFlow: nodeFlowEn } = await import("@/locales/en/node-flow");
 const { createNodeFlowNode } = await import("@/lib/node-flow");
+const { audioClipStorage } = await import("@/lib/node-flow-tts");
 const { useNodeFlowAudioNode } = await import("./use-node-flow-audio-node");
 const { toast } = await import("sonner");
 const { useRechargeStore } = await import("@/stores/use-recharge-store");
@@ -67,9 +68,15 @@ function audioDocument(): NodeFlowDocument {
   return document;
 }
 
-function renderAudioNodeHook(document: NodeFlowDocument, ownerId = "owner-a") {
+function renderAudioNodeHook(
+  document: NodeFlowDocument,
+  ownerId = "owner-a",
+  projectId = "project-1",
+  save = async () => true,
+) {
   const updates: Array<{ nodeId: string; patch: unknown }> = [];
   const editor = {
+    setAudioPending: () => {},
     updateNode: (nodeId: string, patch: unknown) => {
       updates.push({ nodeId, patch });
       return true;
@@ -80,15 +87,25 @@ function renderAudioNodeHook(document: NodeFlowDocument, ownerId = "owner-a") {
   const wrapper = ({ children }: { children: React.ReactNode }) =>
     React.createElement(I18nextProvider, { i18n }, children);
   const hook = renderHook(
-    () => useNodeFlowAudioNode(document, editor as never, () => {}, ownerId),
+    (props: { document: NodeFlowDocument; ownerId: string }) =>
+      useNodeFlowAudioNode(
+        props.document,
+        editor as never,
+        () => {},
+        props.ownerId,
+        projectId,
+        save,
+      ),
     {
       wrapper,
+      initialProps: { document, ownerId },
     },
   );
   return { hook, updates, editor };
 }
 
 afterEach(() => {
+  dom.window.localStorage.clear();
   globalThis.fetch = realFetch;
   mock.restoreAll();
   useRechargeStore.getState().close();
@@ -159,7 +176,7 @@ test("generateTts starts a new attempt when the payload changes", async () => {
   const calls = stubTts(2);
   const { hook } = renderAudioNodeHook(audioDocument());
   const input = {
-    model: "kokoro",
+    model: "kokoro" as const,
     text: "Hello",
     voiceId: "af_heart",
     speed: 1,
@@ -195,7 +212,7 @@ function stubTtsFailure(status: number, code: string, details?: Record<string, u
 }
 
 const TTS_INPUT = {
-  model: "kokoro",
+  model: "kokoro" as const,
   text: "Hello",
   voiceId: "af_heart",
   speed: 1,
@@ -227,8 +244,8 @@ test("a 429 shows the localized retry-after wait and keeps the key for the retry
     await hook.result.current.generateTts("audio-1", TTS_INPUT);
   });
   assert.deepEqual(errors, [
-    "Too many voiceover requests. Try again in 13s.",
-    "Too many voiceover requests. Try again in 13s.",
+    "Too many audio requests. Try again in 13s.",
+    "Too many audio requests. Try again in 13s.",
   ]);
   assert.equal(updates.length, 0);
   assert.equal(calls[0]?.body.requestKey, calls[1]?.body.requestKey);
@@ -246,7 +263,7 @@ test("a 429 without retryAfterSeconds falls back to the generic wait copy", asyn
   await act(async () => {
     await hook.result.current.generateTts("audio-1", TTS_INPUT);
   });
-  assert.deepEqual(errors, ["Too many voiceover requests. Try again shortly."]);
+  assert.deepEqual(errors, ["Too many audio requests. Try again shortly."]);
 });
 
 test("a 402 insufficient balance opens the top-up dialog with localized copy", async () => {
@@ -260,7 +277,7 @@ test("a 402 insufficient balance opens the top-up dialog with localized copy", a
   await act(async () => {
     await hook.result.current.generateTts("audio-1", TTS_INPUT);
   });
-  assert.deepEqual(errors, ["Not enough balance for this voiceover. Top up and try again."]);
+  assert.deepEqual(errors, ["Not enough balance for this audio. Top up and try again."]);
   assert.equal(updates.length, 0);
   assert.equal(useRechargeStore.getState().isOpen, true);
 });
@@ -302,4 +319,279 @@ test("terminal retry-limit and deleted-asset failures rotate requestKey so the n
     assert.notEqual(calls[0]?.body.requestKey, calls[1]?.body.requestKey);
     mock.restoreAll();
   }
+});
+
+test("a timed clip retries the same key and writes its playable asset to the node", async () => {
+  const calls = stubTts(1);
+  const { hook, updates } = renderAudioNodeHook(audioDocument());
+  const input = {
+    model: "effect",
+    text: "Rain",
+    durationSeconds: 2,
+    approvedMicroUsd: 4800,
+  } as const;
+  for (let i = 0; i < 2; i++)
+    await act(async () => {
+      await hook.result.current.generateTts("audio-1", input);
+    });
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[0].body, { ...input, requestKey: calls[1].body.requestKey });
+  assert.equal(updates.length, 1);
+  assert.deepEqual(updates[0].patch, {
+    media: { id: "asset-tts-1", url: "https://media.berryon.ai/tts.wav", duration: 2 },
+    title: "tts.wav",
+  });
+});
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+const music = {
+  model: "music",
+  text: "Warm piano",
+  durationSeconds: 30,
+  instrumental: true,
+  approvedMicroUsd: 76000,
+} as const;
+const store = audioClipStorage("owner-a", "project-1");
+function savedMusic() {
+  return {
+    ownerId: "owner-a",
+    projectId: "project-1",
+    nodeId: "audio-1",
+    request: { ...music, requestKey: crypto.randomUUID() },
+    createdAt: Date.now(),
+    mediaUrl: null,
+  };
+}
+const flush = () =>
+  act(async () => {
+    await Promise.resolve();
+  });
+
+test("a failed request is durable before POST, reopens with the original cap and saves exactly once", async () => {
+  const calls = stubTts(1);
+  const send = globalThis.fetch;
+  let before: unknown;
+  globalThis.fetch = async (...args) => {
+    before = store.get("audio-1");
+    return send(...args);
+  };
+  const first = renderAudioNodeHook(audioDocument());
+  await act(async () => first.hook.result.current.generateTts("audio-1", music));
+  const saved = store.get("audio-1");
+  assert.ok(saved);
+  assert.deepEqual(before, saved);
+  assert.deepEqual(saved.request, calls[0].body);
+  assert.ok(saved.createdAt > 0);
+  first.hook.unmount();
+  const gate = deferred<boolean>();
+  const second = renderAudioNodeHook(audioDocument(), "owner-a", "project-1", () => gate.promise);
+  await flush();
+  assert.deepEqual(calls[0], calls[1]);
+  assert.ok(second.hook.result.current.generating.has("audio-1"));
+  assert.equal(second.updates.length, 1);
+  assert.deepEqual(store.get("audio-1"), saved);
+  await act(async () => gate.resolve(true));
+  assert.equal(second.hook.result.current.generating.size, 0);
+  assert.equal(store.get("audio-1"), null);
+  second.hook.unmount();
+  renderAudioNodeHook(audioDocument());
+  await flush();
+  assert.equal(calls.length, 2);
+});
+
+test("a terminal submission message clears the saved attempt and Generate rotates the key", async () => {
+  const saved = savedMusic();
+  store.save(saved);
+  const calls = stubTtsFailure(502, "AUDIO_SUBMIT_UNKNOWN");
+  const errors: string[] = [];
+  mock.method(toast, "error", (message: string) => {
+    errors.push(message);
+    return "id";
+  });
+  const { hook } = renderAudioNodeHook(audioDocument());
+  await flush();
+  assert.equal(store.get("audio-1"), null);
+  assert.match(errors[0], /start a new request/);
+  await act(async () => hook.result.current.generateTts("audio-1", music));
+  assert.notEqual(calls[1].body.requestKey, saved.request.requestKey);
+  assert.equal(store.get("audio-1"), null);
+});
+
+test("a switch cancels pending work and never exposes another owner's attempt or result", async () => {
+  const saved = savedMusic();
+  store.save(saved);
+  const gate = deferred<void>();
+  const calls = stubTts(0);
+  const send = globalThis.fetch;
+  globalThis.fetch = async (...args) => {
+    const result = await send(...args);
+    await gate.promise;
+    return result;
+  };
+  const doc = audioDocument();
+  const { hook, updates } = renderAudioNodeHook(doc);
+  await flush();
+  assert.ok(hook.result.current.generating.has("audio-1"));
+  hook.rerender({ document: doc, ownerId: "owner-b" });
+  await act(async () => gate.resolve());
+  assert.equal(calls.length, 1);
+  assert.equal(updates.length, 0);
+  assert.equal(hook.result.current.generating.size, 0);
+  assert.deepEqual(store.get("audio-1"), saved);
+  renderAudioNodeHook(doc, "owner-a", "project-2");
+  await flush();
+  assert.equal(calls.length, 1);
+  hook.rerender({ document: doc, ownerId: "owner-a" });
+  await flush();
+  assert.equal(updates.length, 1);
+  assert.deepEqual(calls[1], calls[0]);
+  assert.equal(store.get("audio-1"), null);
+});
+
+test("a removed node is pruned on load and late completion cannot resurrect it", async () => {
+  const calls = stubTts(0);
+  store.save(savedMusic());
+  const missing = renderAudioNodeHook(createNodeFlowDocument());
+  await flush();
+  assert.equal(store.get("audio-1"), null);
+  assert.equal(calls.length, 0);
+  missing.hook.unmount();
+  store.save(savedMusic());
+  const send = globalThis.fetch;
+  const gate = deferred<void>();
+  globalThis.fetch = async (...args) => {
+    const result = await send(...args);
+    await gate.promise;
+    return result;
+  };
+  const { hook, updates } = renderAudioNodeHook(audioDocument());
+  await flush();
+  hook.rerender({ document: createNodeFlowDocument(), ownerId: "owner-a" });
+  assert.equal(store.get("audio-1"), null);
+  await act(async () => gate.resolve());
+  hook.rerender({ document: audioDocument(), ownerId: "owner-a" });
+  await flush();
+  assert.equal(updates.length, 0);
+  assert.equal(calls.length, 1);
+});
+
+test("invalid records are ignored and a stale tab cannot erase a replacement key", async () => {
+  const first = savedMusic();
+  store.save(first);
+  const key = dom.window.localStorage.key(0)!;
+  const calls = stubTts(0);
+  for (const value of [
+    "bad json",
+    JSON.stringify({ ...first, ownerId: "other" }),
+    JSON.stringify({ ...first, request: { ...first.request, approvedMicroUsd: -1 } }),
+  ]) {
+    dom.window.localStorage.setItem(key, value);
+    const { hook } = renderAudioNodeHook(audioDocument());
+    await flush();
+    hook.unmount();
+  }
+  assert.equal(calls.length, 0);
+  const replacement = savedMusic();
+  store.save(replacement);
+  store.remove(first);
+  assert.deepEqual(store.get(first.nodeId), replacement);
+});
+
+test("two tabs recover one request key and a saved completion prevents a late second write", async () => {
+  const saved = savedMusic();
+  store.save(saved);
+  const calls = stubTts(0);
+  const send = globalThis.fetch;
+  const gate = deferred<void>();
+  globalThis.fetch = async (...args) => {
+    const response = send(...args);
+    if (calls.length === 2) await gate.promise;
+    return response;
+  };
+  const notices: string[] = [];
+  mock.method(toast, "info", (message: string) => {
+    notices.push(message);
+    return "id";
+  });
+  const a = renderAudioNodeHook(audioDocument());
+  const b = renderAudioNodeHook(audioDocument());
+  await flush();
+  assert.deepEqual(
+    calls.map((c) => c.body.requestKey),
+    [saved.request.requestKey, saved.request.requestKey],
+  );
+  await act(async () => gate.resolve());
+  assert.equal(a.updates.length + b.updates.length, 1);
+  assert.match(notices[0], /another tab/);
+  assert.equal(store.get("audio-1"), null);
+});
+
+test("the ten-minute limit reports pending, retains the key and never shows failure", async () => {
+  const saved = savedMusic();
+  store.save(saved);
+  const notices: string[] = [];
+  const errors: string[] = [];
+  mock.method(toast, "info", (message: string) => {
+    notices.push(message);
+    return "id";
+  });
+  mock.method(toast, "error", (message: string) => {
+    errors.push(message);
+    return "id";
+  });
+  let count = 0;
+  globalThis.fetch = async () => {
+    count++;
+    return Response.json({ success: true, data: { pending: true } }, { status: 202 });
+  };
+  const original = globalThis.setTimeout;
+  mock.method(globalThis, "setTimeout", (callback: () => void, ms: number, ...args: unknown[]) => {
+    if (ms === 4000) {
+      queueMicrotask(callback);
+      return 0;
+    }
+    return original(callback, ms, ...args);
+  });
+  renderAudioNodeHook(audioDocument());
+  await flush();
+  assert.equal(count, 150);
+  assert.equal(errors.length, 0);
+  assert.match(notices[0], /still being made.*Reopen/);
+  assert.deepEqual(store.get("audio-1"), saved);
+});
+
+test("an unavailable local queue prevents a paid submission", async () => {
+  const calls = stubTts(0);
+  mock.method(dom.window.localStorage, "setItem", () => {
+    throw new Error("quota exceeded");
+  });
+  const { hook } = renderAudioNodeHook(audioDocument());
+  await act(async () => hook.result.current.generateTts("audio-1", music));
+  assert.equal(calls.length, 0);
+  assert.equal(store.get("audio-1"), null);
+});
+
+test("a failed canvas save keeps the receipt and a previously saved asset needs no second edit", async () => {
+  const saved = savedMusic();
+  store.save(saved);
+  const calls = stubTts(0);
+  const first = renderAudioNodeHook(audioDocument(), "owner-a", "project-1", async () => false);
+  await flush();
+  assert.equal(first.updates.length, 1);
+  assert.deepEqual(store.get("audio-1"), saved);
+  first.hook.unmount();
+  const doc = audioDocument();
+  doc.nodes[0].media = { id: "asset-tts-1", url: "https://media.berryon.ai/tts.wav" };
+  const second = renderAudioNodeHook(doc);
+  await flush();
+  assert.equal(second.updates.length, 0);
+  assert.deepEqual(calls[0], calls[1]);
+  assert.equal(store.get("audio-1"), null);
 });

@@ -256,6 +256,7 @@ export async function startDesktopRuntime(
       { recoverAgentQuestions },
       { cleanupAbandonedMediaUploads },
       { getDefaultR2Service },
+      { startFlowSweep },
     ] = await Promise.all([
       import("./index"),
       import("./auth-admin-ids"),
@@ -264,6 +265,7 @@ export async function startDesktopRuntime(
       import("./routes/agent/question-continuation"),
       import("./lib/media-upload-cleanup"),
       import("./middleware/services"),
+      import("./lib/flow-runs"),
     ]);
 
     await initializeAuthAdminUserIds();
@@ -472,6 +474,8 @@ export async function startDesktopRuntime(
       triggerQuestionRecovery();
     }
 
+    const stopFlowSweep = shouldRunWorker ? startFlowSweep() : undefined;
+
     const shutdown = async () => {
       if (closed) return;
       closed = true;
@@ -480,7 +484,7 @@ export async function startDesktopRuntime(
       if (uploadCleanupTimer) clearInterval(uploadCleanupTimer);
       shutdownController.abort();
       desktopControl.resume();
-      await activeRun;
+      await Promise.all([activeRun, stopFlowSweep?.()]);
       server.closeIdleConnections?.();
       await new Promise<void>((resolve) => {
         const forceTimer = setTimeout(() => {

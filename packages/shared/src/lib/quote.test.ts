@@ -12,6 +12,10 @@ import {
 
 describe("tool quotes", () => {
   it("charges fixed tools their list price", () => {
+    expect(quoteFixedOperationMicroUsd("image-angle")).toMatchObject({
+      supplierMicroUsd: 35_000,
+      microUsd: 42_000,
+    });
     expect(quoteFixedOperationMicroUsd("background-remove").supplierMicroUsd).toBe(18_000);
     expect(quoteFixedOperationMicroUsd("image-vectorize").supplierMicroUsd).toBe(10_000);
     expect(quoteFixedOperationMicroUsd("image-bria-delayer").supplierMicroUsd).toBe(300_000);

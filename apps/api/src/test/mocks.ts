@@ -1,5 +1,6 @@
 import { type AIProvider, type DecomposeProcessingMode, findProviderForModel } from "@repo/shared";
 import type {
+  AngleImageParams,
   EditVideoParams,
   ExpandImageParams,
   GenerateImageParams,
@@ -108,6 +109,18 @@ export class MockAIService implements IAIService {
       imageData: Buffer.from("mock-inpainted-image-data"),
       width: 1024,
       height: 1024,
+      mimeType: "image/png",
+      durationMs: 1500,
+    };
+  }
+
+  async angleImage(params: AngleImageParams): Promise<GenerateImageResult> {
+    if (this._shouldFail) throw new Error(this._failMessage);
+    if (this._providerRequestId) params.onProviderRequestId?.(this._providerRequestId);
+    if (!params.outputSize) throw new Error("Missing angle size");
+    return {
+      imageData: Buffer.from("mock-angle-image"),
+      ...params.outputSize,
       mimeType: "image/png",
       durationMs: 1500,
     };

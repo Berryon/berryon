@@ -10,7 +10,15 @@ export function getAgentRetryContent(
     if (message?.role !== "user") continue;
     return message.segments.flatMap((segment): AgentComposerSegment[] => {
       if (segment.type === "text") {
-        return segment.content ? [{ type: "text", content: segment.content }] : [];
+        return segment.content
+          ? [
+              {
+                type: "text",
+                content: segment.content,
+                ...(segment.inspiration ? { inspiration: segment.inspiration } : {}),
+              },
+            ]
+          : [];
       }
       if (segment.type === "skill") return [{ type: "skill", skillId: segment.skill.id }];
       if (segment.type === "pins")

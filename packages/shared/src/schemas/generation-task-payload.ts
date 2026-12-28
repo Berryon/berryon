@@ -9,6 +9,7 @@ import { mediaReferenceSchema } from "./media-reference";
 
 import { z } from "zod";
 import {
+  angleImageTaskPayloadSchema,
   expandImageTaskPayloadSchema,
   generateImageTaskSchema,
   inpaintImageSchema,
@@ -27,6 +28,7 @@ export const generationTaskOperationSchema = z.enum([
   "vectorize",
   "inpaint",
   "decompose",
+  "angle",
   "expand",
 ]);
 export type GenerationTaskOperation = z.infer<typeof generationTaskOperationSchema>;
@@ -206,6 +208,12 @@ export const taggedImageTaskPayloadSchema = z.discriminatedUnion("operation", [
   taggedVectorizePayloadSchema,
   taggedInpaintPayloadSchema,
   taggedDecomposePayloadSchema,
+  z.object({
+    operation: z.literal("angle"),
+    inputPreparation: z.literal("media-v1").optional(),
+    metadata: generationTaskMetadataSchema.optional(),
+    payload: angleImageTaskPayloadSchema,
+  }),
   taggedExpandPayloadSchema,
 ]);
 export type TaggedImageTaskPayload = z.infer<typeof taggedImageTaskPayloadSchema>;
@@ -263,6 +271,7 @@ export function extractImageTaskPayload(raw: unknown): TaggedImageTaskPayload {
     raw.operation === "vectorize" ||
     raw.operation === "inpaint" ||
     raw.operation === "decompose" ||
+    raw.operation === "angle" ||
     raw.operation === "expand"
   ) {
     const payload = raw.payload;
@@ -278,6 +287,7 @@ export function extractImageTaskPayload(raw: unknown): TaggedImageTaskPayload {
         raw.operation === "upscale" ||
         raw.operation === "inpaint" ||
         raw.operation === "decompose" ||
+        raw.operation === "angle" ||
         raw.operation === "expand")
         ? "media-v1"
         : undefined;

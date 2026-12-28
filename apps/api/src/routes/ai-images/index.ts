@@ -4,6 +4,7 @@
  */
 
 import { Hono } from "hono";
+import angleRoute from "./angle";
 import decomposeRoute from "./decompose";
 import editVideoRoute from "./edit-video";
 import expandRoute from "./expand";
@@ -24,6 +25,7 @@ const aiImagesRoute = new Hono()
   .route("/generate", generateRoute)
   .route("/inpaint", inpaintRoute)
   .route("/upscale", upscaleRoute)
+  .route("/angle", angleRoute)
   .route("/expand", expandRoute)
   .route("/decompose", decomposeRoute)
   .route("/remove-background", removeBackgroundRoute)

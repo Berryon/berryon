@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildAgentRuntimeFailure } from "./mastra-runtime-error";
+import {
+  buildAgentRuntimeFailure,
+  emptyResponseMessage,
+  resumeFailureMessage,
+} from "./mastra-runtime-error";
 
 describe("Mastra runtime failure classification", () => {
   it("redacts inline image bytes echoed by a provider error", () => {
@@ -49,5 +53,21 @@ describe("Mastra runtime failure classification", () => {
     expect(JSON.stringify(failure)).not.toContain("secret prompt");
     expect(failure.message).toContain("https://img.berryon.ai/[redacted]");
     expect(failure.message).not.toContain("project-id");
+  });
+
+  it("writes stop messages in the resolved language, not the language of the request text", () => {
+    const chinese = { tag: "zh", name: "Chinese", source: "explicit" as const };
+    const english = { tag: "en", name: "English", source: "explicit" as const };
+    expect(emptyResponseMessage(chinese)).toContain("请重试");
+    expect(emptyResponseMessage(english)).toContain("Please try again");
+    for (const reason of [
+      "project_unavailable",
+      "pins_unavailable",
+      "question_not_saved",
+    ] as const) {
+      expect(resumeFailureMessage(reason, chinese)).toMatch(/\p{Script=Han}/u);
+      expect(resumeFailureMessage(reason, english)).not.toMatch(/\p{Script=Han}/u);
+    }
+    expect(resumeFailureMessage("question_not_saved", "做一张海报")).toContain("请重新发送");
   });
 });

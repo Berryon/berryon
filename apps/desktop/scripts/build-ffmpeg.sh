@@ -31,7 +31,8 @@ cd ffmpeg
   --disable-doc --disable-debug --disable-avdevice --disable-ffplay \
   --disable-shared --enable-static --enable-small --pkg-config-flags=--static \
   --enable-zlib --enable-libdav1d --enable-protocol=file \
-  --enable-demuxer=mov,matroska --enable-parser=h264,hevc,vp8,vp9,av1 \
-  --enable-decoder=h264,hevc,vp8,vp9,libdav1d --enable-filter=scale \
-  --enable-encoder=png --enable-muxer=image2 "${link_flags[@]}"
+  --enable-demuxer=mov,matroska --enable-parser=h264,hevc,vp8,vp9,av1,aac,mpegaudio,opus,vorbis \
+  --enable-decoder=h264,hevc,vp8,vp9,libdav1d,aac,mp3,opus,vorbis,flac,pcm_s16le \
+  --enable-filter=scale,fps,tile \
+  --enable-encoder=png,mjpeg --enable-muxer=image2 "${link_flags[@]}"
 make -j "$jobs"

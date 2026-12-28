@@ -46,6 +46,7 @@ test("static creation routes win over dynamic parameters and legacy splats", () 
 
 test("review and invite routes require exactly one identifier segment", () => {
   for (const [path, id, params] of [
+    ["/review/flow/project-1#token", "sharedFlow", { projectId: "project-1" }],
     ["/review/project/project-1?token=share", "review", { projectId: "project-1" }],
     ["/review/invite/invite-1", "reviewInvite", { token: "invite-1" }],
   ] as const) {
@@ -113,6 +114,7 @@ test("production hosting derives every app path except labs and the terminal fal
     "/terms",
     "/showcase/getting-started",
     "/oauth-callback",
+    "/review/flow/:projectId",
     "/review/project/:projectId",
     "/review/invite/:token",
     "/login",

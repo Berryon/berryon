@@ -1,5 +1,6 @@
 import {
   compactNodeFlowRun,
+  type FlowRunList,
   type NodeFlowDocument,
   type NodeFlowRunRecord,
   type NodeFlowSubmission,
@@ -18,11 +19,15 @@ import { useSession } from "@/lib/auth-client";
 import { useCostLabel } from "@/lib/billing-display";
 import { createCanvasSaveQueue, saveBeforeCanvasDeparture } from "@/lib/canvas-save-queue";
 import { promptFirstPurchase } from "@/lib/first-purchase";
-import { submitImageTask, submitVideoTask } from "@/lib/generation-task-submissions";
+import {
+  submitImageTask,
+  submitNodeFlowImageEdit,
+  submitVideoTask,
+} from "@/lib/generation-task-submissions";
 import {
   applyNodeFlowTask,
   beginNodeFlowRun,
-  createNodeFlowRun,
+  createNodeFlowSubmission,
   editIdleNodeFlow,
   failNodeFlowSubmission,
   getNodeFlowRun,
@@ -31,9 +36,14 @@ import {
 } from "@/lib/node-flow";
 import { readNodeFlowBatchResultMode } from "@/lib/node-flow-batch-result-preferences";
 import { interpretNodeFlowCancelTasks, type NodeFlowCancelOutcome } from "@/lib/node-flow-cancel";
+import { type ImageEditIntent, prepareNodeFlowImageEdit } from "@/lib/node-flow-image-operation";
 import { quoteNodeFlowRequest } from "@/lib/node-flow-quote";
 import { markNodeFlowRunCancelRequested } from "@/lib/node-flow-run-lifecycle";
-import { createNodeFlowSaveRetry, equalNodeFlowSaveSnapshot } from "@/lib/node-flow-save-retry";
+import {
+  createNodeFlowSaveRetry,
+  equalNodeFlowSaveSnapshot,
+  rebaseFlowResults,
+} from "@/lib/node-flow-save-retry";
 import { isProjectRealtimeConnected, subscribeProjectRealtime } from "@/lib/project-realtime";
 import { CanvasSaveTimeoutError, runWithSaveTimeout } from "@/lib/save-timeout";
 
@@ -47,6 +57,7 @@ export interface NodeFlowRunOutcome {
 }
 
 export interface NodeFlowRunApproval {
+  imageEdit?: ImageEditIntent;
   requoteRunId?: string;
   approvedMicroUsd?: number;
   signal?: AbortSignal;
@@ -54,6 +65,12 @@ export interface NodeFlowRunApproval {
 }
 
 export interface UseNodeFlowOptions {
+  server?: {
+    list: FlowRunList | undefined;
+    updatedAt: number;
+    owned: ReadonlySet<string>;
+    read: () => Promise<{ name: string; document: NodeFlowDocument; runs: FlowRunList["runs"] }>;
+  };
   billingEnabled?: boolean;
   paused?: boolean;
 }
@@ -83,6 +100,9 @@ export function useNodeFlow(
   const currentTitle = useRef(initialTitle);
   const confirmedTitle = useRef(initialTitle);
   const current = useRef(document);
+  const server = useRef(options.server);
+  server.current = options.server;
+  const [historyEpoch, setHistoryEpoch] = useState(0);
   const revision = useRef(initial.revision);
   const confirmedDocument = useRef(initial);
   type SaveAttempt = {
@@ -226,6 +246,95 @@ export function useNodeFlow(
     }
   }, []);
 
+  const recoverProjection = useCallback(
+    async (attempt: SaveAttempt) => {
+      const source = server.current;
+      if (!source?.list || (!source.list.enabled && !source.list.runs.length)) return false;
+      const remote = await source.read();
+      if (!mounted.current || pausedRef.current || pendingAttempt.current !== attempt) return false;
+      const local = current.current;
+      const committed =
+        remote.name === (attempt.name ?? confirmedTitle.current)
+          ? rebaseFlowResults(attempt.snapshot, local, remote.document, remote.runs)
+          : null;
+      const merged =
+        committed ??
+        (remote.name === confirmedTitle.current
+          ? rebaseFlowResults(confirmedDocument.current, local, remote.document, remote.runs)
+          : null);
+      if (!merged) return false;
+      clearPendingAttempt(attempt);
+      current.current = merged;
+      acknowledge(
+        committed ? { ...attempt, snapshot: remote.document } : { snapshot: remote.document },
+      );
+      if (!equalNodeFlowSaveSnapshot(merged, remote.document)) queue.markDirty();
+      return !committed && attempt.name !== undefined ? "retryTitle" : "saved";
+    },
+    [acknowledge, clearPendingAttempt, queue],
+  );
+
+  const remoteRevision = options.server?.list?.revision;
+  const remoteUpdatedAt = options.server?.updatedAt;
+  useEffect(() => {
+    const source = server.current;
+    if (
+      !source?.list ||
+      (!source.list.enabled && !source.list.runs.length) ||
+      !remoteUpdatedAt ||
+      saving ||
+      titleSaving ||
+      busy ||
+      remoteRevision === undefined ||
+      remoteRevision <= revision.current ||
+      paused ||
+      conflict
+    )
+      return;
+    const idle = () =>
+      mounted.current &&
+      !pausedRef.current &&
+      !conflictRef.current &&
+      !uncommittedDraft.current &&
+      !queue.isDirty() &&
+      !pendingAttempt.current &&
+      !busyRef.current &&
+      !savingTasks.current &&
+      !titleSaves.current.size;
+    if (!idle()) return;
+    let active = true;
+    void source
+      .read()
+      .then((remote) => {
+        if (!active || !idle() || remote.document.revision <= revision.current) return;
+        if (
+          !rebaseFlowResults(
+            confirmedDocument.current,
+            current.current,
+            remote.document,
+            remote.runs,
+          )
+        )
+          setHistoryEpoch((epoch) => epoch + 1);
+        confirmedDocument.current = remote.document;
+        revision.current = remote.document.revision;
+        current.current = {
+          ...restoreNodeFlowDocument(remote.document),
+          viewport: current.current.viewport,
+        };
+        confirmedTitle.current = remote.name;
+        currentTitle.current = remote.name;
+        setDocument(current.current);
+        setTitle(remote.name);
+      })
+      .catch(() => {
+        if (active) setPollingError(t("pollFailed"));
+      });
+    return () => {
+      active = false;
+    };
+  }, [remoteRevision, remoteUpdatedAt, paused, conflict, queue, t, saving, titleSaving, busy]);
+
   const confirm = useCallback(
     (attempt: SaveAttempt) =>
       confirmUpdate(
@@ -267,6 +376,10 @@ export function useNodeFlow(
         let matched: boolean;
         try {
           matched = await confirm(attempt);
+          if (!matched && isConflict) {
+            const recovered = await recoverProjection(attempt);
+            if (recovered) return recovered;
+          }
         } catch (readError) {
           if (attempt.titleSequence !== undefined) {
             attempt.unconfirmed = true;
@@ -283,7 +396,16 @@ export function useNodeFlow(
       clearPendingAttempt(attempt);
       acknowledge(attempt);
     },
-    [acknowledge, clearPendingAttempt, confirm, markConflict, projectId, t, updateProject],
+    [
+      acknowledge,
+      clearPendingAttempt,
+      confirm,
+      markConflict,
+      projectId,
+      t,
+      updateProject,
+      recoverProjection,
+    ],
   );
 
   const settleTitleAttempt = useCallback(async () => {
@@ -395,14 +517,17 @@ export function useNodeFlow(
           try {
             if (conflictRef.current || !mounted.current) throw new Error(t("saveConflict"));
             await settleTitleAttempt();
-            await write({
-              snapshot: nodeFlowDocumentSchema.parse({
-                ...current.current,
-                revision: revision.current + 1,
-              }),
-              name: titleAttempt.value,
-              titleSequence: titleAttempt.sequence,
-            });
+            const rename = () =>
+              write({
+                snapshot: nodeFlowDocumentSchema.parse({
+                  ...current.current,
+                  revision: revision.current + 1,
+                }),
+                name: titleAttempt.value,
+                titleSequence: titleAttempt.sequence,
+              });
+            if ((await rename()) === "retryTitle" && (await rename()) === "retryTitle")
+              throw new Error(t("saveFailed"));
           } catch (error) {
             // Restore before the queue starts another job, never over a newer rename.
             if (titleAttempt.sequence === titleSaveSequence.current) {
@@ -524,6 +649,7 @@ export function useNodeFlow(
       if (pausedRef.current) return { status: "blocked" };
       const check = () => {
         if (pausedRef.current || approval.signal?.aborted || !mounted.current) return "stopped";
+        if (server.current?.owned.has(nodeId)) return "changed";
         return approval.check?.() ?? null;
       };
       if (conflictRef.current) {
@@ -569,6 +695,28 @@ export function useNodeFlow(
               return { kind: "blocked", outcome: { status: "blocked", errorCode: "changed" } };
             }
             let builtAttempt: NodeFlowSubmission;
+            let graph = value;
+            const build = (latest: NodeFlowDocument, id?: string) => {
+              if (!approval.imageEdit) {
+                const run = createNodeFlowSubmission(latest, nodeId, projectId, id);
+                if (
+                  run.request.kind === "image-edit" &&
+                  run.request.operation === "angle" &&
+                  approval.approvedMicroUsd !== undefined
+                )
+                  run.request.approvedMicroUsd = approval.approvedMicroUsd;
+                return run;
+              }
+              const prepared = prepareNodeFlowImageEdit(
+                latest,
+                nodeId,
+                projectId,
+                approval.imageEdit,
+                id,
+              );
+              graph = prepared.graph;
+              return prepared.run;
+            };
             try {
               const latest = current.current;
               const latestPrev = getNodeFlowRun(latest, nodeId);
@@ -576,7 +724,7 @@ export function useNodeFlow(
               builtAttempt =
                 latestPrev?.status === "unknown"
                   ? { ...latestPrev, status: "submitting", error: null }
-                  : createNodeFlowRun(latest, nodeId, projectId, retryKey);
+                  : build(latest, retryKey);
             } catch (error) {
               const message = error instanceof Error ? error.message : "runFailed";
               toast.error(t(message));
@@ -608,14 +756,21 @@ export function useNodeFlow(
                 builtAttempt =
                   latestPrev?.status === "unknown"
                     ? { ...latestPrev, status: "submitting", error: null }
-                    : createNodeFlowRun(latest, nodeId, projectId, builtAttempt.id);
+                    : build(latest, builtAttempt.id);
               } catch (error) {
                 const message = error instanceof Error ? error.message : "runFailed";
                 toast.error(t(message));
                 return { kind: "blocked", outcome: { status: "failed", error: message } };
               }
             }
-            change((doc) => beginNodeFlowRun(doc, builtAttempt));
+            const edit = approval.imageEdit;
+            change((doc) => {
+              if (edit && "onInsert" in edit) {
+                edit.onInsert(doc, graph);
+                return beginNodeFlowRun(graph, builtAttempt);
+              }
+              return beginNodeFlowRun(doc, builtAttempt);
+            });
             // Persist the frozen request and its key before any potentially paid submission.
             if (!(await save())) {
               // Keep unconfirmed/failed-to-save runs as "unknown" so retry keeps the sticky id.
@@ -649,12 +804,16 @@ export function useNodeFlow(
         beforePost();
         const { request, id } = attempt;
         const submit = (approvedMicroUsd: number) =>
-          request.kind === "image"
-            ? submitImageTask(request.input, id, { approvedMicroUsd, beforePost })
-            : submitVideoTask(request.input, id, { approvedMicroUsd, beforePost });
+          request.kind === "image-edit" || request.kind === "video-edit"
+            ? submitNodeFlowImageEdit(request, id, { approvedMicroUsd, beforePost })
+            : request.kind === "image"
+              ? submitImageTask(request.input, id, { approvedMicroUsd, beforePost })
+              : submitVideoTask(request.input, id, { approvedMicroUsd, beforePost });
         // A self-host request never authorizes a platform balance debit.
         const cap = billingEnabled
-          ? (approval.approvedMicroUsd ?? quoteNodeFlowRequest(request))
+          ? request.kind === "image-edit" || request.kind === "video-edit"
+            ? request.approvedMicroUsd
+            : (approval.approvedMicroUsd ?? quoteNodeFlowRequest(request))
           : 0;
         const task = await submit(cap).catch(async (error: unknown) => {
           const price =
@@ -680,6 +839,12 @@ export function useNodeFlow(
           )
             throw error;
           beforePost();
+          if ((request.kind === "image-edit" || request.kind === "video-edit") && attempt) {
+            attempt = { ...attempt, request: { ...request, approvedMicroUsd: price } };
+            setRun(attempt);
+            if (!(await save())) throw new Error(t("saveFailed"));
+            beforePost();
+          }
           return submit(price);
         });
         change((doc) =>
@@ -920,6 +1085,7 @@ export function useNodeFlow(
   );
   return {
     document,
+    historyEpoch,
     readDocument,
     onUncommittedDraftChange: useCallback((dirty: boolean) => {
       uncommittedDraft.current = dirty;

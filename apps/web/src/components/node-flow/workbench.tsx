@@ -4,8 +4,10 @@ import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
 import { DialogTrigger } from "@/components/ui/dialog";
+import { env } from "@/env";
 import type { NodeFlowRailPanel } from "./chrome-state";
 import { FlowIcon, type FlowIconName } from "./flow-icons";
+import { FlowShareDialog } from "./flow-share-dialog";
 import { isComposingKey } from "./ime-keyboard";
 import { FlowTooltip } from "./reference-tooltip";
 import { type NodeFlowSaveState, NodeFlowSaveStatus } from "./save-status";
@@ -413,6 +415,9 @@ export function NodeFlowWorkbench(props: NodeFlowWorkbenchProps) {
       </div>
       <div className="nf-workbench-top-actions">
         {props.tasks?.(portalContainer)}
+        {env.VITE_DESKTOP_MODE ? null : (
+          <FlowShareDialog key={props.projectId} projectId={props.projectId} />
+        )}
         {props.balanceMicroUsd === undefined ? null : (
           <FlowTooltip label={t("workbench.billing")} side="bottom">
             <button

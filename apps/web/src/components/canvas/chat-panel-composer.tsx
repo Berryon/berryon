@@ -45,6 +45,7 @@ import {
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
 import { useAgentVideoModelCatalogSync } from "@/stores/video-model-catalog-sync";
 import { AgentAppendQueueDock } from "./agent-append-queue-dock";
+import type { AppendInspiration } from "./agent-inspiration";
 import { useHomeGenerationDraft } from "./auto-generate-on-mount";
 import { ComposerControlRow } from "./chat-composer-controls";
 import {
@@ -95,7 +96,7 @@ export function ChatPanelComposer({
   onInitialDraftHandled,
   accessory,
 }: {
-  directionRef?: Ref<(text: string) => boolean>;
+  directionRef?: Ref<AppendInspiration>;
   disabled?: boolean;
   onInitialDraftHandled?: () => void;
   /** Project-level generation context shown beside the skill picker, e.g. the brand kit. */
@@ -279,19 +280,22 @@ export function ChatPanelComposer({
     composerEditorRef.current?.insertReferences(pendingReferences, false);
     setPendingReferences([]);
   }, [pendingReferences]);
-  useImperativeHandle(directionRef, () => (text: string) => {
-    if (
-      composerDisabled ||
-      isSubmitting ||
-      isWorking ||
-      chatComposerMode !== "agent" ||
-      !projectId ||
-      useAIStore.getState().projectId !== projectId ||
-      useAgentStore.getState().activeProjectId !== projectId
-    )
-      return false;
-    return composerEditorRef.current?.appendDirection?.(text) ?? false;
-  });
+  useImperativeHandle(
+    directionRef,
+    (): AppendInspiration => (text, intent) => {
+      if (
+        composerDisabled ||
+        isSubmitting ||
+        isWorking ||
+        chatComposerMode !== "agent" ||
+        !projectId ||
+        useAIStore.getState().projectId !== projectId ||
+        useAgentStore.getState().activeProjectId !== projectId
+      )
+        return false;
+      return composerEditorRef.current?.appendDirection?.(text, intent) ?? false;
+    },
+  );
   const canUseSelectedCanvasImages = selectedCanvasReferences.length > 0;
   const canSend =
     !composerDisabled &&

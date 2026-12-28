@@ -12,6 +12,7 @@ import type { AgentModelIdentity, AgentModelSessionRequest } from "../../lib/age
 import type { AgentSteeringController } from "./agent-steering-controller";
 import type { ContextBudgetTelemetry } from "./context-budget";
 import type { EmitActionContext, GenerationOverrides } from "./emit-action";
+import type { FlowGraphSession } from "./flow-graph-session";
 import type { AgentImagePinContext } from "./image-pins";
 import type { ImageReferenceRecovery } from "./image-reference-recovery";
 import type { MastraAgentLanguageModel } from "./mastra-model";
@@ -60,6 +61,8 @@ export interface RunMastraAgentRuntimeParams {
   moodboardContext?: EmitActionContext["moodboardContext"];
   canvasShapeIds?: string[];
   canvasContext?: AgentContextInput;
+  flowGraph?: FlowGraphSession;
+  flowMedia?: EmitActionContext["flowMedia"];
   taskSummaries?: AgentTaskSummary[];
   enableCanvasHarness?: boolean;
   contextBudget?: ContextBudgetTelemetry;

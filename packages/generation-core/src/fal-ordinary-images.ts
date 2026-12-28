@@ -712,3 +712,32 @@ export function parseFalOrdinaryImageResult(value: unknown): FalOrdinaryImageOut
 function positiveNumberOrNull(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
 }
+
+export function buildFalAngleInput(params: {
+  imageData: string;
+  horizontal: number;
+  vertical: number;
+  zoom: number;
+  outputSize?: { width: number; height: number };
+}) {
+  const size = params.outputSize;
+  if (
+    !size ||
+    !Number.isInteger(size.width) ||
+    !Number.isInteger(size.height) ||
+    size.width <= 0 ||
+    size.height <= 0 ||
+    size.width * size.height > 1_000_000
+  )
+    throw new Error("Invalid multi-angle output size");
+  return {
+    image_urls: [params.imageData],
+    horizontal_angle: params.horizontal < 0 ? params.horizontal + 360 : params.horizontal,
+    vertical_angle: params.vertical,
+    zoom: params.zoom,
+    image_size: size,
+    output_format: "png" as const,
+    enable_safety_checker: true,
+    num_images: 1,
+  };
+}

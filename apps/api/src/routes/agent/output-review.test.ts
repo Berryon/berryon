@@ -302,6 +302,7 @@ it("renders composition and inventory markers solely from the ledger", () => {
       {
         slotKey: "a",
         name: "Poster",
+        chineseName: "宣传海报",
         state: "ready" as const,
         filename: "poster.png",
         dependsOn: [],
@@ -314,6 +315,11 @@ it("renders composition and inventory markers solely from the ledger", () => {
   expect(renderInventory([pack], composition, "中文")).toContain("poster.png 的合成记录");
   expect(renderInventory([], composition, "English")).toContain("do not establish");
   expect(renderInventory([pack])).toContain("1 of 1 files available");
+  const chinese = { tag: "zh", name: "Chinese", source: "history" as const };
+  expect(renderInventory([pack], undefined, chinese)).toContain("共 1 个文件，1 个可用");
+  expect(renderInventory([pack], undefined, chinese)).toContain("已就绪");
+  expect(renderInventory([pack], undefined, chinese)).toContain("宣传海报");
+  expect(renderInventory([], undefined, chinese)).toBe("尚未提交任何交付文件。");
   for (const reply of ["Ready [Deliverable inventory]", "已就绪 [Deliverable composition]"])
     expect(needsInventoryCorrection(reply, [pack])).toBe(true);
   for (const reply of ["Design a progress bar", "画一个进度条"])
@@ -360,4 +366,94 @@ it.each([
     await reviewStep({ ...empty, priorTools: "read", language, reply: mixed }, review),
   ).toBeNull();
   expect(review).toHaveBeenLastCalledWith(expect.objectContaining({ language, reply: mixed }));
+});
+
+it("accepts a description of a canvas edit but not a claim that media was generated", async () => {
+  const review = (action: string, status: string) =>
+    reviewStep(
+      {
+        ...empty,
+        reply: "I built three shots.",
+        evidence: [{ id: "tool:edit", action: "edit_flow", source: "tool", status }],
+      },
+      async () => ({
+        ...verdict,
+        claims: [{ kind: "completion" as const, action, evidenceId: null }],
+      }),
+    );
+  for (const action of ["add_node", "create storyboard", "connect", "add_video_node"])
+    expect(await review(action, "success"), action).toBeNull();
+  for (const action of ["image_generate", "generate_video", "run_nodes", "render film"])
+    expect(await review(action, "success"), action).toBe("COMPLETION_CLAIM_WITHOUT_TOOL");
+  expect(await review("add_node", "error")).toBe("COMPLETION_CLAIM_WITHOUT_TOOL");
+});
+
+it("does not repeat a finished canvas edit because the reply offers a next step", async () => {
+  const review = (evidence: Parameters<typeof reviewStep>[0]["evidence"]) =>
+    reviewStep(
+      { ...empty, reply: "Say the word and I will generate the keyframes.", evidence },
+      async () => ({
+        ...verdict,
+        claims: [{ kind: "promise" as const, action: "run_nodes", evidenceId: null }],
+      }),
+    );
+  const edit = { id: "tool:edit", action: "edit_flow", source: "tool" as const };
+  expect(await review([{ ...edit, status: "success" }])).toBeNull();
+  expect(await review([{ ...edit, status: "error" }])).toBe("ACTION_CLAIM_WITHOUT_TOOL");
+});
+
+it("checks likely language drift on plain replies and silent questions without reviewing ordinary copy", async () => {
+  const language = { tag: "zh", name: "Chinese", source: "explicit" as const };
+  const review = vi.fn<ReviewOutput>(async () => ({ ...verdict, claims: [], wrongLanguage: true }));
+  for (const reply of [
+    "设计标题「Everything changes in the morning」",
+    "请保留原本的配色，标题建议用英文。",
+    "OK",
+  ]) {
+    expect(await reviewStep({ ...empty, language, reply }, review)).toBeNull();
+  }
+  expect(review).not.toHaveBeenCalled();
+  const mismatch = "Would you like me to show you more options?";
+  expect(
+    await reviewStep({ ...empty, language, reply: `<message>${mismatch}</message>` }, review),
+  ).toBe("RESPONSE_LANGUAGE_MISMATCH");
+  expect(
+    await reviewStep(
+      {
+        ...empty,
+        language,
+        reply: "",
+        calls: [{ toolCallId: "ask", toolName: "ask_user", args: { prompt: mismatch } }],
+      },
+      review,
+    ),
+  ).toBe("RESPONSE_LANGUAGE_MISMATCH");
+  expect(review).toHaveBeenCalledTimes(2);
+});
+
+it("requires the matching media result, never the approval proposal, for completion", async () => {
+  const evidence = actionEvidence([
+    {
+      type: "action",
+      action: { type: "edit_media", status: "success", toolCallId: "proposal", label: "Edit" },
+    },
+    {
+      type: "flow_run",
+      nodes: [
+        { nodeId: "a", title: "Shot 1", operation: "angle", result: "succeeded" },
+        { nodeId: "b", title: "Shot 2", operation: "angle", result: "failed", error: "Busy" },
+      ],
+    },
+  ]);
+  expect(evidence.map((item) => item.id)).toEqual(["media:0", "media:1"]);
+  for (const evidenceId of ["media:0", "media:1", "tool:proposal"]) {
+    const result = await reviewStep(
+      { ...empty, evidence, reply: "Changed the camera angle." },
+      async () => ({
+        ...verdict,
+        claims: [{ kind: "completion" as const, action: "edit_media", evidenceId }],
+      }),
+    );
+    expect(result).toBe(evidenceId === "media:0" ? null : "COMPLETION_CLAIM_WITHOUT_TOOL");
+  }
 });

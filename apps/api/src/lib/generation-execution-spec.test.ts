@@ -12,6 +12,35 @@ import {
 } from "./generation-execution-spec";
 
 describe("compileGenerationExecutionSpec", () => {
+  it("pins a single fal image with explicit camera and output geometry", () => {
+    const request = {
+      projectId: "project",
+      imageData: "https://img.berryon.ai/source.png",
+      horizontal: -45,
+      vertical: 30,
+      zoom: 5,
+      outputSize: { width: 1312, height: 752 },
+    };
+    expect(
+      parseGenerationExecutionSpec(
+        compileGenerationExecutionSpec({ type: "image_angle", request }, "fal"),
+      ),
+    ).toEqual({
+      version: 1,
+      adapterKind: "fal-image",
+      endpoint: "fal-ai/qwen-image-edit-2511-multiple-angles",
+      input: {
+        image_urls: [request.imageData],
+        horizontal_angle: 315,
+        vertical_angle: 30,
+        zoom: 5,
+        image_size: request.outputSize,
+        num_images: 1,
+        enable_safety_checker: true,
+        output_format: "png",
+      },
+    });
+  });
   it("uses identical reviewed fal submissions for all four Muse endpoints", () => {
     const image = "https://cdn.berryon.ai/assets/a.jpg";
     const audio = "https://cdn.berryon.ai/assets/a.wav";

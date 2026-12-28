@@ -40,8 +40,8 @@ export const NANO_BANANA_3_ASPECT_RATIOS: readonly AspectRatio[] = [
 ];
 
 /**
- * APIMart `gemini-nano-banana-3` published list prices (original_price per output tier)
- * and reference image input token rate (1120 tokens/image @ $1.50/1M = $0.00168, rounded to $0.0017).
+ * https://api.apimart.ai/api/pricing/model?model=gemini-nano-banana-3 (2026-12-27, precharge_prices)
+ * https://apimart.ai/model/nano-banana-3 default reference (1120 tokens/image @ $1.50/1M = $0.00168, rounded to $0.0017).
  */
 export const NANO_BANANA_3_LIST_USD = {
   "1K": 0.0336,

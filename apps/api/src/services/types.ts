@@ -10,6 +10,7 @@ import type {
   LayerMetadata,
 } from "@repo/shared";
 import type {
+  AngleImageParams,
   EditVideoParams,
   ExpandImageParams,
   GenerateImageParams,
@@ -39,6 +40,7 @@ export interface IAIService {
   generateImage(params: GenerateImageParams): Promise<GenerateImageResult>;
   generateImages(params: GenerateImageParams): Promise<GenerateMultipleImagesResult>;
   inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult>;
+  angleImage(params: AngleImageParams): Promise<GenerateImageResult>;
   expandImage(params: ExpandImageParams): Promise<GenerateImageResult>;
   upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult>;
   removeBackground(params: RemoveBackgroundParams): Promise<RemoveBackgroundResult>;

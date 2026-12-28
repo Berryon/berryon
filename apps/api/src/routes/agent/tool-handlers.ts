@@ -116,9 +116,12 @@ async function requireAgentGenerationClearance(
   }
   if (allowed) return null;
 
-  const error = ctx.abortSignal?.aborted
+  const interrupted = ctx.abortSignal?.aborted;
+  let error = interrupted
     ? "Generation verification interrupted"
     : "Generation verification timed out";
+  if (usesChineseCopy({ responseLanguage: ctx.responseLanguage, text: ctx.userMessage }))
+    error = interrupted ? "生成验证已中断，请重试。" : "生成验证已超时，请重试。";
   await emitActionStatus(stream, tool.name, label, "error", {
     error,
     errorCode: ERROR_CODES.GENERATION_CLEARANCE_REQUIRED,

@@ -704,3 +704,39 @@ export async function readR2Bytes(
     controller.signal.removeEventListener("abort", destroyBody);
   }
 }
+
+export async function streamReviewMedia(
+  key: string,
+  range: string | undefined,
+  signal: AbortSignal,
+): Promise<Response | null> {
+  const result = await getR2Client().send(
+    new GetObjectCommand({ Bucket: resolveR2Bucket(key), Key: key, Range: range }),
+    { abortSignal: signal },
+  );
+  const mime = result.ContentType?.split(";")[0]?.trim().toLowerCase();
+  if (!result.Body || !mime || !isReviewMediaType(mime)) {
+    (result.Body as Readable | undefined)?.destroy();
+    return null;
+  }
+  const headers = new Headers({
+    "Content-Type": mime,
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "private, no-store, no-transform",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; sandbox",
+  });
+  if (result.ContentLength !== undefined)
+    headers.set("Content-Length", String(result.ContentLength));
+  if (result.ContentRange) headers.set("Content-Range", result.ContentRange);
+  return new Response(result.Body.transformToWebStream(), {
+    status: result.ContentRange ? 206 : 200,
+    headers,
+  });
+}
+
+export function isReviewMediaType(mime: string) {
+  return /^(image\/(png|jpg|jpeg|gif|webp|avif)|video\/(mp4|webm|quicktime)|audio\/(mpeg|mp3|mp4|wav|x-wav|aac|ogg|webm|flac|x-m4a))$/.test(
+    mime,
+  );
+}

@@ -98,7 +98,7 @@ Every row accepts text. **First frame** starts the shot from an image. **Referen
 
 ### Add one language model key
 
-The Design Agent and AI writing in text nodes share this configuration. Flow Agent remains disabled. With the defaults in a fresh file, fill just the two key fields in any one row.
+The Design Agent, the Flow Agent and AI writing in text nodes share this configuration. With the defaults in a fresh file, fill just the two key fields in any one row.
 
 | Media | Language model | Fill these two fields |
 | --- | --- | --- |

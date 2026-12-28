@@ -7,6 +7,7 @@ import {
   checkNodeFlowGroupStep,
   collectNodeFlowGroupExecutionRecoveryNodeIds,
   isNodeFlowGroupExecutionNodeDone,
+  type NodeFlowExecutionTarget,
   type NodeFlowGroupExecutionPlan,
   type NodeFlowGroupExecutionStep,
   type NodeFlowRequote,
@@ -34,7 +35,9 @@ type NodeFlowController = Pick<
 export interface NodeFlowGroupExecutionArgs {
   flow: NodeFlowController;
   groupId: string | null;
+  target?: NodeFlowExecutionTarget;
   onReconfirm?: (groupId: string) => void;
+  onResult?: (result: NodeFlowGroupExecutionRunnerResult) => void;
   /** Live balance from the page's user query; the planner blocks an unaffordable group. */
   availableMicroUsd?: number;
   billingEnabled?: boolean;
@@ -88,7 +91,9 @@ interface GroupRunState {
 export function useNodeFlowGroupExecution({
   flow,
   groupId,
+  target,
   onReconfirm,
+  onResult,
   availableMicroUsd,
   billingEnabled = true,
 }: NodeFlowGroupExecutionArgs): NodeFlowGroupExecutionController {
@@ -99,6 +104,8 @@ export function useNodeFlowGroupExecution({
   const runs = useRef(new Map<string, GroupRunState>());
   const limiter = useRef<NodeFlowConcurrencyLimiter | null>(null);
   limiter.current ??= createNodeFlowConcurrencyLimiter(NODE_FLOW_GROUP_EXECUTION_CONCURRENCY);
+
+  const adHoc = target && target.id === groupId ? target : undefined;
 
   const view = (groupId ? views[groupId] : undefined) ?? IDLE_VIEW;
 
@@ -114,7 +121,7 @@ export function useNodeFlowGroupExecution({
   const plan = useMemo(() => {
     void tariffVersion;
     return groupId
-      ? planNodeFlowGroupExecution(flow.document, groupId, {
+      ? planNodeFlowGroupExecution(flow.document, adHoc ?? groupId, {
           availableMicroUsd,
           requotes: view.requotes,
           billingEnabled,
@@ -126,6 +133,7 @@ export function useNodeFlowGroupExecution({
     billingEnabled,
     flow.document,
     groupId,
+    adHoc,
     ownedActiveNodeIds,
     tariffVersion,
     view.requotes,
@@ -171,6 +179,8 @@ export function useNodeFlowGroupExecution({
         totalCount: state?.totalCount ?? 0,
         confirmedTotalMicroUsd: state?.confirmedTotalMicroUsd ?? null,
       }));
+      onResult?.(result);
+      if (adHoc) return;
       if (result.outcome === "completed") toast.success(t("groupExecution.done"));
       else if (result.outcome === "changed") {
         onReconfirm?.(id);
@@ -180,7 +190,7 @@ export function useNodeFlowGroupExecution({
       else if (result.outcome === "timedOut") toast.error(t("groupExecution.timeout"));
       else toast.error(t("groupExecution.failed"));
     },
-    [billingEnabled, patchView, t, onReconfirm],
+    [adHoc, billingEnabled, patchView, t, onReconfirm, onResult],
   );
 
   const createDeps = useCallback(
@@ -197,13 +207,13 @@ export function useNodeFlowGroupExecution({
         document: ReturnType<typeof flow.readDocument>,
         step: NodeFlowGroupExecutionStep,
       ) => {
-        const group = document.groups?.find((group) => group.id === id);
+        const group = adHoc ?? document.groups?.find((group) => group.id === id);
         if (
           !group?.nodeIds.includes(step.nodeId) ||
           step.upstreamNodeIds.some((source) => !group.nodeIds.includes(source))
         )
           return "missing";
-        return checkNodeFlowGroupStep(document, step, billingEnabled);
+        return checkNodeFlowGroupStep(document, step, billingEnabled, adHoc);
       };
       const checkStep = (step: NodeFlowGroupExecutionStep) => {
         if (state.paused) return "changed";
@@ -265,7 +275,8 @@ export function useNodeFlowGroupExecution({
         },
         getRunId: (nodeId) => getNodeFlowRun(flow.readDocument(), nodeId)?.id ?? null,
         getStatus: (nodeId) => readNodeFlowGroupExecutionRunStatus(flow.readDocument(), nodeId),
-        isComplete: (nodeId) => isNodeFlowGroupExecutionNodeDone(flow.readDocument(), nodeId),
+        isComplete: (nodeId) =>
+          isNodeFlowGroupExecutionNodeDone(flow.readDocument(), nodeId, adHoc),
         sleep: (ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
         isCancelled: () => state.cancelRequested,
         onStep: (update) => {
@@ -280,7 +291,7 @@ export function useNodeFlowGroupExecution({
         },
       };
     },
-    [billingEnabled, flow, patchView],
+    [adHoc, billingEnabled, flow, patchView],
   );
 
   const begin = useCallback(
@@ -366,7 +377,7 @@ export function useNodeFlowGroupExecution({
     if (!groupId || runs.current.has(groupId)) return;
     // Re-plan against the freshly applied document so a stale preflight cannot start a run that
     // just became blocked (or revive a member that finished while the dialog was open).
-    const current = planNodeFlowGroupExecution(flow.readDocument(), groupId, {
+    const current = planNodeFlowGroupExecution(flow.readDocument(), adHoc ?? groupId, {
       availableMicroUsd,
       requotes: view.requotes,
       billingEnabled,
@@ -404,6 +415,7 @@ export function useNodeFlowGroupExecution({
     finishRun,
     flow,
     groupId,
+    adHoc,
     otherOwnedActive,
     matchesConfirmation,
     view.requotes,
@@ -416,7 +428,7 @@ export function useNodeFlowGroupExecution({
     // Recover everything that failed or stayed unconfirmed in one pass, including unknown
     // submissions left over from an earlier session (no failed-run view to carry them).
     const document = flow.readDocument();
-    const live = planNodeFlowGroupExecution(document, groupId, {
+    const live = planNodeFlowGroupExecution(document, adHoc ?? groupId, {
       availableMicroUsd,
       requotes: view.requotes,
       billingEnabled,
@@ -447,7 +459,7 @@ export function useNodeFlowGroupExecution({
       }
       return;
     }
-    const current = planNodeFlowGroupExecution(document, groupId, {
+    const current = planNodeFlowGroupExecution(document, adHoc ?? groupId, {
       availableMicroUsd,
       requotes: view.requotes,
       billingEnabled,
@@ -505,6 +517,7 @@ export function useNodeFlowGroupExecution({
     finishRun,
     flow,
     groupId,
+    adHoc,
     otherOwnedActive,
     matchesConfirmation,
     view.requotes,

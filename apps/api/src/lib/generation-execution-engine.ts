@@ -97,6 +97,7 @@ export function getMigratedWorkflowProvider(input: {
   }
   if (
     input.taskType === "image_upscale" ||
+    input.taskType === "image_angle" ||
     input.taskType === "image_background_remove" ||
     input.taskType === "image_vectorize"
   ) {

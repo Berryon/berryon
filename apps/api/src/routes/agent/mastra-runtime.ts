@@ -95,7 +95,11 @@ import {
   extractCommittedConstraintAnchors,
   MAX_AGENT_PROTOCOL_CORRECTIONS,
 } from "./protocol-guard";
-import { usesChineseCopy } from "./response-language";
+import {
+  formatResponseLanguageDirective,
+  languageRequestedInAnswer,
+  usesChineseCopy,
+} from "./response-language";
 import {
   applyPendingSteering,
   selectedSkillBlock,
@@ -134,6 +138,8 @@ export async function runMastraAgentRuntime({
   moodboardContext,
   canvasShapeIds,
   canvasContext,
+  flowGraph,
+  flowMedia,
   taskSummaries,
   enableCanvasHarness = false,
   contextBudget,
@@ -149,6 +155,9 @@ export async function runMastraAgentRuntime({
   const logCtx = { sessionId: projectId, runId, projectId, engine: "mastra" };
   const turnLogs: TurnLog[] = [];
   const resume = questions?.resume;
+  if (resume?.question.kind === "text") {
+    request.responseLanguage = languageRequestedInAnswer(resume.answer) ?? request.responseLanguage;
+  }
   let awaitingResumeEntry = Boolean(resume?.begin);
   const assistantSegments: AgentMessageSegment[] = [...(resume?.priorSegments ?? [])];
   const brandSegments =
@@ -351,7 +360,7 @@ export async function runMastraAgentRuntime({
       });
     }
   }
-  const nativeSkills = getNativeSkills(request.selectedSkill);
+  const nativeSkills = flowGraph ? [] : getNativeSkills(request.selectedSkill);
   const toolSearch = createAgentToolSearchState({
     requestToolNames: request.tools.map((tool) => tool.name),
     includeAskUser: Boolean(questions),
@@ -429,6 +438,8 @@ export async function runMastraAgentRuntime({
     moodboardContext,
     canvasShapeIds: canvasShapeIds ? new Set(canvasShapeIds) : undefined,
     canvasContext,
+    flowGraph,
+    flowMedia,
     taskSummaries,
     enableCanvasHarness,
     trustedUserText,
@@ -556,7 +567,11 @@ export async function runMastraAgentRuntime({
       documentReceipts,
       getEvidence: () =>
         actionEvidence(
-          [...assistantSegments, ...currentActionSegments()],
+          [
+            ...(flowGraph?.report ? [flowGraph.report] : []),
+            ...assistantSegments,
+            ...currentActionSegments(),
+          ],
           emitCtx.taskSummaries,
           new Map(toolRecords.map(({ tool }) => [tool.toolUseId, tool.input])),
         ),
@@ -596,7 +611,7 @@ export async function runMastraAgentRuntime({
     }
     const protocolProcessor = buildMastraProtocolProcessor(protocolProcessorInput);
     const questionGuard = questions
-      ? guardQuestionStep(protocolProcessor, batch, tracker)
+      ? guardQuestionStep(protocolProcessor, batch, tracker, () => request.responseLanguage)
       : undefined;
     const previousMessages = request.initialMessages
       .slice(-5, -1)
@@ -651,6 +666,11 @@ export async function runMastraAgentRuntime({
           .filter((block) => block.text !== originalLedgerBlock)
           .map((block) => block.text),
         NATIVE_TOOL_INSTRUCTION,
+        ...(resume && request.responseLanguage
+          ? [
+              `The user has resumed the conversation. This replaces earlier language instructions until the user changes them again. ${formatResponseLanguageDirective(request.responseLanguage)}`,
+            ]
+          : []),
         ...(questions
           ? [
               "When decisions require user input, send one ask_user call per independent question. You can ask several in one step. After their answers arrive, use a new step to issue actions with the chosen inputs.",
@@ -659,7 +679,7 @@ export async function runMastraAgentRuntime({
       ].join("\n\n"),
       model,
       workspace: buildAgentSkillsWorkspace(request.selectedSkill, nativeSkills),
-      inputProcessors: buildAgentSkillsProcessors(request.selectedSkill),
+      inputProcessors: flowGraph ? [] : buildAgentSkillsProcessors(request.selectedSkill),
       tools,
       // A narration tripwire short-circuits the remaining processors.
       outputProcessors: [countProcessor, questionGuard?.processor ?? protocolProcessor],
@@ -753,15 +773,17 @@ export async function runMastraAgentRuntime({
         }
         const canvasImages = pendingCanvasImages;
         pendingCanvasImages = [];
+        const flowObservation = flowMedia?.takeObservation(`${runId}-${stepNumber}`) ?? [];
         const canvasObservation = {
           ...(systemWithRepair ? { systemMessages: systemWithRepair } : {}),
-          ...(canvasImages.length > 0 || steeringMessages.length > 0
+          ...(canvasImages.length + flowObservation.length + steeringMessages.length > 0
             ? {
                 messages: [
                   ...messages,
                   ...(canvasImages.length > 0
                     ? [buildCanvasImageObservationMessage(runId, toolRecords.length, canvasImages)]
                     : []),
+                  ...flowObservation,
                   ...toMastraSteeringMessages(steeringMessages, runId, stepNumber),
                 ],
               }

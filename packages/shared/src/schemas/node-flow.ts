@@ -1,9 +1,15 @@
 import { z } from "zod";
+import { videoToolSchema } from "./edit-video";
 
 export { MAX_NODE_FLOW_PROMPT_LENGTH } from "./node-flow-base";
 
 import {
+  angleImageSchema,
+  expandImageSchema,
   generateImageSchema,
+  inpaintImageSchema,
+  removeBackgroundSchema,
+  upscaleImageSchema,
   videoAspectRatioSchema,
   videoInputModeSchema,
   videoResolutionSchema,
@@ -276,7 +282,57 @@ export const nodeFlowNodeSchema = z.strictObject({
 });
 export type NodeFlowNode = z.infer<typeof nodeFlowNodeSchema>;
 
+const editFields = {
+  kind: z.literal("image-edit"),
+  approvedMicroUsd: z.number().int().nonnegative(),
+};
+export const nodeFlowImageEditSchema = z.discriminatedUnion("operation", [
+  z.strictObject({
+    ...editFields,
+    operation: z.literal("remove-background"),
+    input: removeBackgroundSchema.strict(),
+  }),
+  z.strictObject({
+    ...editFields,
+    operation: z.literal("upscale"),
+    input: upscaleImageSchema.strict(),
+  }),
+  z.strictObject({
+    ...editFields,
+    operation: z.literal("angle"),
+    input: angleImageSchema.strict(),
+  }),
+  z.strictObject({
+    ...editFields,
+    operation: z.literal("expand"),
+    input: expandImageSchema.strict(),
+  }),
+  z.strictObject({
+    ...editFields,
+    operation: z.enum(["repaint", "erase"]),
+    input: inpaintImageSchema
+      .strict()
+      .extend({ prompt: z.string().trim().min(1).max(MAX_NODE_FLOW_PROMPT_LENGTH) }),
+  }),
+]);
+export type NodeFlowImageEdit = z.infer<typeof nodeFlowImageEditSchema>;
+
+export const nodeFlowVideoEditSchema = z.strictObject({
+  kind: z.literal("video-edit"),
+  approvedMicroUsd: editFields.approvedMicroUsd,
+  input: videoToolSchema,
+});
+export type NodeFlowVideoEdit = z.infer<typeof nodeFlowVideoEditSchema>;
+export function nodeFlowRunMediaType(run: NodeFlowRunRecord) {
+  return run.request.kind === "video" || run.request.kind === "video-edit" ? "video" : "image";
+}
+
 const nodeFlowSubmissionSchema = nodeFlowRunSchema.extend({
+  request: z.union([
+    nodeFlowRunSchema.shape.request,
+    nodeFlowImageEditSchema,
+    nodeFlowVideoEditSchema,
+  ]),
   nodeId: nodeIdSchema,
   stateVersion: z.number().int().nonnegative().optional(),
   promptParts: nodeFlowPromptPartsSchema.optional(),
@@ -340,7 +396,7 @@ const nodeFlowFinishedRunSchema = nodeFlowSubmissionSchema.extend({
 export type NodeFlowFinishedRun = z.infer<typeof nodeFlowFinishedRunSchema>;
 
 export function isNodeFlowSubmission(run: NodeFlowRunRecord): run is NodeFlowSubmission {
-  return "prompt" in run.request.input;
+  return run.request.kind === "image-edit" || "prompt" in run.request.input;
 }
 
 /** Freeze linked image mentions as slots before discarding the potentially large input graph. */
@@ -356,6 +412,10 @@ export function compactNodeFlowRun(run: NodeFlowSubmission): NodeFlowRunRecord {
       ...(height !== undefined && { height }),
     }),
   );
+  if (run.request.kind === "image-edit" || run.request.kind === "video-edit") {
+    const { cancelRequestedAt: _cancel, ...edit } = run;
+    return { ...edit, results };
+  }
   const imageSlots = new Map<string, number>();
   const urls = new Map<string, number>();
   for (const input of run.inputs) {
@@ -520,8 +580,8 @@ export const nodeFlowDocumentSchema = z
         issue(["runs", index], "Active runs need a unique existing owner");
       if (active) activeNodes.add(run.nodeId);
       if (
-        (owner && owner.type !== run.request.kind) ||
-        run.results.some((result) => result.mediaType !== run.request.kind)
+        (owner && owner.type !== nodeFlowRunMediaType(run)) ||
+        run.results.some((result) => result.mediaType !== nodeFlowRunMediaType(run))
       ) {
         issue(["runs", index], "Run and result media types must match their owner");
       }
@@ -536,7 +596,7 @@ export const nodeFlowDocumentSchema = z
           const run = runs.get(batch.runId);
           if (
             !run ||
-            run.request.kind !== node.type ||
+            nodeFlowRunMediaType(run) !== node.type ||
             batch.mediaIds.some(
               (id) =>
                 !run.results.some(
@@ -557,7 +617,8 @@ export const nodeFlowDocumentSchema = z
         if (
           (node.type !== "image" && node.type !== "video") ||
           !member?.mediaIds.includes(preview.mediaId) ||
-          run?.request.kind !== node.type ||
+          !run ||
+          nodeFlowRunMediaType(run) !== node.type ||
           !run.results.some(
             (result) => result.mediaId === preview.mediaId && result.mediaType === node.type,
           )

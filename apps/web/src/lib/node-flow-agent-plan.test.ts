@@ -1,14 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createNodeFlowDocument, type NodeFlowNode, nodeFlowDocumentSchema } from "@repo/shared";
+import {
+  createNodeFlowDocument,
+  type FlowAgentOperation,
+  type NodeFlowNode,
+  nodeFlowDocumentSchema,
+} from "@repo/shared";
 import { createNodeFlowNode } from "./node-flow.ts";
 import {
   applyFlowAgentOperations,
   collectUpstreamNodeImages,
   collectUpstreamNodeTexts,
   commitFlowAgentOperations,
-  type FlowAgentApplicableOperation,
-  serializeFlowAgentGraph,
 } from "./node-flow-agent-plan.ts";
 
 function makeDeterministicIdFactory() {
@@ -27,7 +30,7 @@ function makeTestNode(
 }
 
 test("add_node resolves refId, staggers positions off (0,0), and connects refIds", () => {
-  const ops: FlowAgentApplicableOperation[] = [
+  const ops: FlowAgentOperation[] = [
     {
       type: "add_node",
       refId: "brief",
@@ -108,7 +111,7 @@ test("add_node staggers relative to existing canvas nodes and avoids cell collis
   assert.equal(positions.size, 3);
 });
 
-test("update_text, update_prompt, and update_node mutate copies by real ID or refId", () => {
+test("update_node mutates copies by real ID or refId", () => {
   const txt = makeTestNode("tx-1", "text", 0, 0, { title: "Old Title", text: "Old body" });
   const img = makeTestNode("img-1", "image", 300, 0, { title: "Shot", prompt: "Old prompt" });
   img.draft.promptParts = [{ type: "text", text: "Old prompt" }];
@@ -116,8 +119,8 @@ test("update_text, update_prompt, and update_node mutate copies by real ID or re
   const result = applyFlowAgentOperations(
     { nodes: [txt, img], edges: [] },
     [
-      { type: "update_text", nodeId: "tx-1", text: "New body", title: "New Title" },
-      { type: "update_prompt", nodeId: "img-1", prompt: "New prompt" },
+      { type: "update_node", nodeId: "tx-1", text: "New body", title: "New Title" },
+      { type: "update_node", nodeId: "img-1", prompt: "New prompt" },
       { type: "add_node", refId: "vid", nodeType: "video", prompt: "Draft" },
       { type: "update_node", nodeId: "vid", title: "Final Video", prompt: "Updated video prompt" },
     ],
@@ -184,7 +187,7 @@ test("connect prevents self-loops and duplicate edges and warns on nonexistent n
       { type: "connect", source: "n1", target: "n1" },
       { type: "connect", source: "n1", target: "n2" },
       { type: "connect", source: "missing", target: "n2" },
-      { type: "update_text", nodeId: "missing", text: "nope" },
+      { type: "update_node", nodeId: "missing", text: "nope" },
       { type: "remove_node", nodeId: "missing" },
       { type: "disconnect", source: "n2", target: "n1" },
     ],
@@ -196,7 +199,7 @@ test("connect prevents self-loops and duplicate edges and warns on nonexistent n
   assert.equal(result.warnings.length, 6);
 });
 
-test("allows text -> media edges, forwards blank target prompts, and guards update_text/update_prompt types", () => {
+test("allows text -> media edges, forwards blank target prompts, and guards update_node fields", () => {
   const txt = makeTestNode("tx-1", "text", 0, 0, { text: "Obsidian watch on wet slate" });
   const imgBlank = makeTestNode("img-blank", "image", 300, 0, { prompt: "" });
   const vidFilled = makeTestNode("vid-filled", "video", 600, 0, { prompt: "Keep existing prompt" });
@@ -207,9 +210,9 @@ test("allows text -> media edges, forwards blank target prompts, and guards upda
     [
       { type: "connect", source: "tx-1", target: "img-blank" },
       { type: "connect", source: "tx-1", target: "vid-filled" },
-      { type: "update_text", nodeId: "img-blank", text: "Invalid" },
-      { type: "update_prompt", nodeId: "tx-1", prompt: "Invalid" },
-      { type: "update_prompt", nodeId: "aud-1", prompt: "Invalid" },
+      { type: "update_node", nodeId: "img-blank", text: "Invalid" },
+      { type: "update_node", nodeId: "tx-1", prompt: "Invalid" },
+      { type: "update_node", nodeId: "aud-1", prompt: "Invalid" },
     ],
     { createId: makeDeterministicIdFactory() },
   );
@@ -303,7 +306,7 @@ test("locked active run nodes are skipped gracefully with warnings", () => {
   });
 
   const result = applyFlowAgentOperations(doc, [
-    { type: "update_prompt", nodeId: "img-locked", prompt: "Changed" },
+    { type: "update_node", nodeId: "img-locked", prompt: "Changed" },
     { type: "remove_node", nodeId: "img-locked" },
   ]);
 
@@ -312,7 +315,7 @@ test("locked active run nodes are skipped gracefully with warnings", () => {
   assert.equal(result.nodes[0]?.draft.prompt, "Frozen");
 });
 
-test("serializeFlowAgentGraph and collectUpstreamNodeTexts traverse graphs without cycles", () => {
+test("collectUpstreamNodeTexts traverses a cyclic graph once", () => {
   const doc = createNodeFlowDocument();
   const n1 = makeTestNode("n1", "text", 0, 0, { title: "Story", text: "Rainy neon alley" });
   const n2 = makeTestNode("n2", "image", 300, 0, { title: "Keyframe", prompt: "Wide shot neon" });
@@ -324,12 +327,6 @@ test("serializeFlowAgentGraph and collectUpstreamNodeTexts traverse graphs witho
     // Cycle back to n3 should not loop infinitely
     { id: "e3", source: "n3", target: "n1" },
   );
-
-  const summary = serializeFlowAgentGraph(doc);
-  assert.equal(summary.nodes.length, 3);
-  assert.equal(summary.edges.length, 3);
-  assert.equal(summary.nodes[0]?.text, "Rainy neon alley");
-  assert.equal(summary.nodes[1]?.prompt, "Wide shot neon");
 
   const upstream = collectUpstreamNodeTexts(doc, "n3");
   assert.deepEqual(upstream, ["Keyframe: Wide shot neon", "Story: Rainy neon alley"]);

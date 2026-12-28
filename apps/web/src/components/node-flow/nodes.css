@@ -263,6 +263,7 @@
 .node-flow-canvas .nf-media-tools-compact {
   width: max-content;
   min-width: 134px;
+  overflow-x: auto;
 }
 .node-flow-canvas .nf-media-tool-group:empty {
   display: none;
@@ -292,6 +293,14 @@
   padding: 10px;
   border-radius: 999px;
   color: inherit;
+}
+@media (max-width: 390px) {
+  .node-flow-canvas
+    .nf-media-tools:not(.nf-media-tools-compact)
+    :is(.nf-media-tool-anchor, .nf-media-tool) {
+    width: calc((100vw - 60px) / 8);
+    padding-inline: 0;
+  }
 }
 .node-flow-canvas .nf-media-tool:disabled {
   opacity: 0.4;

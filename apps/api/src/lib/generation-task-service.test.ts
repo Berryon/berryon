@@ -503,3 +503,55 @@ describe("generation-task-service finalization", () => {
     expect(usage[0]?.errorCode).toBe("PROVIDER_EXECUTION_FAILED");
   });
 });
+
+it("reserves once for concurrent video extension and rejects a stale quote before debit", async () => {
+  const tools = await import("./video-tools");
+  const pin = vi.spyOn(tools, "pinToolClip").mockResolvedValue("https://cdn.berryon.ai/pinned.mp4");
+  try {
+    const account = await createTestUser({ balanceMicroUsd: 4500000 });
+    const project = await createTestProject(account.id);
+    const submission = {
+      type: "video_edit",
+      userId: account.id,
+      projectId: project.id,
+      aiService: createTaskAiService({ fal: true, apimart: true }),
+      request: {
+        projectId: project.id,
+        model: "happywan",
+        resolution: "720p",
+        tool: "extend",
+        prompt: "Continue",
+        seconds: 3,
+        videoUrl: "https://cdn.berryon.ai/source.mp4",
+        inputWidth: 1280,
+        inputHeight: 720,
+        inputDuration: 5,
+        frames: 120,
+      },
+    } as const;
+    const idempotencyKey = randomUUID();
+    await expect(
+      submitGenerationTask(submission, { idempotencyKey, approvedMicroUsd: 1 }),
+    ).rejects.toMatchObject({ code: "QUOTE_CHANGED", details: { microUsd: 960000 } });
+    const [first, second] = await Promise.all(
+      [1, 2].map(() =>
+        submitGenerationTask(submission, { idempotencyKey, approvedMicroUsd: 960000 }),
+      ),
+    );
+    expect(first.id).toEqual(second.id);
+    const rows = await getDb()
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.userId, account.id));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].reservedMicroUsd).toBe(960000);
+    expect(rows[0].requestPayload).toMatchObject({
+      executionSpec: { input: { video_urls: ["https://cdn.berryon.ai/pinned.mp4"] } },
+    });
+    expect(
+      (await getDb().select().from(user).where(eq(user.id, account.id)))[0].balanceMicroUsd,
+    ).toBe(3540000);
+  } finally {
+    pin.mockRestore();
+  }
+});

@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { useAssetDropZone, useAssetUpload } from "@/components/assets/asset-upload";
 import { FlowShowcasePublishDialog } from "@/components/flow-showcase/flow-showcase-publish-dialog";
 import { NODE_FLOW_NODE_TYPES, NodeFlowUIProvider } from "@/components/node-flow";
+import type { SubmitMediaEdit } from "@/components/node-flow/context";
 import { NODE_FLOW_EDGE_TYPES } from "@/components/node-flow/edges";
 import {
   FLOW_AGENT_ENABLED,
@@ -67,6 +68,8 @@ import {
   nodeFlowUploadType,
 } from "./node-flow-upload-batch";
 import { createRailAddMenuHover } from "./rail-add-menu-hover";
+import { useFlowAgentRun } from "./use-flow-agent-run";
+import { useFlowRunFeed, useServerGroupExecution } from "./use-flow-server-runs";
 import { useNodeFlow } from "./use-node-flow";
 import { useNodeFlowAgentPanel } from "./use-node-flow-agent-panel";
 import { useNodeFlowAudioNode } from "./use-node-flow-audio-node";
@@ -125,15 +128,18 @@ function NodeFlowEditor({
   const navigate = useNavigate();
   const { data: account } = useUserMe();
   const paused = !canUseVideoWorkspace(account);
-  const flow = useNodeFlow(projectId, initial, name, { billingEnabled, paused });
+  const { data: session, isPending: sessionPending } = useSession();
+  const ownerId = !sessionPending && session?.user.id ? session.user.id : null;
+  const feed = useFlowRunFeed(
+    projectId,
+    !paused && ownerId && ownerId === account?.id ? ownerId : undefined,
+  );
+  const flow = useNodeFlow(projectId, initial, name, { billingEnabled, paused, server: feed });
+  const detached = feed.active.filter(
+    (run) => !flow.document.groups?.some((group) => group.id === run.groupId),
+  );
   const editor = useNodeFlowEditor(flow, paused);
   const videoTrim = useNodeFlowVideoTrim(flow.document, editor);
-  const audioNode = useNodeFlowAudioNode(
-    flow.document,
-    editor,
-    (nodeId) => upload(nodeId),
-    account?.id,
-  );
   const hasSavedViewport =
     initial.viewportInitialized ??
     (initial.nodes.length > 0 ||
@@ -150,7 +156,7 @@ function NodeFlowEditor({
     },
     [],
   );
-  const { data: session, isPending: sessionPending } = useSession();
+
   const { data: projects } = useProjects(1, 100, undefined, { editorType: "flow" });
   const saveAsset = useSaveFromCanvas();
   const { openSettingsModal } = useSettingsModal();
@@ -172,10 +178,24 @@ function NodeFlowEditor({
   });
   const stackActions = useNodeFlowStackActions({ editor, document: flow.document });
   const stackDragFeedback = useNodeFlowStackDragFeedback(flow.document);
-  const groupExecution = useNodeFlowGroupExecution({
+  const browserExecution = useNodeFlowGroupExecution({
     flow,
     groupId: executionGroupId,
     onReconfirm: (id) => setExecutionGroupId((current) => current ?? id),
+    availableMicroUsd: billingEnabled ? account?.balanceMicroUsd : undefined,
+    billingEnabled,
+  });
+  const groupExecution = useServerGroupExecution(
+    feed,
+    flow,
+    browserExecution,
+    executionGroupId,
+    billingEnabled,
+  );
+  const agentRun = useFlowAgentRun({
+    feed,
+    recordImageEdit: editor.recordImageEdit,
+    flow,
     availableMicroUsd: billingEnabled ? account?.balanceMicroUsd : undefined,
     billingEnabled,
   });
@@ -198,7 +218,16 @@ function NodeFlowEditor({
     editor,
     showEdges,
   });
-  const ownerId = !sessionPending && session?.user.id ? session.user.id : null;
+
+  const audioNode = useNodeFlowAudioNode(
+    flow.document,
+    editor,
+    (nodeId) => upload(nodeId),
+    !paused && ownerId && ownerId === account?.id ? ownerId : undefined,
+    projectId,
+    flow.save,
+  );
+
   useEffect(() => {
     setSaveDialog((dialog) => (dialog?.ownerId === ownerId ? dialog : null));
     setLibraryOwner((current) => (current === ownerId ? current : null));
@@ -449,6 +478,20 @@ function NodeFlowEditor({
       : flow.titleSaving || flow.saving || flow.dirty
         ? "saving"
         : "saved";
+  const submitEdit: SubmitMediaEdit = async (sourceId, title, request, signal) => {
+    const nodeId = crypto.randomUUID();
+    const outcome = await flow.run(nodeId, {
+      approvedMicroUsd: request.approvedMicroUsd,
+      imageEdit: {
+        sourceId,
+        title,
+        request,
+        signal,
+        onInsert: (before, after) => editor.recordImageEdit(nodeId, before, after),
+      },
+    });
+    return Boolean(outcome.runId);
+  };
   // biome-ignore format: keep the image-edit provider wrapper without reindenting the editor JSX
   return (
     <NodeFlowImageEditProvider editor={editor} document={flow.document}>
@@ -458,7 +501,10 @@ function NodeFlowEditor({
         document: flow.document,
         disabled: locked,
         busy: flow.busy,
-        isNodeSubmitting: (nodeId) => flow.submittingNodeIds.includes(nodeId),
+        isNodeSubmitting: (nodeId) =>
+          flow.submittingNodeIds.includes(nodeId) ||
+          feed.owned.has(nodeId) ||
+          audioNode.generating.has(nodeId),
         pollingError: flow.pollingError,
         imageDisplayZoom,
         onImageLoad: editor.loadImage,
@@ -503,6 +549,11 @@ function NodeFlowEditor({
             reorderNodeFlowReferences(document, nodeId, activeEdgeId, overEdgeId),
           ),
         onUncommittedDraftChange: flow.onUncommittedDraftChange,
+        onImageEdit: submitEdit,
+        onVideoEdit: submitEdit,
+        onRetryImageEdit: (nodeId, retryId) => {
+          void flow.run(nodeId, { imageEdit: { retryId } });
+        },
         onRun: (nodeId, approvedMicroUsd) => {
           void flow.run(nodeId, { approvedMicroUsd });
         },
@@ -792,6 +843,21 @@ function NodeFlowEditor({
             !(editor.menu?.kind === "add" && editor.menu.variant === "canvas")
           }
         />
+        {detached.length > 0 && (
+          <div className="nf-save-error" role="status" style={{ top: flow.conflict ? 136 : 72 }}>
+            <span>{t("groupExecution.serverRunning")}</span>
+            {detached.map((run) => (
+              <button
+                key={run.id}
+                type="button"
+                disabled={run.status === "stopping"}
+                onClick={() => void groupExecution.stop(run.id)}
+              >
+                {t("groupExecution.stop")} #{run.sequence}
+              </button>
+            ))}
+          </div>
+        )}
         {flow.conflict && (
           <div className="nf-save-error" role="alert">
             <span>{flow.saveError}</span>
@@ -834,8 +900,8 @@ function NodeFlowEditor({
           batchHost={batchHost}
           batchOpen={batchOpen}
           readDocument={flow.readDocument}
+          agentRun={agentRun}
           conflict={flow.conflict}
-          onApplyFlowOperations={agentPanel.applyFlowOperations}
         />
         {account?.isAdmin && (
           <FlowShowcasePublishDialog
@@ -870,7 +936,9 @@ function NodeFlowEditor({
           billingEnabled={billingEnabled}
           ownedActiveNodeIds={groupExecution.ownedActiveNodeIds}
           execution={groupExecution.view}
-          disabled={locked}
+          server={groupExecution.server}
+          serverRun={groupExecution.serverRun}
+          disabled={locked || groupExecution.disabled}
           onConfirm={() => void groupExecution.start()}
           onRetry={() => void groupExecution.retry()}
           onCancel={() => void groupExecution.cancel()}

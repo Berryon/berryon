@@ -1,9 +1,11 @@
 import {
+  buildFalAngleInput,
   buildFalOrdinaryImageSubmission,
   FAL_RECRAFT_VECTORIZE_ENDPOINT,
   parseFalOrdinaryImageResult,
 } from "@repo/generation-core";
 import {
+  ANGLE_MODEL_ID,
   KLING_V4_LONG_IMAGE_DELIVERY_MS,
   KLING_V4_LONG_IMAGE_MODEL_ID,
   MAX_UPLOAD_SIZE,
@@ -13,7 +15,6 @@ import {
 } from "@repo/shared";
 import sharp from "sharp";
 import {
-  buildFalVideoEditRequest,
   buildFalVideoRequest,
   calculateDimensions,
   downloadFalFile,
@@ -22,9 +23,14 @@ import {
   resolveToUrl,
   resolveVideoToUrl,
 } from "./fal-ai-utils";
-import { assertFalVideoEditRequest, assertFalVideoRequest } from "./fal-video-request";
+import {
+  assertFalVideoEditRequest,
+  assertFalVideoRequest,
+  falVideoEditSubmission,
+} from "./fal-video-request";
 import { downloadFalVideoResult, subscribeFalVideo } from "./fal-video-subscribe";
 import type {
+  AngleImageParams,
   EditVideoParams,
   GenerateImageParams,
   GenerateImageResult,
@@ -191,6 +197,26 @@ export async function downloadFalImages(
   });
 
   return { images, totalDurationMs, providerRequestId: result.requestId };
+}
+
+export async function angleFalImage(params: AngleImageParams): Promise<GenerateImageResult> {
+  const start = Date.now();
+  const input = buildFalAngleInput({ ...params, imageData: await resolveToUrl(params.imageData) });
+  const result = await getFalClient().subscribe(ANGLE_MODEL_ID, {
+    input,
+    timeout: GENERATE_TIMEOUT_MS,
+    onEnqueue: params.onProviderRequestId,
+  });
+  notifyProviderRequestId(params.onProviderRequestId, result.requestId);
+  const [image] = parseFalOrdinaryImageResult(result.data);
+  const imageData = await downloadFalMedia(image.sourceUrl, "image:angle");
+  return {
+    imageData,
+    width: image.width ?? input.image_size.width,
+    height: image.height ?? input.image_size.height,
+    mimeType: image.contentType ?? "image/png",
+    durationMs: Date.now() - start,
+  };
 }
 
 // Background Removal (fal-ai/bria/background/remove)
@@ -449,18 +475,16 @@ export async function editFalVideo(params: EditVideoParams): Promise<GenerateVid
     Promise.all((params.referenceImages ?? []).map(resolveToUrl)),
   ]);
 
-  const { endpoint: falEndpoint, input } = buildFalVideoEditRequest({
-    prompt: params.prompt,
-    model: modelId,
+  const { endpoint: falEndpoint, input } = falVideoEditSubmission(
+    params,
     videoUrl,
-    resolution: params.resolution,
     referenceImageUrls,
-  });
+  );
 
   console.log("[fal.ai] Starting video edit", {
     model: modelId,
     falEndpoint,
-    resolution: input.resolution,
+    resolution: params.resolution,
     referenceImageCount: referenceImageUrls.length,
   });
 

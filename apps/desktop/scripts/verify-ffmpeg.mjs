@@ -82,6 +82,22 @@ export function verifyFrame(metadata, png) {
   }
 }
 
+export function verifyStoryboard(jpeg) {
+  let offset = 2;
+  if (jpeg.length < 4 || jpeg.readUInt16BE(0) !== 0xffd8) throw new Error("Invalid JPEG");
+  while (offset + 9 <= jpeg.length) {
+    const marker = jpeg.readUInt16BE(offset);
+    if (marker >= 0xffc0 && marker <= 0xffc2) {
+      if (jpeg.readUInt16BE(offset + 5) !== 960 || jpeg.readUInt16BE(offset + 7) !== 1280) {
+        throw new Error("Incorrect storyboard dimensions");
+      }
+      return;
+    }
+    offset += 2 + jpeg.readUInt16BE(offset + 2);
+  }
+  throw new Error("JPEG has no frame header");
+}
+
 function run(file, args) {
   return execFileSync(file, args, {
     encoding: "utf8",
@@ -139,6 +155,13 @@ export function verifySamples(ffmpeg, ffprobe) {
         output,
       ]);
       verifyFrame(metadata, readFileSync(output));
+      const sheet = path.join(work, `${sample}.jpg`);
+      run(ffmpeg, [
+        ...["-v", "error", "-protocol_whitelist", "file", "-f", format, "-i", input, "-an"],
+        ...["-vf", "fps=4/1,scale=640:-2,tile=2x2:color=white"],
+        ...["-frames:v", "1", "-q:v", "4", sheet],
+      ]);
+      verifyStoryboard(readFileSync(sheet));
       console.log(`[desktop:ffmpeg] Probe and frame extraction passed: ${sample}`);
     }
   } finally {

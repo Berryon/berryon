@@ -12,6 +12,7 @@ import {
   quoteVideoMicroUsd,
 } from "@repo/shared";
 import {
+  angleFalImage,
   editFalVideo,
   expandFalImage,
   generateFalImages,
@@ -23,6 +24,7 @@ import {
 } from "../lib/fal-ai";
 import { canFalExecuteImageModel, canFalExecuteVideoModel } from "../lib/fal-ai-utils";
 import type {
+  AngleImageParams,
   EditVideoParams,
   ExpandImageParams,
   GenerateImageParams,
@@ -60,6 +62,10 @@ export class FalAIService implements IAIService {
 
   async inpaintImage(_params: InpaintImageParams): Promise<GenerateImageResult> {
     throw new Error("Inpaint requires the APIMart provider");
+  }
+
+  async angleImage(params: AngleImageParams): Promise<GenerateImageResult> {
+    return angleFalImage(params);
   }
 
   async expandImage(params: ExpandImageParams): Promise<GenerateImageResult> {
