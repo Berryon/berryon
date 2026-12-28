@@ -7,7 +7,6 @@ import {
   NODE_FLOW_DOCK_MIN_WIDTH,
   type NodeFlowInsetsInput,
   nodeFlowInsetStyle,
-  shouldRefitSavedView,
 } from "./chrome-insets";
 import {
   INITIAL_NODE_FLOW_CHROME_STATE,
@@ -83,19 +82,4 @@ test("the canvas between the docks stays usable in every reachable state", () =>
     ),
     { seed: 4471, numRuns: 400 },
   );
-});
-
-test("a saved view is kept unless a docked panel would hide what it showed", () => {
-  const window = { width: 1440, height: 900 };
-  const content = { x: 0, y: 0, width: 1200, height: 600 };
-  const overview = { x: 100, y: 100, zoom: 1 };
-  const refit = (view: typeof overview, stageWidth: number, size = window) =>
-    shouldRefitSavedView({ content, view, window: size, stageWidth });
-  assert.equal(refit(overview, 1440), false);
-  assert.equal(refit(overview, 1040), true);
-  const laptop = { width: 1280, height: 320 };
-  assert.equal(refit(overview, 880, laptop), true, "an overview may run off a short window");
-  assert.equal(refit({ x: -400, y: -200, zoom: 2 }, 1040), false, "a close-up stays a close-up");
-  assert.equal(refit({ x: 5000, y: 0, zoom: 1 }, 1040), true, "an empty view shows the work");
-  assert.equal(refit({ x: -400, y: -200, zoom: 2 }, 390, { width: 390, height: 844 }), true);
 });

@@ -8,6 +8,7 @@ export const selected = {
   aiTools: "AI tools",
   adjust: "Adjust",
   file: "File",
+  splitGrid: "Split grid",
   split: "Split into {{size}} × {{size}}",
   replace: "Replace",
   editText: "Edit",

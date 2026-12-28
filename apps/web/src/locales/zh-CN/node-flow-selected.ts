@@ -8,6 +8,7 @@ export const selected = {
   aiTools: "AI 工具",
   adjust: "调整",
   file: "文件",
+  splitGrid: "拆分宫格",
   split: "拆成 {{size}} × {{size}}",
   replace: "替换",
   editText: "编辑",

@@ -19,6 +19,7 @@ import { BerryOrbit } from "@/components/common/berryon-loader";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -26,6 +27,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { NodeFlowImageEditSource } from "@/lib/node-flow-image-edit-types";
 import { NODE_FLOW_IMAGE_GRID_SIZES, type NodeFlowImageGridSize } from "@/lib/node-flow-image-grid";
+import { cn } from "@/lib/utils";
 import type { FlowImageOperation } from "./ai-image-edit-dialog";
 import { useSelectionFrame } from "./selected-node-frame";
 import { nodeFlowWheelGuard } from "./wheel-guard";
@@ -139,17 +141,33 @@ export function NodeFlowImageMoreMenu({
             {t("p1.tools.resize")}
           </DropdownMenuItem>
         )}
-        {NODE_FLOW_IMAGE_GRID_SIZES.map((grid) => (
-          <DropdownMenuItem
-            key={grid}
-            data-image-split={grid}
-            disabled={unavailable || splitting}
-            onSelect={() => void split(grid)}
+        <DropdownMenuGroup
+          aria-label={t("selected.splitGrid")}
+          className="flex items-center gap-0.5"
+        >
+          <span
+            aria-hidden
+            className={cn(
+              "flex flex-1 items-center gap-2 whitespace-nowrap pl-3 text-sm [&_svg]:size-4",
+              (unavailable || splitting) && "opacity-50",
+            )}
           >
             <GridFourIcon />
-            {t("selected.split", { size: grid })}
-          </DropdownMenuItem>
-        ))}
+            {t("selected.splitGrid")}
+          </span>
+          {NODE_FLOW_IMAGE_GRID_SIZES.map((grid) => (
+            <DropdownMenuItem
+              key={grid}
+              data-image-split={grid}
+              aria-label={t("selected.split", { size: grid })}
+              className="shrink-0 px-1.5 text-xs tabular-nums"
+              disabled={unavailable || splitting}
+              onSelect={() => void split(grid)}
+            >
+              {`${grid}×${grid}`}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
         {(onReplace || onPreview || onSave) && (
           <>
             <DropdownMenuSeparator />

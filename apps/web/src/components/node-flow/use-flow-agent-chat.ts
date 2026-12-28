@@ -5,11 +5,11 @@ import { useTranslation } from "react-i18next";
 import { agentMessageKeys, useAgentMessages } from "@/hooks/use-agent-messages";
 import type { FlowAgentHost } from "@/lib/agent/agent-sse-events";
 import { FlowAgentRequestError, sendFlowAgentMessage } from "@/lib/agent/flow-agent-client";
-import { flowAgentDockPadding } from "@/lib/flow-agent-steps";
 import { commitFlowAgentEdit, snapshotFlowAgentGraph } from "@/lib/node-flow-agent-graph";
 import type { FlowAgentRunController } from "@/pages/node-flow/use-flow-agent-run";
 import type { NodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
-import { type AgentPanelSide, useAgentStore } from "@/stores/use-agent-store";
+import { useAgentStore } from "@/stores/use-agent-store";
+import { NODE_FLOW_FIT_PADDING } from "./chrome-insets";
 
 const MAX_AUTOMATIC_TURNS = 6;
 
@@ -29,7 +29,6 @@ export function useFlowAgentChat({
   readDocument,
   run,
   open,
-  side = "left",
 }: {
   projectId: string;
   ownerId: string;
@@ -50,15 +49,14 @@ export function useFlowAgentChat({
       >
     >;
   open: boolean;
-  side?: AgentPanelSide;
 }) {
   const { t } = useTranslation("nodeFlow");
   const queryClient = useQueryClient();
   const [error, setError] = useState<FlowAgentChatError | null>(null);
   const [opened, setOpened] = useState(open);
   if (open && !opened) setOpened(true);
-  const live = useRef({ editor, readDocument, run, side, t });
-  live.current = { editor, readDocument, run, side, t };
+  const live = useRef({ editor, readDocument, run, t });
+  live.current = { editor, readDocument, run, t };
   const automaticTurns = useRef(0);
   const withoutSelection = useRef(false);
   const [continuing, setContinuing] = useState(false);
@@ -122,11 +120,7 @@ export function useFlowAgentChat({
         setTimeout(() => {
           void live.current.editor.graph.fitView({
             nodes: createdIds.map((id) => ({ id })),
-            padding: flowAgentDockPadding(
-              live.current.side,
-              useAgentStore.getState().agentPanelWidth,
-              window.innerWidth,
-            ),
+            padding: NODE_FLOW_FIT_PADDING,
             maxZoom: 1,
             duration: reduced ? 0 : 300,
           });

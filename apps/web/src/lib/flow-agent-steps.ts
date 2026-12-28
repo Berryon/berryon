@@ -168,21 +168,6 @@ export function flowAgentUncharged(
   });
 }
 
-export function flowAgentDockPadding(
-  side: "left" | "right",
-  panelWidth: number,
-  viewportWidth: number,
-) {
-  const docked = viewportWidth - panelWidth >= 320 ? panelWidth : 0;
-  const px = (value: number): `${number}px` => `${value}px`;
-  return {
-    top: px(90),
-    bottom: px(90),
-    left: px(60 + (side === "left" ? docked : 0)),
-    right: px(60 + (side === "right" ? docked : 0)),
-  };
-}
-
 const width = (character: string) => (character.charCodeAt(0) > 0x2e7f ? 2 : 1);
 
 function shortenMiddle(title: string, limit: number): string {

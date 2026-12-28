@@ -71,42 +71,6 @@ export function nodeFlowInsetStyle(insets: NodeFlowInsets): CSSProperties {
   } as CSSProperties;
 }
 
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-function visibleShare(start: number, length: number, extent: number) {
-  const visible = Math.min(extent, start + length) - Math.max(0, start);
-  return Math.max(0, visible) / Math.max(1, length);
-}
-
-export function shouldRefitSavedView({
-  content,
-  view,
-  window,
-  stageWidth,
-}: {
-  content: Box;
-  view: { x: number; y: number; zoom: number };
-  window: { width: number; height: number };
-  stageWidth: number;
-}) {
-  if (window.width < NODE_FLOW_DOCK_MIN_WIDTH) return true;
-  const left = content.x * view.zoom + view.x;
-  const width = content.width * view.zoom;
-  const top = content.y * view.zoom + view.y;
-  const columnsBefore = visibleShare(left, width, window.width);
-  const columnsNow = visibleShare(left, width, stageWidth);
-  const rowsNow = visibleShare(top, content.height * view.zoom, window.height);
-  const showedMostColumns = columnsBefore > 0.6;
-  return (
-    columnsNow === 0 || rowsNow === 0 || (showedMostColumns && columnsNow < columnsBefore * 0.85)
-  );
-}
-
 export const NODE_FLOW_FIT_PADDING = {
   top: "104px",
   bottom: "92px",
