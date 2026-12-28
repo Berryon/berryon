@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { env } from "@/env";
 import { useUpdateProfile } from "@/hooks/use-profile";
 import { canWriteAccount, userMeQueryKey, useUserMe } from "@/hooks/use-user-me";
 import { api } from "@/lib/api";
@@ -23,7 +24,7 @@ import { accountRequest, useSession } from "@/lib/auth-client";
 import { isValidProfileWebsiteInput } from "./account-profile-validation";
 import { useAccountDraft } from "./use-account-draft";
 
-export function AccountTab() {
+export function AccountTab({ selfHostMode = env.VITE_SELF_HOST_MODE }: { selfHostMode?: boolean }) {
   const { data: session, refetch: refetchSession } = useSession();
   const queryClient = useQueryClient();
   const { t } = useTranslation("settings");
@@ -211,42 +212,46 @@ export function AccountTab() {
             <p className="text-xs text-muted-foreground">{t("account.emailHint")}</p>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="profile-handle">{t("account.handle")}</Label>
-            <Input
-              id="profile-handle"
-              value={handle}
-              onChange={(e) => edit("handle", e.target.value)}
-              placeholder={t("account.handlePlaceholder")}
-              className="bg-background"
-            />
-            <p className="text-xs text-muted-foreground">{t("account.handleHint")}</p>
-          </div>
+          {selfHostMode ? null : (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="profile-handle">{t("account.handle")}</Label>
+                <Input
+                  id="profile-handle"
+                  value={handle}
+                  onChange={(e) => edit("handle", e.target.value)}
+                  placeholder={t("account.handlePlaceholder")}
+                  className="bg-background"
+                />
+                <p className="text-xs text-muted-foreground">{t("account.handleHint")}</p>
+              </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="profile-bio">{t("account.bio")}</Label>
-            <Textarea
-              id="profile-bio"
-              value={bio}
-              onChange={(e) => edit("bio", e.target.value)}
-              placeholder={t("account.bioPlaceholder")}
-              maxLength={280}
-              className="bg-background"
-            />
-            <p className="text-xs text-muted-foreground">{t("account.bioHint")}</p>
-          </div>
+              <div className="space-y-2">
+                <Label htmlFor="profile-bio">{t("account.bio")}</Label>
+                <Textarea
+                  id="profile-bio"
+                  value={bio}
+                  onChange={(e) => edit("bio", e.target.value)}
+                  placeholder={t("account.bioPlaceholder")}
+                  maxLength={280}
+                  className="bg-background"
+                />
+                <p className="text-xs text-muted-foreground">{t("account.bioHint")}</p>
+              </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="profile-website">{t("account.website")}</Label>
-            <Input
-              id="profile-website"
-              type="url"
-              value={website}
-              onChange={(e) => edit("website", e.target.value)}
-              placeholder={t("account.websitePlaceholder")}
-              className="bg-background"
-            />
-          </div>
+              <div className="space-y-2">
+                <Label htmlFor="profile-website">{t("account.website")}</Label>
+                <Input
+                  id="profile-website"
+                  type="url"
+                  value={website}
+                  onChange={(e) => edit("website", e.target.value)}
+                  placeholder={t("account.websitePlaceholder")}
+                  className="bg-background"
+                />
+              </div>
+            </>
+          )}
 
           <div className="space-y-2">
             <Label>{t("account.timezone")}</Label>

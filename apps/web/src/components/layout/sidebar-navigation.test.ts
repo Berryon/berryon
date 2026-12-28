@@ -4,9 +4,26 @@ import { ROUTES } from "@/lib/routes";
 import { canUseVideoWorkspace } from "@/lib/video-workspace";
 import { buildSidebarNavGroups, isSidebarItemActive } from "./sidebar-navigation";
 
-function navFor(user?: { id?: string }) {
-  return buildSidebarNavGroups({ t: (key) => key, canUseVideo: canUseVideoWorkspace(user) });
+function navFor(user?: { id?: string }, selfHostMode = false) {
+  return buildSidebarNavGroups({
+    t: (key) => key,
+    canUseVideo: canUseVideoWorkspace(user),
+    selfHostMode,
+  });
 }
+
+test("self-hosted navigation swaps Explore for the static example projects page", () => {
+  const main = navFor({ id: "member" }, true).find((group) => group.id === "main");
+  assert.deepEqual(
+    main?.items.map(({ title, href, outsideRouter }) => [title, href, outsideRouter]),
+    [
+      ["sidebar.home", ROUTES.HOME, undefined],
+      ["sidebar.examples", "/examples/", true],
+    ],
+  );
+  const hrefs = navFor({ id: "member" }).flatMap((group) => group.items.map((item) => item.href));
+  assert.equal(hrefs.includes("/examples/"), false);
+});
 
 test("the main sidebar contains only discovery, workspaces and library destinations", () => {
   assert.deepEqual(

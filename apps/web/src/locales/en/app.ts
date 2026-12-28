@@ -19,6 +19,7 @@ export const app = {
     },
     brandKits: "Brand Kits",
     explore: "Explore",
+    examples: "Example projects",
     assets: "Assets",
     moodboards: "Moodboards",
     featureGuide: "Feature Guide",

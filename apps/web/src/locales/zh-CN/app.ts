@@ -19,6 +19,7 @@ export const app = {
     },
     brandKits: "品牌套件",
     explore: "探索",
+    examples: "示例项目",
     assets: "资产库",
     moodboards: "风格库",
     featureGuide: "功能指南",

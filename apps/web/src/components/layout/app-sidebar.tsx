@@ -86,28 +86,27 @@ export function AppSidebar({
   const navGroups = buildSidebarNavGroups({
     t: (key) => t(key),
     canUseVideo,
+    selfHostMode,
   });
   const toggleLabel = t(isExpanded ? "sidebar.collapse" : "sidebar.expand");
 
   const renderNavItem = (item: SidebarNavItem) => {
     const isActive = isSidebarItemActive(item.href, location.pathname);
     const railLabel = item.badge ? `${item.title} (${item.badge})` : item.title;
-    const link = (
-      <Link
-        to={item.href}
-        state={navigationState}
-        onClick={handleInternalNavigation}
-        aria-label={isExpanded ? undefined : railLabel}
-        aria-current={isActive ? "page" : undefined}
-        data-sidebar-item={item.icon}
-        className={cn(
-          "flex items-center rounded-[10px] text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-          isExpanded ? "h-[37px] gap-3 px-3" : "size-10 justify-center",
-          isActive
-            ? "bg-accent text-foreground font-semibold"
-            : "text-foreground/80 hover:bg-accent/60 hover:text-foreground",
-        )}
-      >
+    const linkProps = {
+      onClick: handleInternalNavigation,
+      "aria-label": isExpanded ? undefined : railLabel,
+      "data-sidebar-item": item.icon,
+      className: cn(
+        "flex items-center rounded-[10px] text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        isExpanded ? "h-[37px] gap-3 px-3" : "size-10 justify-center",
+        isActive
+          ? "bg-accent text-foreground font-semibold"
+          : "text-foreground/80 hover:bg-accent/60 hover:text-foreground",
+      ),
+    };
+    const content = (
+      <>
         <SidebarIcon name={item.icon} />
         {isExpanded && <span className="truncate">{item.title}</span>}
         {isExpanded && item.badge && (
@@ -116,6 +115,20 @@ export function AppSidebar({
             className="absolute right-2 top-2 h-4 rounded-[5px] border-0 bg-foreground/5 px-1 text-[9px] normal-case tracking-normal"
           />
         )}
+      </>
+    );
+    const link = item.outsideRouter ? (
+      <a href={item.href} {...linkProps}>
+        {content}
+      </a>
+    ) : (
+      <Link
+        to={item.href}
+        state={navigationState}
+        aria-current={isActive ? "page" : undefined}
+        {...linkProps}
+      >
+        {content}
       </Link>
     );
     if (isExpanded) return <li key={item.href}>{link}</li>;

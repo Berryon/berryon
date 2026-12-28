@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { OwnerReviewControls } from "@/components/review/owner-review-controls";
 import { OverlayLayer } from "@/components/ui/overlay-layer";
+import { env } from "@/env";
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { type LeftResourcePanel, useCanvasRailStore } from "@/stores/use-canvas-rail-store";
@@ -13,6 +14,7 @@ import { PublishModal } from "./publish-modal";
 
 interface CanvasTopBarProps extends CanvasProjectMenuProps {
   projectId: string;
+  selfHostMode?: boolean;
 }
 
 function ResourceToggle({
@@ -52,7 +54,11 @@ function ResourceToggle({
  * and an open resource drawer. Right: review and share controls, shifted past the right
  * drawer and a right-docked Agent.
  */
-export function CanvasTopBar({ projectId, ...menuProps }: CanvasTopBarProps) {
+export function CanvasTopBar({
+  projectId,
+  selfHostMode = env.VITE_SELF_HOST_MODE,
+  ...menuProps
+}: CanvasTopBarProps) {
   const { t } = useTranslation("canvas");
   const [isPublishOpen, setIsPublishOpen] = useState(false);
   const isAgentPanelOpen = useAgentStore((s) => s.isOpen);
@@ -103,13 +109,15 @@ export function CanvasTopBar({ projectId, ...menuProps }: CanvasTopBarProps) {
           <div className="pointer-events-auto flex shrink-0 items-center gap-2">
             <OwnerReviewControls
               projectId={projectId}
-              onPublishToExplore={() => setIsPublishOpen(true)}
+              onPublishToExplore={selfHostMode ? undefined : () => setIsPublishOpen(true)}
             />
           </div>
         </div>
       </OverlayLayer.Provider>
       {isAgentPanelOpen ? null : <CanvasAgentLauncher />}
-      <PublishModal projectId={projectId} open={isPublishOpen} onOpenChange={setIsPublishOpen} />
+      {selfHostMode ? null : (
+        <PublishModal projectId={projectId} open={isPublishOpen} onOpenChange={setIsPublishOpen} />
+      )}
     </>
   );
 }

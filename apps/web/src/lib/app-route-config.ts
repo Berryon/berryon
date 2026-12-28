@@ -6,6 +6,7 @@ type RouteDefinition = {
   children?: readonly RouteDefinition[];
   developmentOnly?: boolean;
   fallback?: boolean;
+  hostedOnly?: boolean;
   modal?: boolean;
 };
 
@@ -24,9 +25,9 @@ export const APP_ROUTE_CONFIG = [
   { id: "reviewInvite", path: ROUTES.REVIEW_INVITE },
   { id: "login", path: ROUTES.LOGIN },
   { id: "register", path: "/register" },
-  { id: "contentLayout", children: [{ id: "profile", path: ROUTES.PROFILE }] },
+  { id: "contentLayout", hostedOnly: true, children: [{ id: "profile", path: ROUTES.PROFILE }] },
   { id: "home", path: ROUTES.HOME },
-  { id: "exploreDetail", path: ROUTES.EXPLORE_DETAIL, modal: true },
+  { id: "exploreDetail", path: ROUTES.EXPLORE_DETAIL, modal: true, hostedOnly: true },
   {
     id: "appLayout",
     children: [
@@ -38,7 +39,7 @@ export const APP_ROUTE_CONFIG = [
       { id: "moodboards", path: ROUTES.MOODBOARDS },
       { id: "moodboardDetail", path: ROUTES.MOODBOARD_DETAIL },
       { id: "legacyProjects", path: "/projects/*" },
-      { id: "explore", path: ROUTES.EXPLORE },
+      { id: "explore", path: ROUTES.EXPLORE, hostedOnly: true },
       { id: "admin", path: ROUTES.ADMIN },
       { id: "flowShowcases", path: ROUTES.FLOW_SHOWCASES },
     ],
@@ -49,8 +50,8 @@ export const APP_ROUTE_CONFIG = [
   { id: "legacyProfileBase", path: "/u" },
   { id: "legacyCanvas", path: "/canvas/*" },
   { id: "legacyBrandSetup", path: "/brand-setup/*" },
-  { id: "legacyExplore", path: "/explore/*" },
-  { id: "legacyProfile", path: "/u/*" },
+  { id: "legacyExplore", path: "/explore/*", hostedOnly: true },
+  { id: "legacyProfile", path: "/u/*", hostedOnly: true },
   { id: "agentPanelLab", path: "/dev/agent-panel-lab", developmentOnly: true },
   { id: "homeDemoLab", path: "/dev/home-demo", developmentOnly: true },
   {
@@ -76,10 +77,11 @@ export type AppRouteDefinition = Omit<RouteDefinition, "id" | "children"> & {
   children?: AppRouteDefinition[];
 };
 
-export function appRoutes(development = false): AppRouteDefinition[] {
+export function appRoutes(development = false, selfHost = false): AppRouteDefinition[] {
   const filter = (routes: readonly RouteDefinition[]): AppRouteDefinition[] =>
     routes
       .filter((route) => development || !route.developmentOnly)
+      .filter((route) => !selfHost || !route.hostedOnly)
       .map(({ children, ...route }) => ({
         ...route,
         id: route.id as AppRouteId,

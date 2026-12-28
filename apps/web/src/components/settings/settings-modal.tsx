@@ -33,17 +33,17 @@ export function SettingsModal({
     // Self-host mode has no balance, so there is nothing to bill.
     ...(selfHostMode
       ? []
-      : [{ id: "billing" as const, label: t("page.tabs.billing"), icon: CreditCard }]),
-    { id: "usage" as const, label: t("page.tabs.usage"), icon: ClockCounterClockwise },
+      : [
+          { id: "billing" as const, label: t("page.tabs.billing"), icon: CreditCard },
+          { id: "usage" as const, label: t("page.tabs.usage"), icon: ClockCounterClockwise },
+        ]),
     { id: "storage" as const, label: t("page.tabs.storage"), icon: HardDrives },
     ...(selfHostMode ? [{ id: "byok" as const, label: t("page.tabs.byok"), icon: Key }] : []),
   ];
 
-  const effectiveTab: SettingsTab =
-    (!selfHostMode && activeTab === "byok") || (selfHostMode && activeTab === "billing")
-      ? "account"
-      : activeTab;
-  const activeLabel = tabConfig.find((tab) => tab.id === effectiveTab)?.label ?? "";
+  const availableTab = tabConfig.find((tab) => tab.id === activeTab) ?? tabConfig[0];
+  const effectiveTab: SettingsTab = availableTab.id;
+  const activeLabel = availableTab.label;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -108,7 +108,7 @@ export function SettingsModal({
             <div className="flex-1 min-h-0 overflow-hidden">
               {effectiveTab === "account" && (
                 <div className="h-full overflow-y-auto px-6 py-6">
-                  <AccountTab />
+                  <AccountTab selfHostMode={selfHostMode} />
                 </div>
               )}
               {effectiveTab === "billing" && (

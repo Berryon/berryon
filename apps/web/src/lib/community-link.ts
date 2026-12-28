@@ -1,6 +1,8 @@
 const FEISHU_COMMUNITY_URL =
   "https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=a60nbd09-a1f1-4144-9b1b-72373b88182c";
 
+export const FEEDBACK_ISSUES_URL = "https://github.com/Berryon/berryon/issues/new";
+
 type CommunityLinkInput = {
   locale: string | undefined;
   discordUrl: string;

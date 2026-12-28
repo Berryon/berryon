@@ -198,7 +198,7 @@ const routeElements = {
   notFound: loadingPage(<NotFoundPage />),
 } satisfies Record<AppRouteId, ReactNode>;
 
-const routes = appRoutes(areDevLabsEnabled);
+const routes = appRoutes(areDevLabsEnabled, env.VITE_SELF_HOST_MODE);
 const modalRoutes = routes.filter((route) => route.modal);
 const modalRouteElements = {
   ...routeElements,
