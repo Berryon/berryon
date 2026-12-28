@@ -1,5 +1,6 @@
 import type { GenerationExecutionSpec } from "@repo/generation-core";
 import type {
+  AngleImageTaskPayload,
   EditVideo,
   ImageBackground,
   ImageQuality,
@@ -55,6 +56,10 @@ export interface InpaintImageParams {
   maskData: string;
   referenceImages?: string[];
   providerModel?: "nano-banana-3" | "gpt-image-2-official";
+  onProviderRequestId?: (requestId: string) => void;
+}
+
+export interface AngleImageParams extends AngleImageTaskPayload {
   onProviderRequestId?: (requestId: string) => void;
 }
 

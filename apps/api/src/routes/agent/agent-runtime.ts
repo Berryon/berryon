@@ -27,12 +27,14 @@ import { verifyCopyWithAdapter } from "./generation-copy-verifier";
 import { isGenerationPolicyBlock } from "./generation-policy";
 import { ImageReferenceCorrectionError } from "./image-reference-recovery";
 import { curateWithAdapter } from "./inspiration";
+import { buildAgentRuntimeFailure, emptyResponseMessage } from "./mastra-runtime-error";
 import { writeTextSegment } from "./mastra-runtime-result";
 import { actionEvidence, ReviewToolHistory, reviewWithAdapter } from "./output-review";
 import type { AgentReferenceCandidate } from "./prompt-messages";
 import {
   buildAgentProtocolCorrectionText,
   getAgentProtocolCorrectionLimit,
+  withResponseLanguage,
 } from "./protocol-guard";
 import { usesChineseCopy } from "./response-language";
 import { applyPendingSteering, selectLatestCanvasContext } from "./runtime-steering";
@@ -266,7 +268,11 @@ export async function runAgentRuntime({
             !requiredToolName
           ) {
             await refreshProgress(request, projectId, userId);
-            const text = renderInventory(request.deliverableLedger);
+            const text = renderInventory(
+              request.deliverableLedger,
+              undefined,
+              request.responseLanguage ?? userMessage,
+            );
             await writeTextSegment(stream, text);
             allMessageTexts.push(text);
             assistantSegments.push({ type: "text", content: text });
@@ -275,9 +281,13 @@ export async function runAgentRuntime({
           throw new Error("Agent repeatedly returned an invalid action protocol");
         }
         consecutiveProtocolCorrections++;
-        const correction = buildAgentProtocolCorrectionText(
-          turnResult.protocolViolation,
-          requiredToolName,
+        const correction = withResponseLanguage(
+          buildAgentProtocolCorrectionText(
+            turnResult.protocolViolation,
+            requiredToolName,
+            request.responseLanguage,
+          ),
+          request.responseLanguage,
         );
         runtimeLogger.warn({ ...logCtx, turn }, turnResult.protocolViolation);
         pendingToolResults = turnResult.toolUseBlocks.map((tool) => ({
@@ -358,7 +368,7 @@ export async function runAgentRuntime({
           { ...logCtx, turn },
           "agent turn returned empty response, emitting fallback",
         );
-        const fallback = "Sorry, I didn't generate a response. Please try again.";
+        const fallback = emptyResponseMessage(request.responseLanguage ?? userMessage);
         await stream.writeSSE({ event: "text_segment_start", data: JSON.stringify({}) });
         await stream.writeSSE({
           event: "message_delta",
@@ -556,6 +566,18 @@ export async function runAgentRuntime({
       !timedOut && err instanceof ImageReferenceCorrectionError
         ? { code: err.code, retryable: err.retryable }
         : undefined;
+    const language = request.responseLanguage ?? userMessage;
+    const localized = !referenceError
+      ? buildAgentRuntimeFailure({
+          error: err,
+          timedOut,
+          timeoutMs,
+          userMessage: language,
+          submittedGenerationTask: assistantSegments.some(
+            (segment) => segment.type === "generation_task",
+          ),
+        }).userMessage
+      : undefined;
     const failure = await failAgentRun({
       runId,
       projectId,
@@ -566,7 +588,7 @@ export async function runAgentRuntime({
         ...assistantSegments,
         referenceError
           ? { type: "error", message, ...referenceError }
-          : { type: "text", content: `Error: ${message}` },
+          : { type: "text", content: localized ?? `Error: ${message}` },
         ...(brandKitSnapshot ? [brandKitSnapshot] : []),
       ],
     });
@@ -577,7 +599,10 @@ export async function runAgentRuntime({
 
     sessionError = message;
     runtimeLogger.error({ err, ...logCtx }, "agent stream error");
-    await stream.writeSSE({ event: "error", data: JSON.stringify({ message, ...referenceError }) });
+    await stream.writeSSE({
+      event: "error",
+      data: JSON.stringify({ message: localized ?? message, ...referenceError }),
+    });
   } finally {
     clearTimeout(runtimeTimeout);
     await steering?.close();

@@ -28,6 +28,7 @@ import {
   canApimartExecuteVideoModel,
 } from "../lib/apimart-video-adapter";
 import type {
+  AngleImageParams,
   EditVideoParams,
   ExpandImageParams,
   GenerateImageParams,
@@ -85,6 +86,10 @@ export class ApimartAIService implements IAIService {
 
   async inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult> {
     return this.getAdapter().inpaintImage(params);
+  }
+
+  async angleImage(_params: AngleImageParams): Promise<GenerateImageResult> {
+    throw new Error("Multi-angle requires the fal.ai provider");
   }
 
   async expandImage(_params: ExpandImageParams): Promise<GenerateImageResult> {

@@ -16,6 +16,10 @@ import { resetDefaultServices } from "../middleware/services";
 
 // Tables that need cleanup between tests.
 const CLEANUP_TABLES = [
+  "flow_run_steps",
+  "flow_runs",
+  "flow_share_links",
+  "flow_share_copies",
   "project_review_presence",
   "project_review_comments",
   "project_review_threads",

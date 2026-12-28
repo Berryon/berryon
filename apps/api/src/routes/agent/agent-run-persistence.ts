@@ -32,6 +32,7 @@ interface StartAgentRunInput {
   selectedSkillId: string | null;
   skillSnapshot?: AgentSkillSnapshot;
   clientSubmissionId?: string;
+  existingUserMessageId?: string;
   userMessage: PersistedMessageInput;
   assistantCompletion?: PersistedMessageInput;
   // Either the legacy inline snapshot or an R2-backed reference
@@ -188,16 +189,18 @@ export async function startAgentRun(input: StartAgentRunInput) {
       );
     }
 
-    const [userMessage] = await tx
-      .insert(agentMessages)
-      .values({
-        projectId: input.projectId,
-        userId: input.userId,
-        role: "user",
-        content: input.userMessage.content,
-        createdAt: userMessageCreatedAt,
-      })
-      .returning({ id: agentMessages.id });
+    const [userMessage] = input.existingUserMessageId
+      ? [{ id: input.existingUserMessageId }]
+      : await tx
+          .insert(agentMessages)
+          .values({
+            projectId: input.projectId,
+            userId: input.userId,
+            role: "user",
+            content: input.userMessage.content,
+            createdAt: userMessageCreatedAt,
+          })
+          .returning({ id: agentMessages.id });
 
     let assistantMessageId: string | null = null;
     if (input.assistantCompletion) {

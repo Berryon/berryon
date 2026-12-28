@@ -8,6 +8,7 @@ import {
   extractVideoTaskPayload,
   isCatalogVideoModelId,
   MUSE_VIDEO_2_MODEL_ID,
+  videoEditDuration,
 } from "@repo/shared";
 import sharp from "sharp";
 import { generateVideoKey } from "../routes/ai-images/helpers";
@@ -119,6 +120,7 @@ interface CreateTaskRunnerOptions {
     | "inpaintImage"
     | "decomposeImage"
   > & {
+    angleImage?: IAIService["angleImage"];
     vectorizeImage?: IAIService["vectorizeImage"];
   };
   r2Service: Pick<
@@ -498,6 +500,17 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
               return { images: [result], totalDurationMs: result.durationMs };
             }
 
+            if (tagged.operation === "angle") {
+              if (!options.aiService.angleImage)
+                throw new Error("Multi-angle service is not configured");
+              await authorizeDispatch();
+              const result = await options.aiService.angleImage({
+                ...tagged.payload,
+                onProviderRequestId: providerRequest.record,
+              });
+              return { images: [result], totalDurationMs: result.durationMs };
+            }
+
             if (tagged.operation === "expand") {
               await authorizeDispatch();
               const result = await options.aiService.expandImage({
@@ -675,18 +688,20 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                   )
                 : new Map<string, string>();
             await authorizeDispatch();
-            return options.aiService.editVideo({
-              ...request,
-              ...(request.referenceImages
-                ? {
-                    referenceImages: replaceReferenceUrlsInArray(
-                      request.referenceImages,
-                      preparedUrls,
-                    ),
-                  }
-                : {}),
-              onProviderRequestId: providerRequest.record,
-            });
+            const spec = readGenerationExecutionSpec(task.requestPayload);
+            const clip =
+              spec?.input.video_url ??
+              (Array.isArray(spec?.input.video_urls) ? spec.input.video_urls[0] : undefined);
+            if ("tool" in request && typeof clip !== "string")
+              throw new Error("Missing verified video");
+            const edit = { ...request, onProviderRequestId: providerRequest.record };
+            if (typeof clip === "string") edit.videoUrl = clip;
+            if (edit.referenceImages)
+              edit.referenceImages = replaceReferenceUrlsInArray(
+                edit.referenceImages,
+                preparedUrls,
+              );
+            return options.aiService.editVideo(edit);
           });
           providerRequest.record(generation.providerRequestId);
         } catch (error) {
@@ -719,7 +734,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                 width: request.inputWidth,
                 height: request.inputHeight,
               }),
-              duration: request.inputDuration,
+              duration: Math.round(videoEditDuration(request)),
               resolution: request.resolution,
             },
           },

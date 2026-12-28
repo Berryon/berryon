@@ -13,7 +13,16 @@ import type { EmitActionContext } from "./emit-action";
 import { currentImageQuestionCandidates } from "./image-edit-target";
 import type { RunMastraAgentRuntimeParams } from "./mastra-runtime-types";
 import type { ProcessorRetryTracker } from "./processor-retry-tracker";
-import { MAX_AGENT_PROTOCOL_CORRECTIONS, MAX_RUN_PROTOCOL_CORRECTIONS } from "./protocol-guard";
+import {
+  MAX_AGENT_PROTOCOL_CORRECTIONS,
+  MAX_RUN_PROTOCOL_CORRECTIONS,
+  withResponseLanguage,
+} from "./protocol-guard";
+import {
+  type AgentResponseLanguage,
+  formatResponseLanguageDirective,
+  languageRequestedInAnswer,
+} from "./response-language";
 
 type QuestionExecutionState = NonNullable<RunMastraAgentRuntimeParams["questionState"]>;
 export function snapshotQuestionExecutionState(
@@ -89,7 +98,12 @@ export function buildAskUserTool(
       if (context.agent.resumeData !== undefined) {
         if (ctx.confirmedBriaChoice === "keep")
           finishWithMessage?.(briaDecompositionInformation(ctx));
-        return { answer: context.agent.resumeData };
+        const language =
+          kind === "text" ? languageRequestedInAnswer(context.agent.resumeData) : null;
+        return {
+          answer: context.agent.resumeData,
+          ...(language ? { guidance: formatResponseLanguageDirective(language) } : {}),
+        };
       }
       let question: AgentQuestionPrompt;
       if (kind === "image") {
@@ -182,6 +196,7 @@ export function guardQuestionStep(
   protocol: OutputProcessor,
   state: { questionStep: boolean },
   tracker?: ProcessorRetryTracker,
+  getResponseLanguage?: () => AgentResponseLanguage | undefined,
 ) {
   let minimumQuestionCalls = 0;
   const startedQuestions: string[] = [];
@@ -240,7 +255,10 @@ export function guardQuestionStep(
         tracker?.record("question", code);
         const withinRunBudget = tracker ? tracker.totalCount <= MAX_RUN_PROTOCOL_CORRECTIONS : true;
         args.abort(
-          `Reissue every outstanding decision in its own ask_user call in this step (at least ${minimumQuestionCalls} calls). Use distinct IDs, one prompt per call, a kind, and distinct options for each selection question. Wait for answers before requesting any action.`,
+          withResponseLanguage(
+            `Reissue every outstanding decision in its own ask_user call in this step (at least ${minimumQuestionCalls} calls). Use distinct IDs, one prompt per call, a kind, and distinct options for each selection question. Wait for answers before requesting any action.`,
+            getResponseLanguage?.(),
+          ),
           { retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS && withinRunBudget },
         );
         return args.messageList;

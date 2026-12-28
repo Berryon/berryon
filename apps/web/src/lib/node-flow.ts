@@ -1,42 +1,40 @@
 import {
+  buildNodeFlowSubmission,
   compactNodeFlowRun,
   type GenerationTaskSummary,
-  generateImageSchema,
-  generateVideoSchema,
   getDefaultGptImage2Dimensions,
-  MAX_NODE_FLOW_PROMPT_LENGTH,
+  getNodeFlowRun,
+  isNodeFlowConnectionTypeAllowed,
+  isNodeFlowRunActive,
   MAX_NODE_FLOW_RESULT_BATCHES,
   NODE_FLOW_STACK_MIN_MEMBERS,
   type NodeFlowDocument,
   type NodeFlowImageDraft,
   type NodeFlowMedia,
   type NodeFlowNode,
+  type NodeFlowRun,
   type NodeFlowRunRecord,
   type NodeFlowSubmission,
   type NodeFlowVideoDraft,
   nodeFlowDocumentSchema,
+  nodeFlowRunMediaType,
+  videoEditDuration,
 } from "@repo/shared";
+import { env } from "@/env";
+
+export {
+  getNodeFlowInputs,
+  getNodeFlowRun,
+  isNodeFlowConnectionTypeAllowed,
+  isNodeFlowRunActive,
+  type NodeFlowRunInput,
+  type NodeFlowRunInputOptions,
+  resolveNodeFlowRunInput,
+} from "@repo/shared";
+
 import { resolveNodeFlowErrorMessage } from "./generation-preparation-error";
 import type { NodeFlowBatchResultMode } from "./node-flow-batch-result-preferences";
-import {
-  getNodeFlowImageRatioSize,
-  resolveNodeFlowImageGeneration,
-} from "./node-flow-image-settings";
-import {
-  getNodeFlowAssetReferences,
-  getNodeFlowPromptParts,
-  getNodeFlowReferences,
-  type NodeFlowAssetReference,
-  type NodeFlowTextInput,
-  projectNodeFlowPrompt,
-} from "./node-flow-references";
-import {
-  effectiveNodeFlowVideoDraft,
-  resolveNodeFlowVideoGeneration,
-  resolveNodeFlowVideoSettings,
-  validateNodeFlowVideoClipDurations,
-  validateNodeFlowVideoInputCount,
-} from "./node-flow-video-settings";
+import { getNodeFlowImageRatioSize } from "./node-flow-image-settings";
 
 export const FLOW_IMAGE_MODEL = "gpt-image-2.5-flare";
 export const FLOW_VIDEO_MODEL = "veo-3.1-fast-generate-preview";
@@ -107,38 +105,6 @@ export function getNodeFlowNodeSize(node: NodeFlowNode) {
   return { width: 250, height: 250 };
 }
 
-export function getNodeFlowRun(document: NodeFlowDocument, nodeId: string) {
-  return [...document.runs].reverse().find((run) => run.nodeId === nodeId);
-}
-
-export function getNodeFlowInputs(
-  document: NodeFlowDocument,
-  nodeId: string,
-): NodeFlowRunRecord["inputs"] {
-  return getNodeFlowReferences(document, nodeId).flatMap((reference) => {
-    if (!reference.media) return [];
-    if (reference.type === "image") {
-      return [{ nodeId: reference.nodeId, media: { ...reference.media } }];
-    }
-    if (reference.type === "video" || reference.type === "audio") {
-      return [
-        {
-          nodeId: reference.nodeId,
-          media: { ...reference.media },
-          mediaType: reference.type,
-        },
-      ];
-    }
-    return [];
-  });
-}
-
-export function isNodeFlowRunActive(
-  run: NodeFlowRunRecord | null | undefined,
-): run is NodeFlowSubmission & { status: "submitting" | "unknown" | "queued" | "running" } {
-  return !!run && ["submitting", "unknown", "queued", "running"].includes(run.status);
-}
-
 const NODE_FLOW_RUN_TERMINAL_STATUSES: ReadonlySet<NodeFlowRunRecord["status"]> = new Set([
   "succeeded",
   "failed",
@@ -147,35 +113,6 @@ const NODE_FLOW_RUN_TERMINAL_STATUSES: ReadonlySet<NodeFlowRunRecord["status"]> 
 
 export function isNodeFlowNodeLocked(document: NodeFlowDocument, nodeId: string) {
   return document.runs.some((run) => run.nodeId === nodeId && isNodeFlowRunActive(run));
-}
-
-export function isNodeFlowConnectionTypeAllowed(
-  sourceType: NodeFlowNode["type"],
-  targetType: NodeFlowNode["type"],
-): boolean {
-  if (sourceType === "playlist") return false;
-  switch (targetType) {
-    case "playlist":
-      return sourceType === "video";
-    case "image":
-      return sourceType === "text" || sourceType === "image";
-    case "video":
-      return (
-        sourceType === "text" ||
-        sourceType === "image" ||
-        sourceType === "video" ||
-        sourceType === "audio"
-      );
-    case "text":
-      return (
-        sourceType === "text" ||
-        sourceType === "image" ||
-        sourceType === "video" ||
-        sourceType === "audio"
-      );
-    case "audio":
-      return sourceType === "text";
-  }
 }
 
 export function canConnectNodeFlow(
@@ -249,7 +186,7 @@ export function editIdleNodeFlow(
   return pruned;
 }
 
-function assertNodeFlowCapacity(document: NodeFlowDocument) {
+export function assertNodeFlowCapacity(document: NodeFlowDocument) {
   // The frozen submission itself can be larger than its compact terminal projection.
   if (
     document.runs.some(isNodeFlowRunActive) &&
@@ -268,7 +205,7 @@ function assertNodeFlowCapacity(document: NodeFlowDocument) {
       errorMessage: null,
       results: Array.from({ length: count }, () => ({
         mediaId: crypto.randomUUID(),
-        mediaType: run.request.kind,
+        mediaType: nodeFlowRunMediaType(run),
         // Reserve the contract's maximum URL length before accepting more paid work or edits.
         url: "https://img.berryon.ai/".padEnd(4096, "x"),
         width: 4096,
@@ -279,162 +216,25 @@ function assertNodeFlowCapacity(document: NodeFlowDocument) {
   if (!nodeFlowDocumentSchema.safeParse(completed).success) throw new Error("flowLimitReached");
 }
 
-export interface NodeFlowRunInputOptions {
-  /**
-   * Group execution preflight only: these edge sources are pending group members scheduled to run
-   * before this node, so their missing media will exist by the time this node actually runs.
-   */
-  pendingMediaSourceIds?: ReadonlySet<string>;
-}
-
-export interface NodeFlowRunInput {
-  node: NodeFlowNode;
-  inputs: NodeFlowRunRecord["inputs"];
-  textInputs: NodeFlowTextInput[];
-  prompt: string;
-  /** Ordered effective reference images: edge inputs first, then deduped prompt assets. */
-  referenceImages: string[];
-  /** Prompt assets that survive URL dedupe against edge inputs. */
-  assetReferences: NodeFlowAssetReference[];
-}
-
-/**
- * Single source of truth for what a run needs from the document: node type, edge sources,
- * resolvable reference media/text, prompt and video input mode. `createNodeFlowRun` and the group
- * preflight both call it, so a preflight can never confirm a run that this validator rejects.
- * Throws the same reason keys as the paid run path.
- */
-export function resolveNodeFlowRunInput(
+export function createNodeFlowRun(
   document: NodeFlowDocument,
   nodeId: string,
-  options: NodeFlowRunInputOptions = {},
-): NodeFlowRunInput {
-  const node = document.nodes.find((item) => item.id === nodeId);
-  if (!node) throw new Error("runFailed");
-  if (node.type !== "image" && node.type !== "video") throw new Error("unsupportedNodeType");
-  const incoming = document.edges.filter((edge) => edge.target === nodeId);
-  const nodesById = new Map(document.nodes.map((item) => [item.id, item]));
-  const allowedInput = (sourceType: NodeFlowNode["type"] | undefined) => {
-    if (!sourceType) return false;
-    return isNodeFlowConnectionTypeAllowed(sourceType, node.type);
-  };
-  if (incoming.some((edge) => !allowedInput(nodesById.get(edge.source)?.type))) {
-    throw new Error("unsupportedInputType");
-  }
-  const pendingMediaSourceIds = options.pendingMediaSourceIds;
-  const unresolved = incoming.some((edge) => {
-    const source = nodesById.get(edge.source);
-    if (!source) return true;
-    if (source.type === "text") return false;
-    return !source.media && !pendingMediaSourceIds?.has(edge.source);
-  });
-  if (unresolved) throw new Error("missingReference");
-  const inputs = getNodeFlowInputs(document, nodeId);
-  const references = getNodeFlowReferences(document, nodeId);
-  const { prompt, referenceImages, textInputs } = projectNodeFlowPrompt(node.draft, references);
-  const assetReferences = getNodeFlowAssetReferences(node.draft, references);
-  if (!prompt.trim()) throw new Error("missingPrompt");
-  if (prompt.length > MAX_NODE_FLOW_PROMPT_LENGTH) throw new Error("promptTooLong");
-  if (node.type === "video") {
-    const incomingImages = incoming.filter((edge) => nodesById.get(edge.source)?.type === "image");
-    const incomingVideos = incoming.filter((edge) => nodesById.get(edge.source)?.type === "video");
-    const incomingAudios = incoming.filter((edge) => nodesById.get(edge.source)?.type === "audio");
-    const imageInputsCount = pendingMediaSourceIds
-      ? incomingImages.length
-      : inputs.filter((input) => !input.mediaType || input.mediaType === "image").length;
-    const expectedImageCount = imageInputsCount + assetReferences.length;
-    const expectedVideoCount = pendingMediaSourceIds
-      ? incomingVideos.length
-      : inputs.filter((input) => input.mediaType === "video").length;
-    const expectedAudioCount = pendingMediaSourceIds
-      ? incomingAudios.length
-      : inputs.filter((input) => input.mediaType === "audio").length;
-    const video = effectiveNodeFlowVideoDraft(node, expectedImageCount, {
-      hasAssets: assetReferences.length > 0,
-      hasClips: expectedVideoCount + expectedAudioCount > 0,
-    });
-    const effectiveSettings = resolveNodeFlowVideoSettings({ draft: { ...node.draft, video } });
-    validateNodeFlowVideoInputCount(effectiveSettings, expectedImageCount, {
-      videoCount: expectedVideoCount,
-      audioCount: expectedAudioCount,
-    });
-    if (expectedVideoCount + expectedAudioCount > 0) {
-      const readyVideoDurations = inputs
-        .filter((input) => input.mediaType === "video" && !pendingMediaSourceIds?.has(input.nodeId))
-        .map((input) => input.media.duration);
-      const pendingVideoDurations: number[] = [];
-      for (const edge of incomingVideos) {
-        if (!pendingMediaSourceIds?.has(edge.source)) continue;
-        const sourceNode = nodesById.get(edge.source);
-        if (!sourceNode) continue;
-        try {
-          pendingVideoDurations.push(resolveNodeFlowVideoSettings(sourceNode).duration);
-        } catch {
-          // Invalid upstream video settings are surfaced by that upstream node's own validation.
-        }
-      }
-      const readyAudioDurations = inputs
-        .filter((input) => input.mediaType === "audio" && !pendingMediaSourceIds?.has(input.nodeId))
-        .map((input) => input.media.duration);
-      validateNodeFlowVideoClipDurations(
-        effectiveSettings.model,
-        [...readyVideoDurations, ...pendingVideoDurations],
-        readyAudioDurations,
-      );
-    }
-  }
-  return { node, inputs, textInputs, prompt, referenceImages, assetReferences };
+  projectId: string,
+  id?: string,
+): NodeFlowSubmission & NodeFlowRun {
+  const run = createNodeFlowSubmission(document, nodeId, projectId, id);
+  if (run.request.kind !== "image" && run.request.kind !== "video")
+    throw new Error("unsupportedNodeType");
+  return { ...run, request: run.request };
 }
 
-export function createNodeFlowRun(
+export function createNodeFlowSubmission(
   document: NodeFlowDocument,
   nodeId: string,
   projectId: string,
   id: string = crypto.randomUUID(),
 ): NodeFlowSubmission {
-  const { node, inputs, textInputs, prompt, referenceImages, assetReferences } =
-    resolveNodeFlowRunInput(document, nodeId);
-  const base = {
-    id,
-    nodeId,
-    promptParts: structuredClone(getNodeFlowPromptParts(node)),
-    inputs,
-    ...(textInputs.length > 0 && { textInputs }),
-    taskId: null,
-    status: "submitting" as const,
-    results: [],
-    error: null,
-  };
-  let run: NodeFlowSubmission;
-  if (node.type === "image") {
-    const generation = resolveNodeFlowImageGeneration(node, referenceImages.length);
-    run = {
-      ...base,
-      request: {
-        kind: "image",
-        input: generateImageSchema.parse({
-          projectId,
-          ...generation.input,
-          prompt: prompt.trim(),
-          referenceImages,
-        }),
-      },
-    };
-  } else {
-    const assetReferenceUrls = assetReferences.map((item) => item.media.url);
-    const generation = resolveNodeFlowVideoGeneration(node, inputs, { assetReferenceUrls });
-    run = {
-      ...base,
-      request: {
-        kind: "video",
-        input: generateVideoSchema.parse({
-          projectId,
-          ...generation.input,
-          prompt: prompt.trim(),
-        }),
-      },
-    };
-  }
+  const run = buildNodeFlowSubmission(document, nodeId, projectId, id, !env.VITE_SELF_HOST_MODE);
   assertNodeFlowCapacity(beginNodeFlowRun(document, run));
   return run;
 }
@@ -465,7 +265,8 @@ function addResultNode(
   // references or that compiled fallback, never both.
   if (intact && frozenRun.promptParts) draft.promptParts = structuredClone(frozenRun.promptParts);
   if (!intact) delete draft.promptParts;
-  if (!textInputs.length || !draft.promptParts) draft.prompt = frozenRun.request.input.prompt;
+  if (frozenRun.request.kind !== "image-edit" && (!textInputs.length || !draft.promptParts))
+    draft.prompt = frozenRun.request.input.prompt;
   const connected = draft.promptParts ? sources : inputs;
   const { resultHistory: _history, resultPreview: _preview, ...card } = owner;
   const node: NodeFlowNode = {
@@ -654,7 +455,11 @@ export function applyNodeFlowTask(
   if (!owner || nextRun.status !== "succeeded" || getNodeFlowRun(next, owner.id)?.id !== runId)
     return next;
   const videoDuration =
-    run.request.kind === "video" ? { duration: run.request.input.duration } : {};
+    run.request.kind === "video"
+      ? { duration: run.request.input.duration }
+      : run.request.kind === "video-edit"
+        ? { duration: videoEditDuration(run.request.input) }
+        : {};
   const results = nextRun.results.filter((result) => result.mediaType === owner.type);
   const { resultPreview: _preview, userResized: _userResized, ...committedOwner } = owner;
   if (owner.resultHistory !== undefined) {

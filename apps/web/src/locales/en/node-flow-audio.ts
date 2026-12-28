@@ -36,12 +36,27 @@ export const audio = {
 };
 
 export const audioNode = {
+  pending: "Your audio is still being made. Reopen this canvas to continue checking for it.",
+  submitUnknown:
+    "We couldn’t confirm the audio request. Select Generate audio to start a new request.",
+  storageUnavailable:
+    "Couldn’t save this audio request in your browser. Check site storage and try again.",
+  updatedElsewhere:
+    "This audio request changed in another tab. Reopen the canvas to see the latest version.",
+  unfinished: "This node has an unfinished audio request. Reopen the canvas to resume it.",
+  mode: { voice: "Voice", music: "Music", effect: "Sound effect" },
+  description: "Description",
+  length: "Target length",
+  instrumental: "Instrumental",
+  musicExample: "Warm piano and brushed drums, slow and spacious",
+  effectExample: "Distant thunder rolling over a forest",
+  pickMusic: "Music from audio node",
   hint: "Billed per character from your balance. With your own key or a self-hosted deployment, your provider bills you directly.",
   selfHostHint: "You use your own API key. Your provider determines the final charge.",
   estimatedCost: "Estimated cost: {{cost}}",
-  insufficientBalance: "Not enough balance for this voiceover. Top up and try again.",
-  rateLimited: "Too many voiceover requests. Try again shortly.",
-  retryAfter: "Too many voiceover requests. Try again in {{seconds}}s.",
+  insufficientBalance: "Not enough balance for this audio. Top up and try again.",
+  rateLimited: "Too many audio requests. Try again shortly.",
+  retryAfter: "Too many audio requests. Try again in {{seconds}}s.",
   title: "Audio node",
   empty: "No audio yet",
   generate: "Generate audio",

@@ -28,7 +28,10 @@ function viewData(runId: string, images: ResolvedPinImage[]) {
 }
 
 /** Only the provider sees the JPEGs. Mastra's messages, recovery and snapshots use run-scoped references. */
-function modelWithPinViews(model: MastraAgentLanguageModel, views: Map<string, string>) {
+export function modelWithImageViews(
+  model: MastraAgentLanguageModel,
+  views: Map<string, string>,
+): MastraAgentLanguageModel {
   return wrapLanguageModel({
     model,
     middleware: [
@@ -72,7 +75,7 @@ export function preparePinModelViews(
   const views = viewData(runId, images);
   const references = new Map(Array.from(views, ([reference, url]) => [url, reference]));
   return {
-    model: modelWithPinViews(model, views),
+    model: modelWithImageViews(model, views),
     request: {
       ...request,
       initialMessages: request.initialMessages.map((message) => {
@@ -125,5 +128,5 @@ export async function restorePinModelViews(
   );
   const views = viewData(context.runId, resolved.images);
   if (refs.some((ref) => !views.has(ref))) throw unavailable();
-  return modelWithPinViews(model, views);
+  return modelWithImageViews(model, views);
 }

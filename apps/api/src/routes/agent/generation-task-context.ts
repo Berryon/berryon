@@ -33,11 +33,16 @@ export async function loadDecompositionSource(projectId: string, userId: string,
 export async function loadRecentGenerationTaskSummaries(
   projectId: string,
   userId: string,
+  limit?: number,
 ): Promise<AgentTaskSummary[]> {
-  return (await loadRecentGenerationTaskContext(projectId, userId)).summaries;
+  return (await loadRecentGenerationTaskContext(projectId, userId, limit)).summaries;
 }
 
-export async function loadRecentGenerationTaskContext(projectId: string, userId: string) {
+export async function loadRecentGenerationTaskContext(
+  projectId: string,
+  userId: string,
+  limit = RECENT_GENERATION_TASK_LIMIT,
+) {
   const rows = await db
     .select({
       id: generationTasks.id,
@@ -63,7 +68,7 @@ export async function loadRecentGenerationTaskContext(projectId: string, userId:
       ),
     )
     .orderBy(desc(generationTasks.updatedAt), desc(generationTasks.id))
-    .limit(RECENT_GENERATION_TASK_LIMIT);
+    .limit(limit);
 
   const tasks = withTaskChargeReceipts(rows);
   return {

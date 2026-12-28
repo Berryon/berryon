@@ -20,6 +20,7 @@ export const APP_ROUTE_CONFIG = [
   { id: "terms", path: "/terms" },
   { id: "gettingStarted", path: ROUTES.SHOWCASE_GETTING_STARTED },
   { id: "oauthCallback", path: "/oauth-callback" },
+  { id: "sharedFlow", path: ROUTES.SHARED_FLOW },
   { id: "review", path: ROUTES.REVIEW },
   { id: "reviewInvite", path: ROUTES.REVIEW_INVITE },
   { id: "login", path: ROUTES.LOGIN },

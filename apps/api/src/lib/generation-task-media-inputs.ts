@@ -64,6 +64,7 @@ export function getRetryCapability(task: TaskMediaInputSource): {
     upscale: "image_upscale",
     bg_remove: "image_background_remove",
     vectorize: "image_vectorize",
+    angle: "image_angle",
     expand: "image_expand",
   }[tagged.operation];
   return { taskType, mediaInputs: imageInputs, imageInputs };

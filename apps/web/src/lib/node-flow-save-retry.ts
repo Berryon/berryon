@@ -1,4 +1,10 @@
-import { nodeFlowDocumentSchema } from "@repo/shared";
+import {
+  attachFlowResults,
+  type FlowRunView,
+  flowStepMatches,
+  type NodeFlowDocument,
+  nodeFlowDocumentSchema,
+} from "@repo/shared";
 
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
@@ -126,4 +132,25 @@ export function createNodeFlowSaveRetry(options: {
       wake = null;
     },
   };
+}
+
+export function rebaseFlowResults(
+  base: NodeFlowDocument,
+  local: NodeFlowDocument,
+  remote: NodeFlowDocument,
+  runs: FlowRunView[],
+) {
+  if (remote.revision <= base.revision) return null;
+  let expected = base;
+  let merged = local;
+  for (let revision = base.revision + 1; revision <= remote.revision; revision++) {
+    const run = runs.find((r) => r.projectedRevision === revision);
+    if (!run) return null;
+    const receipts = run.steps.flatMap((s) => (s.attached && s.receipt ? [s.receipt] : []));
+    if (!receipts.length) return null;
+    const applicable = receipts.filter((r) => flowStepMatches(expected, merged, r.nodeId));
+    merged = { ...attachFlowResults(merged, applicable), revision };
+    expected = { ...attachFlowResults(expected, receipts), revision };
+  }
+  return equalNodeFlowSaveSnapshot(expected, remote) ? merged : null;
 }

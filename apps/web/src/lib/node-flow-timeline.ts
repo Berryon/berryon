@@ -101,6 +101,8 @@ export interface NodeFlowTimelineShotPlan {
   shotSize: NodeFlowShotSize | null;
   /** Spoken dialogue for the storyboard (distinct from subtitle narration); "" when empty. */
   dialogue: string;
+  width?: number;
+  height?: number;
 }
 
 export interface NodeFlowTimelinePlan {
@@ -139,6 +141,20 @@ function latestVideoResultUrl(run: NodeFlowRunRecord | null): string | null {
   for (let index = run.results.length - 1; index >= 0; index -= 1) {
     const result = run.results[index];
     if (result?.mediaType === "video") return result.url;
+  }
+  return null;
+}
+
+function latestVideoResultDimensions(run: NodeFlowRunRecord | null): {
+  width: number;
+  height: number;
+} | null {
+  if (!run) return null;
+  for (let index = run.results.length - 1; index >= 0; index -= 1) {
+    const result = run.results[index];
+    if (result?.mediaType === "video" && result.width && result.height) {
+      return { width: result.width, height: result.height };
+    }
   }
   return null;
 }
@@ -376,21 +392,25 @@ function planShotForNode(document: NodeFlowDocument, node: NodeFlowNode): NodeFl
   } = persistedOverrides(document, node.id, sourceDuration);
   const run = getNodeFlowRun(document, node.id) ?? null;
   const status = getNodeFlowRunLifecycle(document, node.id).kind;
+  const media = node.media;
+  const latest = latestVideoResultDimensions(run);
   return {
     nodeId: node.id,
     title: node.title.trim(),
-    mediaUrl: node.media?.url ?? latestVideoResultUrl(run),
+    mediaUrl: media?.url ?? latestVideoResultUrl(run),
     sourceDuration,
     trimStart,
     trimEnd,
     duration: Math.max(0, trimEnd - trimStart),
-    status: status === "idle" && node.media?.url ? "succeeded" : status,
+    status: status === "idle" && media?.url ? "succeeded" : status,
     narration,
     voiceoverUrl,
     voiceoverName,
     voiceoverNodeId,
     shotSize,
     dialogue,
+    width: media?.width ?? latest?.width,
+    height: media?.height ?? latest?.height,
   };
 }
 

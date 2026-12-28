@@ -55,6 +55,8 @@ export interface EmitActionContext {
   moodboardContext?: MoodboardContext;
   canvasShapeIds?: ReadonlySet<string>;
   canvasContext?: AgentContextInput;
+  flowGraph?: import("./flow-graph-session").FlowGraphSession;
+  flowMedia?: import("./flow-media-views").FlowMediaViews;
   taskSummaries?: AgentTaskSummary[];
   enableCanvasHarness?: boolean;
   trustedUserText?: string;

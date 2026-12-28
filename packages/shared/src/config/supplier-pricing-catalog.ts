@@ -1,4 +1,5 @@
 import { applyUsageMarkupUsd } from "./pricing";
+import { ANGLE_MODEL_ID, TOOL_MODEL_REGISTRY } from "./tool-model-registry";
 
 /** Date (YYYY-MM-DD) the competitor rates below were last read from their public pricing pages. */
 export const COMPETITOR_RATES_CHECKED_AT = "2026-12-09";
@@ -72,6 +73,15 @@ const HEAVY_VIDEO_COMPETITOR_NOTE =
 
 export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] = [
   // Images
+  createSupplierRow({
+    id: "image-angle",
+    modelName: TOOL_MODEL_REGISTRY[ANGLE_MODEL_ID].displayName,
+    category: "image",
+    spec: "1 MP",
+    supplier: "fal.ai",
+    upstreamModelId: ANGLE_MODEL_ID,
+    supplierListUsd: 0.035,
+  }),
   createSupplierRow({
     id: "nano-banana-3-1k",
     modelName: "Nano Banana 3",

@@ -6,7 +6,10 @@
 
 import type { AIProvider } from "./model-registry";
 
+export const ANGLE_MODEL_ID = "fal-ai/qwen-image-edit-2511-multiple-angles";
+
 export type ToolModelCategory =
+  | "angle"
   | "upscale"
   | "bg_remove"
   | "vectorize"
@@ -15,7 +18,9 @@ export type ToolModelCategory =
   | "expand";
 
 export type ToolModelId =
+  | typeof ANGLE_MODEL_ID
   | "bria-ad-delayer"
+  | "fal-ai/seedvr/upscale/video"
   | "fal-ai/seedvr/upscale/image"
   | "bria-rmbg-2.0"
   | "fal-ai/recraft/vectorize"
@@ -32,11 +37,23 @@ export interface ToolModelEntry {
 }
 
 export const TOOL_MODEL_REGISTRY: Record<ToolModelId, ToolModelEntry> = {
+  [ANGLE_MODEL_ID]: {
+    id: ANGLE_MODEL_ID,
+    provider: "fal",
+    category: "angle",
+    displayName: "Qwen Image Edit 2511 Multiple Angles",
+  },
   "bria-ad-delayer": {
     id: "bria-ad-delayer",
     provider: "fal",
     category: "decompose",
     displayName: "Bria AD Delayer",
+  },
+  "fal-ai/seedvr/upscale/video": {
+    id: "fal-ai/seedvr/upscale/video",
+    provider: "fal",
+    category: "upscale",
+    displayName: "SeedVR2 Video Upscale",
   },
   "fal-ai/seedvr/upscale/image": {
     id: "fal-ai/seedvr/upscale/image",

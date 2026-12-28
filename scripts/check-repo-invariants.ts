@@ -932,6 +932,7 @@ const DIRECT_PAID_AISERVICE_METHODS = new Set([
   "upscaleImage",
   "removeBackground",
   "decomposeImage",
+  "angleImage",
   "expandImage",
   "vectorizeImage",
   "editVideo",

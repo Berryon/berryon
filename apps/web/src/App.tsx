@@ -36,6 +36,7 @@ const OAuthCallbackPage = lazy(() =>
   import("./pages/oauth-callback").then((m) => ({ default: m.OAuthCallbackPage })),
 );
 
+const SharedFlowPage = lazy(() => import("./pages/review/shared-flow"));
 const ReviewPage = lazy(() =>
   import("./pages/review/index").then((m) => ({ default: m.ReviewPage })),
 );
@@ -157,6 +158,7 @@ const routeElements = {
   terms: <ExternalRedirect to={MARKETING_TERMS_URL} />,
   gettingStarted: <ExternalReplaceRedirect to={getFeatureGuideUrl("legacy_route")} />,
   oauthCallback: loadingPage(<OAuthCallbackPage />),
+  sharedFlow: loadingPage(<SharedFlowPage />),
   review: loadingPage(<ReviewPage />),
   reviewInvite: loadingPage(<ReviewInvitePage />),
   login: loadingPage(<LoginPage />),

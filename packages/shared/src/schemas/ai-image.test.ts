@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  angleImageSchema,
+  angleOutputSize,
   generateImageSchema,
   generateVideoSchema,
   generateVideoTaskSchema,
@@ -17,6 +19,44 @@ const baseRequest = {
 
 const referenceImage = (name: string) =>
   `https://img.berryon.ai/users/user-1/marketing-tools/uploads/${name}.png`;
+
+describe("angle image", () => {
+  it("accepts only camera settings and resource references", () => {
+    const input = {
+      projectId: "00000000-0000-4000-8000-000000000001",
+      imageData: referenceImage("source"),
+      horizontal: -180,
+      vertical: -30,
+      zoom: 10,
+    };
+    expect(angleImageSchema.parse({ ...input, outputSize: { width: 4000, height: 4000 } })).toEqual(
+      input,
+    );
+    for (const extra of [
+      { horizontal: 181 },
+      { vertical: -31 },
+      { vertical: 91 },
+      { zoom: 11 },
+      { imageData: "data:image/png;base64,AAAA" },
+    ])
+      expect(angleImageSchema.safeParse({ ...input, ...extra }).success).toBe(false);
+  });
+  it("fits a single MP on the model grid in either orientation", () => {
+    for (const [width, height] of [
+      [1344, 768],
+      [768, 1344],
+      [4096, 4096],
+      [4000, 500],
+      [384, 512],
+    ]) {
+      const size = angleOutputSize({ width, height })!;
+      expect(size.width * size.height).toBeLessThanOrEqual(1_000_000);
+      expect((size.width % 16) + (size.height % 16)).toBe(0);
+      expect(Math.abs(size.width / size.height / (width / height) - 1)).toBeLessThan(0.02);
+    }
+    expect(angleOutputSize({ width: 0, height: 1 })).toBeNull();
+  });
+});
 
 describe("marketingVideoGenerateSchema", () => {
   it("accepts a text-to-video request without reference images", () => {

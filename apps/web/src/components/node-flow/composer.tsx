@@ -176,7 +176,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   const projectedPrompt =
     active && run
       ? {
-          prompt: run.request.input.prompt,
+          prompt: run.request.kind === "image-edit" ? "" : run.request.input.prompt,
           referenceImages: frozenImage?.referenceImages ?? [],
           error: null,
         }
@@ -225,6 +225,57 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   ) : (
     <FlowIcon name="run-submit" />
   );
+  if (
+    (run?.request.kind === "image-edit" || run?.request.kind === "video-edit") &&
+    lifecycle.kind !== "succeeded"
+  ) {
+    const cost = costLabel(run.request.approvedMicroUsd);
+    return (
+      <div
+        ref={nodeFlowWheelGuard}
+        className="nf-composer nodrag nopan nowheel"
+        style={{ minHeight: 0 }}
+        data-node-id={node.id}
+        data-run-status={lifecycle.kind}
+      >
+        <div className="flex flex-wrap items-center gap-3 p-4 text-sm">
+          <strong>
+            {run.request.kind === "video-edit"
+              ? t(`videoTools.${run.request.input.tool}`)
+              : t(`aiEdit.${run.request.operation}`)}
+          </strong>
+          {cost && <span>{cost}</span>}
+          {lifecycle.labelKey && (
+            <span className="text-muted-foreground">{t(lifecycle.labelKey)}</span>
+          )}
+          {cancellable && (
+            <Button
+              className="ml-auto"
+              variant="outline"
+              disabled={ui.disabled}
+              onClick={() => ui.onCancel(node.id)}
+            >
+              {t("cancelRun")}
+            </Button>
+          )}
+          {lifecycle.canRetry && (
+            <Button
+              className="ml-auto"
+              disabled={ui.disabled || nodeSubmitting}
+              onClick={() => ui.onRetryImageEdit?.(node.id, run.id)}
+            >
+              {t(recovering ? "recoverSubmission" : "retry")}
+            </Button>
+          )}
+          {lifecycle.error && (
+            <span role="alert" className="w-full break-words text-destructive">
+              {lifecycle.error}
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  }
   const submit = (
     <Button
       type="button"

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { GenerationExecutionSpec } from "@repo/generation-core";
 import type {
+  AngleImage,
   DecomposeImageRequest,
   DecomposeImageTaskPayload,
   EditVideo,
@@ -48,6 +49,7 @@ import { prepareMuseReferenceVideos } from "./muse-reference-videos";
 import { rateTableVersion, refreshPricingTariffsIfStale } from "./pricing-tariffs-loader";
 import { evaluateTaskReferenceImages } from "./reference-image-preparation";
 import { recordSecurityEvent } from "./security-audit";
+import { pinToolClip } from "./video-tools";
 
 export { cancelGenerationTasks } from "./generation-task-cancellation";
 
@@ -68,6 +70,7 @@ import {
   type RemoveBackgroundTaskRequest,
   type UpscaleImageTaskRequest,
   type VectorizeImageTaskRequest,
+  verifiedAngleSize,
 } from "./generation-task-pricing";
 import { addQueueMetadata, toSummary } from "./generation-task-queue-metadata";
 import {
@@ -116,6 +119,7 @@ type SubmitGenerationTaskInput =
   | SubmitTaskCommon<"image_upscale", UpscaleImageTaskRequest>
   | SubmitTaskCommon<"image_background_remove", RemoveBackgroundTaskRequest>
   | SubmitTaskCommon<"image_vectorize", VectorizeImageTaskRequest>
+  | SubmitTaskCommon<"image_angle", AngleImage>
   | SubmitTaskCommon<"image_expand", ExpandImageTaskRequest>
   | SubmitTaskCommon<"image_decompose", DecomposeImageRequest | DecomposeImageTaskPayload>;
 
@@ -152,6 +156,7 @@ function getWorkflowMediaInputs(input: SubmitGenerationTaskInput): readonly stri
     input.type === "image_upscale" ||
     input.type === "image_background_remove" ||
     input.type === "image_vectorize" ||
+    input.type === "image_angle" ||
     input.type === "image_expand"
   ) {
     return [input.request.imageData];
@@ -351,6 +356,10 @@ async function submitGenerationTaskInternal(
   ) {
     await assertKlingLongImageReferenceFiles(input.request.referenceImages ?? []);
   }
+  const pinnedClip =
+    input.type === "video_edit" && "tool" in input.request
+      ? await pinToolClip(input.userId, input.request)
+      : undefined;
   let preparedInputUrls = await evaluateTaskReferenceImages(input);
   let museRequest: GenerateVideoTaskRequest | undefined;
   if (prepareMuse && input.type === "video_generate") {
@@ -393,6 +402,13 @@ async function submitGenerationTaskInternal(
       ...input,
       request: pinCatalogVideoRequest(catalogEntry, withoutEmbeddedExecutionSpec(input.request)),
     };
+  }
+  if (input.type === "image_angle") {
+    const request = {
+      ...input.request,
+      outputSize: await verifiedAngleSize(input.request.imageData),
+    };
+    input = { ...input, request };
   }
   const quote = await getTaskQuote(
     museRequest ? { type: "video_generate", request: museRequest } : input,
@@ -476,6 +492,7 @@ async function submitGenerationTaskInternal(
   let executionSpec: GenerationExecutionSpec | null = null;
   if (
     executionEngine === "cloudflare_workflow" ||
+    pinnedClip ||
     museRequest ||
     (preparedInput.type === "video_generate" && isCatalogVideoModelId(preparedInput.request.model))
   ) {
@@ -483,7 +500,9 @@ async function submitGenerationTaskInternal(
       const compiled =
         museRequest && preparedInput.type === "video_generate"
           ? { ...preparedInput, request: museRequest }
-          : preparedInput;
+          : pinnedClip && preparedInput.type === "video_edit"
+            ? { ...preparedInput, request: { ...preparedInput.request, videoUrl: pinnedClip } }
+            : preparedInput;
       executionSpec = compileGenerationExecutionSpec(compiled, provider, { tariffs });
     } catch (error) {
       throw new GenerationTaskSubmissionError(
@@ -544,7 +563,8 @@ async function submitGenerationTaskInternal(
         }),
       };
       if (
-        (source === "marketing_tool" || (source === "ui" && prepareMuse)) &&
+        (source === "marketing_tool" ||
+          (source === "ui" && (prepareMuse || pinnedClip || input.type === "image_angle"))) &&
         !isSelfHostMode() &&
         microUsdToReserve > 0 &&
         options?.approvedMicroUsd === undefined
@@ -563,7 +583,7 @@ async function submitGenerationTaskInternal(
           ? microUsdToReserve > options.approvedMicroUsd
           : microUsdToReserve !== options.approvedMicroUsd)
       ) {
-        if (!options.approvalIsCap)
+        if (!options.approvalIsCap && !pinnedClip)
           throw new GenerationTaskSubmissionError("Slot price changed", 409, "QUOTE_CHANGED");
         throw new GenerationTaskSubmissionError(
           "Price changed. Please confirm again.",

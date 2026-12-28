@@ -8,18 +8,34 @@ import { randomUUID } from "node:crypto";
 import type { KokoroBritishEnglishInput } from "@fal-ai/client/endpoints";
 import { zValidator } from "@hono/zod-validator";
 import {
+  audioGenerateSchema,
   ERROR_CODES,
   getTtsModelConfig,
+  quoteAudioClipMicroUsd,
   quoteTtsMicroUsd,
   type TtsGenerateInput,
   type TtsGenerateResult,
   type TtsVoiceId,
-  ttsGenerateSchema,
 } from "@repo/shared";
 import { Hono } from "hono";
 import { getDb } from "../db";
+import {
+  decodeClipReceipt,
+  encodeClipReceipt,
+  pollClip,
+  submitClip,
+} from "../lib/audio-clip-provider";
 import { getByokOverridesForUser } from "../lib/byok-store";
-import { getActiveFalApiKey, getFalClient, runWithUserMediaByok } from "../lib/media-byok-context";
+import {
+  assertGenerationPromptAllowed,
+  assertGenerationPromptModerated,
+} from "../lib/generation-task-service-helpers";
+import {
+  getActiveApimartCredentials,
+  getActiveFalApiKey,
+  getFalClient,
+  runWithUserMediaByok,
+} from "../lib/media-byok-context";
 import { mediaCdnUrl } from "../lib/media-url";
 import { getSessionOrMock } from "../lib/mock-session";
 import { err, errors, ok } from "../lib/response";
@@ -224,9 +240,12 @@ function ttsAssetTitle(
     : `tts-${input.model}-${input.voiceId}.${extension}`;
 }
 
-async function downloadTtsAudio(url: string): Promise<TtsDownloadResult> {
+async function downloadTtsAudio(url: string, clip: boolean): Promise<TtsDownloadResult> {
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(TTS_DOWNLOAD_TIMEOUT_MS) });
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(TTS_DOWNLOAD_TIMEOUT_MS),
+      ...(clip && { redirect: "error" as const }),
+    });
     if (response.status === 404 || response.status === 410) {
       return { ok: false, reason: "not-found" };
     }
@@ -234,7 +253,21 @@ async function downloadTtsAudio(url: string): Promise<TtsDownloadResult> {
     const contentType =
       response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ?? "";
     if (!contentType.startsWith("audio/")) return { ok: false, reason: "invalid" };
-    const buffer = Buffer.from(await response.arrayBuffer());
+    if (!response.body) return { ok: false, reason: "invalid" };
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let length = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      length += value.byteLength;
+      if (length > TTS_MAX_AUDIO_BYTES) {
+        await reader.cancel();
+        return { ok: false, reason: "invalid" };
+      }
+      chunks.push(value);
+    }
+    const buffer = Buffer.concat(chunks, length);
     if (buffer.length === 0 || buffer.length > TTS_MAX_AUDIO_BYTES) {
       return { ok: false, reason: "invalid" };
     }
@@ -254,34 +287,41 @@ function errorMessage(error: unknown): string {
 
 export const ttsRoute = new Hono().post(
   "/generate",
-  zValidator("json", ttsGenerateSchema),
+  zValidator("json", audioGenerateSchema),
   async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
 
     const userByok = await getByokOverridesForUser(session.user.id);
-    const hasUserFalByok = Boolean(userByok?.falApiKey?.trim());
-    if (!hasUserFalByok && !getActiveFalApiKey())
-      return errors.badRequest(c, "TTS provider is not configured");
+    const input = c.req.valid("json");
+    const { approvedMicroUsd } = input;
+    const clip = "durationSeconds" in input ? input : null;
+    const configured =
+      input.model === "music"
+        ? userByok?.apimartApiKey?.trim() || getActiveApimartCredentials().apiKey
+        : userByok?.falApiKey?.trim() || getActiveFalApiKey();
+    if (!configured) return errors.badRequest(c, "Audio provider is not configured");
 
     const r2Service = c.var.r2Service;
     if (!r2Service.isConfigured()) {
       return errors.serviceUnavailable(c, "Storage is not configured");
     }
-
-    const { approvedMicroUsd, ...input } = c.req.valid("json");
-    const billingApplies = !isSelfHostMode() && !hasUserFalByok;
-    const quote = billingApplies
-      ? quoteTtsMicroUsd({ modelId: input.model, textLength: input.text.length })
-      : null;
+    const quote = isSelfHostMode()
+      ? null
+      : "durationSeconds" in input
+        ? quoteAudioClipMicroUsd(input.model, input.durationSeconds)
+        : quoteTtsMicroUsd({ modelId: input.model, textLength: input.text.length });
     const chargeMicroUsd = quote?.microUsd ?? 0;
-    const effectiveSpeed = getTtsModelConfig(input.model).supportsSpeed ? input.speed : 1;
-    const payloadHash = computeTtsPayloadHash({
-      model: input.model,
-      voiceId: input.voiceId,
-      speed: effectiveSpeed,
-      text: input.text,
-    });
+    const payloadHash = computeTtsPayloadHash(
+      "durationSeconds" in input
+        ? input
+        : {
+            model: input.model,
+            voiceId: input.voiceId,
+            speed: getTtsModelConfig(input.model).supportsSpeed ? input.speed : 1,
+            text: input.text,
+          },
+    );
     const userId = session.user.id;
     const requestKey = input.requestKey ?? randomUUID();
 
@@ -296,7 +336,10 @@ export const ttsRoute = new Hono().post(
           requestKey,
           chargeMicroUsd,
           payloadHash,
-          estimatedBytes: estimateTtsStorageBytes(input.text.length),
+          clip: Boolean(clip),
+          estimatedBytes: clip
+            ? clip.durationSeconds * 24000
+            : estimateTtsStorageBytes(input.text.length),
         }),
       );
     } catch (error) {
@@ -321,6 +364,7 @@ export const ttsRoute = new Hono().post(
       case "unauthorized":
         return errors.unauthorized(c);
       case "in-progress":
+        if (clip) return ok(c, { pending: true as const }, 202);
         return err(
           c,
           409,
@@ -334,6 +378,8 @@ export const ttsRoute = new Hono().post(
           "The generated voiceover file was deleted. Generate a new voiceover.",
           "TTS_ASSET_MISSING",
         );
+      case "submit-unknown":
+        return err(c, 502, "Could not confirm the audio submission", "AUDIO_SUBMIT_UNKNOWN");
       case "attempts-exhausted":
         return err(
           c,
@@ -387,8 +433,55 @@ export const ttsRoute = new Hono().post(
 
     // A retry of an already-synthesized request resumes from the persisted provider result instead
     // of paying the provider a second time (R2).
+    let measuredDuration: number | null = null;
     let audioUrl: string | null = admission.providerAudioUrl;
-    if (audioUrl) {
+    if ("durationSeconds" in input) {
+      if (!audioUrl) {
+        try {
+          const prompt = { prompt: input.text };
+          assertGenerationPromptAllowed(prompt);
+          await assertGenerationPromptModerated(prompt);
+        } catch {
+          await recordFailure(ERROR_CODES.GENERATION_CONTENT_BLOCKED);
+          return err(c, 403, "Not allowed", ERROR_CODES.GENERATION_CONTENT_BLOCKED);
+        }
+      }
+      try {
+        const stored = audioUrl ? decodeClipReceipt(audioUrl) : null;
+        const result =
+          stored && "url" in stored
+            ? stored
+            : await runWithUserMediaByok(userByok, async () =>
+                stored ? pollClip(input, stored.taskId) : submitClip(input),
+              );
+        if (result === "failed") {
+          await recordFailure("AUDIO_TASK_FAILED", { clearProviderAudioUrl: true });
+          return err(c, 502, "Audio generation failed", "AUDIO_TASK_FAILED");
+        }
+        const receipt = result === "waiting" ? stored : result;
+        if (!receipt) throw new Error("Missing audio task");
+        const waiting = "taskId" in receipt;
+        const persisted = await recordTtsProviderResult({
+          userId,
+          requestId,
+          attemptCount,
+          providerAudioUrl: encodeClipReceipt(receipt),
+          waiting,
+        });
+        if (!persisted) return errors.conflict(c, "Audio request superseded");
+        if (waiting) return ok(c, { pending: true as const }, 202);
+        audioUrl = receipt.url;
+        measuredDuration = receipt.durationSeconds;
+      } catch {
+        await recordFailure(audioUrl ? "AUDIO_POLL_FAILED" : "AUDIO_SUBMIT_UNKNOWN");
+        return err(
+          c,
+          502,
+          "Audio generation unavailable",
+          audioUrl ? "AUDIO_POLL_FAILED" : "AUDIO_SUBMIT_UNKNOWN",
+        );
+      }
+    } else if (audioUrl) {
       console.info("[TTS] Reusing persisted provider result:", { requestId });
     } else {
       try {
@@ -422,8 +515,12 @@ export const ttsRoute = new Hono().post(
       }
     }
 
-    const download = await downloadTtsAudio(audioUrl);
+    const download = await downloadTtsAudio(audioUrl, Boolean(clip));
     if (!download.ok) {
+      if (clip) {
+        await recordFailure("AUDIO_DOWNLOAD_FAILED");
+        return err(c, 502, "Audio download failed", "AUDIO_DOWNLOAD_FAILED");
+      }
       if (download.reason === "not-found") {
         // The stored provider URL expired: drop it so the next attempt may synthesize again.
         await recordFailure("TTS_PROVIDER_RESULT_EXPIRED", { clearProviderAudioUrl: true });
@@ -482,9 +579,13 @@ export const ttsRoute = new Hono().post(
       return err(c, 502, "TTS audio upload failed", "TTS_UPLOAD_FAILED");
     }
 
-    const title = ttsAssetTitle(input, audio.contentType);
+    const title =
+      "durationSeconds" in input
+        ? `${input.model}-${requestId.slice(0, 8)}.${extension}`
+        : ttsAssetTitle(input, audio.contentType);
     // MP3 (ElevenLabs/MiniMax) is not a RIFF/WAVE file: duration stays null instead of guessing.
-    const durationSeconds = extension === "wav" ? readWavDurationSeconds(audio.buffer) : null;
+    const durationSeconds =
+      extension === "wav" ? readWavDurationSeconds(audio.buffer) : measuredDuration;
     let completion: Awaited<ReturnType<typeof completeTtsRequest>>;
     try {
       completion = await getDb().transaction((tx) =>
@@ -493,12 +594,19 @@ export const ttsRoute = new Hono().post(
           requestId,
           attemptCount,
           chargeMicroUsd,
-          metadata: {
-            model: input.model,
-            voiceId: input.voiceId,
-            charCount: input.text.length,
-            supplierMicroUsd: quote?.supplierMicroUsd ?? 0,
-          },
+          metadata:
+            "durationSeconds" in input
+              ? {
+                  model: input.model,
+                  durationSeconds: input.durationSeconds,
+                  supplierMicroUsd: quote?.supplierMicroUsd ?? 0,
+                }
+              : {
+                  model: input.model,
+                  voiceId: input.voiceId,
+                  charCount: input.text.length,
+                  supplierMicroUsd: quote?.supplierMicroUsd ?? 0,
+                },
           title,
           r2Key: key,
           r2Url,

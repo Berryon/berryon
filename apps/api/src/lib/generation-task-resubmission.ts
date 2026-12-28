@@ -196,6 +196,8 @@ async function quoteStoredGenerationTask(task: StoredGenerationTask, runtime: Qu
   if (tagged.operation === "inpaint" && task.providerModel === NANO_BANANA_3_MODEL_ID) {
     return getTaskQuote({ type: "image_inpaint", request: tagged.payload }, runtime);
   }
+  if (tagged.operation === "angle")
+    return getTaskQuote({ type: "image_angle", request: tagged.payload }, runtime);
   if (tagged.operation === "expand") {
     return getTaskQuote({ type: "image_expand", request: tagged.payload }, runtime);
   }

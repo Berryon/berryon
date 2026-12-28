@@ -5,7 +5,11 @@ import type {
   LayerMetadata,
   TaggedImageTaskPayload,
 } from "@repo/shared";
-import { extractImageTaskPayload, extractVideoTaskPayload } from "@repo/shared";
+import {
+  extractImageTaskPayload,
+  extractVideoEditTaskPayload,
+  extractVideoTaskPayload,
+} from "@repo/shared";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, aiUsageHistory, generationTasks } from "../db/schema";
@@ -63,6 +67,7 @@ function getOperationLabel(
   if (type === "video_generate") return "text-to-video";
   if (!tagged) return "text-to-image";
   if (tagged.operation === "upscale") return "upscale";
+  if (tagged.operation === "angle") return "angle";
   if (tagged.operation === "bg_remove") return "remove-background";
   if (tagged.operation === "vectorize") return "vectorize";
   if (tagged.operation === "decompose") return "decompose";
@@ -101,6 +106,8 @@ function getAiImageLabels(
       model: providerModel,
     };
   }
+  if (tagged.operation === "angle")
+    return { prompt: "Multi-angle", negativePrompt: null, model: providerModel };
   if (tagged.operation === "expand" || tagged.operation === "inpaint") {
     return {
       prompt: tagged.payload.prompt || "Expand image",
@@ -305,7 +312,8 @@ export async function finalizeGenerationTaskSuccess(
 
     const taggedVideo =
       task.type === "video_generate" ? extractVideoTaskPayload(task.requestPayload) : undefined;
-    const videoRequest = taggedVideo?.payload ?? (task.requestPayload as EditVideo);
+    const videoRequest =
+      taggedVideo?.payload ?? extractVideoEditTaskPayload(task.requestPayload).payload;
     const sourceVideo =
       task.type === "video_edit"
         ? await tx

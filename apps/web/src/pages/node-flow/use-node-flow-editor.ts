@@ -112,6 +112,11 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
   const [clipboardText, setClipboardText] = useState<string | null>(null);
   const [pasteSequence] = useState(createNodeFlowPasteSequence);
   const [history] = useState(createNodeFlowHistory);
+  const historyEpoch = useRef(flow.historyEpoch);
+  if (historyEpoch.current !== flow.historyEpoch) {
+    history.reset();
+    historyEpoch.current = flow.historyEpoch;
+  }
   const [imagePreferences] = useState(() => {
     const defaultModel = env.VITE_SELF_HOST_MODE ? SELF_HOST_IMAGE_MODEL : undefined;
     try {
@@ -266,7 +271,7 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
   }, [pasteSequence]);
 
   const commit = useCallback(
-    (update: (document: NodeFlowDocument) => NodeFlowDocument, group?: string) => {
+    (update: (document: NodeFlowDocument) => NodeFlowDocument, group?: string): boolean => {
       let accepted = false;
       try {
         if (flow.conflict) return false;
@@ -509,6 +514,7 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     (
       id: string,
       update: Partial<Pick<NodeFlowNode, "title" | "draft" | "media" | "text" | "size">>,
+      generatedAudio = false,
     ) => {
       return commit(
         (document) => ({
@@ -526,7 +532,7 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
             return merged;
           }),
         }),
-        `edit-${id}`,
+        generatedAudio ? `audio-result:${id}` : `edit-${id}`,
       );
     },
     [commit],
@@ -816,14 +822,23 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     selectedEdges,
     commit,
     addNode,
+    recordImageEdit(nodeId: string, before: NodeFlowDocument, after: NodeFlowDocument) {
+      history.record(before, after);
+      pendingSelection.current = new Set([nodeId]);
+    },
     addImageNodes: createNodeFlowImageNodeInserter(commit, pendingSelection),
     getNewNodeSize,
     branch,
     ...resultActions,
     updateNode,
+    setAudioPending: history.setAudioPending,
     updateImageDraft,
     selectImageModel,
     getImageModelDraft: imagePreferences.forModel,
+    getNewNodeDraft: (type: "image" | "video") => {
+      if (type === "image") return imagePreferences.forNewNode();
+      return env.VITE_SELF_HOST_MODE ? { video: selfHostVideoDraft(false) } : {};
+    },
     resizeNode,
     layoutNodes,
     setNodePin,
@@ -848,6 +863,9 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     redo,
     canUndo: history.canUndo(),
     canRedo: history.canRedo(),
+    undoGroup: history.currentGroup(),
     graph,
   };
 }
+
+export type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;

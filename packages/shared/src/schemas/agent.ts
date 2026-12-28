@@ -11,6 +11,13 @@ import {
   generationTaskStatusSchema,
 } from "./generation-task";
 import { mediaReferenceSchema } from "./media-reference";
+import {
+  editFlowActionSchema,
+  flowAgentEditResultSchema,
+  flowAgentRunReportSchema,
+  requestFlowMediaActionSchema,
+  requestFlowRunActionSchema,
+} from "./node-flow-agent";
 
 export const AGENT_RUN_STATUSES = [
   "running",
@@ -248,6 +255,9 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
   generationTaskSubmittedActionSchema,
   createScriptActionSchema,
   updateScriptActionSchema,
+  editFlowActionSchema,
+  requestFlowRunActionSchema,
+  requestFlowMediaActionSchema,
 ]);
 
 // --- Action status schema (SSE action_status events) ---
@@ -321,7 +331,11 @@ export const actionStatusSchema = z.object({
   webSearch: z
     .object({
       mode: agentWebSearchModeSchema.optional(),
-      cardLanguage: z.enum(["zh", "en"]).optional(),
+      cardLanguage: z.enum(["en", "zh"]).optional(),
+      referenceLocale: z
+        .string()
+        .regex(/^[a-z]{2,3}$/)
+        .optional(),
       cards: z.array(inspirationCardSchema).max(4).optional(),
       sources: z.array(agentWebSearchSourceSchema).max(5),
       retrievedAt: z.iso.datetime(),
@@ -337,7 +351,33 @@ export const actionStatusSchema = z.object({
 
 // --- Persisted chat message segment schemas ---
 
+const conversationLanguage = z
+  .object({
+    tag: z.string().regex(/^(?:[a-z]{2,3}|und-Latn)$/),
+    explicit: z.boolean(),
+  })
+  .optional();
+
+export const agentInspirationIntentSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("similar"), cardId: z.uuid() }),
+  z.object({
+    kind: z.literal("plan"),
+    selections: z
+      .array(
+        z.object({
+          cardId: z.uuid(),
+          role: z.enum(["light", "composition", "palette", "material"]),
+        }),
+      )
+      .min(1)
+      .max(4),
+  }),
+]);
+export type AgentInspirationIntent = z.infer<typeof agentInspirationIntentSchema>;
+
 export const agentMessageTextSegmentSchema = z.object({
+  inspiration: agentInspirationIntentSchema.optional(),
+  conversationLanguage,
   type: z.literal("text"),
   content: z.string(),
 });
@@ -357,6 +397,7 @@ export const agentMessageReferenceItemSchema = z.object({
 });
 
 export const agentMessageReferencesSegmentSchema = z.object({
+  conversationLanguage,
   type: z.literal("references"),
   items: z.array(agentMessageReferenceItemSchema).min(1).max(16),
 });
@@ -399,6 +440,7 @@ export const agentComposerReferenceItemSchema = z.object({
 });
 
 export const agentComposerTextSegmentSchema = z.object({
+  inspiration: agentInspirationIntentSchema.optional(),
   type: z.literal("text"),
   content: z.string().max(10_000),
 });
@@ -414,6 +456,7 @@ export const agentComposerSkillSegmentSchema = z.object({
 });
 
 export const agentMessageSkillSegmentSchema = z.object({
+  conversationLanguage,
   type: z.literal("skill"),
   skill: agentSkillMetadataSchema,
   source: z.enum(["user_selected", "inherited"]).optional(),
@@ -457,7 +500,8 @@ export const agentMessageSegmentSchema = z.discriminatedUnion("type", [
   agentMessageBrandKitSegmentSchema,
   agentMessageErrorSegmentSchema,
   agentMessageSkillSegmentSchema,
-  agentMessagePinsSegmentSchema,
+  agentMessagePinsSegmentSchema.extend({ conversationLanguage }),
+  flowAgentRunReportSchema,
 ]);
 
 // --- Agent Runtime v2 event schemas ---
@@ -509,6 +553,7 @@ export const agentToolStatusEventSchema = agentEventBaseSchema.extend({
     mutatesCanvas: z.boolean().optional(),
     costsCredits: z.boolean().optional(),
     canvasContext: agentContextSchema.optional(),
+    flowResult: flowAgentEditResultSchema.optional(),
   }),
 });
 
@@ -622,6 +667,10 @@ export type AgentSteerListResponse = z.infer<typeof agentSteerListResponseSchema
 export type AgentSteeringApplied = z.infer<typeof agentSteeringAppliedSchema>;
 
 export const agentEventSchema = z.discriminatedUnion("type", [
+  agentEventBaseSchema.extend({
+    type: z.literal("flow_proposal"),
+    payload: requestFlowRunActionSchema,
+  }),
   agentEventBaseSchema.extend({ type: z.literal("question"), payload: agentQuestionReceiptSchema }),
   agentTextSegmentEventSchema,
   agentToolCallEventSchema,

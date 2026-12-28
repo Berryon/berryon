@@ -79,7 +79,12 @@ import { redactInlineImageBlocks } from "./pin-prompt";
 import { compactMemoryAfterRun, prepareProjectMemory } from "./project-memory";
 import type { AgentRecentStepSummary } from "./prompt";
 import { availableImageReferences, buildConversationReferenceCatalog } from "./prompt-messages";
-import { resolveAgentResponseLanguage } from "./response-language";
+import {
+  conversationLanguage,
+  languageHistory,
+  languageInput,
+  withConversationLanguage,
+} from "./response-language";
 import { loadAgentSkillVersion } from "./skill-history";
 import { getProductSkillMetadata, snapshotForStorage } from "./skill-registry";
 import {
@@ -119,18 +124,6 @@ export type ChatRequest = Omit<ParsedChatRequest, "message"> & {
   persistedContent: AgentMessageSegment[];
   pins?: ReturnType<typeof normalizeUserMessage>["pins"];
 };
-
-/** The words a user typed in one message: text segments and pin notes, without @labels. */
-function userTextOf(content: AgentMessageSegment[]): string {
-  return content
-    .flatMap((segment) => {
-      if (segment.type === "text") return [segment.content];
-      if (segment.type === "pins")
-        return segment.items.flatMap((pin) => (pin.note ? [pin.note] : []));
-      return [];
-    })
-    .join("\n");
-}
 
 const chatRoute = new Hono();
 chatRoute.onError((error, c) => {
@@ -278,7 +271,7 @@ chatRoute.post("/", async (c) => {
   const rateLimitResult = await agentChatRateLimit(session.user.id);
   if (rateLimitResult) return rateLimitResult.response(c);
 
-  const [mediaAccessResult, moodboardContext, retrySkill, dbMessages] = await Promise.all([
+  const [mediaAccessResult, moodboardContext, retrySkill, historyResult] = await Promise.all([
     assertMediaResourceAccess(session.user.id, [
       ...(body.referenceImages ?? []),
       ...collectMediaReferences(body.canvasContext),
@@ -296,7 +289,7 @@ chatRoute.post("/", async (c) => {
           body.selectedSkillVersion,
         )
       : Promise.resolve(undefined),
-    body.quoteToken ? Promise.resolve([]) : loadRecentAgentMessageHistory(body.projectId),
+    loadRecentAgentMessageHistory(body.projectId, session.user.id, Boolean(body.quoteToken)),
   ]);
 
   if (!mediaAccessResult.ok) {
@@ -330,7 +323,13 @@ chatRoute.post("/", async (c) => {
     return errors.notFound(c, "Moodboard not found");
   }
 
-  if (body.quoteToken) return submitQuotedChat(c, body, session.user.id, session.session.id);
+  const { messages: dbMessages, earlierLanguage } = historyResult;
+  const history = languageHistory(dbMessages, session.user.id);
+  if (earlierLanguage)
+    history.unshift([{ type: "text", content: "", conversationLanguage: earlierLanguage }]);
+  const responseLanguage = conversationLanguage(body.persistedContent, history, body.uiLocale);
+  if (body.quoteToken)
+    return submitQuotedChat(c, body, session.user.id, session.session.id, responseLanguage);
   if (body.roleBindings) return errors.badRequest(c, "Approve a quote for the bound inputs");
 
   if (body.selectedSkillVersion && !retrySkill)
@@ -339,19 +338,16 @@ chatRoute.post("/", async (c) => {
     role: m.role as "user" | "assistant",
     content: m.content,
   }));
-  const priorUserTexts = dbMessages
-    .filter((message) => message.role === "user")
-    .map((message) => userTextOf(message.content))
-    .filter(Boolean);
-  const responseLanguage = resolveAgentResponseLanguage({
-    currentText: userTextOf(body.persistedContent),
-    priorUserTexts,
-    uiLocale: body.uiLocale,
-  });
+  const userHistory = dbMessages
+    .filter((m) => m.role === "user" && m.userId === session.user.id)
+    .map((m) => m.content);
+  const priorUserTexts = userHistory.map(languageInput).filter(Boolean);
 
   const skillRoute = routeProductSkill({
     message: body.content
-      ? body.content.flatMap((part) => (part.type === "text" ? [part.content] : [])).join("")
+      ? body.content
+          .flatMap((part) => (part.type === "text" && !part.inspiration ? [part.content] : []))
+          .join("")
       : body.message,
     photos: body.referenceImages,
     selectedSkillId: body.selectedSkillId,
@@ -382,7 +378,7 @@ chatRoute.post("/", async (c) => {
       skillSnapshot: skillRoute.skill && snapshotForStorage(skillRoute.skill),
       userMessage: {
         text: body.message,
-        content: body.persistedContent,
+        content: withConversationLanguage(body.persistedContent, responseLanguage),
       },
       assistantCompletion: {
         text,
@@ -541,9 +537,11 @@ chatRoute.post("/", async (c) => {
     ...dbMessages
       .filter((message) => message.role === "user")
       .flatMap((message) =>
-        message.content.flatMap((segment) => (segment.type === "text" ? [segment.content] : [])),
+        message.content.flatMap((segment) =>
+          segment.type === "text" && !segment.inspiration ? [segment.content] : [],
+        ),
       ),
-    body.message,
+    languageInput(body.persistedContent),
   ].join("\n");
   const taskSummaries = generationTaskContext.summaries;
   const referenceImages = body.referenceImages;
@@ -643,7 +641,7 @@ chatRoute.post("/", async (c) => {
     clientSubmissionId: body.clientSubmissionId,
     userMessage: {
       text: body.message,
-      content: body.persistedContent,
+      content: withConversationLanguage(body.persistedContent, responseLanguage),
     },
   });
   if (!started.duplicate) {
@@ -698,7 +696,7 @@ chatRoute.post("/", async (c) => {
     userId: session.user.id,
     userMessage: body.message,
     copySources: [
-      userTextOf(body.persistedContent),
+      languageInput(body.persistedContent),
       ...priorUserTexts.slice().reverse(),
       ...(preparedMemory.memory?.content.decisions ?? []),
       ...(preparedMemory.memory?.content.constraints ?? []),
