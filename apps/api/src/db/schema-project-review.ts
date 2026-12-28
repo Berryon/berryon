@@ -115,3 +115,27 @@ export const projectReviewPresence = pgTable(
     index("project_review_presence_expiry_idx").on(t.projectId, t.expiresAt),
   ],
 );
+
+export const flowShareLinks = pgTable("flow_share_links", {
+  projectId: uuid("project_id")
+    .primaryKey()
+    .references(() => projects.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull(),
+  token: text("token").notNull(),
+  allowCopy: boolean("allow_copy").notNull().default(false),
+});
+
+export const flowShareCopies = pgTable(
+  "flow_share_copies",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    mutationId: uuid("mutation_id").notNull(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.tokenHash, t.mutationId] })],
+);

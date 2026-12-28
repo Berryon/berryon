@@ -133,3 +133,40 @@ export function toFlowShowcaseDocument(document: NodeFlowDocument): NodeFlowDocu
     }),
   };
 }
+
+export function mapFlowMedia(document: NodeFlowDocument, map: (url: string) => string) {
+  const result = structuredClone(document);
+  for (const node of result.nodes) {
+    if (node.media) node.media.url = map(node.media.url);
+    if (node.imageDisplayMetadata)
+      node.imageDisplayMetadata.url = map(node.imageDisplayMetadata.url);
+    for (const part of node.draft.promptParts ?? []) {
+      if (part.type !== "asset") continue;
+      part.media.url = map(part.media.url);
+      if (part.previewUrl) part.previewUrl = map(part.previewUrl);
+    }
+  }
+  for (const shot of result.timeline?.shots ?? []) {
+    if (shot.voiceoverUrl) shot.voiceoverUrl = map(shot.voiceoverUrl);
+  }
+  const audio = result.timeline?.audio;
+  if (audio?.musicUrl) audio.musicUrl = map(audio.musicUrl);
+  return result;
+}
+
+export type SharedFlowNode = Pick<
+  NodeFlowDocument["nodes"][number],
+  "id" | "type" | "position" | "title" | "text" | "size"
+> & {
+  prompt: string;
+  negativePrompt?: string;
+  media: string | null;
+  references: { title: string; media: string | null }[];
+};
+
+export type SharedFlow = {
+  name: string;
+  allowCopy: boolean;
+  nodes: SharedFlowNode[];
+  edges: NodeFlowDocument["edges"];
+};

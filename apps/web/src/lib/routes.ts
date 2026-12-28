@@ -18,6 +18,7 @@ export const ROUTES = {
   ASSETS: "/assets",
   MOODBOARDS: "/moodboards",
   MOODBOARD_DETAIL: "/moodboards/:id",
+  SHARED_FLOW: "/review/flow/:projectId",
   REVIEW: "/review/project/:projectId",
   REVIEW_INVITE: "/review/invite/:token",
   CANVAS_NEW: "/canvas/new",
