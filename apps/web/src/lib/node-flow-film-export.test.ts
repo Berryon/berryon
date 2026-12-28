@@ -41,8 +41,11 @@ test("cancelling a live MP4 stops frame submission and releases the video and en
     }
   }
   const mocks: Record<string, unknown> = {
-    window: {},
-    document: { createElement: (tag: string) => (tag === "video" ? video : canvas) },
+    window: { location: new URL("http://localhost/") },
+    document: {
+      documentElement: {},
+      createElement: (tag: string) => (tag === "video" ? video : canvas),
+    },
     fetch: async () => new Response(null, { status: 404 }),
     VideoEncoder: Encoder,
     AudioEncoder: Encoder,
