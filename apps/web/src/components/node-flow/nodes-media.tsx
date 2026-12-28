@@ -1,4 +1,4 @@
-import { CameraIcon, ImageIcon, PlayIcon, VideoCameraIcon } from "@phosphor-icons/react";
+import { CameraIcon, PlayIcon } from "@phosphor-icons/react";
 import type { NodeFlowMedia, NodeFlowNode } from "@repo/shared";
 import { useStore } from "@xyflow/react";
 import { useEffect, useRef, useState } from "react";
@@ -9,14 +9,16 @@ import { getMediaControlsLayout } from "@/components/canvas/media-interaction-po
 import { zoomStable } from "@/components/canvas/media-label-view";
 import { MediaPlaceholder } from "@/components/canvas/media-placeholder";
 import { Button } from "@/components/ui/button";
-import { useNodeFlowUI } from "./context";
+import { type NodeFlowUIContextValue, useOptionalNodeFlowUI } from "./context";
+import { NodeFlowMediaLoadError } from "./media-load-error";
+import { NODE_TITLE_ICONS } from "./nodes-frame";
 import { NodeFlowPrimaryImage } from "./primary-image";
 
 export const NODE_CORNER_BUTTON =
   "nodrag nopan nowheel absolute z-20 h-8 rounded-[6px] bg-black/55 px-2.5 text-xs text-white hover:bg-black/75 hover:text-white [&_svg]:size-4";
 
 function NodeFlowEmptyFrame({ node }: { node: NodeFlowNode }) {
-  const Icon = node.type === "video" ? VideoCameraIcon : ImageIcon;
+  const Icon = NODE_TITLE_ICONS[node.type];
   const prompt = node.draft.prompt.trim();
   return (
     <div className="berry-media flex h-full w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl p-4 text-center">
@@ -43,6 +45,7 @@ function NodeFlowClip({
   width,
   height,
   active,
+  playOnActivate = false,
   onPreview,
   onCaptureFrame,
 }: {
@@ -51,12 +54,15 @@ function NodeFlowClip({
   width: number;
   height: number;
   active: boolean;
+  playOnActivate?: boolean;
   onPreview: () => void;
   onCaptureFrame?: (time: number) => void;
 }) {
   const { t } = useTranslation("nodeFlow");
   const player = useRef<CanvasPlayerHandle>(null);
   const [previewing, setPreviewing] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
   const layout = useStore(({ transform: [, , zoom] }) => {
     const visibleWidth = width * zoom;
     if (visibleWidth >= 240) return "full";
@@ -71,9 +77,13 @@ function NodeFlowClip({
     if (handle) handle.restore({ ...handle.read(), currentTime: 0, playing: false });
     setPreviewing(false);
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new file starts without the old failure
+  useEffect(() => setFailed(false), [media.url]);
   useEffect(() => {
-    if (!active) player.current?.pause();
-  }, [active]);
+    const handle = player.current;
+    if (!active) handle?.pause();
+    else if (playOnActivate) handle?.restore({ ...handle.read(), muted: false, playing: true });
+  }, [active, playOnActivate]);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: hover only previews; the selected clip has keyboard controls.
     <div
@@ -87,6 +97,9 @@ function NodeFlowClip({
       onMouseLeave={() => {
         if (previewing && !active) stopPreview();
         else setPreviewing(false);
+      }}
+      onErrorCapture={(event) => {
+        if (event.target instanceof HTMLVideoElement) setFailed(true);
       }}
     >
       <div
@@ -102,6 +115,7 @@ function NodeFlowClip({
         />
       </div>
       <CanvasVideoPlayer
+        key={attempt}
         className="has-[[data-video-buffering]]:bg-transparent"
         src={media.url}
         label={label}
@@ -113,7 +127,17 @@ function NodeFlowClip({
         useCanvasZoomVar
         onOpenFullscreen={onPreview}
       />
-      {!active && !previewing && (
+      {failed && (
+        <NodeFlowMediaLoadError
+          message={t("results.previewFailed")}
+          retryLabel={t("media.retry")}
+          onRetry={() => {
+            setFailed(false);
+            setAttempt((value) => value + 1);
+          }}
+        />
+      )}
+      {!active && !previewing && !failed && (
         <span
           className="pointer-events-none absolute top-1/2 left-1/2 grid size-9 place-items-center rounded-full border border-white/70 bg-black/55 text-white"
           style={{ transform: "translate(-50%, -50%) scale(var(--canvas-inv-zoom, 1))" }}
@@ -144,7 +168,7 @@ function NodeFlowClip({
   );
 }
 
-const OWN_DOUBLE_CLICK =
+export const NODE_OWN_CONTROLS =
   "button, input, textarea, select, a, [role='toolbar'], [role='button'], [role='slider'], [role='alert'], [contenteditable], [data-results-gallery]";
 
 export function NodeFlowMediaContent({
@@ -152,18 +176,22 @@ export function NodeFlowMediaContent({
   media,
   size,
   active,
+  playOnActivate,
   onPreview,
   onCaptureFrame,
+  onImageLoad,
 }: {
   node: NodeFlowNode;
   media: NodeFlowMedia | null;
   size: { width: number; height: number };
   active: boolean;
+  playOnActivate?: boolean;
   onPreview: () => void;
   onCaptureFrame?: (time: number) => void;
+  onImageLoad?: NodeFlowUIContextValue["onImageLoad"];
 }) {
   const { t } = useTranslation("nodeFlow");
-  const ui = useNodeFlowUI();
+  const ui = useOptionalNodeFlowUI();
   const lastPointerType = useRef<string | null>(null);
   if (!media) return <NodeFlowEmptyFrame node={node} />;
   return (
@@ -174,9 +202,9 @@ export function NodeFlowMediaContent({
         lastPointerType.current = event.pointerType;
       }}
       onDoubleClick={(event) => {
-        if (lastPointerType.current === "touch" || ui.referencePickTarget) return;
+        if (lastPointerType.current === "touch" || ui?.referencePickTarget) return;
         const { target } = event;
-        if (target instanceof Element && target.closest(OWN_DOUBLE_CLICK)) return;
+        if (target instanceof Element && target.closest(NODE_OWN_CONTROLS)) return;
         event.preventDefault();
         event.stopPropagation();
         onPreview();
@@ -186,9 +214,9 @@ export function NodeFlowMediaContent({
         <NodeFlowPrimaryImage
           media={media}
           alt={node.title || t("media.image")}
-          zoom={ui.imageDisplayZoom}
+          zoom={ui?.imageDisplayZoom ?? 1}
           onImageLoad={(loadedMedia, dimensions) =>
-            ui.onImageLoad(node.id, loadedMedia, dimensions)
+            (onImageLoad ?? ui?.onImageLoad)?.(node.id, loadedMedia, dimensions)
           }
         />
       ) : (
@@ -198,6 +226,7 @@ export function NodeFlowMediaContent({
           width={size.width}
           height={size.height}
           active={active}
+          playOnActivate={playOnActivate}
           onPreview={onPreview}
           onCaptureFrame={onCaptureFrame}
         />

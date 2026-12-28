@@ -11,11 +11,11 @@ import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { zoomStable } from "@/components/canvas/media-label-view";
 import { cn } from "@/lib/utils";
-import { useNodeFlowUI } from "./context";
+import { useOptionalNodeFlowUI } from "./context";
 
 const NodeFlowEdge = memo(function NodeFlowEdge(props: EdgeProps) {
   const { t } = useTranslation("nodeFlow");
-  const ui = useNodeFlowUI();
+  const ui = useOptionalNodeFlowUI();
   const [edgeHovered, setEdgeHovered] = useState(false);
   const [buttonHovered, setButtonHovered] = useState(false);
   const hovered = edgeHovered || buttonHovered;
@@ -43,7 +43,7 @@ const NodeFlowEdge = memo(function NodeFlowEdge(props: EdgeProps) {
           transition: "stroke-opacity 150ms",
         }}
       />
-      {!props.data?.command && (
+      {ui && !props.data?.command && (
         <EdgeLabelRenderer>
           <button
             type="button"

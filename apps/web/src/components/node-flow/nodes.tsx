@@ -1,10 +1,3 @@
-import {
-  ImageIcon,
-  PlaylistIcon,
-  TextTIcon,
-  VideoCameraIcon,
-  WaveformIcon,
-} from "@phosphor-icons/react";
 import type { NodeFlowNode, NodeFlowRunRecord } from "@repo/shared";
 import {
   type NodeProps,
@@ -15,11 +8,7 @@ import {
 } from "@xyflow/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  MediaLabelDimensions,
-  mediaLabelColor,
-  zoomStable,
-} from "@/components/canvas/media-label-view";
+import { zoomStable } from "@/components/canvas/media-label-view";
 import { downloadFileWithFallback } from "@/lib/download-utils";
 import {
   canConnectNodeFlow,
@@ -40,6 +29,7 @@ import { useNodeFlowUI } from "./context";
 import { NodeFlowMediaPreview } from "./media-preview";
 import { isNodeFlowActivityBusy, NodeFlowRunStatus } from "./node-flow-run-status";
 import { NodeFlowNodeTitle } from "./node-title";
+import { NODE_TITLE_ICONS, NodeFlowFrame } from "./nodes-frame";
 import { NodeFlowMediaContent } from "./nodes-media";
 import { NodeFlowPort } from "./nodes-port";
 import { NodeFlowPreviewedNode } from "./nodes-preview";
@@ -52,14 +42,6 @@ import { NodeFlowTextEditor } from "./text-editor";
 import { NodeFlowTextBody } from "./text-node";
 import "./nodes.css";
 import "./pin-badge.css";
-
-const TITLE_ICONS = {
-  image: ImageIcon,
-  video: VideoCameraIcon,
-  text: TextTIcon,
-  audio: WaveformIcon,
-  playlist: PlaylistIcon,
-} as const;
 
 const RESIZE_HANDLE = {
   width: 9,
@@ -93,7 +75,6 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
   const selectedNodesCount = useStore(
     (state) => state.nodes.filter((item) => item.selected).length,
   );
-  const roomForDimensions = useStore((state) => (width ?? 0) * state.transform[2] >= 200);
   const connection = useConnection((state) => ({
     fromNodeId: state.fromNode?.id ?? null,
     fromHandleType: state.fromHandle?.type ?? null,
@@ -153,39 +134,25 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
   const activity = ui.nodeActivity ? ui.nodeActivity(id) : submitting;
   const busy = active || isNodeFlowActivityBusy(activity);
   const editable = onlySelected && !picking && !resultsOpen;
-  const dimensions =
-    displayMedia?.width && displayMedia.height
-      ? `${displayMedia.width} × ${displayMedia.height}`
-      : null;
   return (
     <>
-      <section
+      <NodeFlowFrame
         aria-label={title}
+        type={node.type}
+        media={displayMedia}
+        size={size}
+        selected={selected}
+        labelHidden={resultsOpen}
         className={cn(
-          "group/node relative rounded-xl text-foreground outline",
-          "fade-in zoom-in-95 animate-in duration-200 motion-reduce:animate-none",
-          "[.nf-node-exiting_&]:fade-out [.nf-node-exiting_&]:zoom-out-95 [.nf-node-exiting_&]:pointer-events-none [.nf-node-exiting_&]:animate-out [.nf-node-exiting_&]:fill-mode-forwards",
-          selected && "outline-foreground/85",
-          !selected && isMedia && "outline-transparent hover:outline-foreground/35",
-          !selected && !isMedia && "outline-border hover:outline-foreground/35",
-          !isMedia && "bg-card",
           pickCandidate && "cursor-pointer",
           (pickCandidate || connectionCandidate) && "hover:outline-foreground",
           ((picking && !pickTarget && !pickCandidate) || connectionUnavailable) &&
             "cursor-not-allowed opacity-35",
         )}
-        style={{ ...size, outlineWidth: zoomStable(selected ? 2 : 1) }}
-      >
-        <header
-          className={cn(
-            "absolute bottom-full left-0 z-10 flex w-full items-center justify-between",
-            resultsOpen && "invisible",
-          )}
-          style={{ gap: zoomStable(8) }}
-        >
+        label={
           <NodeFlowNodeTitle
             nodeId={id}
-            icon={TITLE_ICONS[node.type]}
+            icon={NODE_TITLE_ICONS[node.type]}
             title={node.title}
             fallback={title}
             selected={selected}
@@ -202,12 +169,8 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
               />
             )}
           </NodeFlowNodeTitle>
-          {dimensions && roomForDimensions && (
-            <span className={cn("shrink-0", !selected && "hidden group-hover/node:block")}>
-              <MediaLabelDimensions value={dimensions} color={mediaLabelColor(selected)} />
-            </span>
-          )}
-        </header>
+        }
+      >
         {isMedia && node.media && !previewing && resultCount > 1 && (
           <NodeFlowResultsGallery
             node={node}
@@ -259,7 +222,7 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
           />
         )}
         {pickTarget && <NodeFlowReferencePickTarget />}
-      </section>
+      </NodeFlowFrame>
       <NodeFlowPort id={id} direction="input" locked={locked || picking || resultsOpen} />
       <NodeFlowPort id={id} direction="output" locked={locked || picking || resultsOpen} />
       <NodeResizer

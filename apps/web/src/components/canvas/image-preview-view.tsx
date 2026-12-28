@@ -29,6 +29,7 @@ export type ImagePreviewViewProps = {
   editor?: PreviewEditor;
   /** Extra header actions rendered after the zoom controls. */
   actions?: ReactNode;
+  downloadable?: boolean;
 };
 
 /** tldraw-free zoomable viewer; `ImagePreviewDialog` is its design-canvas wrapper. */
@@ -43,6 +44,7 @@ function OriginalImagePreview({
   returnFocusTo,
   editor,
   actions,
+  downloadable,
 }: ImagePreviewViewProps) {
   const { t } = useTranslation("canvas");
   const viewportRef = useRef<HTMLElement>(null);
@@ -130,6 +132,7 @@ function OriginalImagePreview({
   return (
     <MediaPreviewShell
       editor={editor}
+      downloadable={downloadable}
       label={alt}
       src={src}
       onClose={onClose}
