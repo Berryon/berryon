@@ -7,10 +7,17 @@ import { ERROR_CODES } from "@repo/shared";
  * the submission transaction back, so the only recovery paths are adding balance or
  * replaying the turn that produced the call.
  */
-export type AgentActionFailureCta = { kind: "retry" } | { kind: "recharge" } | { kind: "none" };
+export type AgentActionFailureCta =
+  | { kind: "retry" }
+  | { kind: "recharge" }
+  | { kind: "add-key" }
+  | { kind: "none" };
 
 export function getAgentActionFailureCta(errorCode: string | undefined): AgentActionFailureCta {
   switch (errorCode) {
+    case ERROR_CODES.LLM_KEY_REQUIRED:
+    case ERROR_CODES.MEDIA_KEY_REQUIRED:
+      return { kind: "add-key" };
     case ERROR_CODES.INSUFFICIENT_BALANCE:
     case ERROR_CODES.PAYMENT_REQUIRED:
     // Legacy code from runs recorded before the USD switch.

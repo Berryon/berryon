@@ -11,6 +11,7 @@ import {
   audioGenerateSchema,
   ERROR_CODES,
   getTtsModelConfig,
+  mediaKeyRequiredMessage,
   quoteAudioClipMicroUsd,
   quoteTtsMicroUsd,
   type TtsGenerateInput,
@@ -300,7 +301,18 @@ export const ttsRoute = new Hono().post(
       input.model === "music"
         ? userByok?.apimartApiKey?.trim() || getActiveApimartCredentials().apiKey
         : userByok?.falApiKey?.trim() || getActiveFalApiKey();
-    if (!configured) return errors.badRequest(c, "Audio provider is not configured");
+    if (!configured) {
+      if (!isSelfHostMode()) return errors.badRequest(c, "Audio provider is not configured");
+      const provider = input.model === "music" ? "apimart" : "fal";
+      return err(
+        c,
+        422,
+        mediaKeyRequiredMessage(provider),
+        ERROR_CODES.MEDIA_KEY_REQUIRED,
+        undefined,
+        { provider },
+      );
+    }
 
     const r2Service = c.var.r2Service;
     if (!r2Service.isConfigured()) {

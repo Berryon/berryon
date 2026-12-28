@@ -2,9 +2,11 @@ import { type FlowAgentRunReport, flowRunCanContinue, type NodeFlowDocument } fr
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { env } from "@/env";
 import { agentMessageKeys, useAgentMessages } from "@/hooks/use-agent-messages";
 import type { FlowAgentHost } from "@/lib/agent/agent-sse-events";
 import { FlowAgentRequestError, sendFlowAgentMessage } from "@/lib/agent/flow-agent-client";
+import { getApiKeyNeed } from "@/lib/api-keys";
 import { commitFlowAgentEdit, snapshotFlowAgentGraph } from "@/lib/node-flow-agent-graph";
 import type { FlowAgentRunController } from "@/pages/node-flow/use-flow-agent-run";
 import type { NodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
@@ -145,8 +147,11 @@ export function useFlowAgentChat({
     } catch (caught) {
       if (caught instanceof DOMException && caught.name === "AbortError") return false;
       const status = caught instanceof FlowAgentRequestError ? caught.status : 0;
+      const code = caught instanceof FlowAgentRequestError ? caught.code : undefined;
+      const missingKey =
+        getApiKeyNeed(code) === "chat" || (!env.VITE_SELF_HOST_MODE && status === 503);
       setError({
-        kind: status === 503 ? "not-configured" : "error",
+        kind: missingKey ? "not-configured" : "error",
         message: caught instanceof FlowAgentRequestError && status > 0 ? caught.message : "",
       });
       return false;

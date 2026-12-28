@@ -1,7 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import { retryGenerationTasksSchema } from "@repo/shared";
 import { Hono } from "hono";
-import { isDesktopMode } from "../../lib/desktop-security";
 import {
   GenerationTaskSubmissionError,
   retryGenerationTasks,
@@ -10,6 +9,7 @@ import { getSessionOrMock } from "../../lib/mock-session";
 import { preloadPricingTariffsForCatalog } from "../../lib/pricing-catalog-preload";
 import { publishRealtimeEvent } from "../../lib/realtime-bus";
 import { err, errors, ok } from "../../lib/response";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 import { withTaskChargeReceipts } from "../../lib/task-charge-receipt";
 
 const retryRoute = new Hono().post(
@@ -23,7 +23,7 @@ const retryRoute = new Hono().post(
     }
 
     const aiService = c.var.aiService;
-    if (!isDesktopMode() && !aiService.isConfigured()) {
+    if (!isSelfHostMode() && !aiService.isConfigured()) {
       return errors.serviceUnavailable(c, "AI generation is not configured");
     }
 

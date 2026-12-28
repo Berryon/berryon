@@ -3,7 +3,7 @@ import type { AgentMessageSegment, NodeFlowDocument } from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentBalanceBlock, isBalanceBlockedRun } from "@/components/canvas/agent-balance-block";
-import { openSettingsModal } from "@/components/settings/settings-context";
+import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -229,15 +229,7 @@ export function NodeFlowAgentDrawer({
                 : chat.error.message || t("flowAgent.failed")}
             </span>
             {env.VITE_SELF_HOST_MODE && chat.error.kind === "not-configured" && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-7 self-start px-2.5 text-xs"
-                onClick={() => openSettingsModal("byok")}
-              >
-                {t("flowAgent.openSettings")}
-              </Button>
+              <AddApiKeyButton className="h-7 self-start" />
             )}
           </div>
         )}

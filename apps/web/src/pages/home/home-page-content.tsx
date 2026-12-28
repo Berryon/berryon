@@ -1,12 +1,16 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { MAX_VISIBLE_REFERENCE_STACK_ITEMS } from "@/components/canvas/reference-image-stack";
+import { ApiKeyNotice } from "@/components/settings/api-key-notice";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { env } from "@/env";
+import { byokSettingsQuery, useApiKeyStatus } from "@/hooks/use-api-key-status";
 import { useCreateProject } from "@/hooks/use-projects";
 import { useSkillCatalog } from "@/hooks/use-skill-catalog";
+import { getApiKeyReadiness, showApiKeyToast } from "@/lib/api-keys";
 import { createPendingGenerationDraft, type GenerationParams } from "@/lib/generation-params";
 import { readHomeAgentDraft, resolveHomeLaunch, saveHomeAgentDraft } from "@/lib/home-agent-draft";
 import { normalizeImageFile } from "@/lib/image-upload-file";
@@ -57,6 +61,8 @@ export function HomePageContent({
   const location = useLocation();
   const catalog = useSkillCatalog(isAuthenticated);
   const createProject = useCreateProject();
+  const queryClient = useQueryClient();
+  const apiKeys = useApiKeyStatus(selfHostMode && isAuthenticated);
   const submittingRef = useRef(false);
   const [isPreparing, setIsPreparing] = useState(false);
   const pendingProjectRef = useRef<string | null>(null);
@@ -285,6 +291,13 @@ export function HomePageContent({
     submittingRef.current = true;
     setIsPreparing(true);
     try {
+      if (selfHostMode && action === "create") {
+        const settings = await queryClient.fetchQuery(byokSettingsQuery).catch(() => null);
+        if (settings && !getApiKeyReadiness(settings.providers).chat) {
+          showApiKeyToast("chat");
+          return;
+        }
+      }
       const project = pendingProjectRef.current
         ? { id: pendingProjectRef.current }
         : await createProject.mutateAsync({
@@ -377,6 +390,7 @@ export function HomePageContent({
         onReferenceFilesDrop={acceptReferenceFiles}
         onRemoveReferenceFile={removeReferenceFile}
       />
+      {apiKeys ? <ApiKeyNotice {...apiKeys} /> : null}
       {isAuthenticated ? (
         <SkillCatalog
           catalog={catalog}

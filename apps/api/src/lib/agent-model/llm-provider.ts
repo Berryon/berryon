@@ -162,3 +162,5 @@ export function resolveLlmProvider(
 
 export const LLM_NOT_CONFIGURED_MESSAGE =
   "No LLM provider is configured. Set DEEPSEEK_API_KEY, OPENAI_API_KEY (with OPENAI_BASE_URL and OPENAI_MODEL), or ANTHROPIC_API_KEY (with ANTHROPIC_BASE_URL and ANTHROPIC_MODEL), or add your own key in Settings.";
+
+export class LlmNotConfiguredError extends Error {}

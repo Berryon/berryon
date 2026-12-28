@@ -59,6 +59,8 @@ const NODE_FLOW_ERROR_SUBKEY_BY_CODE: Readonly<Record<string, NodeFlowErrorSubKe
   insufficient_credits: "insufficientBalance",
   insufficient_balance: "insufficientBalance",
   active_generation_limit_reached: "activeLimit",
+  llm_key_required: "keyRequired",
+  media_key_required: "keyRequired",
 };
 
 function normalizeErrorCode(errorCode: string | null | undefined): string | undefined {

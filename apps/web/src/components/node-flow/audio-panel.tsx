@@ -31,6 +31,7 @@ import {
   classifyNodeFlowTtsError,
   describeNodeFlowTtsFailure,
   openNodeFlowTtsPurchase,
+  promptNodeFlowTtsKey,
   shouldResetNodeFlowTtsAttempt,
 } from "@/lib/node-flow-tts-error";
 import { usePricingTariffVersion } from "@/lib/pricing-tariffs-client";
@@ -280,6 +281,7 @@ export function NodeFlowAudioPanel({
       }
       if (!isCurrent()) return;
       setError(describeNodeFlowTtsFailure(caught, t, "audio", t("audio.error")));
+      promptNodeFlowTtsKey(caught);
       if (classifyNodeFlowTtsError(caught).kind === "insufficientBalance") {
         void openNodeFlowTtsPurchase();
       }

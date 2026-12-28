@@ -9,6 +9,7 @@ import {
   isActiveGenerationLimitError,
   parseActiveGenerationLimitDetails,
 } from "./active-generation-limit";
+import { getApiKeyCopy, getApiKeyNeed, showApiKeyToast } from "./api-keys";
 import { refreshWebPricingTariffs } from "./pricing-tariffs-client";
 import { trackPaywallShown } from "./product-analytics";
 import { fetchWithRequestIntegrity } from "./request-integrity";
@@ -70,10 +71,14 @@ async function apiFetch(
     if (errorCode === "GENERATION_CONTENT_BLOCKED") {
       errorMessage = i18n.t("common:errors.generationNotAllowed");
     }
+    const keyNeed = getApiKeyNeed(errorCode);
+    if (keyNeed) errorMessage = getApiKeyCopy(keyNeed, errorDetails).message;
     if (quiet) {
       throw new ApiError(errorMessage, errorCode, errorDetails, response.status);
     }
-    if (isActiveGenerationLimitError(errorCode)) {
+    if (keyNeed) {
+      showApiKeyToast(keyNeed, errorDetails);
+    } else if (isActiveGenerationLimitError(errorCode)) {
       await i18n.loadNamespaces("canvas");
       const details = parseActiveGenerationLimitDetails(errorDetails);
       const hasCounts = details.limit !== null && details.activeCount !== null;

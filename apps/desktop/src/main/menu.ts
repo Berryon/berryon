@@ -1,10 +1,11 @@
-import { app, Menu, type MenuItemConstructorOptions } from "electron";
+import { app, type BaseWindow, Menu, type MenuItemConstructorOptions } from "electron";
 
 export interface DesktopMenuActions {
   openExamples: () => void;
   navigateBack: () => void;
   navigateForward: () => void;
   navigateHome: () => void;
+  reload: (focused: BaseWindow | undefined, ignoreCache: boolean) => void;
   openDataDir: () => void;
   openLogsDir: () => void;
   checkForUpdates: () => void;
@@ -58,8 +59,16 @@ export function installDesktopMenu(actions: DesktopMenuActions): void {
           click: actions.navigateHome,
         },
         { type: "separator" },
-        { role: "reload" },
-        { role: "forceReload" },
+        {
+          label: "Reload",
+          accelerator: "CmdOrCtrl+R",
+          click: (_item, focused) => actions.reload(focused, false),
+        },
+        {
+          label: "Force Reload",
+          accelerator: "CmdOrCtrl+Shift+R",
+          click: (_item, focused) => actions.reload(focused, true),
+        },
         { role: "toggleDevTools" },
         { type: "separator" },
         { role: "resetZoom" },

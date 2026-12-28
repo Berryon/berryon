@@ -16,6 +16,7 @@ import {
 import { resolveReferenceImageUrls } from "@/components/canvas/reference-image-resolver";
 import type { RefImage } from "@/components/canvas/reference-image-row";
 import type { SelectionState } from "@/hooks/use-selection-state";
+import { isApiKeyError } from "@/lib/api-keys";
 import { normalizeAspectRatio } from "@/lib/aspect-ratio";
 import { useSession } from "@/lib/auth-client";
 import { requestCanvasSave } from "@/lib/canvas-events";
@@ -362,6 +363,7 @@ export function useGenerationHandlers({
             : current,
         );
       }
+      if (isApiKeyError(err)) setPrompt((current) => current || currentPrompt);
       console.error("Failed to generate images:", err);
       toast.dismiss();
       toast.error(err instanceof Error ? err.message : t("actionBar.generateFailed"), {
@@ -520,6 +522,7 @@ export function useGenerationHandlers({
         toast.error(t("errors.generationCanvasFailed"));
         return true;
       }
+      if (isApiKeyError(err)) setPrompt((current) => current || currentPrompt);
       console.error("Failed to generate video:", err);
       toast.dismiss();
       toast.error(err instanceof Error ? err.message : t("actionBar.generateVideoFailed"), {

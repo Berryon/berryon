@@ -33,7 +33,7 @@ import { useBrandKits, useDeleteBrandKit } from "@/hooks/use-brand-brief";
 import { formatDate } from "@/i18n/format";
 import { withOccurrenceKeys } from "@/lib/list-keys";
 import { getBrandKitRoute, ROUTES } from "@/lib/routes";
-import { BRAND_KIT_EXAMPLE_ID } from "./model";
+import { BRAND_KIT_EXAMPLE_ID, brandKitExampleAsset } from "./model";
 
 const EXAMPLE_COLORS = ["#171719", "#EEEAE1", "#2146C7", "#761532", "#D66A59"];
 
@@ -48,7 +48,7 @@ function ExampleBrandKitCard() {
     >
       <div className="relative aspect-2/1 overflow-hidden bg-muted">
         <img
-          src="/release-campaign/2026-08-brand-kits-agent-chat/brand-world-hero.webp"
+          src={brandKitExampleAsset("brand-world-hero.webp")}
           alt=""
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.015]"
         />

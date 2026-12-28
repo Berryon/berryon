@@ -160,9 +160,19 @@ export const settings = {
   byok: {
     providerBilling:
       "Your provider bills requests made with your API key. Check its dashboard for usage and charges.",
-    title: "API Keys (BYOK)",
-    description:
-      "Store your own provider API keys encrypted at rest with AES-256-GCM. User keys override server defaults. For Agent & Node Flow LLM, configure EITHER OpenAI-Compatible (OpenAI, DeepSeek, OpenRouter, Ollama) OR Anthropic-Compatible (Claude, MiniMax). For Media Generation, configure EITHER APIMart OR fal.ai (APIMart takes priority if both are set).",
+    lead: "Add one chat model key and one media key.",
+    getKey: "Get a key:",
+    requirements: {
+      chat: {
+        title: "Chat model key",
+        providers: "For Agent. OpenAI, DeepSeek, OpenRouter, Anthropic or a compatible API.",
+      },
+      media: {
+        title: "Media key",
+        providers: "For images and video. APIMart or fal.",
+      },
+    },
+    description: "Keys are stored encrypted with AES-256-GCM and override server keys.",
     modes: {
       selfHost: "Self-Host Mode",
       cloud: "Cloud Mode",
@@ -178,10 +188,8 @@ export const settings = {
       configuredWithHint: "Configured ({{hint}})",
       serverDefault: "Server Default",
       notConfigured: "Not Configured",
+      missing: "Missing",
       decryptFailed: "Needs Re-entry",
-    },
-    badges: {
-      selfHostPipeline: "Self-Host Pipeline",
     },
     fields: {
       apiKey: "API Key",
@@ -215,24 +223,21 @@ export const settings = {
         description: "Primary LLM for Flow text generation and workflow planning.",
       },
       anthropic: {
-        name: "Anthropic-Compatible (Claude / MiniMax)",
-        description:
-          "Agent & Node Flow LLM. Configure official Claude or Anthropic Messages endpoints (e.g. MiniMax) instead of OpenAI-Compatible.",
+        name: "Anthropic-compatible",
+        description: "Claude, or an Anthropic Messages endpoint such as MiniMax.",
       },
       openai: {
-        name: "OpenAI-Compatible (OpenAI / DeepSeek / OpenRouter / Ollama)",
+        name: "OpenAI-compatible",
         description:
-          "Agent & Node Flow LLM. Works with OpenAI, DeepSeek (https://api.deepseek.com, model: deepseek-chat), OpenRouter, or Ollama.",
+          "OpenAI, DeepSeek, OpenRouter or Ollama. For DeepSeek use https://api.deepseek.com and deepseek-chat.",
       },
       apimart: {
         name: "APIMart",
-        description:
-          "Self-host image & video generation pipeline. Configure EITHER APIMart OR fal.ai (APIMart takes priority when both are set).",
+        description: "Images and video. Used first when both media keys are set.",
       },
       fal: {
         name: "fal.ai",
-        description:
-          "Self-host image & video generation pipeline. Configure EITHER fal.ai OR APIMart (used as fallback if APIMart is also set).",
+        description: "Images and video. Also needed for voiceover and some editing tools.",
       },
     },
   },
