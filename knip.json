@@ -26,6 +26,8 @@
         "scripts/css-stub-loader.mjs",
         "scripts/css-stub-register.mjs",
         "scripts/dom-preload.mjs",
+        "scripts/fresh-modules-loader.mjs",
+        "scripts/run-serial-tests.mjs",
         "scripts/home-demo/{capture,record-footage,stills}.mjs",
         "scripts/home-demo/virtual-time.js",
         "src/components/canvas/annotation-edit-model-select.tsx",

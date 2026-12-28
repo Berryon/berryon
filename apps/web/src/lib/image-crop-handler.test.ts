@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Editor, TLAsset, TLImageShape } from "tldraw";
+import { i18nReady } from "@/i18n";
 import { getCanvasReferenceImage } from "../components/canvas/chat-composer-references";
 import { useAIStore } from "../stores/use-ai-store";
 import { applyImageCrop } from "./image-crop-handler";
 
 test("crop uploads new pixels and creates an independent reference beside an unchanged source", async (t) => {
+  await i18nReady;
   const original = {
     id: "shape:original",
     type: "image",
