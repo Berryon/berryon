@@ -73,6 +73,21 @@ function sortMessages(messages: ChatMessage[]) {
   );
 }
 
+function nextTimestamp(history: readonly ChatMessage[]) {
+  return Math.max(Date.now(), (history.at(-1)?.timestamp ?? 0) + 1);
+}
+
+function adoptServerTime(byId: Map<string, ChatMessage>, saved: ChatMessage) {
+  const local = [...byId.values()].find((message) => message.serverId === saved.id);
+  if (!local) return;
+  byId.delete(local.id);
+  const offset = saved.timestamp - local.timestamp;
+  for (const [id, message] of byId) {
+    if (message.id.startsWith("msg-") && message.timestamp > local.timestamp)
+      byId.set(id, { ...message, timestamp: message.timestamp + offset });
+  }
+}
+
 function assistantMutationIndex(state: Pick<AgentState, "chatHistory" | "activeRequestId">) {
   for (let index = state.chatHistory.length - 1; index >= 0; index--) {
     const message = state.chatHistory[index];
@@ -115,6 +130,7 @@ function mergeMessages(
 ) {
   const byId = new Map(current.map((message) => [message.id, message]));
   for (const message of incoming) {
+    adoptServerTime(byId, message);
     // History can lag the stream; keep its request-owned assistant until transport cleanup.
     if (
       activeRequestId &&
@@ -254,7 +270,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       role,
       mode,
       segments: [{ type: "text", content }],
-      timestamp: Date.now(),
+      timestamp: nextTimestamp(get().chatHistory),
       ...(role === "assistant" && mode === "agent" && get().activeRequestId
         ? { requestId: get().activeRequestId!, run: { status: "running" as const } }
         : {}),
@@ -269,7 +285,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       role,
       mode,
       segments,
-      timestamp: Date.now(),
+      timestamp: nextTimestamp(get().chatHistory),
     };
     set((s) => ({ chatHistory: [...s.chatHistory, message] }));
     return id;
@@ -277,6 +293,13 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   removeMessage: (messageId) =>
     set((state) => ({
       chatHistory: state.chatHistory.filter((message) => message.id !== messageId),
+    })),
+
+  confirmMessage: (messageId, serverId) =>
+    set((state) => ({
+      chatHistory: state.chatHistory.map((message) =>
+        message.id === messageId ? { ...message, serverId } : message,
+      ),
     })),
 
   upsertSteeringMessage: (projectId, requestId, runId, message) => {

@@ -99,8 +99,9 @@ export async function sendFlowAgentMessage({
       const ack = await processSSEEvent(frame, null, {
         request: { projectId, requestId, userId },
         flow: host,
-        onAccepted: () => {
+        onAccepted: (_runId, savedMessageId) => {
           accepted = true;
+          if (userMessageId && savedMessageId) store.confirmMessage(userMessageId, savedMessageId);
         },
       });
       if (ack) await postCanvasActionAck(ack);
