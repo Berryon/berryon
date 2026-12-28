@@ -22,8 +22,10 @@ function runShared(files: Record<string, string>, setupFiles: string[]) {
   writeFileSync(join(dir, "label.ts"), 'export const label = "real";');
   for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, name), header + body);
   const vitest = join(apiRoot, "node_modules/vitest/vitest.mjs");
-  const args = [vitest, "run", "--config", join(dir, "vitest.config.mjs")];
-  return spawnSync(process.execPath, args, { cwd: dir, encoding: "utf8" });
+  const args = [vitest, "run", "--reporter=json", "--config", join(dir, "vitest.config.mjs")];
+  const { stdout } = spawnSync(process.execPath, args, { cwd: dir, encoding: "utf8" });
+  const { numPassedTests, numFailedTests } = JSON.parse(stdout);
+  return { numPassedTests, numFailedTests };
 }
 
 const visit = `vi.mock("./label", () => ({ label: "mocked" }));
@@ -56,7 +58,6 @@ setInterval(() => { process.env.FRESH_FILE_TICK = "1"; }, 1);`,
 
 test("files sharing a worker start with fresh modules, mocks, env, timers and globals", () => {
   const fresh = runShared(files, [join(import.meta.dirname, "fresh-file-setup.ts")]);
-  expect(fresh.stdout + fresh.stderr).toMatch(/Tests\s+4 passed/);
-  expect(fresh.status).toBe(0);
-  expect(runShared(files, []).status).toBe(1);
+  expect(fresh).toEqual({ numPassedTests: 4, numFailedTests: 0 });
+  expect(runShared(files, []).numFailedTests).toBeGreaterThan(0);
 });
