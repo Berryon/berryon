@@ -1,6 +1,4 @@
 import {
-  type FlowAgentEdgeSummary,
-  type FlowAgentNodeSummary,
   type FlowAgentOperation,
   MAX_NODE_FLOW_PROMPT_LENGTH,
   mediaReferenceSchema,
@@ -13,32 +11,13 @@ import {
   isNodeFlowConnectionTypeAllowed,
   isNodeFlowNodeLocked,
 } from "./node-flow";
+import { decodeFlowAgentPrompt } from "./node-flow-agent-prompt";
 import { pruneNodeFlowGroups } from "./node-flow-groups";
 import { removeMissingNodeFlowMentions } from "./node-flow-references";
 import { pruneNodeFlowStacks } from "./node-flow-stacks";
 import { withoutNodeFlowTimelineShots } from "./node-flow-timeline";
 
 export type NodeFlowEdge = NodeFlowDocument["edges"][number];
-
-export type FlowAgentExtendedOperation =
-  | {
-      type: "update_node";
-      nodeId: string;
-      title?: string;
-      text?: string;
-      prompt?: string;
-    }
-  | {
-      type: "remove_node";
-      nodeId: string;
-    }
-  | {
-      type: "disconnect";
-      source: string;
-      target: string;
-    };
-
-export type FlowAgentApplicableOperation = FlowAgentOperation | FlowAgentExtendedOperation;
 
 export interface FlowAgentPlanStateInput {
   nodes: readonly NodeFlowNode[];
@@ -63,9 +42,6 @@ export interface ApplyFlowAgentOperationsResult {
 const MAX_CANVAS_NODES = 200;
 const MAX_CANVAS_EDGES = 400;
 const MAX_NODE_TITLE_LENGTH = 200;
-const MAX_SERIALIZED_NODES = 100;
-const MAX_SERIALIZED_EDGES = 200;
-const MAX_SERIALIZED_TEXT_LENGTH = 4_000;
 const DEFAULT_ORIGIN = { x: 120, y: 120 };
 const COLUMN_STEP = 500;
 const ROW_STEP = 340;
@@ -105,6 +81,20 @@ function computePlacementOrigin(
   };
 }
 
+function reaches(edges: readonly NodeFlowEdge[], from: string, to: string): boolean {
+  const seen = new Set([from]);
+  const pending = [from];
+  for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
+    if (id === to) return true;
+    for (const edge of edges) {
+      if (edge.source !== id || seen.has(edge.target)) continue;
+      seen.add(edge.target);
+      pending.push(edge.target);
+    }
+  }
+  return false;
+}
+
 function isLockedNode(state: FlowAgentPlanStateInput, nodeId: string): boolean {
   if (!state.runs || state.runs.length === 0) return false;
   return isNodeFlowNodeLocked(state as NodeFlowDocument, nodeId);
@@ -117,7 +107,7 @@ function isLockedNode(state: FlowAgentPlanStateInput, nodeId: string): boolean {
  */
 export function applyFlowAgentOperations(
   state: FlowAgentPlanStateInput,
-  operations: readonly FlowAgentApplicableOperation[],
+  operations: readonly FlowAgentOperation[],
   options: ApplyFlowAgentOperationsOptions = {},
 ): ApplyFlowAgentOperationsResult {
   const createId = options.createId ?? (() => crypto.randomUUID());
@@ -183,64 +173,6 @@ export function applyFlowAgentOperations(
         break;
       }
 
-      case "update_text": {
-        const targetId = resolveId(op.nodeId);
-        const index = nodes.findIndex((item) => item.id === targetId);
-        if (index === -1) {
-          warnings.push(`Node "${op.nodeId}" not found for update_text.`);
-          break;
-        }
-        const existing = nodes[index];
-        if (existing.type !== "text") {
-          warnings.push(
-            `Node "${op.nodeId}" is a ${existing.type} node and does not support update_text.`,
-          );
-          break;
-        }
-        if (isLockedNode(state, targetId)) {
-          warnings.push(`Node "${op.nodeId}" is locked by an active generation.`);
-          break;
-        }
-        nodes[index] = {
-          ...existing,
-          text: op.text.slice(0, MAX_NODE_FLOW_PROMPT_LENGTH),
-          ...(op.title !== undefined && { title: op.title.slice(0, MAX_NODE_TITLE_LENGTH) }),
-        };
-        appliedCount += 1;
-        break;
-      }
-
-      case "update_prompt": {
-        const targetId = resolveId(op.nodeId);
-        const index = nodes.findIndex((item) => item.id === targetId);
-        if (index === -1) {
-          warnings.push(`Node "${op.nodeId}" not found for update_prompt.`);
-          break;
-        }
-        const existing = nodes[index];
-        if (existing.type !== "image" && existing.type !== "video") {
-          warnings.push(
-            `Node "${op.nodeId}" is a ${existing.type} node and does not support update_prompt.`,
-          );
-          break;
-        }
-        if (isLockedNode(state, targetId)) {
-          warnings.push(`Node "${op.nodeId}" is locked by an active generation.`);
-          break;
-        }
-        nodes[index] = {
-          ...existing,
-          ...(op.title !== undefined && { title: op.title.slice(0, MAX_NODE_TITLE_LENGTH) }),
-          draft: {
-            ...existing.draft,
-            prompt: op.prompt.slice(0, MAX_NODE_FLOW_PROMPT_LENGTH),
-            promptParts: undefined,
-          },
-        };
-        appliedCount += 1;
-        break;
-      }
-
       case "update_node": {
         const targetId = resolveId(op.nodeId);
         const index = nodes.findIndex((item) => item.id === targetId);
@@ -248,11 +180,27 @@ export function applyFlowAgentOperations(
           warnings.push(`Node "${op.nodeId}" not found for update_node.`);
           break;
         }
+        const existing = nodes[index];
+        if (op.text !== undefined && existing.type !== "text") {
+          warnings.push(`"${op.nodeId}" is a ${existing.type} node and has no text field.`);
+          break;
+        }
+        if (op.prompt !== undefined && existing.type !== "image" && existing.type !== "video") {
+          warnings.push(`"${op.nodeId}" is a ${existing.type} node and has no prompt field.`);
+          break;
+        }
         if (isLockedNode(state, targetId)) {
           warnings.push(`Node "${op.nodeId}" is locked by an active generation.`);
           break;
         }
-        const existing = nodes[index];
+        const promptParts =
+          op.prompt === undefined ? undefined : decodeFlowAgentPrompt(op.prompt, existing.draft);
+        if (promptParts === null) {
+          warnings.push(
+            `The new prompt for "${op.nodeId}" must keep each [[n]] reference marker exactly once.`,
+          );
+          break;
+        }
         nodes[index] = {
           ...existing,
           ...(op.title !== undefined && { title: op.title.slice(0, MAX_NODE_TITLE_LENGTH) }),
@@ -261,7 +209,7 @@ export function applyFlowAgentOperations(
             draft: {
               ...existing.draft,
               prompt: op.prompt.slice(0, MAX_NODE_FLOW_PROMPT_LENGTH),
-              promptParts: undefined,
+              promptParts,
             },
           }),
         };
@@ -317,6 +265,10 @@ export function applyFlowAgentOperations(
           warnings.push(`Connection ${op.source} -> ${op.target} already exists.`);
           break;
         }
+        if (reaches(edges, target, source)) {
+          warnings.push(`Connecting ${op.source} -> ${op.target} would create a loop.`);
+          break;
+        }
         if (edges.length >= MAX_CANVAS_EDGES) {
           warnings.push(`Canvas edge limit (${MAX_CANVAS_EDGES}) reached.`);
           break;
@@ -348,36 +300,6 @@ export function applyFlowAgentOperations(
   }
 
   return { nodes, edges, appliedCount, idMap, warnings };
-}
-
-/**
- * Serializes the current canvas graph into compact summaries matching `flowAgentPlanRequestSchema`.
- */
-export function serializeFlowAgentGraph(document: Pick<NodeFlowDocument, "nodes" | "edges">): {
-  nodes: FlowAgentNodeSummary[];
-  edges: FlowAgentEdgeSummary[];
-} {
-  const nodes: FlowAgentNodeSummary[] = document.nodes
-    .slice(0, MAX_SERIALIZED_NODES)
-    .map((node) => {
-      const title = node.title.trim().slice(0, 255);
-      const text = node.text?.trim().slice(0, MAX_SERIALIZED_TEXT_LENGTH);
-      const prompt = node.draft.prompt.trim().slice(0, MAX_SERIALIZED_TEXT_LENGTH);
-      return {
-        id: node.id,
-        type: node.type,
-        ...(title && { title }),
-        ...(text && { text }),
-        ...(prompt && { prompt }),
-        ...(node.media ? { hasMedia: true } : {}),
-      };
-    });
-  const nodeIds = new Set(nodes.map((node) => node.id));
-  const edges: FlowAgentEdgeSummary[] = document.edges
-    .filter((edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target))
-    .slice(0, MAX_SERIALIZED_EDGES)
-    .map((edge) => ({ source: edge.source, target: edge.target }));
-  return { nodes, edges };
 }
 
 /**
@@ -487,29 +409,39 @@ export function collectUpstreamNodeImages(
   return images;
 }
 
-/**
- * Commits a batch of Flow Agent operations through an editor `commit` function, pruning any
- * orphaned groups if nodes were removed.
- */
+/** Also prunes groups, stacks, timeline shots and mentions left behind by removed nodes. */
+export function applyFlowAgentOperationsToDocument(
+  document: NodeFlowDocument,
+  operations: readonly FlowAgentOperation[],
+  options?: ApplyFlowAgentOperationsOptions,
+): { document: NodeFlowDocument; result: ApplyFlowAgentOperationsResult } {
+  const result = applyFlowAgentOperations(document, operations, options);
+  if (result.appliedCount === 0) return { document, result };
+  const next = { ...document, nodes: result.nodes, edges: result.edges };
+  const nextIds = new Set(result.nodes.map((node) => node.id));
+  const removedIds = new Set(
+    document.nodes.filter((node) => !nextIds.has(node.id)).map((node) => node.id),
+  );
+  const synced = removeMissingNodeFlowMentions(next, document);
+  return {
+    document:
+      removedIds.size > 0
+        ? pruneNodeFlowStacks(pruneNodeFlowGroups(withoutNodeFlowTimelineShots(synced, removedIds)))
+        : synced,
+    result,
+  };
+}
+
 export function commitFlowAgentOperations(
   commit: (update: (document: NodeFlowDocument) => NodeFlowDocument) => boolean,
-  operations: readonly FlowAgentApplicableOperation[],
+  operations: readonly FlowAgentOperation[],
   options?: ApplyFlowAgentOperationsOptions,
 ): ApplyFlowAgentOperationsResult | null {
   let result: ApplyFlowAgentOperationsResult | null = null;
   const committed = commit((document) => {
-    const applied = applyFlowAgentOperations(document, operations, options);
-    result = applied;
-    if (applied.appliedCount === 0) return document;
-    const next = { ...document, nodes: applied.nodes, edges: applied.edges };
-    const nextIds = new Set(applied.nodes.map((node) => node.id));
-    const removedIds = new Set(
-      document.nodes.filter((node) => !nextIds.has(node.id)).map((node) => node.id),
-    );
-    const synced = removeMissingNodeFlowMentions(next, document);
-    return removedIds.size > 0
-      ? pruneNodeFlowStacks(pruneNodeFlowGroups(withoutNodeFlowTimelineShots(synced, removedIds)))
-      : synced;
+    const applied = applyFlowAgentOperationsToDocument(document, operations, options);
+    result = applied.result;
+    return applied.document;
   });
   return committed ? result : null;
 }
@@ -518,10 +450,7 @@ export function createFlowAgentApplier(
   commit: (update: (document: NodeFlowDocument) => NodeFlowDocument) => boolean,
   translateMediaTitle: (nodeType: "text" | "image" | "video" | "audio") => string,
 ) {
-  return (
-    operations: readonly FlowAgentApplicableOperation[],
-    options?: ApplyFlowAgentOperationsOptions,
-  ) =>
+  return (operations: readonly FlowAgentOperation[], options?: ApplyFlowAgentOperationsOptions) =>
     commitFlowAgentOperations(commit, operations, {
       defaultTitle: translateMediaTitle,
       ...options,

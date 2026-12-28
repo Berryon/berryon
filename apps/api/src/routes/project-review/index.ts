@@ -2,11 +2,13 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { err } from "../../lib/response";
 import { commentsRoute } from "./comments";
+import { flowShareRoute } from "./flow-share";
 import { invitationsRoute } from "./invitations";
 import { manageRoute } from "./manage";
 import { syncRoute } from "./sync";
 
 const errorCodes: Record<number, string> = {
+  402: "STORAGE_LIMIT",
   401: "UNAUTHORIZED",
   403: "FORBIDDEN",
   404: "NOT_FOUND",
@@ -27,6 +29,7 @@ const projectReviewRoute = new Hono()
     // DB errors can carry SQL parameters, including invitation/link tokens.
     return err(c, 500, "Review request failed", "INTERNAL_ERROR");
   })
+  .route("/flow", flowShareRoute)
   .route("/", syncRoute)
   .route("/", manageRoute)
   .route("/", invitationsRoute)

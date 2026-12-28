@@ -1,10 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import {
-  type FlowAgentPlanRequest,
-  type FlowAgentPlanResponse,
   type FlowTextGenerateRequest,
   type FlowTextGenerateResponse,
-  flowAgentPlanResponseSchema,
   flowTextGenerateResponseSchema,
   MAX_UPLOAD_SIZE,
 } from "@repo/shared";
@@ -33,10 +30,6 @@ export interface FlowAiExecutor {
     input: FlowTextGenerateRequest,
     credentials?: FlowLlmCredentials,
   ): Promise<FlowTextGenerateResponse>;
-  planGraph(
-    input: FlowAgentPlanRequest,
-    credentials?: FlowLlmCredentials,
-  ): Promise<FlowAgentPlanResponse>;
 }
 
 export class FlowLlmNotConfiguredError extends Error {
@@ -135,78 +128,6 @@ export const FLOW_TEXT_TOOL_SCHEMA = {
           prompt: { type: "string", minLength: 1, maxLength: 4_000 },
           mediaType: { type: "string", enum: ["image", "video"] },
         },
-      },
-    },
-  },
-} satisfies AgentModelToolInputSchema;
-
-export const FLOW_PLAN_TOOL_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  required: ["reply", "operations"],
-  properties: {
-    reply: {
-      type: "string",
-      minLength: 1,
-      maxLength: 4_000,
-      description:
-        "Concise reply explaining what was added or updated on the workflow canvas, in the exact language of the user's message.",
-    },
-    operations: {
-      type: "array",
-      maxItems: 40,
-      description:
-        "Ordered list of typed graph operations to execute on the node flow canvas. Use add_node first, then connect image reference edges using existing node IDs or newly created refIds.",
-      items: {
-        anyOf: [
-          {
-            type: "object",
-            additionalProperties: false,
-            required: ["type", "refId", "nodeType"],
-            properties: {
-              type: { type: "string", enum: ["add_node"] },
-              refId: { type: "string", minLength: 1, maxLength: 64 },
-              nodeType: { type: "string", enum: ["text", "image", "video", "audio"] },
-              title: { type: "string", maxLength: 120 },
-              text: { type: "string", maxLength: 12_000 },
-              prompt: { type: "string", maxLength: 4_000 },
-              column: { type: "integer", minimum: 0, maximum: 8 },
-              row: { type: "integer", minimum: 0, maximum: 12 },
-            },
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            required: ["type", "source", "target"],
-            properties: {
-              type: { type: "string", enum: ["connect"] },
-              source: { type: "string", minLength: 1, maxLength: 128 },
-              target: { type: "string", minLength: 1, maxLength: 128 },
-            },
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            required: ["type", "nodeId", "text"],
-            properties: {
-              type: { type: "string", enum: ["update_text"] },
-              nodeId: { type: "string", minLength: 1, maxLength: 128 },
-              text: { type: "string", maxLength: 12_000 },
-              title: { type: "string", maxLength: 120 },
-            },
-          },
-          {
-            type: "object",
-            additionalProperties: false,
-            required: ["type", "nodeId", "prompt"],
-            properties: {
-              type: { type: "string", enum: ["update_prompt"] },
-              nodeId: { type: "string", minLength: 1, maxLength: 128 },
-              prompt: { type: "string", maxLength: 4_000 },
-              title: { type: "string", maxLength: 120 },
-            },
-          },
-        ],
       },
     },
   },
@@ -461,21 +382,6 @@ function buildTextSystemPrompt(
   ].join("\n");
 }
 
-function buildFlowPlanSystemPrompt(): string {
-  return [
-    "You are Berryon Flow Agent inside a node-based AI creative workflow canvas (image, video, text, and audio nodes connected left-to-right).",
-    "Always respond in the exact language of the user's latest message.",
-    "Design practical, runnable visual workflows using the emit_flow_plan tool:",
-    "- Use `add_node` with clean short `refId` values (e.g. `brief`, `shot1_img`, `shot1_vid`, `voiceover`), logical `column` (0 = script/brief, 1 = keyframe images, 2 = video shots, 3 = audio/voiceover) and `row` (0, 1, 2...) indices.",
-    "- Every `image` and `video` node MUST include a vivid, concrete, self-contained `prompt` synthesized directly onto that node so it can generate immediately without reading text nodes.",
-    "- Every `text` node MUST include usable `text` content for scripts, notes, or creative briefs.",
-    "- Connect text to image, video or audio for prompt input, image to image or video for visual references, and video or audio to video for models supporting those references. Text nodes accept upstream text and media descriptions. Avoid duplicating upstream text in local prompts.",
-    "- Never connect a node to itself or create cycles.",
-    "- When the user selects existing nodes and asks to iterate or extend them, reference those existing `nodeId` values directly in `connect`, `update_text`, or `update_prompt`.",
-    "- Keep workflows focused (typically 2 to 8 nodes per request) so every node adds clear visual value.",
-  ].join("\n");
-}
-
 function canRetryWithoutImages(transport: ResolvedTransport, error: unknown): boolean {
   if (transport.kind !== "openai" || error instanceof FlowLlmAuthError) return false;
   const status = (error as { status?: unknown } | null)?.status;
@@ -548,45 +454,6 @@ export function createDefaultFlowAiExecutor(options?: {
       const parsed = flowTextGenerateResponseSchema.safeParse(raw);
       if (!parsed.success) {
         throw new Error(`Invalid structured text response: ${parsed.error.message}`);
-      }
-      return parsed.data;
-    },
-
-    async planGraph(input, credentials) {
-      const transport = resolveFlowLlmTransport(credentials);
-      if (!transport) {
-        throw new FlowLlmNotConfiguredError();
-      }
-
-      const canvasContext = JSON.stringify(
-        {
-          selectedNodeIds: input.selectedNodeIds,
-          nodes: input.nodes,
-          edges: input.edges,
-        },
-        null,
-        2,
-      );
-      const messages: Array<{ role: "user" | "assistant"; content: string }> = [
-        ...input.history,
-        {
-          role: "user",
-          content: `Current Flow canvas state:\n${canvasContext}\n\nUser request:\n${input.message}`,
-        },
-      ];
-
-      const raw = await callStructuredTool({
-        transport,
-        systemPrompt: buildFlowPlanSystemPrompt(),
-        messages,
-        toolName: "emit_flow_plan",
-        toolDescription: "Return a concise reply and typed node-flow graph operations.",
-        parameters: FLOW_PLAN_TOOL_SCHEMA,
-      });
-
-      const parsed = flowAgentPlanResponseSchema.safeParse(raw);
-      if (!parsed.success) {
-        throw new Error(`Invalid structured flow plan: ${parsed.error.message}`);
       }
       return parsed.data;
     },

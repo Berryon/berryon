@@ -266,7 +266,7 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
   }, [pasteSequence]);
 
   const commit = useCallback(
-    (update: (document: NodeFlowDocument) => NodeFlowDocument, group?: string) => {
+    (update: (document: NodeFlowDocument) => NodeFlowDocument, group?: string): boolean => {
       let accepted = false;
       try {
         if (flow.conflict) return false;
@@ -817,6 +817,10 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     selectedEdges,
     commit,
     addNode,
+    recordImageEdit(nodeId: string, before: NodeFlowDocument, after: NodeFlowDocument) {
+      history.record(before, after);
+      pendingSelection.current = new Set([nodeId]);
+    },
     addImageNodes: createNodeFlowImageNodeInserter(commit, pendingSelection),
     getNewNodeSize,
     branch,
@@ -850,6 +854,9 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     redo,
     canUndo: history.canUndo(),
     canRedo: history.canRedo(),
+    undoGroup: history.currentGroup(),
     graph,
   };
 }
+
+export type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;

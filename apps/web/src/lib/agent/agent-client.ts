@@ -28,7 +28,7 @@ import { useAIStore } from "@/stores/use-ai-store";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
 import { executeAction } from "./action-executor";
 import { postCanvasActionAck } from "./agent-action-ack";
-import { type AgentStreamRequest, processSSEEvent } from "./agent-sse-events";
+import { type AgentStreamRequest, processSSEEvent, readAgentEventFrames } from "./agent-sse-events";
 import {
   clearAgentSubmission,
   createAgentSubmissionFingerprint,
@@ -408,12 +408,7 @@ export async function parseSSEStream(
   request: AgentStreamRequest,
   onAccepted?: (runId: string) => void,
 ): Promise<void> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-
-  const handleFrame = async (event: string) => {
-    if (!event.trim()) return;
+  await readAgentEventFrames(body, signal, async (event) => {
     const ack = await processSSEEvent(event, editor, {
       executeCanvasAction: executeAction,
       request,
@@ -421,26 +416,5 @@ export async function parseSSEStream(
       onAccepted,
     });
     if (ack) await postCanvasActionAck(ack);
-  };
-
-  try {
-    while (true) {
-      if (signal.aborted) break;
-
-      const { done, value } = await reader.read();
-      if (done) break;
-
-      buffer += decoder.decode(value, { stream: true });
-
-      // Process complete SSE events (separated by double newline)
-      const events = buffer.split("\n\n");
-      // Keep the last incomplete chunk in buffer
-      buffer = events.pop() || "";
-
-      for (const event of events) await handleFrame(event);
-    }
-    if (!signal.aborted) await handleFrame(buffer + decoder.decode());
-  } finally {
-    reader.releaseLock();
-  }
+  });
 }

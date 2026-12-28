@@ -12,6 +12,7 @@ import { quoteNodeFlowVideo, resolveNodeFlowVideoGeneration } from "./node-flow-
 
 export function quoteNodeFlowRequest(request: NodeFlowSubmission["request"]) {
   if (env.VITE_SELF_HOST_MODE) return 0;
+  if (request.kind === "image-edit") return request.approvedMicroUsd;
   if (request.kind === "video") return quoteNodeFlowVideo(request.input);
   const input = request.input;
   return quoteImageMicroUsd({

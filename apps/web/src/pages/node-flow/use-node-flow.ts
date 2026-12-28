@@ -18,7 +18,11 @@ import { useSession } from "@/lib/auth-client";
 import { useCostLabel } from "@/lib/billing-display";
 import { createCanvasSaveQueue, saveBeforeCanvasDeparture } from "@/lib/canvas-save-queue";
 import { promptFirstPurchase } from "@/lib/first-purchase";
-import { submitImageTask, submitVideoTask } from "@/lib/generation-task-submissions";
+import {
+  submitImageTask,
+  submitNodeFlowImageEdit,
+  submitVideoTask,
+} from "@/lib/generation-task-submissions";
 import {
   applyNodeFlowTask,
   beginNodeFlowRun,
@@ -31,6 +35,7 @@ import {
 } from "@/lib/node-flow";
 import { readNodeFlowBatchResultMode } from "@/lib/node-flow-batch-result-preferences";
 import { interpretNodeFlowCancelTasks, type NodeFlowCancelOutcome } from "@/lib/node-flow-cancel";
+import { type ImageEditIntent, prepareNodeFlowImageEdit } from "@/lib/node-flow-image-operation";
 import { quoteNodeFlowRequest } from "@/lib/node-flow-quote";
 import { markNodeFlowRunCancelRequested } from "@/lib/node-flow-run-lifecycle";
 import { createNodeFlowSaveRetry, equalNodeFlowSaveSnapshot } from "@/lib/node-flow-save-retry";
@@ -47,6 +52,7 @@ export interface NodeFlowRunOutcome {
 }
 
 export interface NodeFlowRunApproval {
+  imageEdit?: ImageEditIntent;
   requoteRunId?: string;
   approvedMicroUsd?: number;
   signal?: AbortSignal;
@@ -569,6 +575,19 @@ export function useNodeFlow(
               return { kind: "blocked", outcome: { status: "blocked", errorCode: "changed" } };
             }
             let builtAttempt: NodeFlowSubmission;
+            let graph = value;
+            const build = (latest: NodeFlowDocument, id?: string) => {
+              if (!approval.imageEdit) return createNodeFlowRun(latest, nodeId, projectId, id);
+              const prepared = prepareNodeFlowImageEdit(
+                latest,
+                nodeId,
+                projectId,
+                approval.imageEdit,
+                id,
+              );
+              graph = prepared.graph;
+              return prepared.run;
+            };
             try {
               const latest = current.current;
               const latestPrev = getNodeFlowRun(latest, nodeId);
@@ -576,7 +595,7 @@ export function useNodeFlow(
               builtAttempt =
                 latestPrev?.status === "unknown"
                   ? { ...latestPrev, status: "submitting", error: null }
-                  : createNodeFlowRun(latest, nodeId, projectId, retryKey);
+                  : build(latest, retryKey);
             } catch (error) {
               const message = error instanceof Error ? error.message : "runFailed";
               toast.error(t(message));
@@ -608,14 +627,21 @@ export function useNodeFlow(
                 builtAttempt =
                   latestPrev?.status === "unknown"
                     ? { ...latestPrev, status: "submitting", error: null }
-                    : createNodeFlowRun(latest, nodeId, projectId, builtAttempt.id);
+                    : build(latest, builtAttempt.id);
               } catch (error) {
                 const message = error instanceof Error ? error.message : "runFailed";
                 toast.error(t(message));
                 return { kind: "blocked", outcome: { status: "failed", error: message } };
               }
             }
-            change((doc) => beginNodeFlowRun(doc, builtAttempt));
+            const edit = approval.imageEdit;
+            change((doc) => {
+              if (edit && "onInsert" in edit) {
+                edit.onInsert(doc, graph);
+                return beginNodeFlowRun(graph, builtAttempt);
+              }
+              return beginNodeFlowRun(doc, builtAttempt);
+            });
             // Persist the frozen request and its key before any potentially paid submission.
             if (!(await save())) {
               // Keep unconfirmed/failed-to-save runs as "unknown" so retry keeps the sticky id.
@@ -649,12 +675,16 @@ export function useNodeFlow(
         beforePost();
         const { request, id } = attempt;
         const submit = (approvedMicroUsd: number) =>
-          request.kind === "image"
-            ? submitImageTask(request.input, id, { approvedMicroUsd, beforePost })
-            : submitVideoTask(request.input, id, { approvedMicroUsd, beforePost });
+          request.kind === "image-edit"
+            ? submitNodeFlowImageEdit(request, id, { approvedMicroUsd, beforePost })
+            : request.kind === "image"
+              ? submitImageTask(request.input, id, { approvedMicroUsd, beforePost })
+              : submitVideoTask(request.input, id, { approvedMicroUsd, beforePost });
         // A self-host request never authorizes a platform balance debit.
         const cap = billingEnabled
-          ? (approval.approvedMicroUsd ?? quoteNodeFlowRequest(request))
+          ? request.kind === "image-edit"
+            ? request.approvedMicroUsd
+            : (approval.approvedMicroUsd ?? quoteNodeFlowRequest(request))
           : 0;
         const task = await submit(cap).catch(async (error: unknown) => {
           const price =
@@ -680,6 +710,12 @@ export function useNodeFlow(
           )
             throw error;
           beforePost();
+          if (request.kind === "image-edit" && attempt) {
+            attempt = { ...attempt, request: { ...request, approvedMicroUsd: price } };
+            setRun(attempt);
+            if (!(await save())) throw new Error(t("saveFailed"));
+            beforePost();
+          }
           return submit(price);
         });
         change((doc) =>

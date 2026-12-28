@@ -10,6 +10,7 @@ import actionsRoute from "./actions";
 import chatRoute from "./chat";
 import eventsRoute from "./events";
 import flowAiRoute from "./flow-ai";
+import flowChatRoute from "./flow-chat";
 import messagesRoute from "./messages";
 import questionsRoute from "./questions";
 import { getProductSkillCatalog } from "./skill-registry";
@@ -24,6 +25,7 @@ const agentRoute = new Hono()
   .route("/actions", actionsRoute)
   .route("/events", eventsRoute)
   .route("/messages", messagesRoute)
+  .route("/flow/chat", flowChatRoute)
   .route("/flow", flowAiRoute);
 
 export default agentRoute;

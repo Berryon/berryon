@@ -21,7 +21,7 @@ export const identity = (v: {
   name: string;
   image?: string | null;
 }): ReviewIdentity => ({ id: v.id, name: v.name, image: v.image ?? null });
-export function reject(status: 401 | 403 | 404 | 409 | 429, message: string): never {
+export function reject(status: 401 | 402 | 403 | 404 | 409 | 429, message: string): never {
   throw new HTTPException(status, { message });
 }
 export function tokensMatch(token: string, hash: string): boolean {
