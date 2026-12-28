@@ -3,7 +3,7 @@ import { MAX_SUBJECT_REFS, type SubjectRef } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactElement, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CdnImage } from "@/components/common/cdn-image";
+
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,10 +15,9 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { quietApi, unwrap } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
-import { nodeFlowVideoThumbnailUrl } from "@/lib/node-flow-video-thumbnail";
 import { cn } from "@/lib/utils";
+import { LibraryThumbnail } from "./library-media";
 import { nodeFlowWheelGuard } from "./wheel-guard";
-import "./subject-reference-picker.css";
 
 export interface SubjectReferencePickerProps {
   open: boolean;
@@ -160,28 +159,16 @@ function SubjectReferencePickerDialog({
     return `${mediaLabel(ref)}${dimensions}`;
   };
 
-  const thumbnail = (ref: SubjectRef, className: string) => {
-    if (ref.mediaType === "video") {
-      return (
-        <video
-          className={className}
-          src={nodeFlowVideoThumbnailUrl(ref.url)}
-          muted
-          playsInline
-          preload="metadata"
-        />
-      );
-    }
-    return <CdnImage className={className} src={ref.url} alt="" draggable={false} loading="lazy" />;
-  };
-
+  const thumbnail = (ref: SubjectRef, className: string) => (
+    <LibraryThumbnail mediaType={ref.mediaType} src={ref.url} className={className} />
+  );
   const renderGrid = (refs: readonly SubjectRef[], emptyLabel: string): ReactNode => {
     if (refs.length === 0) {
-      return <p className="nf-subject-picker-empty">{emptyLabel}</p>;
+      return <p className="py-6 text-center text-xs text-muted-foreground">{emptyLabel}</p>;
     }
     return (
       <div
-        className="nf-subject-picker-grid"
+        className="grid max-h-[34dvh] grid-cols-3 content-start gap-2 overflow-y-auto overscroll-contain p-1 sm:grid-cols-4"
         role="listbox"
         aria-multiselectable="true"
         aria-label={t("subject.refs")}
@@ -197,14 +184,20 @@ function SubjectReferencePickerDialog({
               role="option"
               aria-selected={isSelected}
               aria-label={isSelected ? `${label} · ${order + 1}` : label}
-              className={cn("nf-subject-picker-tile", isSelected && "nf-subject-picker-tile-on")}
+              className={cn(
+                "relative aspect-square overflow-hidden rounded-lg border border-border bg-card hover:border-ring disabled:opacity-50",
+                isSelected && "border-foreground ring-1 ring-foreground",
+              )}
               disabled={!isSelected && atLimit}
               title={label}
               onClick={() => toggleRef(ref)}
             >
-              {thumbnail(ref, "nf-subject-picker-media")}
+              {thumbnail(ref, "size-full object-cover")}
               {isSelected && (
-                <span className="nf-subject-picker-order" aria-hidden="true">
+                <span
+                  className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-foreground text-[11px] text-background"
+                  aria-hidden="true"
+                >
                   {order + 1}
                 </span>
               )}
@@ -225,7 +218,7 @@ function SubjectReferencePickerDialog({
       <DialogContent
         ref={nodeFlowWheelGuard}
         hideCloseButton
-        className="nf-subject-picker nodrag nowheel flex w-[min(920px,calc(100vw-32px))] max-w-none flex-col gap-3"
+        className="max-h-[88dvh] overflow-y-auto overscroll-contain rounded-2xl nodrag nowheel flex w-[min(920px,calc(100vw-32px))] max-w-none flex-col gap-3"
       >
         <DialogHeader>
           <DialogTitle>{t("subject.pickerTitle")}</DialogTitle>
@@ -234,7 +227,7 @@ function SubjectReferencePickerDialog({
         <Tabs
           value={source}
           onValueChange={(value) => setSource(value === "library" ? "library" : "canvas")}
-          className="nf-subject-picker-sources"
+          className="min-h-0 flex-1 [&>[role=tablist]]:h-9"
         >
           <TabsList aria-label={t("subject.pickerTitle")}>
             <TabsTrigger value="canvas">{t("subject.pickerFromCanvas")}</TabsTrigger>
@@ -245,9 +238,11 @@ function SubjectReferencePickerDialog({
           </TabsContent>
           <TabsContent value="library">
             {source === "library" && (sessionPending || library.isLoading) ? (
-              <p className="nf-subject-picker-status">{t("library.loading")}</p>
+              <p className="py-6 text-center text-xs text-muted-foreground">
+                {t("library.loading")}
+              </p>
             ) : source === "library" && library.isError ? (
-              <div className="nf-subject-picker-status">
+              <div className="py-6 text-center text-xs text-muted-foreground">
                 <span role="alert">{t("library.loadFailed")}</span>
                 <Button
                   type="button"
@@ -263,32 +258,43 @@ function SubjectReferencePickerDialog({
             )}
           </TabsContent>
         </Tabs>
-        <div className="nf-subject-picker-body">
-          <aside className="nf-subject-picker-selected" aria-label={t("subject.refs")}>
-            <header className="nf-subject-picker-selected-head">
+        <div className="flex min-h-0 flex-col gap-3">
+          <aside
+            className="flex max-h-[25dvh] min-h-0 flex-col gap-2 overflow-y-auto rounded-xl border border-border bg-card/50 p-2.5"
+            aria-label={t("subject.refs")}
+          >
+            <header className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
               <span>{t("subject.refs")}</span>
               <span>{t("subject.refsCount", { count: selected.length })}</span>
             </header>
             {selected.length === 0 ? (
-              <p className="nf-subject-picker-norefs">{t("subject.noRefs")}</p>
+              <p className="my-3 text-center text-xs text-muted-foreground">
+                {t("subject.noRefs")}
+              </p>
             ) : (
-              <ul className="nf-subject-picker-selected-list">
+              <ul className="space-y-1.5">
                 {selected.map((ref, index) => {
                   const label = refSummary(ref);
                   return (
-                    <li key={ref.mediaId} className="nf-subject-picker-selected-row">
-                      <span className="nf-subject-picker-selected-order" aria-hidden="true">
+                    <li
+                      key={ref.mediaId}
+                      className="flex items-center gap-1 rounded-lg border border-border/70 p-1"
+                    >
+                      <span
+                        className="w-4 shrink-0 text-center text-[11px] text-muted-foreground"
+                        aria-hidden="true"
+                      >
                         {index + 1}
                       </span>
-                      {thumbnail(ref, "nf-subject-picker-thumb")}
-                      <span className="nf-subject-picker-selected-label" title={label}>
+                      {thumbnail(ref, "size-8 shrink-0 rounded-md object-cover")}
+                      <span className="min-w-0 flex-1 truncate text-xs" title={label}>
                         {label}
                       </span>
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="nf-subject-picker-move h-6 w-6 rounded-md px-0"
+                        className="shrink-0 h-6 w-6 rounded-md px-0"
                         aria-label={`${t("subject.moveUp")} ${label}`}
                         disabled={index === 0}
                         onClick={() => moveSelected(index, -1)}
@@ -299,7 +305,7 @@ function SubjectReferencePickerDialog({
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="nf-subject-picker-move h-6 w-6 rounded-md px-0"
+                        className="shrink-0 h-6 w-6 rounded-md px-0"
                         aria-label={`${t("subject.moveDown")} ${label}`}
                         disabled={index === selected.length - 1}
                         onClick={() => moveSelected(index, 1)}
@@ -310,7 +316,7 @@ function SubjectReferencePickerDialog({
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="nf-subject-picker-move h-6 w-6 rounded-md px-0"
+                        className="shrink-0 h-6 w-6 rounded-md px-0"
                         aria-label={`${t("subject.remove")} ${label}`}
                         onClick={() => removeSelected(ref.mediaId)}
                       >
@@ -323,11 +329,14 @@ function SubjectReferencePickerDialog({
             )}
           </aside>
         </div>
-        <div className="nf-subject-picker-footer">
-          <span className="nf-subject-picker-limit" data-limit={atLimit || undefined}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+          <span
+            className="text-xs text-muted-foreground data-[limit]:text-foreground"
+            data-limit={atLimit || undefined}
+          >
             {t("subject.refsMax", { count: max })}
           </span>
-          <div className="nf-subject-picker-footer-actions">
+          <div className="flex items-center gap-2">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t("subject.cancel")}
             </Button>

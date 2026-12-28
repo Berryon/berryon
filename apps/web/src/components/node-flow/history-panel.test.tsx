@@ -14,7 +14,6 @@ const { nodeFlow: nodeFlowZh } = await import("@/locales/zh-CN/node-flow");
 const { canvas: canvasEn } = await import("@/locales/en/canvas");
 const { NodeFlowHistoryPanel, historyViewerChunk } = await import("./history-panel");
 const { setTestSessionUser } = await import("@/hooks/flow-history-test-session");
-const { NodeFlowUIProvider } = await import("./context");
 
 const originalFetch = globalThis.fetch;
 const PROJECT = "11111111-1111-4111-8111-111111111111";
@@ -124,22 +123,22 @@ async function mount(
 
 test("a video with a cover renders it, with a play glyph and the duration", async () => {
   const { view } = await mount();
-  const thumb = await view.findByRole("button", { name: /View details: prompt t-cover/ });
+  const thumb = await view.findByRole("button", { name: /Add to canvas: prompt t-cover/ });
   await waitFor(() => assert.ok(thumb.querySelector("img")));
   assert.match(thumb.querySelector("img")?.getAttribute("src") ?? "", /0_cover\.webp/);
   assert.equal(thumb.querySelector("video"), null, "no bare <video> when a cover exists");
-  assert.ok(thumb.querySelector(".nf-history-play"));
-  assert.equal(thumb.querySelector(".nf-history-duration")?.textContent, "0:05");
+  assert.ok(thumb.querySelector("[data-video]"));
+  assert.equal(thumb.querySelector("[data-duration]")?.textContent, "0:05");
   // The actual charged amount is still what history shows.
   assert.ok(view.getAllByText(/Charged \$0\.09/).length > 0);
 });
 
 test("a legacy video without a cover falls back, and then to an icon if frames fail", async () => {
   const { view } = await mount();
-  const thumb = await view.findByRole("button", { name: /View details: prompt t-legacy/ });
+  const thumb = await view.findByRole("button", { name: /Add to canvas: prompt t-legacy/ });
   const video = thumb.querySelector("video");
   assert.ok(video, "first-frame fallback is used when there is no cover");
-  assert.ok(thumb.querySelector(".nf-history-play"), "still reads as a video");
+  assert.ok(thumb.querySelector("[data-video]"), "still reads as a video");
   fireEvent.error(video as HTMLVideoElement);
   await waitFor(() => assert.ok(thumb.querySelector('[data-media-thumbnail-fallback="video"]')));
 });
@@ -241,45 +240,25 @@ test("reopening shows the cached list immediately, without another request", asy
   assert.equal(calls, 1);
 });
 
-test("the added state follows the canvas: deleting the node makes the result available again", async () => {
-  const i18n = await makeI18n();
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const tree = (nodes: unknown[]) =>
-    React.createElement(
-      QueryClientProvider,
-      { client },
-      React.createElement(
-        I18nextProvider,
-        { i18n },
-        React.createElement(
-          NodeFlowUIProvider,
-          { value: { document: { nodes, runs: [] } } as never },
-          React.createElement(NodeFlowHistoryPanel, {
-            projectId: PROJECT,
-            open: true,
-            disabled: false,
-            onClose: () => {},
-            onInsert: () => "inserted" as const,
-          }),
-        ),
-      ),
-    );
-  const view = render(tree([{ id: "n1", media: { id: G3, url: IMAGE } }]));
-  const added = await view.findByRole("button", { name: /Add to canvas: prompt t-image/ });
-  assert.equal((added as HTMLButtonElement).disabled, true);
-  assert.equal(added.textContent, "Added to canvas");
-  const other = view.getByRole("button", { name: /Add to canvas: prompt t-cover/ });
-  assert.equal((other as HTMLButtonElement).disabled, false);
-
-  view.rerender(tree([]));
-  const again = view.getByRole("button", { name: /Add to canvas: prompt t-image/ });
-  assert.equal((again as HTMLButtonElement).disabled, false);
-  assert.equal(again.textContent, "Add to canvas");
+test("clicking a tile inserts directly and the viewer reflects the added state", async () => {
+  const inserted: string[] = [];
+  const { view } = await mount({
+    onInsert: (_, result) => {
+      inserted.push(result.mediaId);
+      return "inserted";
+    },
+  });
+  fireEvent.click(await view.findByRole("button", { name: /Add to canvas: prompt t-image/ }));
+  assert.deepEqual(inserted, [G3]);
+  assert.equal(view.queryByRole("dialog"), null);
+  fireEvent.click(view.getByRole("button", { name: /View details: prompt t-image/ }));
+  assert.ok(await view.findByRole("dialog"));
+  assert.ok(view.getAllByText("Added to canvas").length);
 });
 
 test("a cover that 404s falls back to the poster, then the first frame, then the icon", async () => {
   const { view } = await mount();
-  const thumb = await view.findByRole("button", { name: /View details: prompt t-cover/ });
+  const thumb = await view.findByRole("button", { name: /Add to canvas: prompt t-cover/ });
   await waitFor(() => assert.ok(thumb.querySelector("img")));
   assert.match(thumb.querySelector("img")?.getAttribute("src") ?? "", /0_cover\.webp/);
 
@@ -293,10 +272,7 @@ test("a cover that 404s falls back to the poster, then the first frame, then the
       assert.doesNotMatch(thumb.querySelector("img")?.getAttribute("src") ?? "", /0_cover\.webp/);
   }
   assert.ok(thumb.querySelector('[data-media-thumbnail-fallback="video"]'));
-  assert.ok(
-    thumb.querySelector(".nf-history-play"),
-    "an unrenderable cover still reads as a video",
-  );
+  assert.ok(thumb.querySelector("[data-video]"), "an unrenderable cover still reads as a video");
 });
 
 test("a viewer chunk that fails to load is contained: viewer closes, panel stays, retry works", async () => {
@@ -319,7 +295,7 @@ test("a viewer chunk that fails to load is contained: viewer closes, panel stays
     assert.ok(await view.findByText(/Could not open the viewer/));
     assert.equal(view.queryByRole("dialog"), null);
     // The panel itself is intact (it did not bubble to a root boundary) and focus is back.
-    assert.ok(view.getByRole("complementary", { name: "History" }));
+    assert.ok(view.getByRole("region", { name: "Generated" }));
     assert.equal(document.activeElement, thumb);
 
     // The next open loads the chunk again instead of replaying the cached rejection.
