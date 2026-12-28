@@ -18,6 +18,7 @@ export function MediaPreviewShell({
   returnFocusTo,
   focusRef,
   toolbar,
+  downloadable = true,
   children,
 }: {
   /** Omit when the preview is shown outside the tldraw canvas (e.g. the node canvas). */
@@ -28,6 +29,7 @@ export function MediaPreviewShell({
   returnFocusTo?: HTMLElement | null;
   focusRef?: RefObject<HTMLElement | null>;
   toolbar?: ReactNode;
+  downloadable?: boolean;
   children?: ReactNode;
 }) {
   const { t } = useTranslation("canvas");
@@ -127,15 +129,17 @@ export function MediaPreviewShell({
           </Button>
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{label}</span>
           {toolbar}
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={t("mediaPreview.download")}
-            title={t("mediaPreview.download")}
-            onClick={() => void downloadFileWithFallback(src, label || "media")}
-          >
-            <DownloadSimpleIcon />
-          </Button>
+          {downloadable && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t("mediaPreview.download")}
+              title={t("mediaPreview.download")}
+              onClick={() => void downloadFileWithFallback(src, label || "media")}
+            >
+              <DownloadSimpleIcon />
+            </Button>
+          )}
         </header>
         {children}
       </DialogContent>

@@ -20,7 +20,7 @@ export function NodeFlowTextBody({
   text: string;
   disabled: boolean;
   scrollable: boolean;
-  onEdit: () => void;
+  onEdit?: () => void;
 }) {
   const { t } = useTranslation("nodeFlow");
   const body = useRef<HTMLDivElement>(null);
@@ -42,23 +42,24 @@ export function NodeFlowTextBody({
     return () => observer.disconnect();
   }, []);
   return (
-    // biome-ignore lint/a11y/useSemanticElements: block paragraphs cannot be valid button children
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the button role and its name are set together
+    // biome-ignore lint/a11y/noStaticElementInteractions: the element is a button whenever it can be edited
     <div
       ref={body}
-      role="button"
-      tabIndex={disabled ? -1 : 0}
+      role={onEdit ? "button" : "group"}
+      tabIndex={disabled || !onEdit ? -1 : 0}
       data-text-node-body
       className={cn(
         "h-full w-full cursor-default rounded-xl px-4 py-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
         scrollable && "nowheel",
       )}
-      aria-disabled={disabled}
-      aria-label={t("p1.editText")}
+      aria-disabled={onEdit && disabled}
+      aria-label={onEdit && t("p1.editText")}
       onDoubleClick={() => {
-        if (!disabled) onEdit();
+        if (!disabled) onEdit?.();
       }}
       onKeyDown={(event) => {
-        if (disabled || isComposingKey(event.nativeEvent)) return;
+        if (!onEdit || disabled || isComposingKey(event.nativeEvent)) return;
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           event.stopPropagation();
@@ -81,7 +82,7 @@ export function NodeFlowTextBody({
             text ? "text-foreground/85" : "text-muted-foreground",
           )}
         >
-          {text || t("p1.textPlaceholder")}
+          {text || (onEdit && t("p1.textPlaceholder"))}
         </div>
       </div>
     </div>

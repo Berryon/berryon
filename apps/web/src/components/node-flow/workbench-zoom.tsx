@@ -21,10 +21,10 @@ const SMOOTH = { duration: 180 };
 export interface NodeFlowZoomProps {
   onFit: (nodeIds?: string[]) => void;
   selectedIds: string[];
-  snapToGrid: boolean;
-  onToggleSnap: () => void;
-  showEdges: boolean;
-  onToggleEdges: () => void;
+  snapToGrid?: boolean;
+  onToggleSnap?: () => void;
+  showEdges?: boolean;
+  onToggleEdges?: () => void;
   onTidy?: () => void;
   hiddenOnPhone: boolean;
 }
@@ -80,16 +80,20 @@ export function NodeFlowZoom(props: NodeFlowZoomProps) {
             </ZoomMenuItem>
           ) : null}
           <ZoomMenuItem onClick={pick(() => void graph.zoomTo(1, SMOOTH))}>100%</ZoomMenuItem>
-          <ZoomMenuDivider />
+          {props.onToggleSnap || props.onToggleEdges ? <ZoomMenuDivider /> : null}
           {props.onTidy ? (
             <ZoomMenuItem onClick={pick(props.onTidy)}>{t("context.tidy")}</ZoomMenuItem>
           ) : null}
-          <ZoomMenuItem checked={props.snapToGrid} onClick={pick(props.onToggleSnap)}>
-            {t("workbench.snap")}
-          </ZoomMenuItem>
-          <ZoomMenuItem checked={props.showEdges} onClick={pick(props.onToggleEdges)}>
-            {t("workbench.connections")}
-          </ZoomMenuItem>
+          {props.onToggleSnap ? (
+            <ZoomMenuItem checked={props.snapToGrid} onClick={pick(props.onToggleSnap)}>
+              {t("workbench.snap")}
+            </ZoomMenuItem>
+          ) : null}
+          {props.onToggleEdges ? (
+            <ZoomMenuItem checked={props.showEdges} onClick={pick(props.onToggleEdges)}>
+              {t("workbench.connections")}
+            </ZoomMenuItem>
+          ) : null}
         </ZoomMenu>
       ) : null}
       <CanvasNavigationPill>

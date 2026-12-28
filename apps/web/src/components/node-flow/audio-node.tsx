@@ -202,23 +202,25 @@ export function NodeFlowAudioNodeCard({
           </span>
         )}
         <div className="hidden group-focus-within/node:flex group-hover/node:flex">
-          {actions.map(({ kind, icon: Glyph, run }) => (
-            <Button
-              key={kind}
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="nodrag text-muted-foreground hover:text-foreground"
-              style={ACTION}
-              data-audio-action={kind}
-              aria-label={t(`audioNode.${kind}`)}
-              title={t(`audioNode.${kind}`)}
-              disabled={locked || !run}
-              onClick={() => run?.(node)}
-            >
-              <Glyph style={{ width: "57%", height: "57%" }} aria-hidden />
-            </Button>
-          ))}
+          {actions
+            .filter((action) => action.run)
+            .map(({ kind, icon: Glyph, run }) => (
+              <Button
+                key={kind}
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="nodrag text-muted-foreground hover:text-foreground"
+                style={ACTION}
+                data-audio-action={kind}
+                aria-label={t(`audioNode.${kind}`)}
+                title={t(`audioNode.${kind}`)}
+                disabled={locked || !run}
+                onClick={() => run?.(node)}
+              >
+                <Glyph style={{ width: "57%", height: "57%" }} aria-hidden />
+              </Button>
+            ))}
         </div>
       </div>
     </div>
