@@ -43,7 +43,7 @@ test("personal and server keys both count", () => {
 test("a saved key that cannot be decrypted is not usable", () => {
   const broken = status("anthropic", { configuredByUser: true, decryptFailed: true });
   assert.equal(getApiKeyReadiness([broken]).chat, false);
-  assert.equal(getApiKeyReadiness([{ ...broken, configuredByServer: true }]).chat, true);
+  assert.equal(getApiKeyReadiness([{ ...broken, configuredByServer: true }]).chat, false);
 });
 
 test("only the key codes ask for a key", () => {

@@ -30,3 +30,13 @@ it.each([
   expect(host.notify).toHaveBeenCalledTimes(1);
   expect(host.notify).toHaveBeenCalledWith(expect.stringMatching(message));
 });
+
+it.each([
+  [{ status: "downloaded" as const, version: "1.1.0" }, /ready to install/],
+  [{ status: "downloading" as const, progress: 40 }, /downloading/],
+])("does not check again after %o", (event, message) => {
+  const { host, feedback } = setup();
+  feedback.receive(event);
+  expect(feedback.requested()).toBe(false);
+  expect(host.notify).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(message));
+});

@@ -131,13 +131,16 @@ function createAnthropicCompatibleModel(
     name: providerName,
     fetch: options.fetchModel,
   });
+  const model = provider.messages(modelName);
   return {
     identity: {
       provider: providerName,
       protocol: "anthropic-messages",
       model: modelName,
     },
-    model: provider.messages(modelName),
+    model: options.resolveImageDataUrl
+      ? wrapLanguageModel({ model, middleware: inlineImageErrorMiddleware })
+      : model,
   };
 }
 

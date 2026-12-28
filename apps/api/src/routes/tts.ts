@@ -297,13 +297,15 @@ export const ttsRoute = new Hono().post(
     const input = c.req.valid("json");
     const { approvedMicroUsd } = input;
     const clip = "durationSeconds" in input ? input : null;
+    const provider = input.model === "music" ? "apimart" : "fal";
+    const blocked = userByok?.blockedProviders?.[provider];
+    if (blocked) return err(c, 503, blocked, "MODEL_PROVIDER_UNAVAILABLE");
     const configured =
-      input.model === "music"
+      provider === "apimart"
         ? userByok?.apimartApiKey?.trim() || getActiveApimartCredentials().apiKey
         : userByok?.falApiKey?.trim() || getActiveFalApiKey();
     if (!configured) {
       if (!isSelfHostMode()) return errors.badRequest(c, "Audio provider is not configured");
-      const provider = input.model === "music" ? "apimart" : "fal";
       return err(
         c,
         422,

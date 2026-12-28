@@ -83,8 +83,7 @@ const updateFeedback = createUpdateFeedback({
 });
 
 function checkForUpdatesManually(): void {
-  updateFeedback.requested();
-  void updater?.checkForUpdates();
+  if (updateFeedback.requested()) void updater?.checkForUpdates();
 }
 
 function isWindowBoundsVisible(bounds: NonNullable<DesktopConfig["windowBounds"]>): boolean {
@@ -99,6 +98,7 @@ function isWindowBoundsVisible(bounds: NonNullable<DesktopConfig["windowBounds"]
   });
 }
 
+const ERR_ABORTED = -3;
 const windows = new Map<number, "app" | "preview">();
 const leaveGuards = new WeakMap<BrowserWindow, (action: () => void) => void>();
 
@@ -173,6 +173,9 @@ function createMainWindow(origin: string, configDir: string): BrowserWindow {
   );
   leaveGuards.set(win, guard.leave);
   win.webContents.on("did-navigate", () => guard.reset());
+  win.webContents.on("did-fail-load", (_event, code, _description, _url, isMainFrame) => {
+    if (isMainFrame && code !== ERR_ABORTED) guard.reset();
+  });
   win.webContents.on("will-prevent-unload", (event) => {
     if (guard.blocked()) event.preventDefault();
   });
@@ -229,7 +232,7 @@ function createMainWindow(origin: string, configDir: string): BrowserWindow {
         void previewWin.loadURL(url);
         return { action: "deny" };
       }
-      void win.loadURL(url);
+      leavePage(win, () => win.loadURL(url));
       return { action: "deny" };
     }
     if (isAllowedExternalUrl(url)) {
@@ -430,7 +433,9 @@ async function boot() {
       if (!mainWindow || mainWindow.isDestroyed()) {
         mainWindow = createMainWindow(backend.origin, configDir);
       }
-      void mainWindow.loadURL(`${backend.origin}/examples/`);
+      const win = mainWindow;
+      const examples = `${backend.origin}/examples/`;
+      leavePage(win, () => win.loadURL(examples));
     },
     navigateBack: () => {
       if (mainWindow && !mainWindow.isDestroyed()) {

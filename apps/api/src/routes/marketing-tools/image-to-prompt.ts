@@ -76,12 +76,15 @@ const imageToPromptRoute = new Hono().post(
       return err(c, 402, "Insufficient balance to analyze image", "INSUFFICIENT_BALANCE");
     }
 
+    const byok = await getByokOverridesForUser(session.user.id);
     let text: string;
     try {
       const { model } = createMastraModel("deepseek-v4-flash-vision", env, {
-        byok: await getByokOverridesForUser(session.user.id),
-        resolveImageDataUrl: (url, signal) =>
-          resolveAgentImageDataUrl(session.user.id, url, signal),
+        byok,
+        ...(isSelfHostMode() && {
+          resolveImageDataUrl: (url: string, signal?: AbortSignal) =>
+            resolveAgentImageDataUrl(session.user.id, url, signal),
+        }),
       });
       ({ text } = await generateText({
         model,
@@ -100,7 +103,7 @@ const imageToPromptRoute = new Hono().post(
         ],
       }));
     } catch (error) {
-      if (isSelfHostMode() && error instanceof LlmNotConfiguredError)
+      if (error instanceof LlmNotConfiguredError || byok?.blockedProviders)
         return selfHostModelFailure(c, error);
       return err(c, 502, "Image analysis provider failed", "AI_PROVIDER_ERROR");
     }

@@ -71,9 +71,9 @@ export function createLeaveGuard(close: () => void, discard: (leaving: boolean) 
   const guard = createCloseGuard(
     () => (leaving ? leaving() : close()),
     () => {
-      const accepted = discard(Boolean(leaving));
-      if (!accepted) leaving = undefined;
-      return accepted;
+      const wasLeaving = Boolean(leaving);
+      leaving = undefined;
+      return discard(wasLeaving);
     },
   );
   function reset() {

@@ -8,12 +8,17 @@ export function createUpdateFeedback(host: {
   let manual = false;
   return {
     latest: () => latest,
-    requested() {
+    requested(): boolean {
+      if (latest?.status === "downloaded") {
+        host.notify("An update is ready to install.");
+        return false;
+      }
       if (latest?.status === "downloading" || latest?.status === "available") {
         host.notify("An update is downloading. Berryon will tell you when it is ready.");
-        return;
+        return false;
       }
       manual = true;
+      return true;
     },
     receive(event: UpdateStatusEvent) {
       latest = event;

@@ -60,6 +60,17 @@ describe("withLocalImages", () => {
     expect(resolve).not.toHaveBeenCalled();
   });
 
+  it("keeps the newest images when a long conversation has too many", async () => {
+    const urls = [1, 2, 3].map((n) => `http://127.0.0.1:4100/media/users/u1/${n}.png`);
+    const large = `data:image/png;base64,${"A".repeat(10 * 1024 * 1024)}`;
+    const { sent } = await send(
+      { messages: [{ content: urls.map((url) => ({ type: "image_url", image_url: { url } })) }] },
+      vi.fn(async () => large),
+    );
+    const types = sent.messages[0].content.map((part: { type: string }) => part.type);
+    expect(types).toEqual(["text", "image_url", "image_url"]);
+  });
+
   it("keeps the turn going when an image can no longer be read", async () => {
     const { sent } = await send(
       { messages: [{ content: [{ type: "image_url", image_url: { url: LOCAL } }] }] },

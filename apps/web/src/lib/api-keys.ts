@@ -8,7 +8,7 @@ export const CHAT_KEY_PROVIDERS: readonly ByokProviderId[] = ["openai", "anthrop
 export const MEDIA_KEY_PROVIDERS: readonly ByokProviderId[] = ["apimart", "fal"];
 
 export function isProviderReady(status: ByokProviderStatus) {
-  return status.configuredByServer || (status.configuredByUser && !status.decryptFailed);
+  return !status.decryptFailed && (status.configuredByServer || status.configuredByUser);
 }
 
 export function getApiKeyReadiness(providers: readonly ByokProviderStatus[]) {

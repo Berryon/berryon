@@ -2,6 +2,7 @@ import { mediaKeyFromUrl } from "@repo/shared";
 import { isSelfHostLocalMediaUrl } from "../resolve-upstream-media-url";
 import { type AgentImageResolver, redactInlineImageError } from "./remote-image-retry";
 
+const MAX_INLINE_CHARS = 24 * 1024 * 1024;
 const UNAVAILABLE_IMAGE = "[Image unavailable]";
 
 type JsonObject = Record<string, unknown>;
@@ -56,9 +57,12 @@ export async function inlineLocalImages(
   if (urls.size === 0) return body;
 
   const images = new Map<string, string | null>();
-  for (const url of urls) {
+  let remaining = MAX_INLINE_CHARS;
+  for (const url of [...urls].reverse()) {
     signal?.throwIfAborted();
-    images.set(url, await resolveImage(url, signal).catch(() => null));
+    const image = remaining > 0 ? await resolveImage(url, signal).catch(() => null) : null;
+    remaining -= image?.length ?? 0;
+    images.set(url, remaining >= 0 ? image : null);
   }
   signal?.throwIfAborted();
 

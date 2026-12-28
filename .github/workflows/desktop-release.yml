@@ -271,13 +271,17 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           gh release download "$TAG" --dir feed --pattern "Berryon*" --pattern "berryon*" --pattern "latest*.yml"
+          next="${TAG#desktop-v}"
+          if [[ "$next" == *-* ]]; then
+            echo "Refusing to publish the prerelease $next to the stable update feed" >&2
+            exit 1
+          fi
           test -f feed/latest.yml && test -f feed/latest-mac.yml && test -f feed/latest-linux.yml
           gh release view desktop-latest >/dev/null 2>&1 || gh release create desktop-latest \
             --prerelease --target "$GITHUB_SHA" --title "Berryon Desktop update feed" \
             --notes "Files used by the desktop app to update itself. Download the app from its versioned release instead."
           if gh release download desktop-latest --dir current --pattern latest.yml 2>/dev/null; then
-            current="$(sed -n 's/^version: //p' current/latest.yml)"
-            next="${TAG#desktop-v}"
+            current="$(sed -n 's/^version: //p' current/latest.yml | tr -d '\r')"
             if [ "$(printf '%s\n%s\n' "$current" "$next" | sort -V | tail -n 1)" != "$next" ]; then
               echo "Refusing to move the update feed from $current back to $next" >&2
               exit 1
