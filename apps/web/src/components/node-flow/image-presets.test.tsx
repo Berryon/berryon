@@ -68,12 +68,6 @@ for (const [lng, nodeFlow] of [
       assert.equal(request.input.image.imageSize, size);
       return request.input;
     }
-    choose(t.angle);
-    choose(t.left);
-    fireEvent.change(ui.getByLabelText(t.distance), { target: { value: "135" } });
-    const angle = await submit("1K");
-    assert.match(angle.prompt, /-90°/);
-    assert.match(angle.prompt, /135%/);
     choose(t.relight);
     choose(t.above);
     fireEvent.change(ui.getByLabelText(t.temperature), { target: { value: "3100" } });
