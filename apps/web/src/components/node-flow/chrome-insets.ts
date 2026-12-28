@@ -103,7 +103,8 @@ export function shouldRefitSavedView(input: {
     width: input.stageWidth,
     height: input.window.height,
   });
-  return now === 0 || (before > 0.8 && now < 0.8);
+  const wasOverview = before > 0.6;
+  return now === 0 || (wasOverview && now < before * 0.85);
 }
 
 export const NODE_FLOW_FIT_PADDING = {
