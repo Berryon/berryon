@@ -176,7 +176,7 @@ function ToolStatusCard({
             {resolvedError}
           </span>
         ) : null}
-        {keyNeed ? <AddApiKeyButton className="ml-auto h-7" /> : null}
+        {keyNeed ? <AddApiKeyButton need={keyNeed} className="ml-auto h-7" /> : null}
         {event.payload.status === "error" && onRetry ? (
           <button
             type="button"

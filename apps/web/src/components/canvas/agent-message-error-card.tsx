@@ -60,7 +60,7 @@ export function AgentMessageErrorCard({
         {keyCopy?.message ?? error.message}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
-        {keyCopy ? <AddApiKeyButton /> : null}
+        {keyNeed ? <AddApiKeyButton need={keyNeed} /> : null}
         {billingEnabled && isPaywallError(error.code) ? (
           <button
             type="button"

@@ -1,5 +1,7 @@
 import { ERROR_CODES, getApimartFailureErrorCode, getApimartFailureReason } from "@repo/shared";
 import { ApimartApiError } from "./apimart-provider-http";
+import { getProviderAccountError } from "./provider-account-error";
+import { isSelfHostMode } from "./self-host-mode";
 
 export interface ProviderTaskFailure {
   errorCode: string;
@@ -106,6 +108,13 @@ export function getProviderTaskFailure(
   }
 
   const errorMessage = error instanceof Error ? error.message : "Provider execution failed";
+  const account = isSelfHostMode() && !options.recovery ? getProviderAccountError(error) : null;
+  if (account)
+    return {
+      errorCode:
+        account === "key" ? ERROR_CODES.MEDIA_KEY_REJECTED : ERROR_CODES.MEDIA_BALANCE_EMPTY,
+      errorMessage,
+    };
   const errorCode = options.retryable
     ? ERROR_CODES.PROVIDER_MAX_RETRIES_EXCEEDED
     : ERROR_CODES.PROVIDER_EXECUTION_FAILED;

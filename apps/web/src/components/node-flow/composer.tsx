@@ -113,6 +113,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   const batchResultMode = useNodeFlowBatchResultMode();
   const ui = useNodeFlowUI();
   const lifecycle = getNodeFlowRunLifecycle(ui.document, node.id);
+  const keyNeed = getApiKeyNeed(lifecycle.errorCode);
   const run = getNodeFlowRun(ui.document, node.id);
   const active = isNodeFlowRunActive(run);
   const inputs = active && run ? run.inputs : getNodeFlowInputs(ui.document, node.id);
@@ -274,7 +275,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
               {lifecycle.error}
             </span>
           )}
-          {getApiKeyNeed(lifecycle.errorCode) ? <AddApiKeyButton className="h-7" /> : null}
+          {keyNeed ? <AddApiKeyButton need={keyNeed} className="h-7" /> : null}
         </div>
       </div>
     );
@@ -510,9 +511,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
           {lifecycle.error}
         </p>
       )}
-      {getApiKeyNeed(lifecycle.errorCode) ? (
-        <AddApiKeyButton className="mx-3 my-2 h-7 self-start" />
-      ) : null}
+      {keyNeed ? <AddApiKeyButton need={keyNeed} className="mx-3 my-2 h-7 self-start" /> : null}
       {ui.pollingError && active && (
         <p role="alert" className="nf-composer-hint">
           {t("pollFailed")}

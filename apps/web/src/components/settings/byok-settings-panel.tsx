@@ -41,12 +41,14 @@ function getByokDesktopBridge(): ByokDesktopBridge | undefined {
   return (window as Window & { berryonDesktop?: ByokDesktopBridge }).berryonDesktop;
 }
 
-const CARD_PROVIDERS: Record<ApiKeyNeed, readonly ByokProviderId[]> = {
+type RequiredKey = Extract<ApiKeyNeed, "chat" | "media">;
+
+const CARD_PROVIDERS: Record<RequiredKey, readonly ByokProviderId[]> = {
   chat: CHAT_KEY_PROVIDERS.filter((provider) => provider !== "deepseek"),
   media: MEDIA_KEY_PROVIDERS,
 };
 
-const KEY_LINKS: Record<ApiKeyNeed, readonly { name: string; href: string }[]> = {
+const KEY_LINKS: Record<RequiredKey, readonly { name: string; href: string }[]> = {
   chat: [
     { name: "OpenAI", href: "https://platform.openai.com/api-keys" },
     { name: "DeepSeek", href: "https://platform.deepseek.com/api_keys" },
@@ -59,7 +61,7 @@ const KEY_LINKS: Record<ApiKeyNeed, readonly { name: string; href: string }[]> =
   ],
 };
 
-const KEY_NEEDS: readonly ApiKeyNeed[] = ["chat", "media"];
+const KEY_NEEDS: readonly RequiredKey[] = ["chat", "media"];
 
 interface ProviderCapabilities {
   supportsBaseUrl: boolean;

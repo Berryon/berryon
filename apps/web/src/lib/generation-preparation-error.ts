@@ -19,6 +19,8 @@ const DOMAIN_ERROR_KEY_BY_CODE: Readonly<Record<string, GenerationErrorKey>> = {
   generation_result_unknown: "resultUnknown",
   generation_storage_failed: "storageFailed",
   byok_credentials_unavailable: "keyUnavailable",
+  media_key_rejected: "keyRejected",
+  media_balance_empty: "providerBalance",
   timeout: "timeout",
   provider_timeout: "timeout",
   provider_cancelled: "cancelled",
@@ -61,6 +63,8 @@ const NODE_FLOW_ERROR_SUBKEY_BY_CODE: Readonly<Record<string, NodeFlowErrorSubKe
   active_generation_limit_reached: "activeLimit",
   llm_key_required: "keyRequired",
   media_key_required: "keyRequired",
+  media_key_rejected: "keyRejected",
+  media_balance_empty: "providerBalance",
 };
 
 function normalizeErrorCode(errorCode: string | null | undefined): string | undefined {

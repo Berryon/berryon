@@ -30,6 +30,8 @@ export const canvasErrors = {
     deliveryTimeout: "生成等待超时，未交付结果；预扣金额已退回。",
     resultUnknown: "没能取回这次的生成结果，厂商可能已经扣费。重试前请先查看厂商的使用记录。",
     storageFailed: "生成结果没能存到磁盘。请清理空间或检查文件夹权限，重试前先查看厂商的使用记录。",
+    keyRejected: "服务商拒绝了你的 API 密钥，请在设置中检查后重试。",
+    providerBalance: "你的服务商账户余额不足，请充值后重试。",
     keyUnavailable:
       "这次生成使用的 API Key 不存在或已更换。请在设置中检查 API Key，重试前先查看厂商的使用记录。",
     timeout: "生成请求超时，请稍后重试。",

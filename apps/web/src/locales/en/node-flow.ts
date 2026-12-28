@@ -594,6 +594,8 @@ export const nodeFlow = {
       "Berryon could not retrieve this result. Your provider may still have charged for it, so check your provider history before retrying.",
     storageFailed:
       "The result could not be saved to disk. Free up space or check folder permissions, then check your provider history before retrying.",
+    keyRejected: "The provider rejected your API key. Check it in Settings, then try again.",
+    providerBalance: "Your provider account is out of credit. Top it up, then try again.",
     keyUnavailable:
       "The API key used for this generation is missing or has changed. Check your API keys in Settings, and your provider history before retrying.",
     timeout: "The request timed out. Please try again later.",

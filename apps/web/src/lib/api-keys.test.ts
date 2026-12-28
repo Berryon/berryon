@@ -49,6 +49,8 @@ test("a saved key that cannot be decrypted is not usable", () => {
 test("only the key codes ask for a key", () => {
   assert.equal(getApiKeyNeed("LLM_KEY_REQUIRED"), "chat");
   assert.equal(getApiKeyNeed("MEDIA_KEY_REQUIRED"), "media");
+  assert.equal(getApiKeyNeed("LLM_KEY_REJECTED"), "chatRejected");
+  assert.equal(getApiKeyNeed("MEDIA_BALANCE_EMPTY"), "mediaBalance");
   assert.equal(getApiKeyNeed("SERVICE_UNAVAILABLE"), null);
   assert.equal(getApiKeyNeed(undefined), null);
 });

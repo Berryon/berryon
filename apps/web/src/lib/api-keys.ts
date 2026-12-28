@@ -2,7 +2,16 @@ import { type ByokProviderId, type ByokProviderStatus, ERROR_CODES } from "@repo
 import { toast } from "sonner";
 import { i18n } from "@/i18n";
 
-export type ApiKeyNeed = "chat" | "media";
+const NEED_BY_CODE = {
+  [ERROR_CODES.LLM_KEY_REQUIRED]: "chat",
+  [ERROR_CODES.MEDIA_KEY_REQUIRED]: "media",
+  [ERROR_CODES.LLM_KEY_REJECTED]: "chatRejected",
+  [ERROR_CODES.MEDIA_KEY_REJECTED]: "mediaRejected",
+  [ERROR_CODES.LLM_BALANCE_EMPTY]: "chatBalance",
+  [ERROR_CODES.MEDIA_BALANCE_EMPTY]: "mediaBalance",
+} as const;
+
+export type ApiKeyNeed = (typeof NEED_BY_CODE)[keyof typeof NEED_BY_CODE];
 
 export const CHAT_KEY_PROVIDERS: readonly ByokProviderId[] = ["openai", "anthropic", "deepseek"];
 export const MEDIA_KEY_PROVIDERS: readonly ByokProviderId[] = ["apimart", "fal"];
@@ -20,9 +29,9 @@ export function getApiKeyReadiness(providers: readonly ByokProviderStatus[]) {
 }
 
 export function getApiKeyNeed(code: string | null | undefined): ApiKeyNeed | null {
-  if (code === ERROR_CODES.LLM_KEY_REQUIRED) return "chat";
-  if (code === ERROR_CODES.MEDIA_KEY_REQUIRED) return "media";
-  return null;
+  return code && Object.hasOwn(NEED_BY_CODE, code)
+    ? NEED_BY_CODE[code as keyof typeof NEED_BY_CODE]
+    : null;
 }
 
 export function isApiKeyError(error: unknown) {
@@ -30,12 +39,19 @@ export function isApiKeyError(error: unknown) {
 }
 
 export function getApiKeyCopy(need: ApiKeyNeed, details?: Record<string, unknown>) {
-  if (need === "chat")
-    return { title: i18n.t("common:apiKeys.chatTitle"), message: i18n.t("common:apiKeys.chat") };
+  if (need !== "media")
+    return {
+      title: i18n.t(`common:apiKeys.${need}Title`),
+      message: i18n.t(`common:apiKeys.${need}`),
+    };
   let message = i18n.t("common:apiKeys.media");
   if (details?.provider === "fal") message = i18n.t("common:apiKeys.fal");
   if (details?.provider === "apimart") message = i18n.t("common:apiKeys.apimart");
   return { title: i18n.t("common:apiKeys.mediaTitle"), message };
+}
+
+export function getApiKeyActionKey(need: ApiKeyNeed) {
+  return need === "chat" || need === "media" ? "common:apiKeys.add" : "common:apiKeys.check";
 }
 
 let openSettings: (() => void) | null = null;
@@ -63,7 +79,7 @@ export function showApiKeyToast(need: ApiKeyNeed, details?: Record<string, unkno
     keyToast = toast.warning(title, {
       description: message,
       duration: 12_000,
-      action: { label: i18n.t("common:apiKeys.add"), onClick: openApiKeySettings },
+      action: { label: i18n.t(getApiKeyActionKey(need)), onClick: openApiKeySettings },
     });
   }, 0);
 }

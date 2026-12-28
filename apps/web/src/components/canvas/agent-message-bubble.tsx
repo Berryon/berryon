@@ -347,7 +347,9 @@ function ActionStatusCard({ action, onRetry }: { action: ActionStatus; onRetry?:
               {t("chat.actionFailure.recharge")}
             </ActionStatusChip>
           ) : null}
-          {failureCta.kind === "add-key" ? <AddApiKeyButton className="h-7" /> : null}
+          {failureCta.kind === "add-key" ? (
+            <AddApiKeyButton need={keyNeed ?? undefined} className="h-7" />
+          ) : null}
           {failureCta.kind !== "none" && onRetry ? (
             <ActionStatusChip disabled={isWorking} onClick={onRetry}>
               {t("chat.retryAction")}

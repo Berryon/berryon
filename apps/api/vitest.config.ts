@@ -77,6 +77,7 @@ const unitTests = [
   "pricing/quote-video-seedance",
   "pricing-tariffs-loader",
   "pricing-version",
+  "provider-account-error",
   "provider-errors",
   "provider-retry",
   "r2-read",

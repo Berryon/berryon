@@ -1,8 +1,14 @@
 import { useTranslation } from "react-i18next";
-import { openApiKeySettings } from "@/lib/api-keys";
+import { type ApiKeyNeed, getApiKeyActionKey, openApiKeySettings } from "@/lib/api-keys";
 import { cn } from "@/lib/utils";
 
-export function AddApiKeyButton({ className }: { className?: string }) {
+export function AddApiKeyButton({
+  className,
+  need = "chat",
+}: {
+  className?: string;
+  need?: ApiKeyNeed;
+}) {
   const { t } = useTranslation("common");
   return (
     <button
@@ -14,7 +20,7 @@ export function AddApiKeyButton({ className }: { className?: string }) {
         className,
       )}
     >
-      {t("apiKeys.add")}
+      {t(getApiKeyActionKey(need))}
     </button>
   );
 }

@@ -17,6 +17,10 @@ export function getAgentActionFailureCta(errorCode: string | undefined): AgentAc
   switch (errorCode) {
     case ERROR_CODES.LLM_KEY_REQUIRED:
     case ERROR_CODES.MEDIA_KEY_REQUIRED:
+    case ERROR_CODES.LLM_KEY_REJECTED:
+    case ERROR_CODES.MEDIA_KEY_REJECTED:
+    case ERROR_CODES.LLM_BALANCE_EMPTY:
+    case ERROR_CODES.MEDIA_BALANCE_EMPTY:
       return { kind: "add-key" };
     case ERROR_CODES.INSUFFICIENT_BALANCE:
     case ERROR_CODES.PAYMENT_REQUIRED:

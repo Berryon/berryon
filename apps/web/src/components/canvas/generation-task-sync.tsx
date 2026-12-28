@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { type TLShapeId, useEditor } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
 import { postCanvasActionAck } from "@/lib/agent/agent-action-ack";
+import { getApiKeyNeed, showApiKeyToast } from "@/lib/api-keys";
 import { requestCanvasSave, requestCanvasSaveAndWait } from "@/lib/canvas-events";
 import { getAgentDecomposition } from "@/lib/decompose-canvas-task";
 import { collectDecomposeRecovery } from "@/lib/decompose-recovery";
@@ -252,7 +253,9 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       // Late results are announced after they are saved on the canvas.
       if (lateRecoveredTaskIds.has(item.taskId)) continue;
       if (item.status === "failed") {
-        toast.error(item.message);
+        const need = getApiKeyNeed(tasks.find((task) => task.id === item.taskId)?.errorCode);
+        if (need) showApiKeyToast(need);
+        else toast.error(item.message);
         continue;
       }
 
