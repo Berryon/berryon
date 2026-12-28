@@ -6,14 +6,13 @@ import {
   WaveformIcon,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
-import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import {
   getNodeFlowSearchThumbnail,
-  getNodeFlowSearchTypeLabelKey,
   type NodeFlowNodeType,
   type NodeFlowSearchResult,
   splitNodeSearchMatch,
 } from "@/lib/node-flow-search";
+import { LibraryThumbnail } from "./library-media";
 
 const TYPE_ICONS = {
   image: ImageIcon,
@@ -31,9 +30,9 @@ function MatchText({ text, query }: { text: string; query: string }) {
     offset += segment.text.length;
     if (segment.match)
       return (
-        <mark key={key} className="rounded-sm bg-foreground/15 text-foreground">
+        <span key={key} className="font-medium text-foreground">
           {segment.text}
-        </mark>
+        </span>
       );
     return <span key={key}>{segment.text}</span>;
   });
@@ -71,6 +70,7 @@ export function NodeFlowSearchResults({
         const type = result.node.type;
         const Icon = TYPE_ICONS[type];
         const title = result.node.title.trim() || t("nodeSearch.untitled");
+        const snippet = result.promptSnippet ?? result.node.draft.prompt.trim();
         const thumbnail = getNodeFlowSearchThumbnail(result.node);
         return (
           <button
@@ -87,18 +87,12 @@ export function NodeFlowSearchResults({
             onClick={() => onLocate(result)}
           >
             <span
-              className="relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground"
+              className="relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-[6px] bg-muted text-muted-foreground"
               data-type={type}
               aria-hidden="true"
             >
               {thumbnail ? (
-                <MediaThumbnail
-                  src={thumbnail.url}
-                  mediaType={thumbnail.kind}
-                  imagePreset="thumb"
-                  videoPreset="thumb"
-                  className="size-full object-cover"
-                />
+                <LibraryThumbnail small src={thumbnail.url} mediaType={thumbnail.kind} />
               ) : (
                 <Icon className="size-4" />
               )}
@@ -107,15 +101,11 @@ export function NodeFlowSearchResults({
               <span className="block truncate text-[13px] font-medium">
                 <MatchText text={title} query={query} />
               </span>
-              {result.promptSnippet ? (
+              {snippet && (
                 <span className="block truncate text-xs text-muted-foreground">
-                  <span className="mr-1">{t("nodeSearch.promptLabel")}</span>
-                  <MatchText text={result.promptSnippet} query={query} />
+                  <MatchText text={snippet} query={query} />
                 </span>
-              ) : null}
-            </span>
-            <span className="text-[11px] text-muted-foreground">
-              {t(getNodeFlowSearchTypeLabelKey(type))}
+              )}
             </span>
           </button>
         );

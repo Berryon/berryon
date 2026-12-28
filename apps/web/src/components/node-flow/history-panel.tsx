@@ -189,9 +189,13 @@ function ScopedHistoryPanel(props: NodeFlowHistoryPanelProps) {
             const { task, title, result } = item;
             const duration = task ? getHistoryVideoDuration(task) : null;
             return (
-              <li key={result.mediaId} className="group relative">
+              <li
+                key={result.mediaId}
+                className="group relative aspect-square [content-visibility:auto]"
+              >
                 <LibraryMedia
                   src={result.url}
+                  title={title}
                   cover={result.coverUrl}
                   mediaType={result.mediaType}
                   label={`${t("history.insert")}: ${title}`}
@@ -225,7 +229,7 @@ function ScopedHistoryPanel(props: NodeFlowHistoryPanelProps) {
                   !env.VITE_SELF_HOST_MODE &&
                   task.reservationStatus === "consumed" &&
                   task.reservedMicroUsd > 0 && (
-                    <span className="pointer-events-none absolute bottom-1 left-1 hidden rounded-md bg-background/90 px-1 text-[11px] group-hover:block group-focus-within:block">
+                    <span className="pointer-events-none absolute top-1 left-1 hidden rounded-md bg-background/90 px-1 text-[11px] group-hover:block group-focus-within:block">
                       {t("history.charged", {
                         cost: formatCostUsd(task.chargedMicroUsd ?? task.reservedMicroUsd),
                       })}

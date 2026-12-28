@@ -3,7 +3,7 @@ import { MAX_SUBJECT_REFS, type SubjectRef } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactElement, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CdnImage } from "@/components/common/cdn-image";
+
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,8 +15,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { quietApi, unwrap } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
-import { nodeFlowVideoThumbnailUrl } from "@/lib/node-flow-video-thumbnail";
 import { cn } from "@/lib/utils";
+import { LibraryThumbnail } from "./library-media";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 
 export interface SubjectReferencePickerProps {
@@ -159,21 +159,9 @@ function SubjectReferencePickerDialog({
     return `${mediaLabel(ref)}${dimensions}`;
   };
 
-  const thumbnail = (ref: SubjectRef, className: string) => {
-    if (ref.mediaType === "video") {
-      return (
-        <video
-          className={className}
-          src={nodeFlowVideoThumbnailUrl(ref.url)}
-          muted
-          playsInline
-          preload="metadata"
-        />
-      );
-    }
-    return <CdnImage className={className} src={ref.url} alt="" draggable={false} loading="lazy" />;
-  };
-
+  const thumbnail = (ref: SubjectRef, className: string) => (
+    <LibraryThumbnail mediaType={ref.mediaType} src={ref.url} className={className} />
+  );
   const renderGrid = (refs: readonly SubjectRef[], emptyLabel: string): ReactNode => {
     if (refs.length === 0) {
       return <p className="py-6 text-center text-xs text-muted-foreground">{emptyLabel}</p>;

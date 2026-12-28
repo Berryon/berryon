@@ -1,5 +1,6 @@
 import { PencilSimpleIcon, PlusIcon, SquaresFourIcon, TrashIcon } from "@phosphor-icons/react";
 import type { FlowTemplatePayload, FlowTemplateSummary, NodeFlowDocument } from "@repo/shared";
+import { MAX_FLOW_TEMPLATE_NODES } from "@repo/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,6 +17,7 @@ import {
   resolveNodeFlowTemplateTargetIds,
 } from "@/lib/node-flow-template";
 import { hasOpenRadixOverlay } from "@/lib/overlay-keyboard";
+
 import type { useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
 
 import { isComposingKey } from "./ime-keyboard";
@@ -34,6 +36,7 @@ export interface NodeFlowTemplatesPanelProps {
 }
 
 interface TemplateDraft {
+  canvasIds?: string[];
   /** `null` creates a template from the current selection; otherwise edits that template. */
   id: string | null;
   name: string;
@@ -155,7 +158,7 @@ export function NodeFlowTemplatesPanel({
     formOpen: draft?.id === null,
     intentActive: intentForm,
     intentNodeIds: createIntent?.nodeIds,
-    selectedIds: editor.selectedIds,
+    selectedIds: draft?.canvasIds ?? editor.selectedIds,
   });
   const canSave =
     !!draft &&
@@ -258,22 +261,25 @@ export function NodeFlowTemplatesPanel({
     }
   };
 
+  const canSelectAll =
+    document.nodes.length > 0 && document.nodes.length <= MAX_FLOW_TEMPLATE_NODES;
+  const saveSelection = (
+    <Button
+      type="button"
+      variant="ghost"
+      className="text-xs"
+      size="sm"
+      disabled={busy}
+      onClick={startCreate}
+    >
+      <PlusIcon aria-hidden />
+      {t("template.saveSelection")}
+    </Button>
+  );
   const listView = (
     <>
       <div className="space-y-2">
-        {editor.selectedIds.length > 0 && (
-          <Button
-            type="button"
-            variant="ghost"
-            className="w-full justify-start text-xs"
-            size="sm"
-            disabled={busy}
-            onClick={startCreate}
-          >
-            <PlusIcon aria-hidden className="size-4" />
-            {t("template.saveSelection")}
-          </Button>
-        )}
+        {editor.selectedIds.length > 0 && !!items?.length && saveSelection}
         {(sessionPending || (active && templates.isPending)) && (
           <p className="py-8 text-center text-sm text-muted-foreground">{t("template.loading")}</p>
         )}
@@ -291,12 +297,41 @@ export function NodeFlowTemplatesPanel({
           </div>
         )}
         {active && templates.isSuccess && (items?.length ?? 0) === 0 && (
-          <div className="py-8 text-center">
-            <p className="text-sm text-foreground">
+          <div className="flex flex-col items-center gap-2 px-3 py-12 text-center">
+            <SquaresFourIcon className="mb-1 size-6 text-muted-foreground" />
+            <p className="text-[13px] font-medium">
               {t(search ? "library.noResults" : "template.empty")}
             </p>
             {!search && (
-              <p className="mt-1 text-xs text-muted-foreground">{t("template.emptyHint")}</p>
+              <>
+                <p className="text-xs leading-5 text-muted-foreground">{t("template.emptyHint")}</p>
+                {editor.selectedIds.length ? (
+                  saveSelection
+                ) : (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="mt-1 text-xs"
+                    disabled={busy}
+                    onClick={() => {
+                      if (!canSelectAll) {
+                        changeOpen(false);
+                        return;
+                      }
+                      setIntentForm(false);
+                      setDraft({
+                        id: null,
+                        name: "",
+                        description: "",
+                        canvasIds: document.nodes.map((n) => n.id),
+                      });
+                    }}
+                  >
+                    {t(canSelectAll ? "template.useCanvas" : "library.back")}
+                  </Button>
+                )}
+              </>
             )}
           </div>
         )}
@@ -397,6 +432,7 @@ export function NodeFlowTemplatesPanel({
         </label>
         <Input
           id="nf-template-name"
+          className="h-9 rounded-xl bg-muted/40 px-3 text-[13px] md:text-[13px] focus-visible:ring-1 focus-visible:ring-foreground/30 focus-visible:ring-offset-0"
           autoFocus
           value={draft.name}
           maxLength={TEMPLATE_NAME_LIMIT}
@@ -420,7 +456,7 @@ export function NodeFlowTemplatesPanel({
           aria-label={t("template.description")}
           placeholder={t("template.descriptionPlaceholder")}
           disabled={saving}
-          className="min-h-20"
+          className="min-h-20 rounded-xl bg-muted/40 px-3 text-[13px] md:text-[13px] focus-visible:ring-1 focus-visible:ring-foreground/30 focus-visible:ring-offset-0"
           onChange={(event) => updateDraft({ description: event.target.value })}
         />
       </div>
@@ -462,6 +498,7 @@ export function NodeFlowTemplatesPanel({
     event.preventDefault();
     // A form or delete confirmation steps back to the list before the panel closes.
     if (draft || deleteTarget) {
+      event.currentTarget.closest<HTMLElement>('[role="tabpanel"]')?.focus({ preventScroll: true });
       setDraft(null);
       setIntentForm(false);
       setDeleteTarget(null);
@@ -475,7 +512,13 @@ export function NodeFlowTemplatesPanel({
     <fieldset className="min-w-0" aria-label={t("template.myTitle")} onKeyDown={handleKeyDown}>
       {draft && (
         <h3 className="mb-3 text-[13px] font-medium">
-          {t(draft.id ? "template.rename" : "template.saveSelection")}
+          {t(
+            draft.id
+              ? "template.rename"
+              : draft.canvasIds
+                ? "template.useCanvas"
+                : "template.saveSelection",
+          )}
         </h3>
       )}
       {draft ? formView : listView}

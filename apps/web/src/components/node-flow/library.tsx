@@ -1,5 +1,7 @@
 import {
   FolderSimpleIcon,
+  FunnelSimpleIcon,
+  ImagesIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   StarIcon,
@@ -12,6 +14,13 @@ import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState }
 import { useTranslation } from "react-i18next";
 import { AssetUploadInput, useAssetUpload } from "@/components/assets/asset-upload";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { OverlayLayer } from "@/components/ui/overlay-layer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -98,11 +107,23 @@ function LibrarySession({
   const [foldersOpen, setFoldersOpen] = useState(false);
   const drawer = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
+    const el = drawer.current;
+    const root = el?.closest<HTMLElement>(".node-flow-canvas");
+    const before = root?.style.getPropertyValue("--left-resource-inset");
+    const publish = () => {
+      if (el && root) root.style.setProperty("--left-resource-inset", `${el.offsetWidth}px`);
+    };
+    const resize = new ResizeObserver(publish);
+    if (el) resize.observe(el);
+    publish();
     const opener = document.activeElement;
     drawer.current
       ?.querySelector<HTMLElement>("[role=tab][aria-selected=true]")
       ?.focus({ preventScroll: true });
     return () => {
+      resize.disconnect();
+      if (before) root?.style.setProperty("--left-resource-inset", before);
+      else root?.style.removeProperty("--left-resource-inset");
       if (opener instanceof HTMLElement && drawer.current?.contains(document.activeElement))
         opener.focus({ preventScroll: true });
     };
@@ -138,8 +159,8 @@ function LibrarySession({
       e.preventDefault();
       onClose();
     };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
+    window.addEventListener("keydown", close, true);
+    return () => window.removeEventListener("keydown", close, true);
   }, [onClose]);
   const live = useRef({ mounted: true, disabled });
   if (disabled && !live.current.disabled) ++createEpoch.current;
@@ -513,8 +534,10 @@ function LibrarySession({
     ["generated", t("library.generated")],
     ["uploads", t("library.uploads")],
     ["templates", t("template.myTitle")],
-    ["subjects", t("library.subjects")],
+    ["subjects", t("library.subjectTab")],
   ] as const;
+  const filter = foldersOpen ? "folders" : favoritesOpen ? "favorites" : "all";
+  const filterLabel = t("library.filter");
   const startUpload = () => {
     if (claim("upload")) {
       uploadDialogActive.current = true;
@@ -528,7 +551,7 @@ function LibrarySession({
           drawer.current = el;
           return nodeFlowWheelGuard(el);
         }}
-        className="nodrag nopan nowheel pointer-events-auto absolute inset-y-0 left-0 z-250 flex w-[min(360px,100%)] flex-col border-r border-border bg-popover/95 text-foreground shadow-xl backdrop-blur-xl max-sm:w-full"
+        className="nodrag nopan nowheel pointer-events-auto absolute inset-y-0 left-[var(--agent-dock-inset,0px)] z-250 flex w-[min(360px,100%)] max-w-[calc(100%-var(--agent-dock-inset,0px)-var(--agent-right-dock-inset,0px))] flex-col border-r border-border bg-popover/95 text-foreground shadow-xl backdrop-blur-xl max-sm:w-full"
         data-canvas-shortcuts="off"
         data-left-panel="assets"
         aria-label={t("library.title")}
@@ -563,14 +586,14 @@ function LibrarySession({
           <header className="flex h-12 shrink-0 items-center justify-between gap-1 border-b border-border/60 px-2">
             <TabsList
               aria-label={t("library.title")}
-              className="flex min-w-0 flex-1 justify-between bg-transparent p-0"
+              className="flex min-w-0 flex-1 justify-evenly bg-transparent p-0"
             >
               {tabs.map(([value, label]) => (
                 <TabsTrigger
                   key={value}
                   value={value}
                   disabled={operation.current !== null && tab !== value}
-                  className="h-8 rounded-full px-1.5 text-[12px] font-medium hover:bg-accent/60 data-[state=active]:bg-foreground/10 data-[state=active]:shadow-none max-[355px]:px-1 max-[355px]:text-[11px]"
+                  className="h-8 rounded-full px-2 text-[12px] font-medium hover:bg-accent/60 data-[state=active]:bg-foreground/10 data-[state=active]:shadow-none max-[355px]:px-1 max-[355px]:text-[11px]"
                 >
                   {label}
                 </TabsTrigger>
@@ -607,16 +630,64 @@ function LibrarySession({
                 />
               </div>
               {tab === "uploads" && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={blocked}
-                  onClick={startUpload}
-                >
-                  <UploadSimpleIcon />
-                  {t("library.upload")}
-                </Button>
+                <>
+                  <DropdownMenu modal={false}>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant={filter === "all" ? "ghost" : "secondary"}
+                        size="icon"
+                        className="size-8 shrink-0"
+                        disabled={blocked}
+                        aria-label={filterLabel}
+                        title={filterLabel}
+                      >
+                        {foldersOpen ? (
+                          <FolderSimpleIcon />
+                        ) : favoritesOpen ? (
+                          <StarIcon weight="fill" />
+                        ) : (
+                          <FunnelSimpleIcon />
+                        )}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuRadioGroup
+                        value={filter}
+                        onValueChange={(value) => {
+                          setFoldersOpen(value === "folders");
+                          setFavoritesOpen(value === "favorites");
+                          if (value === "folders") setSearch("");
+                        }}
+                      >
+                        <DropdownMenuRadioItem className="gap-2 text-[13px]" value="all">
+                          <ImagesIcon className="size-4" />
+                          {t("library.all")}
+                        </DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem className="gap-2 text-[13px]" value="folders">
+                          <FolderSimpleIcon className="size-4" />
+                          {t("library.folders")}
+                        </DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem className="gap-2 text-[13px]" value="favorites">
+                          <StarIcon className="size-4" />
+                          {t("library.favorites")}
+                        </DropdownMenuRadioItem>
+                      </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon"
+                    className="size-8 shrink-0"
+                    aria-label={t("library.upload")}
+                    title={t("library.upload")}
+                    disabled={blocked}
+                    onClick={startUpload}
+                  >
+                    <UploadSimpleIcon />
+                  </Button>
+                </>
               )}
             </div>
           )}
@@ -656,39 +727,6 @@ function LibrarySession({
             value="uploads"
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3"
           >
-            <div className="mb-2 flex items-center justify-between">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={blocked}
-                aria-pressed={foldersOpen}
-                className="h-8 px-2 text-xs aria-pressed:bg-accent"
-                onClick={() => {
-                  setFoldersOpen(!foldersOpen);
-                  setFavoritesOpen(false);
-                  setSearch("");
-                }}
-              >
-                <FolderSimpleIcon />
-                {t("library.folders")}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={blocked}
-                aria-pressed={favoritesOpen}
-                className="h-8 px-2 text-xs aria-pressed:bg-accent"
-                onClick={() => {
-                  setFavoritesOpen(!favoritesOpen);
-                  setFoldersOpen(false);
-                }}
-              >
-                <StarIcon weight={favoritesOpen ? "fill" : "regular"} />
-                {t("library.favorites")}
-              </Button>
-            </div>
             {foldersOpen && !query ? (
               folderView
             ) : (

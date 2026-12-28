@@ -12,6 +12,9 @@ import { timeline } from "./node-flow-timeline";
 import { videoPlayer, videoTrim } from "./node-flow-video";
 export const nodeFlow = {
   sharing: {
+    revokeTitle: "Revoke this link?",
+    revokeHint:
+      "The current link will stop working immediately. Turning link access back on creates a new link.",
     revoke: "Revoke link",
     share: "Share",
     title: "Share canvas",
@@ -19,7 +22,7 @@ export const nodeFlow = {
     enabled: "Link access",
     allow: "Allow viewers to make a copy",
     copyLink: "Copy link",
-    copied: "Link copied",
+    copied: "Copied",
     failed: "Unable to update sharing. Try again.",
     manual: "Select the link and copy it manually.",
     readonly: "View only",
@@ -221,6 +224,9 @@ export const nodeFlow = {
     openEditor: "Open film editor",
   },
   tasks: {
+    failed: "Failed",
+    noResult: "No result was returned. Try again later.",
+    ready: "{{count}} of {{total}} ready",
     title: "Tasks",
     empty: "No active tasks",
     locate: "Locate node on canvas",
@@ -614,11 +620,12 @@ export const nodeFlow = {
   },
   template: {
     title: "Templates",
-    myTitle: "My templates",
+    myTitle: "Templates",
+    useCanvas: "Save canvas as template",
     saveSelection: "Save selection as template",
     selectNodesFirst: "Select nodes on the canvas first",
     empty: "No templates yet",
-    emptyHint: "Select nodes on the canvas and save them as a reusable template.",
+    emptyHint: "Reuse a selection of nodes in another project.",
     apply: "Apply",
     applyFailed: "Failed to apply template",
     applyTooLargeNodes:
@@ -722,7 +729,7 @@ export const nodeFlow = {
     addRefs: "Add references",
     editRefs: "Edit references",
     empty: "No subjects yet",
-    emptyHint: "Create a subject to reuse media references.",
+    emptyHint: "Save a person, product or place, then @ it in any prompt.",
     searchPlaceholder: "Search subjects",
     save: "Save",
     cancel: "Cancel",
@@ -901,9 +908,6 @@ export const nodeFlow = {
     title: "Search nodes",
     placeholder: "Search titles and prompts",
     empty: "No matching nodes",
-    hint: "↑↓ to navigate · Enter to locate · Esc to close",
-    resultCount_one: "{{count}} result",
-    resultCount_other: "{{count}} results",
     allTypes: "All types",
     typeImage: "Image",
     typeVideo: "Video",
@@ -912,7 +916,6 @@ export const nodeFlow = {
     typePlaylist: "Film",
     locate: "Locate",
     untitled: "Untitled node",
-    promptLabel: "Prompt",
   },
   storyboard: {
     columnShot: "Shot",

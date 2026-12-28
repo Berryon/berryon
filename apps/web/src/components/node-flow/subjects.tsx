@@ -4,14 +4,12 @@ import {
   PlusIcon,
   TrashIcon,
   UserIcon,
-  VideoCameraIcon,
 } from "@phosphor-icons/react";
 import { MAX_SUBJECT_REFS, type Subject, type SubjectRef } from "@repo/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -23,6 +21,7 @@ import {
   MENTION_SUBJECT_CREATE_NAME_LIMIT,
   normalizeMentionSubjectCreateName,
 } from "@/lib/mention-subject";
+import { LibraryThumbnail } from "./library-media";
 import { SubjectReferencePicker } from "./subject-reference-picker";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 
@@ -182,50 +181,46 @@ export function NodeFlowSubjectsDialog({
 
   const subjectCover = (subject: Subject) => {
     const [first] = subject.refs;
-    if (first?.mediaType === "image") {
-      return (
-        <CdnImage
-          src={first.url}
-          alt=""
-          aria-hidden
-          loading="lazy"
-          className="size-12 shrink-0 rounded-lg bg-background object-cover"
-        />
-      );
-    }
-    return (
+    return first ? (
+      <LibraryThumbnail
+        small
+        src={first.url}
+        mediaType={first.mediaType}
+        className="size-12 shrink-0 rounded-lg"
+      />
+    ) : (
       <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
-        {first?.mediaType === "video" ? (
-          <VideoCameraIcon aria-hidden className="size-5" />
-        ) : (
-          <UserIcon aria-hidden className="size-5" />
-        )}
+        <UserIcon aria-hidden className="size-5" />
       </span>
     );
   };
-
+  const empty = active && subjects.isSuccess && !items?.length && !search;
+  const createButton = (
+    <Button type="button" size="sm" variant="secondary" className="text-xs" onClick={startCreate}>
+      <PlusIcon aria-hidden />
+      {t("subject.create")}
+    </Button>
+  );
   const listView = (
     <>
-      {!embedded && <p className="text-sm text-muted-foreground">{t("subject.emptyHint")}</p>}
-      <div className="flex items-center gap-2">
-        <div className="relative min-w-0 flex-1">
-          <MagnifyingGlassIcon
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            value={search}
-            aria-label={t("subject.searchPlaceholder")}
-            placeholder={t("subject.searchPlaceholder")}
-            className="h-9 pl-8"
-            onChange={(event) => setSearch(event.target.value)}
-          />
+      {!empty && (
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <MagnifyingGlassIcon
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              value={search}
+              aria-label={t("subject.searchPlaceholder")}
+              placeholder={t("subject.searchPlaceholder")}
+              className="h-9 rounded-xl bg-muted/40 px-3 text-[13px] md:text-[13px] focus-visible:ring-1 focus-visible:ring-foreground/30 focus-visible:ring-offset-0 pl-8"
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
+          {createButton}
         </div>
-        <Button type="button" size="sm" variant="secondary" onClick={startCreate}>
-          <PlusIcon aria-hidden className="size-4" />
-          {t("subject.create")}
-        </Button>
-      </div>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto">
         {(sessionPending || (active && subjects.isPending)) && (
           <p className="py-8 text-center text-sm text-muted-foreground">{t("library.loading")}</p>
@@ -244,11 +239,19 @@ export function NodeFlowSubjectsDialog({
           </div>
         )}
         {active && subjects.isSuccess && filtered.length === 0 && (
-          <div className="py-8 text-center">
-            <p className="text-sm text-foreground">
-              {items && items.length > 0 ? t("library.noResults") : t("subject.empty")}
+          <div className="flex flex-col items-center gap-2 px-2 py-12 text-center">
+            <UserIcon className="mb-1 size-6 text-muted-foreground" />
+            <p className="text-[13px] font-medium">
+              {t(empty ? "subject.empty" : "library.noResults")}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">{t("subject.emptyHint")}</p>
+            {empty && (
+              <>
+                <p className="mb-1 text-xs leading-5 text-muted-foreground">
+                  {t("subject.emptyHint")}
+                </p>
+                {createButton}
+              </>
+            )}
           </div>
         )}
         <ul className="flex flex-col gap-2">
@@ -330,11 +333,13 @@ export function NodeFlowSubjectsDialog({
       }}
     >
       <div>
+        <p className="mb-3 text-xs leading-5 text-muted-foreground">{t("subject.emptyHint")}</p>
         <label htmlFor="nf-subject-name" className="mb-1 block text-xs text-muted-foreground">
           {t("subject.name")}
         </label>
         <Input
           id="nf-subject-name"
+          className="h-9 rounded-xl bg-muted/40 px-3 text-[13px] md:text-[13px] focus-visible:ring-1 focus-visible:ring-foreground/30 focus-visible:ring-offset-0"
           ref={nameInputRef}
           autoFocus
           value={draft.name}
@@ -359,14 +364,13 @@ export function NodeFlowSubjectsDialog({
           aria-label={t("subject.description")}
           placeholder={t("subject.descriptionPlaceholder")}
           disabled={saving}
-          className="min-h-20"
+          className="min-h-20 rounded-xl bg-muted/40 px-3 text-[13px] md:text-[13px] focus-visible:ring-1 focus-visible:ring-foreground/30 focus-visible:ring-offset-0"
           onChange={(event) => updateDraft({ description: event.target.value })}
         />
       </div>
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground">
-          {t("subject.refs")} · {t("subject.refsCount", { count: draft.refs.length })} ·{" "}
-          {t("subject.refsMax", { count: MAX_SUBJECT_REFS })}
+          {t("subject.refs")} · {draft.refs.length}/{MAX_SUBJECT_REFS}
         </span>
         <Button
           type="button"
@@ -378,11 +382,11 @@ export function NodeFlowSubjectsDialog({
           {draft.refs.length > 0 ? t("subject.editRefs") : t("subject.addRefs")}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">{t("subject.refsOrderHint")}</p>
+      {draft.refs.length > 1 && (
+        <p className="text-xs text-muted-foreground">{t("subject.refsOrderHint")}</p>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {draft.refs.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">{t("subject.noRefs")}</p>
-        ) : (
+        {draft.refs.length === 0 ? null : (
           <ol className="flex flex-col gap-2">
             {draft.refs.map((ref, index) => (
               <li
@@ -392,19 +396,12 @@ export function NodeFlowSubjectsDialog({
                 <span className="w-5 shrink-0 text-center text-xs text-muted-foreground">
                   {index + 1}
                 </span>
-                {ref.mediaType === "image" ? (
-                  <CdnImage
-                    src={ref.url}
-                    alt=""
-                    aria-hidden
-                    loading="lazy"
-                    className="size-10 shrink-0 rounded-md bg-background object-cover"
-                  />
-                ) : (
-                  <span className="grid size-10 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
-                    <VideoCameraIcon aria-hidden className="size-4" />
-                  </span>
-                )}
+                <LibraryThumbnail
+                  small
+                  src={ref.url}
+                  mediaType={ref.mediaType}
+                  className="size-10 shrink-0 rounded-md"
+                />
                 <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
                   {t(ref.mediaType === "image" ? "media.image" : "media.video")}
                 </span>
@@ -472,6 +469,10 @@ export function NodeFlowSubjectsDialog({
             return;
           if (draft || deleteTarget || search) {
             event.preventDefault();
+            if (draft || deleteTarget)
+              event.currentTarget
+                .closest<HTMLElement>('[role="tabpanel"]')
+                ?.focus({ preventScroll: true });
             setDraft(null);
             setDeleteTarget(null);
             setSearch("");

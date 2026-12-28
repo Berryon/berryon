@@ -53,6 +53,8 @@ export function NodeFlowLibraryItem({
           ) : (
             <LibraryMedia
               src={asset.r2Url}
+              title={asset.title}
+              cover={asset.thumbnailR2Url}
               mediaType={asset.type}
               label={t("library.insertAsset", { title: asset.title })}
               disabled={disabled || inserting}

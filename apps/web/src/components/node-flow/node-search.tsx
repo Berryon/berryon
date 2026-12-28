@@ -224,10 +224,6 @@ function NodeFlowSearchPanel({ onOpenChange, nodes, onLocate }: NodeFlowSearchPr
             onLocate={locate}
           />
         </div>
-        <div className="flex justify-between border-t border-border/60 px-2 pt-2 text-[11px] text-muted-foreground">
-          <span>{t("nodeSearch.hint")}</span>
-          <span aria-live="polite">{t("nodeSearch.resultCount", { count: results.length })}</span>
-        </div>
       </PopoverContent>
     </Popover>
   );

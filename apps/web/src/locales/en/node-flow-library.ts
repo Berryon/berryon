@@ -1,6 +1,9 @@
 export const library = {
   generated: "Generated",
   uploads: "Uploads",
+  subjectTab: "Subjects",
+  filter: "Filter assets",
+  all: "All assets",
   uploadsEmpty: "No uploads yet",
   searchGenerated: "Search generated media",
 

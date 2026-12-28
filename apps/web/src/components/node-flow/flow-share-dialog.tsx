@@ -1,9 +1,10 @@
-import { ShareNetworkIcon } from "@phosphor-icons/react";
+import { CheckIcon, LinkSimpleIcon, ShareNetworkIcon } from "@phosphor-icons/react";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Suspense, useEffect, useId, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { PanelHeader } from "@/components/canvas/rail-panel-chrome";
+import { useConfirm } from "@/components/common/dialogs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -24,6 +25,7 @@ export function FlowShareDialog({ projectId }: { projectId: string }) {
           ref={setAnchor}
           type="button"
           size="sm"
+          variant={open ? "secondary" : "default"}
           className="h-10 rounded-full px-3"
           aria-label={t("sharing.share")}
         >
@@ -38,6 +40,10 @@ export function FlowShareDialog({ projectId }: { projectId: string }) {
         collisionBoundary={anchor?.closest(".node-flow-canvas")}
         style={{ zIndex: 260 }}
         className="max-h-[var(--radix-popover-content-available-height)] w-[min(352px,calc(100vw-24px))] overflow-y-auto rounded-2xl border-border/80 bg-popover/95 p-3 backdrop-blur-md motion-reduce:animate-none!"
+        onInteractOutside={(event) => {
+          if (event.target instanceof Element && event.target.closest('[role="alertdialog"]'))
+            event.preventDefault();
+        }}
         aria-label={t("sharing.title")}
       >
         <Suspense fallback={t("sharing.title")}>
@@ -56,6 +62,16 @@ function ShareSettings({ projectId }: { projectId: string }) {
   const { t } = useTranslation("nodeFlow");
   const { data: session } = useSession();
   const userId = session?.user.id;
+  const confirm = useConfirm();
+  const live = useRef(false);
+  const currentUser = useRef(userId);
+  currentUser.current = userId;
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
   const [copied, setCopied] = useState("");
   useEffect(() => {
     if (!copied) return;
@@ -95,6 +111,28 @@ function ShareSettings({ projectId }: { projectId: string }) {
         window.location.origin,
       ).href
     : "";
+  const toggleLink = async (enabled: boolean) => {
+    if (enabled) {
+      update.mutate("enable");
+      return;
+    }
+    const accepted = await confirm({
+      title: t("sharing.revokeTitle"),
+      description: t("sharing.revokeHint"),
+      confirmText: t("sharing.revoke"),
+      tone: "destructive",
+    });
+    if (
+      !accepted ||
+      !live.current ||
+      currentUser.current !== userId ||
+      !token ||
+      client.getQueryData<typeof settings.data>(queryKey)?.token !== token ||
+      client.isMutating({ mutationKey: queryKey })
+    )
+      return;
+    update.mutate("disable");
+  };
   const busy = updating || update.isPending || settings.isFetching;
   if (settings.isError)
     return (
@@ -107,30 +145,20 @@ function ShareSettings({ projectId }: { projectId: string }) {
     <>
       <div className="flex items-center justify-between gap-3">
         <span>{t("sharing.enabled")}</span>
-        {token ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-8 px-2 text-xs"
-            disabled={busy}
-            onClick={() => update.mutate("disable")}
-          >
-            {t("sharing.revoke")}
-          </Button>
-        ) : (
-          <Switch
-            aria-label={t("sharing.enabled")}
-            checked={false}
-            disabled={busy}
-            onCheckedChange={() => update.mutate("enable")}
-          />
-        )}
+        <Switch
+          className="data-[state=checked]:bg-foreground"
+          aria-label={t("sharing.enabled")}
+          checked={!!token}
+          disabled={busy}
+          onCheckedChange={toggleLink}
+        />
       </div>
       {token && (
         <>
           <label htmlFor={copyId} className="flex items-center justify-between gap-3">
             {t("sharing.allow")}
             <Switch
+              className="data-[state=checked]:bg-foreground"
               id={copyId}
               aria-label={t("sharing.allow")}
               checked={settings.data.allowCopy}
@@ -141,13 +169,13 @@ function ShareSettings({ projectId }: { projectId: string }) {
           <div className="flex min-w-0 gap-2">
             <Input
               aria-label={t("sharing.copyLink")}
-              className="h-9 min-w-0 text-xs md:text-xs"
+              className="h-9 min-w-0 bg-muted/40 px-2.5 text-xs text-muted-foreground focus-visible:ring-1 focus-visible:ring-foreground/30 focus-visible:ring-offset-0 md:text-xs"
               readOnly
               value={url}
               onFocus={(event) => event.currentTarget.select()}
             />
             <Button
-              variant="secondary"
+              variant="default"
               size="sm"
               disabled={busy}
               onClick={async () => {
@@ -159,6 +187,7 @@ function ShareSettings({ projectId }: { projectId: string }) {
                 }
               }}
             >
+              {copied === url ? <CheckIcon /> : <LinkSimpleIcon />}
               <span aria-live="polite">
                 {t(copied === url ? "sharing.copied" : "sharing.copyLink")}
               </span>
