@@ -28,6 +28,7 @@ import type {
 } from "../schemas/ai-image";
 import { DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION } from "../schemas/ai-image";
 import type { DecomposeProcessingMode } from "../schemas/decompose-image";
+import { type VideoToolInput, videoEditDuration } from "../schemas/edit-video";
 import { isCatalogVideoModelId } from "../schemas/video-model-catalog";
 import { gifPriceMultiplier } from "./gif-output";
 import {
@@ -459,6 +460,31 @@ function videoDurationMicroUsd(
   if (listed !== undefined) return listed;
   const baseMicroUsd = resolveEffectivePricingScalars(profileId, tariffs).baseMicroUsd;
   return (resolutionListMicroUsd(profileId, resolution) ?? baseMicroUsd) * duration;
+}
+
+export function quoteVideoToolMicroUsd(input: VideoToolInput, options?: QuoteRuntimeOptions) {
+  const { tariffs, nowMs } = resolveQuoteRuntime(options);
+  if (input.tool !== "upscale") {
+    const profileId = "video-happywan";
+    const output = videoDurationMicroUsd(
+      profileId,
+      input.resolution,
+      videoEditDuration(input),
+      tariffs,
+    );
+    const source =
+      getHappyWanInputPerSecondMicroUsd(profileId, input.resolution, tariffs) * input.inputDuration;
+    return buildQuote({ profileId, baseMicroUsd: Math.round(output + source), tariffs, nowMs });
+  }
+  const profile = getPricingProfile("video-upscale", tariffs);
+  return buildQuote({
+    profileId: profile.id,
+    baseMicroUsd: profile.baseMicroUsd,
+    multiplier: input.factor ** 2,
+    quantity: (input.inputWidth * input.inputHeight * input.frames) / 1_000_000,
+    tariffs,
+    nowMs,
+  });
 }
 
 export function quoteVideoEditMicroUsd(

@@ -814,6 +814,29 @@ export const nodeFlow = {
   },
   videoPlayer,
   videoTrim,
+  videoTools: {
+    extend: "Extend video",
+    edit: "Edit video",
+    upscale: "Upscale video",
+    extendHint:
+      "Only the new 720p segment is returned. Place it after the original on the timeline.",
+    editHint:
+      "Keeps the original length and motion at 720p. Sound is generated again and can differ from the original.",
+    upscaleHint: "SeedVR2 charges by output pixels across all frames.",
+    seconds: "Seconds to add",
+    target: "Output size",
+    editPrompt: "What should change?",
+    extendPrompt: "What happens next? (optional)",
+    references: "Reference images · up to 5",
+    create: "Create video node",
+    loading: "Checking the clip and price…",
+    invalid: "Use a readable H.264 or H.265 MP4/MOV, up to 50 MiB, 45 seconds and 60 fps.",
+    limits:
+      "HappyWan needs 2–45 seconds, 240–4096 px on each side, at most 8:1, 24–60 fps and AAC or MP3 audio (MOV also allows PCM).",
+    large:
+      "Choose a smaller clip. A 2× result must fit within 4096 × 2160 or its portrait equivalent.",
+    failed: "Couldn’t check this clip. Check your connection and try again.",
+  },
   aiEdit: {
     angle: "Multi-angle",
     relight: "Relight",

@@ -10,6 +10,10 @@ export type VideoProbeMetadata = {
   width: number;
   height: number;
   duration?: number;
+  frames?: number;
+  fps?: number;
+  codec?: string;
+  audioCodec?: string;
 };
 
 export type VideoProbe = (filePath: string, timeoutMs: number) => Promise<VideoProbeMetadata>;
@@ -24,7 +28,15 @@ export class VideoProbeTimeoutError extends Error {
 }
 
 type FfprobePayload = {
-  streams?: Array<{ width?: unknown; height?: unknown }>;
+  streams?: Array<{
+    width?: unknown;
+    height?: unknown;
+    codec_name?: string;
+    codec_type?: string;
+    avg_frame_rate?: string;
+    nb_read_frames?: string;
+    duration?: string;
+  }>;
   format?: { duration?: unknown };
 };
 
@@ -32,6 +44,7 @@ function runFfprobe(
   filePath: string,
   timeoutMs: number,
   format?: "mov" | "matroska",
+  detailed = false,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile(
@@ -40,10 +53,13 @@ function runFfprobe(
         "-v",
         "error",
         ...(format ? ["-protocol_whitelist", "file", "-f", format] : []),
-        "-select_streams",
-        format ? "V:0" : "v:0",
+        ...(detailed
+          ? ["-threads", "2", "-count_frames"]
+          : ["-select_streams", format ? "V:0" : "v:0"]),
         "-show_entries",
-        "stream=width,height:format=duration",
+        detailed
+          ? "stream=codec_type,codec_name,width,height,avg_frame_rate,nb_read_frames,duration:format=duration"
+          : "stream=width,height:format=duration",
         "-of",
         "json",
         filePath,
@@ -82,19 +98,28 @@ function parseFfprobeOutput(value: string): VideoProbeMetadata {
     throw new Error("video metadata probe returned invalid JSON");
   }
 
-  const stream = payload.streams?.[0];
+  const videos = payload.streams?.filter((s) => s.codec_type === "video") ?? [];
+  if (videos.length > 1) throw new Error("Use a single video stream");
+  const stream = videos[0] ?? payload.streams?.[0];
   const width = positiveDimension(stream?.width);
   const height = positiveDimension(stream?.height);
   if (width === undefined || height === undefined) {
     throw new Error("video metadata probe returned no dimensions");
   }
 
-  const rawDuration = payload.format?.duration;
+  const [n, d] = stream?.avg_frame_rate?.split("/").map(Number) ?? [];
+  const rawDuration = stream?.duration ?? payload.format?.duration;
   const duration =
     rawDuration === undefined || rawDuration === "N/A" ? undefined : Number(rawDuration);
   return {
     width,
     height,
+    ...(stream?.codec_name && {
+      codec: stream.codec_name,
+      frames: positiveDimension(stream.nb_read_frames),
+      fps: n / d,
+      audioCodec: payload.streams?.find((s) => s.codec_type === "audio")?.codec_name,
+    }),
     ...(duration !== undefined && Number.isFinite(duration) && duration >= 0 ? { duration } : {}),
   };
 }
@@ -115,6 +140,12 @@ export async function probeVideoBytes(
   } finally {
     await rm(directory, { force: true, recursive: true });
   }
+}
+
+export function probeToolVideo(bytes: Uint8Array) {
+  return probeVideoBytes(bytes, 20_000, async (path, timeout) =>
+    parseFfprobeOutput(await runFfprobe(path, timeout, "mov", true)),
+  );
 }
 
 export function probeUploadedVideo(bytes: Uint8Array, format: "mov" | "matroska") {

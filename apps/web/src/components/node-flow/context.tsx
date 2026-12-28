@@ -6,6 +6,7 @@ import type {
   NodeFlowImageDraft,
   NodeFlowMedia,
   NodeFlowNode,
+  NodeFlowVideoEdit,
 } from "@repo/shared";
 import { createContext, useContext } from "react";
 import type {
@@ -18,6 +19,13 @@ import type { NodeFlowAutoLayoutMode } from "@/lib/node-flow-layout-types";
 import type { NodeFlowResultPreviewSnapshot } from "@/lib/node-flow-result-preview";
 import type { NodeFlowStackDropFeedback } from "@/lib/node-flow-stack-drag";
 import type { NodeFlowAudioGenerationInput } from "./audio-node-panel";
+
+export type SubmitMediaEdit<T = FlowImageToolRequest | NodeFlowVideoEdit> = (
+  sourceId: string,
+  title: string,
+  request: T,
+  signal: AbortSignal,
+) => Promise<boolean>;
 
 export interface NodeFlowUIContextValue {
   projectId?: string;
@@ -91,12 +99,8 @@ export interface NodeFlowUIContextValue {
   onPickReference: (nodeId: string) => void;
   onReorderReferences: (nodeId: string, activeEdgeId: string, overEdgeId: string) => void;
   onUncommittedDraftChange: (dirty: boolean) => void;
-  onImageEdit?: (
-    sourceId: string,
-    title: string,
-    request: FlowImageToolRequest,
-    signal: AbortSignal,
-  ) => Promise<boolean>;
+  onImageEdit?: SubmitMediaEdit<FlowImageToolRequest>;
+  onVideoEdit?: SubmitMediaEdit<NodeFlowVideoEdit>;
   onRetryImageEdit?: (nodeId: string, runId: string) => void;
   onRun: (nodeId: string, approvedMicroUsd?: number) => void;
   onCancel: (nodeId: string) => void;

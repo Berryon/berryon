@@ -1,5 +1,7 @@
+import { videoToolSchema } from "@repo/shared";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import decompose from "./decompose";
 import editVideo from "./edit-video";
 import expand from "./expand";
@@ -136,4 +138,56 @@ it("retains model and geometry constraints with an approval", async () => {
     ).status,
   ).toBe(400);
   expect(submit).not.toHaveBeenCalled();
+});
+
+it("quotes verified video metadata without submitting and separates the exact approval", async () => {
+  const media = await import("../../lib/media-resource-access");
+  const tools = await import("../../lib/video-tools");
+  const videoUrl = "https://cdn.berryon.ai/input.mp4";
+  const access = vi.spyOn(media, "assertMediaResourceAccess").mockResolvedValue(undefined);
+  const probe = vi.spyOn(tools, "inspectToolClip").mockResolvedValue({
+    bytes: Buffer.alloc(0),
+    mov: false,
+    happyWan: true,
+    factors: [2],
+    source: { videoUrl, inputWidth: 640, inputHeight: 360, inputDuration: 5, frames: 120 },
+  });
+  try {
+    const response = await post("/edit-video/quote", {
+      videoUrl,
+      projectId,
+      tool: "upscale",
+      inputWidth: 1,
+      frames: 1,
+    });
+    expect(response.status).toBe(200);
+    const { data } = z
+      .object({
+        data: z.object({
+          choices: z.array(
+            z.object({ input: videoToolSchema, approvedMicroUsd: z.number().int() }),
+          ),
+        }),
+      })
+      .parse(await response.json());
+    expect(access).toHaveBeenCalledWith("user", [videoUrl]);
+    expect(probe).toHaveBeenCalledWith(videoUrl);
+    expect(submit).not.toHaveBeenCalled();
+    const [{ input, approvedMicroUsd }] = data.choices;
+    expect(approvedMicroUsd).toBe(132710);
+    expect(input).toMatchObject({
+      inputWidth: 640,
+      frames: 120,
+      model: "fal-ai/seedvr/upscale/video",
+    });
+    expect((await post("/edit-video", { ...input, approvedMicroUsd })).status).toBe(201);
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ request: input }), {
+      idempotencyKey: "attempt-1",
+      approvedMicroUsd,
+      approvalIsCap: false,
+    });
+  } finally {
+    probe.mockRestore();
+    access.mockRestore();
+  }
 });

@@ -214,3 +214,69 @@ test("a preset creates an editable reference generation with one history step an
     /missingReference/,
   );
 });
+
+test("video tools freeze source and references, restore duration and undo in one step", () => {
+  const videoUrl = "https://cdn.berryon.ai/source.mp4";
+  const base = {
+    projectId,
+    videoUrl,
+    inputWidth: 640,
+    inputHeight: 360,
+    frames: 120,
+    inputDuration: 5,
+    prompt: "Snow",
+  };
+  for (const input of [
+    { ...base, model: "happywan", tool: "extend", seconds: 3, resolution: "720p" },
+    { ...base, model: "happywan", tool: "edit", referenceImages: [imageData], resolution: "720p" },
+    { ...base, model: "fal-ai/seedvr/upscale/video", tool: "upscale", factor: 2, resolution: "2x" },
+  ] satisfies import("@repo/shared").VideoToolInput[]) {
+    const doc = createNodeFlowDocument();
+    doc.nodes.push(
+      createNodeFlowNode(
+        "video",
+        { x: 10, y: 20 },
+        { id: "source", media: { url: videoUrl, id: "clip" } },
+      ),
+      createNodeFlowNode(
+        "image",
+        { x: 500, y: 20 },
+        { id: "ref", media: { url: imageData, id: "img" } },
+      ),
+    );
+    const { graph, run } = prepareNodeFlowImageEdit(doc, "new", projectId, {
+      sourceId: "source",
+      request: { kind: "video-edit", input, approvedMicroUsd: 100000 },
+      title: "Result",
+      onInsert: () => {},
+    });
+    assert.equal(graph.nodes[2].type, "video");
+    assert.ok(graph.nodes[2].position.x > 10);
+    assert.deepEqual(
+      graph.edges.map((e) => e.source),
+      input.tool === "edit" ? ["source", "ref"] : ["source"],
+    );
+    const history = createNodeFlowHistory();
+    history.record(doc, graph);
+    const pending = nodeFlowDocumentSchema.parse(beginNodeFlowRun(graph, run));
+    const done = nodeFlowDocumentSchema.parse(
+      applyNodeFlowTask(pending, run.id, {
+        id: crypto.randomUUID(),
+        projectId,
+        status: "succeeded",
+        errorMessage: null,
+        results: [
+          {
+            mediaId: crypto.randomUUID(),
+            mediaType: "video",
+            url: "https://cdn.berryon.ai/output.mp4",
+          },
+        ],
+      }),
+    );
+    assert.deepEqual(done.nodes.slice(0, 2), doc.nodes);
+    assert.equal(done.nodes[2].media?.duration, input.tool === "extend" ? 3 : 5);
+    assert.deepEqual(history.undo(done), doc);
+    assert.deepEqual(history.redo(doc), done);
+  }
+});

@@ -17,6 +17,7 @@ import {
   type NodeFlowVideoDraft,
   nodeFlowDocumentSchema,
   nodeFlowRunMediaType,
+  videoEditDuration,
 } from "@repo/shared";
 import { resolveNodeFlowErrorMessage } from "./generation-preparation-error";
 import type { NodeFlowBatchResultMode } from "./node-flow-batch-result-preferences";
@@ -657,7 +658,11 @@ export function applyNodeFlowTask(
   if (!owner || nextRun.status !== "succeeded" || getNodeFlowRun(next, owner.id)?.id !== runId)
     return next;
   const videoDuration =
-    run.request.kind === "video" ? { duration: run.request.input.duration } : {};
+    run.request.kind === "video"
+      ? { duration: run.request.input.duration }
+      : run.request.kind === "video-edit"
+        ? { duration: videoEditDuration(run.request.input) }
+        : {};
   const results = nextRun.results.filter((result) => result.mediaType === owner.type);
   const { resultPreview: _preview, userResized: _userResized, ...committedOwner } = owner;
   if (owner.resultHistory !== undefined) {

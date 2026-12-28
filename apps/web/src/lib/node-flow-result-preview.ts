@@ -5,6 +5,7 @@ import {
   nodeFlowDocumentSchema,
   nodeFlowNodeSchema,
   nodeFlowRunMediaType,
+  videoEditDuration,
 } from "@repo/shared";
 import { getNodeFlowNodeSize, isNodeFlowNodeLocked } from "./node-flow";
 
@@ -37,6 +38,7 @@ function resultMedia(
   if (!result) return null;
   return {
     id: result.mediaId,
+    ...(run?.request.kind === "video-edit" && { duration: videoEditDuration(run.request.input) }),
     url: result.url,
     ...(result.width !== undefined && { width: result.width }),
     ...(result.height !== undefined && { height: result.height }),

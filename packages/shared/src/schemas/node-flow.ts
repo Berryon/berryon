@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { videoToolSchema } from "./edit-video";
 
 export { MAX_NODE_FLOW_PROMPT_LENGTH } from "./node-flow-base";
 
@@ -310,12 +311,22 @@ export const nodeFlowImageEditSchema = z.discriminatedUnion("operation", [
 ]);
 export type NodeFlowImageEdit = z.infer<typeof nodeFlowImageEditSchema>;
 
+export const nodeFlowVideoEditSchema = z.strictObject({
+  kind: z.literal("video-edit"),
+  approvedMicroUsd: editFields.approvedMicroUsd,
+  input: videoToolSchema,
+});
+export type NodeFlowVideoEdit = z.infer<typeof nodeFlowVideoEditSchema>;
 export function nodeFlowRunMediaType(run: NodeFlowRunRecord) {
-  return run.request.kind === "video" ? "video" : "image";
+  return run.request.kind === "video" || run.request.kind === "video-edit" ? "video" : "image";
 }
 
 const nodeFlowSubmissionSchema = nodeFlowRunSchema.extend({
-  request: z.union([nodeFlowRunSchema.shape.request, nodeFlowImageEditSchema]),
+  request: z.union([
+    nodeFlowRunSchema.shape.request,
+    nodeFlowImageEditSchema,
+    nodeFlowVideoEditSchema,
+  ]),
   nodeId: nodeIdSchema,
   stateVersion: z.number().int().nonnegative().optional(),
   promptParts: nodeFlowPromptPartsSchema.optional(),
@@ -395,7 +406,7 @@ export function compactNodeFlowRun(run: NodeFlowSubmission): NodeFlowRunRecord {
       ...(height !== undefined && { height }),
     }),
   );
-  if (run.request.kind === "image-edit") {
+  if (run.request.kind === "image-edit" || run.request.kind === "video-edit") {
     const { cancelRequestedAt: _cancel, ...edit } = run;
     return { ...edit, results };
   }

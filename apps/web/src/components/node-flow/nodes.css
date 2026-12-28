@@ -263,6 +263,7 @@
 .node-flow-canvas .nf-media-tools-compact {
   width: max-content;
   min-width: 134px;
+  overflow-x: auto;
 }
 .node-flow-canvas .nf-media-tool-group:empty {
   display: none;
