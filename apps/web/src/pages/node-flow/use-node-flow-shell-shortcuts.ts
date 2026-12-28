@@ -13,6 +13,8 @@ export type NodeFlowShellCommand =
   | "actual-size"
   | "shortcuts";
 
+const WORKS_EVERYWHERE = new Set<NodeFlowShellCommand>(["toggle-agent", "save"]);
+
 export function getNodeFlowShellCommand(
   event: Pick<KeyboardEvent, "key" | "code" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">,
 ): NodeFlowShellCommand | null {
@@ -36,17 +38,22 @@ export function useNodeFlowShellShortcuts(run: (command: NodeFlowShellCommand) =
   const live = useRef(run);
   live.current = run;
   useEffect(() => {
-    const keydown = (event: KeyboardEvent) => {
+    const listen = (everywhere: boolean) => (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.repeat || isComposingKey(event)) return;
       const command = getNodeFlowShellCommand(event);
-      if (!command) return;
-      const whileTyping = command === "toggle-agent" || command === "save";
-      if (whileTyping ? hasOpenRadixOverlay() : !canRunFromCanvas(event.target)) return;
+      if (!command || WORKS_EVERYWHERE.has(command) !== everywhere) return;
+      if (everywhere ? hasOpenRadixOverlay() : !canRunFromCanvas(event.target)) return;
       event.preventDefault();
       live.current(command);
     };
-    window.addEventListener("keydown", keydown);
-    return () => window.removeEventListener("keydown", keydown);
+    const beforePanels = listen(true);
+    const afterPanels = listen(false);
+    window.addEventListener("keydown", beforePanels, true);
+    window.addEventListener("keydown", afterPanels);
+    return () => {
+      window.removeEventListener("keydown", beforePanels, true);
+      window.removeEventListener("keydown", afterPanels);
+    };
   }, []);
 }
 

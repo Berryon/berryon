@@ -97,6 +97,7 @@ export interface NodeFlowCanvasOverlaysProps {
   upload: (nodeId?: string) => void;
   onSaveNodes: (nodeIds: string[]) => void;
   onOpenLibrary: () => void;
+  onTidy: () => void;
 }
 
 /** Layers that share the canvas coordinates: group frames, stacks, pins and the canvas menus. */
@@ -110,6 +111,7 @@ export function NodeFlowCanvasOverlays({
   upload,
   onSaveNodes,
   onOpenLibrary,
+  onTidy,
 }: NodeFlowCanvasOverlaysProps) {
   const { t } = useTranslation("nodeFlow");
   const menuNode = document.nodes.find((node) => node.id === editor.menu?.nodeId);
@@ -190,6 +192,9 @@ export function NodeFlowCanvasOverlays({
       case "assets":
         onOpenLibrary();
         break;
+      case "tidy":
+        onTidy();
+        break;
       case "undo":
         editor.undo();
         break;
@@ -240,6 +245,7 @@ export function NodeFlowCanvasOverlays({
         canPaste={editor.canPaste}
         canUndo={editor.canUndo}
         canRedo={editor.canRedo}
+        canTidy={document.nodes.length > 1}
         canSave={!!menuNode && getNodeFlowSaveTargets(document, targetIds).length > 0}
         canCopyMedia={menuNode?.type === "image" && !!menuNode.media}
         canGroup={canGroupNodeFlowSelection(document, targetIds)}
@@ -386,7 +392,9 @@ export function NodeFlowPanels({
           !!editor.addNode(type, undefined, [], media, title, "output", "preserve")
         }
         onOpenSubjects={() => setSubjectsOpen(true)}
-        {...{ editor, canvasRefs, templateSeed }}
+        editor={editor}
+        canvasRefs={canvasRefs}
+        templateSeed={templateSeed}
       />
       <NodeFlowSubjectsDialog
         open={subjectsOpen}

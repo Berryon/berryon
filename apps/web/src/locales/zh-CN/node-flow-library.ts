@@ -1,4 +1,12 @@
 export const library = {
+  generated: "生成",
+  uploads: "上传",
+  subjectTab: "主体",
+  filter: "筛选素材",
+  all: "全部素材",
+  uploadsEmpty: "还没有上传素材",
+  searchGenerated: "搜索生成的素材",
+
   title: "素材库",
   back: "返回画布",
   aiCharacters: "AI 角色",

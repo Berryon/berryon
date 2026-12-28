@@ -19,6 +19,7 @@ import type { NodeFlowAutoLayoutMode } from "@/lib/node-flow-layout-types";
 import type { NodeFlowResultPreviewSnapshot } from "@/lib/node-flow-result-preview";
 import type { NodeFlowStackDropFeedback } from "@/lib/node-flow-stack-drag";
 import type { NodeFlowAudioGenerationInput } from "./audio-node-panel";
+import type { NodeFlowActivity } from "./node-flow-run-status";
 
 export type SubmitMediaEdit<T = FlowImageToolRequest | NodeFlowVideoEdit> = (
   sourceId: string,
@@ -33,6 +34,7 @@ export interface NodeFlowUIContextValue {
   disabled: boolean;
   busy: boolean;
   isNodeSubmitting?: (nodeId: string) => boolean;
+  nodeActivity?: (nodeId: string) => NodeFlowActivity | null;
   pollingError: string | null;
   imageDisplayZoom: number;
   onImageLoad: (

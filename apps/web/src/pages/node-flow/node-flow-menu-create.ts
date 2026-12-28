@@ -1,7 +1,7 @@
 import type { NodeFlowNode } from "@repo/shared";
-import type { Dimensions, Viewport, XYPosition } from "@xyflow/react";
+import type { Dimensions, Viewport } from "@xyflow/react";
 import { getNodeFlowNodeSize } from "@/lib/node-flow";
-import { NODE_FLOW_LAYOUT_DEFAULT_GAP } from "@/lib/node-flow-layout-types";
+import { findFreeNodeFlowPosition } from "@/lib/node-flow-placement";
 import { snapNodeFlowPoint } from "./node-flow-clipboard";
 import type { useNodeFlowEditor } from "./use-node-flow-editor";
 
@@ -12,20 +12,6 @@ type MenuEditor = Pick<Editor, "addNode" | "getNewNodeSize" | "menu" | "snapToGr
 };
 
 export const NODE_FLOW_MIN_ZOOM = 0.15;
-
-function getFreeBranchY(position: XYPosition, size: Dimensions, nodes: readonly NodeFlowNode[]) {
-  const obstacles = nodes
-    .map((node) => ({ ...node.position, ...getNodeFlowNodeSize(node) }))
-    .filter((node) => position.x < node.x + node.width && position.x + size.width > node.x)
-    .sort((a, b) => a.y - b.y);
-  let y = position.y;
-  const gap = NODE_FLOW_LAYOUT_DEFAULT_GAP;
-  for (const obstacle of obstacles) {
-    const below = obstacle.y + obstacle.height + gap;
-    if (y < below && y + size.height + gap > obstacle.y) y = below;
-  }
-  return y;
-}
 
 function revealOffset(start: number, end: number, extent: number, inset: number) {
   return Math.max(inset - start, Math.min(0, extent - inset - end));
@@ -108,7 +94,7 @@ export function createNodeFlowMenuNode(
     x: menu.fromPort && menu.direction === "input" ? anchor.x - size.width : anchor.x,
     y: anchor.y - size.height / 2,
   };
-  if (menu.fromPort) position.y = getFreeBranchY(position, size, nodes);
+  if (menu.fromPort) position.y = findFreeNodeFlowPosition(nodes, { ...position, ...size }).y;
   const created = editor.addNode(
     type,
     position,

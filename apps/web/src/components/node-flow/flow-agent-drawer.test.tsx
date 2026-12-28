@@ -16,6 +16,7 @@ const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query
 const { I18nextProvider } = await import("react-i18next");
 const i18n = (await import("i18next")).createInstance();
 const { nodeFlowAi } = await import("@/locales/en/node-flow-ai");
+const { canvas } = await import("@/locales/en/canvas");
 const { env } = await import("@/env");
 const { getCurrentUserId } = await import("@/lib/auth-client");
 const { useAgentStore } = await import("@/stores/use-agent-store");
@@ -23,7 +24,7 @@ const { NodeFlowAgentDrawer } = await import("./flow-agent-drawer");
 await i18n.init({
   lng: "en",
   defaultNS: "nodeFlow",
-  resources: { en: { nodeFlow: { ...nodeFlowAi, media: { video: "Video" } } } },
+  resources: { en: { canvas, nodeFlow: { ...nodeFlowAi, media: { video: "Video" } } } },
 });
 
 const projectId = "11111111-1111-4111-8111-111111111111";
@@ -80,7 +81,7 @@ function sse(...events: Array<[string, unknown]>) {
   );
 }
 
-function setup() {
+function setup(controller: () => FlowAgentRunController = () => run) {
   let document: NodeFlowDocument = createNodeFlowDocument();
   document.nodes.push(
     createNodeFlowNode("image", { x: 0, y: 0 }, { id: "shot", title: "Shot 1", prompt: "Day" }),
@@ -95,7 +96,7 @@ function setup() {
           ownerId={ownerId}
           nodeCount={document.nodes.length}
           readDocument={() => document}
-          run={run}
+          run={controller()}
           open
           onClose={() => {}}
           editor={{
@@ -123,8 +124,9 @@ function setup() {
   return { ...result, read: () => document, refresh: () => result.rerender(view()) };
 }
 
-const type = (container: HTMLElement, value: string) => {
+const type = async (container: HTMLElement, value: string) => {
   const input = container.querySelector("textarea")!;
+  await waitFor(() => assert.equal(input.disabled, false));
   fireEvent.change(input, { target: { value } });
   fireEvent.keyDown(input, { key: "Enter" });
   return input;
@@ -155,7 +157,7 @@ test("an Agent edit lands on the canvas, is acknowledged and undoes in one click
     );
   };
   const { container, read, refresh, getByRole, findByText } = setup();
-  type(container, "Make it night");
+  await type(container, "Make it night");
   await findByText("Shot 1 is at night now.");
   await waitFor(() => assert.equal(useAgentStore.getState().isWorking, false));
 
@@ -185,10 +187,10 @@ test("a rejected request gives the draft back and explains why", async () => {
       { status: 429 },
     );
   const { container, findByRole } = setup();
-  const input = type(container, "Build a storyboard");
-  assert.equal((await findByRole("alert")).textContent, "Too many requests");
+  const input = await type(container, "Build a storyboard");
+  assert.match((await findByRole("alert")).textContent ?? "", /Too many requests/);
   assert.equal(input.value, "Build a storyboard");
-  assert.equal(container.querySelectorAll(".nf-flow-agent-msg").length, 0);
+  assert.equal(container.querySelectorAll("[data-chat-message-role]").length, 0);
 });
 
 test("Stop ends the turn and ignores edits that arrive afterwards", async () => {
@@ -207,9 +209,9 @@ test("Stop ends the turn and ignores edits that arrive afterwards", async () => 
       { headers: { "Content-Type": "text/event-stream" } },
     );
   const { container, read, findByRole, findByText } = setup();
-  type(container, "Build a storyboard");
+  await type(container, "Build a storyboard");
   await waitFor(() => assert.equal(useAgentStore.getState().activeRunId, runId));
-  fireEvent.click(await findByRole("button", { name: "Stop" }));
+  fireEvent.click(await findByRole("button", { name: canvas.chat.stopGeneration }));
   await act(async () => {
     push("action", {
       _type: "edit_flow",
@@ -220,6 +222,65 @@ test("Stop ends the turn and ignores edits that arrive afterwards", async () => 
       operations: [{ type: "add_node", refId: "late", nodeType: "text" }],
     });
   });
-  await findByText("Stopped");
+  await findByText(canvas.agentEvents.process.cancelled);
   assert.equal(read().nodes.length, 1);
+});
+
+test("the approval appears only after the Agent finished, and can be pressed at once", async () => {
+  let request: { id: string; nodeIds: string[] } | null = null;
+  let approvals = 0;
+  const { refresh, queryByRole, getByRole, container } = setup(
+    () =>
+      ({
+        ...run,
+        request,
+        running: false,
+        plan: {
+          canRun: true,
+          totalMicroUsd: 318_000,
+          steps: [{ nodeId: "shot", title: "Shot 1", microUsd: 318_000, runStatus: "idle" }],
+        },
+        view: { phase: "idle", activeNodeIds: [], failedNodeIds: [], blockedNodeIds: [] },
+        approve: () => approvals++,
+      }) as unknown as FlowAgentRunController,
+  );
+  await waitFor(() => assert.equal(container.querySelector("textarea")!.disabled, false));
+  act(() => {
+    useAgentStore.getState().beginRequest(projectId, "turn", new AbortController());
+    useAgentStore.getState().addMessage("assistant", "");
+  });
+  request = { id: "new", nodeIds: ["shot"] };
+  refresh();
+  assert.equal(queryByRole("button", { name: /^Generate/ }), null);
+  assert.equal(queryByRole("region", { name: "Ready to generate" }), null);
+  act(() => useAgentStore.getState().finishRequest("turn"));
+  const button = getByRole("button", { name: "Generate $0.318" }) as HTMLButtonElement;
+  assert.equal(button.disabled, false);
+  fireEvent.click(button);
+  assert.equal(approvals, 1);
+});
+
+test("a starting idea fills the composer without sending it", async () => {
+  respond = () => assert.fail("nothing may be sent");
+  const { container, findByRole } = setup();
+  fireEvent.click(await findByRole("button", { name: /Food ad/ }));
+  const input = container.querySelector("textarea")!;
+  assert.equal(input.value, nodeFlowAi.flowAgent.starters.foodAd.prompt);
+  assert.equal(
+    calls.some(({ path }) => path === "/api/agent/flow/chat"),
+    false,
+  );
+});
+
+test("an open panel publishes its dock width like the design canvas", async () => {
+  const { unmount, getByRole } = setup();
+  const inset = (name: string) => document.documentElement.style.getPropertyValue(name);
+  const width = `${useAgentStore.getState().agentPanelWidth}px`;
+  assert.equal(inset("--agent-dock-inset"), width);
+  fireEvent.click(getByRole("button", { name: canvas.shortcutsMenus.dockRight }));
+  assert.equal(inset("--agent-dock-inset"), "0px");
+  assert.equal(inset("--agent-right-dock-inset"), width);
+  fireEvent.click(getByRole("button", { name: canvas.shortcutsMenus.dockLeft }));
+  unmount();
+  assert.equal(inset("--agent-dock-inset"), "");
 });

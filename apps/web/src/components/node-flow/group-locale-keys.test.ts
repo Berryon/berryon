@@ -4,7 +4,7 @@ import test from "node:test";
 import { nodeFlow as en } from "../../locales/en/node-flow.ts";
 import { nodeFlow as zh } from "../../locales/zh-CN/node-flow.ts";
 
-const FILES = ["group-frames.tsx", "group-execution-dialog.tsx", "batch-queue.tsx"];
+const FILES = ["group-frames.tsx", "group-execution-dialog.tsx"];
 
 function lookup(tree: unknown, path: string): unknown {
   return path
@@ -17,13 +17,13 @@ function lookup(tree: unknown, path: string): unknown {
 }
 
 /** Every literal `t("a.b")` key these components use must exist in both locales. */
-test("group, group-execution and batch components only use keys that exist in both locales", () => {
+test("group and group-execution components only use keys that exist in both locales", () => {
   for (const file of FILES) {
     const source = readFileSync(new URL(`./${file}`, import.meta.url), "utf8");
     // Direct `t("key")` calls plus key tables such as REASON_KEYS/STATUS_KEYS in the dialog.
     const keys = [
       ...source.matchAll(/\bt\(\s*"([A-Za-z0-9_.]+)"/g),
-      ...source.matchAll(/"((?:groupExecution|selection|batch)\.[A-Za-z0-9_.]+)"/g),
+      ...source.matchAll(/"((?:groupExecution|selection)\.[A-Za-z0-9_.]+)"/g),
     ].map((match) => match[1]);
     assert.ok(keys.length > 0, `${file} should use translations`);
     for (const key of keys) {

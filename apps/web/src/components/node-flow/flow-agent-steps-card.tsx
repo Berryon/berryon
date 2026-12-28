@@ -1,0 +1,254 @@
+import {
+  ImageIcon,
+  type Icon as PhosphorIcon,
+  SpeakerHighIcon,
+  TextTIcon,
+  VideoCameraIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
+import type { NodeFlowDocument } from "@repo/shared";
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { CdnImage } from "@/components/common/cdn-image";
+import { Shimmer } from "@/components/ui/shimmer";
+import { type FlowAgentItem, groupFlowAgentItems } from "@/lib/flow-agent-steps";
+import { cn } from "@/lib/utils";
+
+const TYPE_ICONS: Record<NonNullable<FlowAgentItem["type"]>, PhosphorIcon> = {
+  text: TextTIcon,
+  image: ImageIcon,
+  video: VideoCameraIcon,
+  audio: SpeakerHighIcon,
+  playlist: VideoCameraIcon,
+};
+
+const primaryButton =
+  "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+const quietButton =
+  "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40";
+
+export function FlowAgentCardButton({
+  primary = false,
+  disabled,
+  onClick,
+  children,
+}: {
+  primary?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      className={primary ? primaryButton : quietButton}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function FlowAgentCard({
+  label,
+  title,
+  active = false,
+  progress,
+  action,
+  children,
+  footer,
+}: {
+  label: string;
+  title: string;
+  active?: boolean;
+  progress?: { done: number; total: number };
+  action?: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={label}
+      className="w-full select-none overflow-hidden rounded-[14px] border border-border/70 bg-muted/[0.28] p-3 text-sm text-foreground shadow-[inset_0_1px_0_hsl(var(--background)/0.35)]"
+    >
+      <div className="flex min-h-8 items-center justify-between gap-3">
+        <Shimmer active={active} className="min-w-0 truncate font-medium" role="status">
+          {title}
+        </Shimmer>
+        {action}
+      </div>
+      {progress ? (
+        <div
+          role="progressbar"
+          aria-label={label}
+          aria-valuemin={0}
+          aria-valuemax={progress.total}
+          aria-valuenow={progress.done}
+          className="mt-1.5 h-0.5 overflow-hidden rounded-full bg-foreground/10"
+        >
+          <div
+            className="h-full rounded-full bg-foreground/60 transition-[width] duration-500 motion-reduce:transition-none"
+            style={{ width: `${(progress.done / Math.max(1, progress.total)) * 100}%` }}
+          />
+        </div>
+      ) : null}
+      <div className="mt-3">{children}</div>
+      {footer ? <div className="mt-3">{footer}</div> : null}
+    </section>
+  );
+}
+
+export function FlowAgentThumbnail({ item }: { item: FlowAgentItem }) {
+  const TypeIcon = item.state === "failed" ? WarningIcon : TYPE_ICONS[item.type ?? "image"];
+  const image = item.type === "video" ? item.reference : (item.result ?? item.reference);
+  const settled = item.result !== null && item.state !== "active";
+  const mediaClass = cn(
+    "absolute inset-0 h-full w-full object-cover object-top",
+    !settled && "opacity-25",
+  );
+  return (
+    <span className="relative grid aspect-square w-full place-items-center overflow-hidden rounded-[10px] border border-border/60 bg-background/60 text-muted-foreground transition-colors group-enabled:group-hover:border-foreground/40">
+      {item.result && item.type === "video" ? (
+        <video
+          muted
+          playsInline
+          preload="metadata"
+          src={item.result}
+          poster={item.reference ?? undefined}
+          aria-hidden
+          className={mediaClass}
+        />
+      ) : image ? (
+        <CdnImage src={image} alt="" loading="lazy" className={mediaClass} />
+      ) : null}
+      {settled ? null : (
+        <TypeIcon
+          className={cn(
+            "relative h-4 w-4",
+            item.state === "active" && "animate-pulse text-foreground motion-reduce:animate-none",
+            item.state === "failed" && "text-destructive",
+            item.state === "skipped" && "opacity-50",
+          )}
+        />
+      )}
+      {settled && item.type === "video" ? (
+        <VideoCameraIcon
+          weight="fill"
+          className="absolute bottom-1 left-1 h-3 w-3 text-foreground drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]"
+        />
+      ) : null}
+    </span>
+  );
+}
+
+export function FlowAgentTile({
+  item,
+  compact = false,
+  onLocate,
+}: {
+  item: FlowAgentItem;
+  compact?: boolean;
+  onLocate?: (nodeId: string) => void;
+}) {
+  const { t } = useTranslation("nodeFlow");
+  const TypeIcon = TYPE_ICONS[item.type ?? "image"];
+  const title = item.title || t(`media.${item.type === "video" ? "video" : "image"}`);
+  return (
+    <button
+      type="button"
+      disabled={!item.type || !onLocate}
+      title={title}
+      aria-label={t("flowAgent.item.locate", {
+        title,
+        state: t(`flowAgent.item.${item.state}`),
+      })}
+      data-flow-agent-item={item.state}
+      onClick={() => onLocate?.(item.nodeId)}
+      className={cn(
+        "group min-w-0 text-left transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+        compact
+          ? "inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border border-border/60 bg-background/50 py-0.5 pr-2.5 pl-1.5 text-xs text-foreground enabled:hover:bg-accent"
+          : "rounded-[10px]",
+      )}
+    >
+      {compact ? (
+        <>
+          <span className="grid h-5 w-5 shrink-0 place-items-center overflow-hidden rounded-full text-muted-foreground">
+            {item.reference ? (
+              <CdnImage
+                src={item.reference}
+                alt=""
+                className="h-full w-full object-cover object-top"
+              />
+            ) : (
+              <TypeIcon className="h-3.5 w-3.5" />
+            )}
+          </span>
+          <span className="truncate">{title}</span>
+        </>
+      ) : (
+        <>
+          <FlowAgentThumbnail item={item} />
+          <span className="mt-1 block truncate text-[11px] leading-4 text-muted-foreground group-enabled:group-hover:text-foreground">
+            <Shimmer active={item.state === "active"}>{title}</Shimmer>
+          </span>
+        </>
+      )}
+    </button>
+  );
+}
+
+export function FlowAgentSteps({
+  document,
+  items,
+  compact = false,
+  onLocate,
+}: {
+  document: NodeFlowDocument;
+  items: readonly FlowAgentItem[];
+  compact?: boolean;
+  onLocate?: (nodeId: string) => void;
+}) {
+  const { t } = useTranslation("nodeFlow");
+  const groups = groupFlowAgentItems(document, items);
+  return (
+    <ol className="space-y-3">
+      {groups.map((group) => (
+        <li key={group.kind}>
+          <p className="mb-1.5 text-xs text-muted-foreground">
+            {t(`flowAgent.groups.${group.kind}`)}
+          </p>
+          <div
+            className={
+              compact
+                ? "flex flex-wrap gap-1.5"
+                : "grid grid-cols-[repeat(auto-fill,minmax(68px,1fr))] gap-2"
+            }
+          >
+            {group.items.map((item) => (
+              <FlowAgentTile key={item.nodeId} item={item} compact={compact} onLocate={onLocate} />
+            ))}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function FlowAgentNote({
+  alert = false,
+  children,
+}: {
+  alert?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <p
+      role={alert ? "alert" : undefined}
+      className={cn("text-xs leading-5", alert ? "text-foreground" : "text-muted-foreground")}
+    >
+      {children}
+    </p>
+  );
+}

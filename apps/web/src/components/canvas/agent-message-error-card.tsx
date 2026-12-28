@@ -1,5 +1,6 @@
 import { ArrowClockwiseIcon, WalletIcon, WarningIcon } from "@phosphor-icons/react";
 import { type AgentMessageErrorSegment, isPaywallError } from "@repo/shared";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { billingEnabled } from "@/lib/billing-display";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -20,9 +21,11 @@ const ERROR_KIND_KEYS: Record<string, string> = {
 export function AgentMessageErrorCard({
   error,
   onRetry,
+  action,
 }: {
   error: AgentMessageErrorSegment;
   onRetry?: () => void;
+  action?: ReactNode;
 }) {
   const { t } = useTranslation("canvas");
   const isWorking = useAgentStore((state) => state.isWorking);
@@ -64,6 +67,7 @@ export function AgentMessageErrorCard({
           {t("chat.agentError.retry")}
         </button>
       ) : null}
+      {action}
     </div>
   );
 }

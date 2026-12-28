@@ -1,125 +1,3 @@
-/* D06 audio node card: waveform preview, transport and download/save actions. */
-.node-flow-canvas .nf-audio-node {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  height: 100%;
-  padding: 10px 12px;
-  color: #f5f5f5;
-  font: inherit;
-  overflow: hidden;
-}
-.node-flow-canvas .nf-audio-node-empty {
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  color: rgb(128 128 128);
-}
-.node-flow-canvas .nf-audio-node-empty > svg {
-  width: 22px;
-  height: 22px;
-}
-.node-flow-canvas .nf-audio-node-empty-text {
-  margin: 0;
-  font-size: 11px;
-  line-height: 16px;
-}
-.node-flow-canvas .nf-audio-node-title {
-  overflow: hidden;
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.node-flow-canvas .nf-audio-node-player {
-  display: none;
-}
-.node-flow-canvas .nf-audio-node-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.node-flow-canvas .nf-audio-node-play {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 1px solid rgb(255 255 255 / 20%);
-  border-radius: 9999px;
-  background: #f5f5f5;
-  color: #111;
-  cursor: pointer;
-}
-.node-flow-canvas .nf-audio-node-play:hover:not(:disabled) {
-  background: #fff;
-}
-.node-flow-canvas .nf-audio-node-play:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.node-flow-canvas .nf-audio-node-play > svg {
-  width: 14px;
-  height: 14px;
-}
-.node-flow-canvas .nf-audio-node-time {
-  color: rgb(160 160 160);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  line-height: 14px;
-  white-space: nowrap;
-}
-.node-flow-canvas .nf-audio-node-wave {
-  display: flex;
-  align-items: center;
-  gap: 1px;
-  flex: 1 1 auto;
-  min-height: 34px;
-  max-height: 64px;
-  padding: 4px 0;
-}
-.node-flow-canvas .nf-audio-node-bar {
-  flex: 1 1 0;
-  min-width: 1px;
-  border-radius: 9999px;
-  background: rgb(255 255 255 / 45%);
-}
-.node-flow-canvas .nf-audio-node-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.node-flow-canvas .nf-audio-node-action {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 1px solid rgb(128 128 128 / 28%);
-  border-radius: 6px;
-  background: transparent;
-  color: rgb(200 200 200);
-  cursor: pointer;
-}
-.node-flow-canvas .nf-audio-node-action:hover:not(:disabled) {
-  background: rgb(255 255 255 / 12%);
-}
-.node-flow-canvas .nf-audio-node-action:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-.node-flow-canvas .nf-audio-node-action > svg {
-  width: 12px;
-  height: 12px;
-}
-
-/* D06 audio node panel: selected-node TTS/subtitle/upload form (floats over the node).
-   Its position is anchored above the node by default; the panel host writes the viewport clamp
-   results below (side flip, horizontal/vertical shift, capped height with internal scrolling). */
 .node-flow-canvas .nf-audio-panel {
   position: absolute;
   z-index: 24;
@@ -145,7 +23,6 @@
 .node-flow-canvas .nf-audio-panel > * {
   flex-shrink: 0;
 }
-/* Flipped below the node when the space above cannot hold the whole form. */
 .node-flow-canvas .nf-audio-panel[data-side="below"] {
   top: calc(100% + 8px);
   bottom: auto;
@@ -300,7 +177,6 @@
   font-size: 11px;
   line-height: 15px;
 }
-
 .node-flow-canvas .nf-audio-modes {
   display: flex;
   padding: 3px;

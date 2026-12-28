@@ -37,11 +37,14 @@ test("the shell uses the design canvas keys and leaves browser and editor keys a
   assert.equal(press("z", { metaKey: true }), null);
 });
 
-test("typing never switches tools, but the Agent can be toggled from its own composer", () => {
+test("typing never switches tools, but the Agent can be toggled from inside any panel", () => {
   const commands: string[] = [];
   renderHook(() => useNodeFlowShellShortcuts((command) => commands.push(command)));
+  const panel = document.createElement("aside");
+  panel.addEventListener("keydown", (event) => event.stopPropagation());
   const input = document.createElement("textarea");
-  document.body.append(input);
+  panel.append(input);
+  document.body.append(panel);
   fireEvent.keyDown(input, { key: "v" });
   fireEvent.keyDown(input, { key: "f", metaKey: true });
   assert.deepEqual(commands, []);

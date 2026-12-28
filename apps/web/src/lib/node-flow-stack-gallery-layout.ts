@@ -34,10 +34,10 @@ export interface NodeFlowStackGalleryLayout {
   clampedY: boolean;
 }
 
-/** Keep in sync with `.nf-stack-gallery` width in stack-cards.css. */
+/** Keep in sync with the gallery width in stack-cards.tsx. */
 export const NODE_FLOW_STACK_GALLERY_WIDTH = 320;
 
-/** Keep in sync with `.nf-stack-drop-hint` line-height + padding + border in stack-cards.css. */
+/** Keep in sync with the drop hint line height, padding and border in stack-cards.tsx. */
 export const NODE_FLOW_STACK_DROP_HINT_HEIGHT = 26;
 
 const DEFAULT_PADDING = 16;

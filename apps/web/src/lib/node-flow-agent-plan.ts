@@ -14,6 +14,8 @@ import {
 import { decodeFlowAgentPrompt } from "./node-flow-agent-prompt";
 import { applyFlowAgentSettings } from "./node-flow-agent-settings";
 import { pruneNodeFlowGroups } from "./node-flow-groups";
+import { fitNodeFlowFormat, getNodeFlowTextSize } from "./node-flow-node-size";
+import { findFreeNodeFlowPosition, layoutNodeFlowGrid, NODE_FLOW_GAP } from "./node-flow-placement";
 import { removeMissingNodeFlowMentions } from "./node-flow-references";
 import { pruneNodeFlowStacks } from "./node-flow-stacks";
 import { withoutNodeFlowTimelineShots } from "./node-flow-timeline";
@@ -47,8 +49,6 @@ const MAX_CANVAS_NODES = 200;
 const MAX_CANVAS_EDGES = 400;
 const MAX_NODE_TITLE_LENGTH = 200;
 const DEFAULT_ORIGIN = { x: 120, y: 120 };
-const COLUMN_STEP = 500;
-const ROW_STEP = 340;
 
 function snapToGrid(value: number): number {
   return Math.round(value / 15) * 15;
@@ -80,7 +80,7 @@ function computePlacementOrigin(
     minTop = Math.min(minTop, node.position.y);
   }
   return {
-    x: snapToGrid(maxRight + 120),
+    x: Math.ceil((maxRight + NODE_FLOW_GAP.x) / 15) * 15,
     y: snapToGrid(minTop),
   };
 }
@@ -135,8 +135,8 @@ export function applyFlowAgentOperations(
   const warnings: string[] = [];
   let appliedCount = 0;
 
-  const origin = computePlacementOrigin(state.nodes, options.anchorOrigin);
   const occupiedCells = new Set<string>();
+  const cells = new Map<string, { column: number; row: number }>();
   let nextAutoIndex = 0;
 
   const resolveId = (refOrId: string): string => idMap[refOrId] ?? refOrId;
@@ -160,10 +160,6 @@ export function applyFlowAgentOperations(
         }
         occupiedCells.add(`${col}:${row}`);
 
-        const position = {
-          x: origin.x + col * COLUMN_STEP,
-          y: origin.y + row * ROW_STEP,
-        };
         const id = createId();
         idMap[op.refId] = id;
 
@@ -174,19 +170,23 @@ export function applyFlowAgentOperations(
         const rawText = op.nodeType === "text" ? (op.text ?? op.prompt ?? "") : undefined;
         const rawPrompt = op.nodeType !== "text" ? (op.prompt ?? op.text ?? "") : undefined;
 
-        const node = createNodeFlowNode(op.nodeType, position, {
-          ...(op.nodeType === "image" || op.nodeType === "video"
-            ? options.newDraft?.(op.nodeType)
-            : undefined),
-          id,
-          title,
-          ...(rawText !== undefined && {
-            text: rawText.slice(0, MAX_NODE_FLOW_PROMPT_LENGTH),
-          }),
-          ...(rawPrompt !== undefined && {
-            prompt: rawPrompt.slice(0, MAX_NODE_FLOW_PROMPT_LENGTH),
-          }),
-        });
+        const node = createNodeFlowNode(
+          op.nodeType,
+          { ...DEFAULT_ORIGIN },
+          {
+            ...(op.nodeType === "image" || op.nodeType === "video"
+              ? options.newDraft?.(op.nodeType)
+              : undefined),
+            id,
+            title,
+            ...(rawText !== undefined && {
+              text: rawText.slice(0, MAX_NODE_FLOW_PROMPT_LENGTH),
+            }),
+            ...(rawPrompt !== undefined && {
+              prompt: rawPrompt.slice(0, MAX_NODE_FLOW_PROMPT_LENGTH),
+            }),
+          },
+        );
         const configured = op.settings
           ? applyFlowAgentSettings(node, op.settings, { images: 0, clips: 0 })
           : { draft: node.draft };
@@ -194,7 +194,8 @@ export function applyFlowAgentOperations(
           warnings.push(`"${op.refId}": ${configured.error}`);
           break;
         }
-        nodes.push({ ...node, draft: configured.draft });
+        nodes.push(fitNodeFlowFormat({ ...node, draft: configured.draft }));
+        cells.set(id, { column: col, row });
         appliedCount += 1;
         break;
       }
@@ -227,8 +228,13 @@ export function applyFlowAgentOperations(
           );
           break;
         }
+        const autoSized =
+          op.text !== undefined &&
+          !existing.userResized &&
+          existing.size?.height === getNodeFlowTextSize(existing.text).height;
         const edited = {
           ...existing,
+          ...(autoSized && { size: getNodeFlowTextSize(op.text) }),
           ...(op.title !== undefined && { title: op.title.slice(0, MAX_NODE_TITLE_LENGTH) }),
           ...(op.text !== undefined && { text: op.text.slice(0, MAX_NODE_FLOW_PROMPT_LENGTH) }),
           ...(op.prompt !== undefined && {
@@ -250,7 +256,8 @@ export function applyFlowAgentOperations(
           warnings.push(`"${op.nodeId}": ${configured.error}`);
           break;
         }
-        nodes[index] = { ...edited, draft: configured.draft };
+        const updated = { ...edited, draft: configured.draft };
+        nodes[index] = op.settings ? fitNodeFlowFormat(updated) : updated;
         appliedCount += 1;
         break;
       }
@@ -337,7 +344,36 @@ export function applyFlowAgentOperations(
     }
   }
 
+  if (cells.size > 0) nodes = placeNewNodes(nodes, cells, options.anchorOrigin);
   return { nodes, edges, appliedCount, idMap, warnings };
+}
+
+function placeNewNodes(
+  nodes: readonly NodeFlowNode[],
+  cells: ReadonlyMap<string, { column: number; row: number }>,
+  anchorOrigin?: { x: number; y: number },
+): NodeFlowNode[] {
+  const existing = nodes.filter((node) => !cells.has(node.id));
+  const added = nodes.flatMap((node) => {
+    const cell = cells.get(node.id);
+    return cell ? [{ id: node.id, ...cell, ...getNodeFlowNodeSize(node) }] : [];
+  });
+  const origin = computePlacementOrigin(existing, anchorOrigin);
+  let positions = layoutNodeFlowGrid(added, origin);
+  if (anchorOrigin && added.length) {
+    const right = Math.max(...added.map((cell) => positions.get(cell.id)!.x + cell.width));
+    const bottom = Math.max(...added.map((cell) => positions.get(cell.id)!.y + cell.height));
+    const free = findFreeNodeFlowPosition(existing, {
+      ...origin,
+      width: right - origin.x,
+      height: bottom - origin.y,
+    });
+    positions = layoutNodeFlowGrid(added, free);
+  }
+  return nodes.map((node) => {
+    const position = positions.get(node.id);
+    return position ? { ...node, position } : node;
+  });
 }
 
 /**

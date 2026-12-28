@@ -95,7 +95,7 @@ export function NodeFlowLibraryUploadFolderDialog({
       <DialogContent
         hideCloseButton={disableDismiss}
         ref={nodeFlowWheelGuard}
-        className="nf-library-upload-dialog nodrag nopan nowheel"
+        className="max-h-[85dvh] w-[min(420px,calc(100vw-24px))] overflow-y-auto rounded-2xl nodrag nopan nowheel"
         srDescription={t(description)}
         onEscapeKeyDown={(event) => {
           if (!creating) return;
@@ -117,7 +117,7 @@ export function NodeFlowLibraryUploadFolderDialog({
               </Button>
             </div>
           )}
-          <div className="nf-library-upload-folders">
+          <div className="max-h-[42dvh] overflow-y-auto">
             <FolderTreePicker
               folders={folders}
               value={folderId}
@@ -165,7 +165,7 @@ export function NodeFlowLibraryUploadFolderDialog({
           {createFailed && <p role="alert">{t("library.createFailed")}</p>}
         </div>
         {message && <p role="alert">{message}</p>}
-        <footer className="nf-library-upload-footer">
+        <footer className="flex items-center justify-end gap-2">
           <Button type="button" variant="ghost" disabled={disableDismiss} onClick={onCancel}>
             {t("library.cancel")}
           </Button>

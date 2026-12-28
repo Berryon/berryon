@@ -173,17 +173,14 @@ describe("flow tools", () => {
       regenerate: false,
       expectedRevisions: { "image-id": "r1" },
     });
-    const receipt = {
-      state: "awaiting_approval" as const,
-      nodeIds: ["image-id"],
-      totalMicroUsd: 120_000,
-    };
-    expect(flowRunNotice(ctx.flowGraph, receipt, "生成镜头")).toBe(
-      "请在卡片上确认生成：Shot 1，预计 $0.12。确认后才会开始。",
-    );
-    expect(flowRunNotice(ctx.flowGraph, { ...receipt, totalMicroUsd: null }, "Run it")).toBe(
-      "Approve the generation on the card: Shot 1. Nothing starts until you do.",
-    );
+    for (const state of ["awaiting_approval", "started"] as const)
+      for (const language of ["生成镜头", "Run it"])
+        for (const media of [false, true]) {
+          const notice = flowRunNotice(state, language, media);
+          expect(notice).not.toMatch(/\$|\d|Shot|n1/);
+          expect(/[\u4e00-\u9fff]/.test(notice)).toBe(language === "生成镜头");
+        }
+    expect(flowRunNotice("awaiting_approval", "生成镜头")).toBe("确认后就开始生成。");
   });
 });
 

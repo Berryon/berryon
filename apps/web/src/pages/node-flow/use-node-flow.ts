@@ -24,7 +24,6 @@ import {
   submitVideoTask,
 } from "@/lib/generation-task-submissions";
 import {
-  applyNodeFlowTask,
   beginNodeFlowRun,
   createNodeFlowSubmission,
   editIdleNodeFlow,
@@ -36,6 +35,11 @@ import {
 import { readNodeFlowBatchResultMode } from "@/lib/node-flow-batch-result-preferences";
 import { interpretNodeFlowCancelTasks, type NodeFlowCancelOutcome } from "@/lib/node-flow-cancel";
 import { type ImageEditIntent, prepareNodeFlowImageEdit } from "@/lib/node-flow-image-operation";
+import {
+  applySettledNodeFlowTask,
+  openNodeFlowDocument,
+  settleNodeFlowLayout,
+} from "@/lib/node-flow-placement";
 import { quoteNodeFlowRequest } from "@/lib/node-flow-quote";
 import { markNodeFlowRunCancelRequested } from "@/lib/node-flow-run-lifecycle";
 import {
@@ -101,7 +105,7 @@ export function useNodeFlow(
   // A PATCH that never settles is an unconfirmed save, not a confirmed one: time it out so
   // the existing retry/persistFailed path runs instead of leaving saving stuck forever.
   const SAVE_TIMEOUT_MS = 20_000;
-  const [document, setDocument] = useState(() => restoreNodeFlowDocument(initial));
+  const [document, setDocument] = useState(() => openNodeFlowDocument(initial));
   const [title, setTitle] = useState(initialTitle);
   const currentTitle = useRef(initialTitle);
   const confirmedTitle = useRef(initialTitle);
@@ -123,7 +127,7 @@ export function useNodeFlow(
   const savingTasks = useRef(0);
   const [queue] = useState(() => {
     const value = createCanvasSaveQueue();
-    if (document !== initial) value.markDirty();
+    if (restoreNodeFlowDocument(initial) !== initial) value.markDirty();
     return value;
   });
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -159,6 +163,24 @@ export function useNodeFlow(
       retry.current = null;
     };
   }, []);
+
+  const onLayoutSettled = useRef<
+    ((before: NodeFlowDocument, after: NodeFlowDocument) => void) | null
+  >(null);
+  const applyTask = useCallback(
+    (
+      doc: NodeFlowDocument,
+      runId: string,
+      task: Parameters<typeof applySettledNodeFlowTask>[2],
+    ) => {
+      const next = applySettledNodeFlowTask(doc, runId, task, {
+        batchResultMode: readNodeFlowBatchResultMode(),
+      });
+      onLayoutSettled.current?.(doc, next);
+      return next;
+    },
+    [],
+  );
 
   const change = useCallback(
     (update: (value: NodeFlowDocument) => NodeFlowDocument) => {
@@ -269,12 +291,14 @@ export function useNodeFlow(
           ? rebaseFlowResults(confirmedDocument.current, local, remote.document, remote.runs)
           : null);
       if (!merged) return false;
+      const settled = settleNodeFlowLayout(local, merged);
+      onLayoutSettled.current?.(local, settled);
       clearPendingAttempt(attempt);
-      current.current = merged;
+      current.current = settled;
       acknowledge(
         committed ? { ...attempt, snapshot: remote.document } : { snapshot: remote.document },
       );
-      if (!equalNodeFlowSaveSnapshot(merged, remote.document)) queue.markDirty();
+      if (!equalNodeFlowSaveSnapshot(settled, remote.document)) queue.markDirty();
       return !committed && attempt.name !== undefined ? "retryTitle" : "saved";
     },
     [acknowledge, clearPendingAttempt, queue],
@@ -313,21 +337,17 @@ export function useNodeFlow(
       .read()
       .then((remote) => {
         if (!active || !idle() || remote.document.revision <= revision.current) return;
-        if (
-          !rebaseFlowResults(
-            confirmedDocument.current,
-            current.current,
-            remote.document,
-            remote.runs,
-          )
-        )
-          setHistoryEpoch((epoch) => epoch + 1);
+        const local = current.current;
+        const opened = openNodeFlowDocument(remote.document);
+        let next = opened;
+        if (rebaseFlowResults(confirmedDocument.current, local, remote.document, remote.runs)) {
+          next = settleNodeFlowLayout(local, opened);
+          onLayoutSettled.current?.(local, next);
+        } else setHistoryEpoch((epoch) => epoch + 1);
         confirmedDocument.current = remote.document;
         revision.current = remote.document.revision;
-        current.current = {
-          ...restoreNodeFlowDocument(remote.document),
-          viewport: current.current.viewport,
-        };
+        current.current = { ...next, viewport: local.viewport };
+        if (next !== opened) queue.markDirty();
         confirmedTitle.current = remote.name;
         currentTitle.current = remote.name;
         setDocument(current.current);
@@ -853,11 +873,7 @@ export function useNodeFlow(
           }
           return submit(price);
         });
-        change((doc) =>
-          applyNodeFlowTask(doc, attempt!.id, task, {
-            batchResultMode: readNodeFlowBatchResultMode(),
-          }),
-        );
+        change((doc) => applyTask(doc, attempt!.id, task));
         return {
           status: "submitted",
           runId: attempt.id,
@@ -922,6 +938,7 @@ export function useNodeFlow(
       }
     },
     [
+      applyTask,
       billingEnabled,
       change,
       confirmPrice,
@@ -978,11 +995,7 @@ export function useNodeFlow(
             setPollingError(t("pollFailed"));
             continue;
           }
-          change((doc) =>
-            applyNodeFlowTask(doc, target.runId, task, {
-              batchResultMode: readNodeFlowBatchResultMode(),
-            }),
-          );
+          change((doc) => applyTask(doc, target.runId, task));
         }
       } catch {
         if (active) setPollingError(t("pollFailed"));
@@ -1010,7 +1023,7 @@ export function useNodeFlow(
       unsubscribe();
       if (timer !== undefined) clearTimeout(timer);
     };
-  }, [taskKey, projectId, change, t]);
+  }, [taskKey, projectId, applyTask, change, t]);
 
   const cancel = useCallback(
     async (nodeId: string): Promise<NodeFlowCancelOutcome> => {
@@ -1037,12 +1050,7 @@ export function useNodeFlow(
           const task = tasks.find((item) => item.id === attempt.taskId);
           // The server owns the terminal cancelled state and any refund: apply its task and
           // refresh the balance instead of predicting either one locally.
-          if (task)
-            change((doc) =>
-              applyNodeFlowTask(doc, attempt.id, task, {
-                batchResultMode: readNodeFlowBatchResultMode(),
-              }),
-            );
+          if (task) change((doc) => applyTask(doc, attempt.id, task));
           void queryClient.invalidateQueries({ queryKey: ["user", "me"] });
         } else if (outcome === "requested") {
           const task = tasks.find((item) => item.id === attempt.taskId);
@@ -1070,7 +1078,7 @@ export function useNodeFlow(
         if (mounted.current) setCancellingTasks(cancellingRef.current);
       }
     },
-    [change, queryClient, t],
+    [applyTask, change, queryClient, t],
   );
 
   const edit = useCallback(
@@ -1092,6 +1100,7 @@ export function useNodeFlow(
   return {
     document,
     historyEpoch,
+    onLayoutSettled,
     readDocument,
     onUncommittedDraftChange: useCallback((dirty: boolean) => {
       uncommittedDraft.current = dirty;

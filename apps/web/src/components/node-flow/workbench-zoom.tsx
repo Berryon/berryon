@@ -25,6 +25,7 @@ export interface NodeFlowZoomProps {
   onToggleSnap: () => void;
   showEdges: boolean;
   onToggleEdges: () => void;
+  onTidy?: () => void;
   hiddenOnPhone: boolean;
 }
 
@@ -80,6 +81,9 @@ export function NodeFlowZoom(props: NodeFlowZoomProps) {
           ) : null}
           <ZoomMenuItem onClick={pick(() => void graph.zoomTo(1, SMOOTH))}>100%</ZoomMenuItem>
           <ZoomMenuDivider />
+          {props.onTidy ? (
+            <ZoomMenuItem onClick={pick(props.onTidy)}>{t("context.tidy")}</ZoomMenuItem>
+          ) : null}
           <ZoomMenuItem checked={props.snapToGrid} onClick={pick(props.onToggleSnap)}>
             {t("workbench.snap")}
           </ZoomMenuItem>

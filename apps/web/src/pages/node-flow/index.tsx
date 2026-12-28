@@ -24,7 +24,8 @@ import { NODE_FLOW_FIT_PADDING, shouldRefitSavedView } from "@/components/node-f
 import { isNodeFlowDockedPanel } from "@/components/node-flow/chrome-state";
 import type { SubmitMediaEdit } from "@/components/node-flow/context";
 import { NODE_FLOW_EDGE_TYPES } from "@/components/node-flow/edges";
-import { hasFinishedNodeFlowVideo, NodeFlowFilmEditorSlot } from "@/components/node-flow/film-slot";
+import { NodeFlowFilmEditor } from "@/components/node-flow/film-editor";
+import { hasFinishedNodeFlowVideo } from "@/components/node-flow/film-ready";
 import { NodeFlowAgentDrawer } from "@/components/node-flow/flow-agent-drawer";
 import { FlowShareDialog } from "@/components/node-flow/flow-share-dialog";
 import { NodeFlowGroupExecutionDialog } from "@/components/node-flow/group-execution-dialog";
@@ -49,6 +50,7 @@ import { useUserMe } from "@/hooks/use-user-me";
 import { useSession } from "@/lib/auth-client";
 import { billingEnabled } from "@/lib/billing-display";
 import { canConnectNodeFlow, getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
+import { getNodeFlowActivity } from "@/lib/node-flow-activity";
 import { resolveNodeFlowBranchSourceIds } from "@/lib/node-flow-branch";
 import { insertNodeFlowCapturedFrame } from "@/lib/node-flow-frame-insert";
 import { addNodeFlowPlaylistClips } from "@/lib/node-flow-playlist";
@@ -144,9 +146,6 @@ function NodeFlowEditor({
     !paused && ownerId && ownerId === account?.id ? ownerId : undefined,
   );
   const flow = useNodeFlow(projectId, initial, name, { billingEnabled, paused, server: feed });
-  const detached = feed.active.filter(
-    (run) => !flow.document.groups?.some((group) => group.id === run.groupId),
-  );
   const editor = useNodeFlowEditor(flow, paused);
   const videoTrim = useNodeFlowVideoTrim(flow.document, editor);
   const hasSavedViewport =
@@ -446,6 +445,9 @@ function NodeFlowEditor({
       duration: prefersReducedMotion() ? 0 : 300,
     });
   };
+  const tidy = () => {
+    if (editor.tidyUp()) requestAnimationFrame(() => fit());
+  };
   const selectNodesOnly = (nodeIds: readonly string[]) => selectNodeFlowNodes(editor, nodeIds);
   const agentPanel = useNodeFlowAgentPanel({
     commit: editor.commit,
@@ -537,6 +539,12 @@ function NodeFlowEditor({
           flow.submittingNodeIds.includes(nodeId) ||
           feed.owned.has(nodeId) ||
           audioNode.generating.has(nodeId),
+        nodeActivity: (nodeId) =>
+          getNodeFlowActivity(nodeId, {
+            uploadingNodeId: isUploading ? uploadBatch.current()?.target?.id : undefined,
+            submittingNodeIds: [...flow.submittingNodeIds, ...audioNode.generating.keys()],
+            serverRuns: feed.active,
+          }),
         pollingError: flow.pollingError,
         imageDisplayZoom,
         onImageLoad: editor.loadImage,
@@ -803,28 +811,16 @@ function NodeFlowEditor({
           upload={upload}
           onSaveNodes={openSaveNodes}
           onOpenLibrary={openLibrary}
+          onTidy={tidy}
         />
         {empty && !agentStarted && !editor.menu && !picking && (
           <NodeFlowEmptyState agentOpen={chrome.state.agentOpen} onIdea={draftIdea} />
         )}
-        <div className="pointer-events-none absolute inset-x-4 top-20 z-40 flex flex-col items-center gap-2">
-          {flow.conflict && (
-            <NodeFlowNotice role="alert" action={t("reload")} onAction={() => window.location.reload()}>
-              {flow.saveError}
-            </NodeFlowNotice>
-          )}
-          {detached.map((run) => (
-            <NodeFlowNotice
-              key={run.id}
-              role="status"
-              action={t("groupExecution.stop")}
-              disabled={run.status === "stopping"}
-              onAction={() => void groupExecution.stop(run.id)}
-            >
-              {t("groupExecution.serverRunning")}
-            </NodeFlowNotice>
-          ))}
-        </div>
+        {flow.conflict && (
+          <NodeFlowNotice action={t("reload")} onAction={() => window.location.reload()}>
+            {flow.saveError}
+          </NodeFlowNotice>
+        )}
       </div>
         <NodeFlowPanels
           projectId={projectId}
@@ -871,6 +867,7 @@ function NodeFlowEditor({
             onToggleSnap: () => editor.setSnapToGrid(!editor.snapToGrid),
             showEdges,
             onToggleEdges: () => setShowEdges(!showEdges),
+            onTidy: locked || flow.document.nodes.length < 2 ? undefined : tidy,
           }}
           agentOpen={chrome.state.agentOpen}
           agentSide={chrome.agentSide}
@@ -882,7 +879,7 @@ function NodeFlowEditor({
           onToggleAssets={toggleAssets}
           picking={picking}
           onOpenFilm={
-            NodeFlowFilmEditorSlot && hasFinishedNodeFlowVideo(flow.document)
+            hasFinishedNodeFlowVideo(flow.document)
               ? () => chrome.dispatch({ type: "open-film" })
               : undefined
           }
@@ -918,25 +915,22 @@ function NodeFlowEditor({
             open={chrome.state.agentOpen}
             locked={locked}
             onClose={() => chrome.dispatch({ type: "close-agent" })}
-            {...{
-              header: <NodeFlowProjectMenu {...menu} variant="embedded" />,
-              side: chrome.agentSide,
-              onToggleSide: toggleAgentSide,
-            }}
+            header={<NodeFlowProjectMenu {...menu} variant="embedded" />}
+            side={chrome.agentSide}
+            onToggleSide={toggleAgentSide}
+            onLocate={chrome.locate}
           />
         )}
-        {NodeFlowFilmEditorSlot && (
-          <NodeFlowFilmEditorSlot
-            open={chrome.state.filmOpen}
-            onOpenChange={(open) => chrome.dispatch({ type: open ? "open-film" : "close-film" })}
-            document={flow.document}
-            editor={editor}
-            ownerId={ownerId}
-            locked={locked}
-            projectId={projectId}
-            name={flow.title}
-          />
-        )}
+        <NodeFlowFilmEditor
+          open={chrome.state.filmOpen}
+          onOpenChange={(open) => chrome.dispatch({ type: open ? "open-film" : "close-film" })}
+          document={flow.document}
+          editor={editor}
+          ownerId={ownerId}
+          locked={locked}
+          projectId={projectId}
+          name={flow.title}
+        />
         <NodeFlowShortcutsDialog
           open={chrome.state.popover === "shortcuts"}
           onOpenChange={setShortcutsOpen}

@@ -54,6 +54,7 @@ export function useFlowAgentRun({
       setRequest({ ...prepared.request, id: flowProposalKey(restored), proposal: restored });
   }, [restored, request, flow, billingEnabled, t]);
   const [report, setReport] = useState<FlowAgentRunReport | null>(null);
+  const [finished, setFinished] = useState<FlowAgentRunReport | null>(null);
   const [autoStart, setAutoStart] = useState(false);
   const [autoBudgetMicroUsd, setAutoBudget] = useState<number | null>(null);
   const budget = useRef<number | null>(null);
@@ -71,6 +72,8 @@ export function useFlowAgentRun({
         );
       if (unsuccessful || (outcome === "completed" && request.followUp))
         setReport(buildFlowAgentRunReport(flow.readDocument(), request, steps));
+      else if (outcome === "completed")
+        setFinished(buildFlowAgentRunReport(flow.readDocument(), request, steps));
       if (outcome === "completed") setRequest(null);
     },
     [flow, request],
@@ -106,6 +109,7 @@ export function useFlowAgentRun({
     billingEnabled,
     availableMicroUsd,
     onReport: setReport,
+    onFinished: setFinished,
     reserve: (total) => {
       if (hold.current || budget.current === null || total > budget.current) return false;
       setAutoBudgetMicroUsd(budget.current - total);
@@ -265,6 +269,8 @@ export function useFlowAgentRun({
     },
     report,
     takeReport: () => setReport(null),
+    finished,
+    takeFinished: () => setFinished(null),
     autoBudgetMicroUsd,
     setAutoBudgetMicroUsd,
     billingEnabled,

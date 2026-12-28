@@ -35,7 +35,10 @@ export function LibraryFolderActionDialogs({
   if (!state) return null;
   if (state.message === "library.folderOperations.copyResultDeleted")
     return (
-      <div className="nf-library-status" role="status">
+      <div
+        className="col-span-full flex flex-wrap items-center justify-center gap-2 px-2 py-5 text-center text-xs text-muted-foreground"
+        role="status"
+      >
         <p>{t(state.message)}</p>
         <Button type="button" variant="ghost" onClick={actions.cancel}>
           {t("library.cancel")}
@@ -98,7 +101,10 @@ export function LibraryFolderActionDialogs({
       </AlertDialog>
     );
   return (
-    <div className="nf-library-status" aria-busy={state.pending}>
+    <div
+      className="col-span-full flex flex-wrap items-center justify-center gap-2 px-2 py-5 text-center text-xs text-muted-foreground"
+      aria-busy={state.pending}
+    >
       <strong>{state.folder.name}</strong>
       {state.pending && <p role="status">{t("library.folderOperations.downloading")}</p>}
       {state.message && (
@@ -135,7 +141,10 @@ export function LibraryFolderRecovery({
   const { t } = useTranslation("nodeFlow");
   if (!actions.receipt || actions.state) return null;
   return (
-    <div className="nf-library-status" role="status">
+    <div
+      className="col-span-full flex flex-wrap items-center justify-center gap-2 px-2 py-5 text-center text-xs text-muted-foreground"
+      role="status"
+    >
       <strong>{actions.receipt.folder.name}</strong>
       <p>{t("library.folderOperations.recoveryAvailable")}</p>
       <Button type="button" variant="ghost" disabled={disabled} onClick={onResume}>
