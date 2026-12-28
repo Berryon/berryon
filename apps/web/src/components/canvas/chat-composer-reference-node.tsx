@@ -1,6 +1,7 @@
-import { PencilSimpleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, PencilSimpleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { mergeAttributes, Node as TiptapNode } from "@tiptap/core";
 import { type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
+import { createContext, type ReactNode, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
@@ -23,10 +24,23 @@ function referenceText(attrs: ComposerReferenceAttrs) {
   return `@${attrs.label}`;
 }
 
+export interface ComposerReferenceDisplay {
+  icon?: ReactNode;
+  src?: string | null;
+  missing?: boolean;
+  onRetry?: () => void;
+}
+
+export const ComposerReferenceDisplays = createContext<
+  ((id: string) => ComposerReferenceDisplay | undefined) | null
+>(null);
+
 function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
+  const attrs = node.attrs as ComposerReferenceAttrs;
+  const display = useContext(ComposerReferenceDisplays)?.(attrs.id);
   return (
     <NodeViewWrapper as="span" contentEditable={false}>
-      <ComposerReferenceChip attrs={node.attrs as ComposerReferenceAttrs} onRemove={deleteNode} />
+      <ComposerReferenceChip attrs={attrs} onRemove={deleteNode} display={display} />
     </NodeViewWrapper>
   );
 }
@@ -34,13 +48,15 @@ function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
 export function ComposerReferenceChip({
   attrs,
   onRemove,
+  display,
 }: {
   attrs: ComposerReferenceAttrs;
   onRemove: () => void;
+  display?: ComposerReferenceDisplay;
 }) {
   const { t } = useTranslation("canvas");
   const sketchPreview = useSketchReferencePreview(attrs.id);
-  const src = sketchPreview || attrs.uploadedUrl || attrs.url;
+  const src = display?.src || sketchPreview || attrs.uploadedUrl || attrs.url;
   const isUploading = attrs.uploadState === "uploading";
   const isFailed = attrs.uploadState === "failed";
 
@@ -55,6 +71,7 @@ export function ComposerReferenceChip({
           ? "border-border/50 bg-muted/35 text-muted-foreground opacity-55"
           : "border-border/80 bg-background/90 text-foreground",
         isFailed && "border-destructive/55 text-destructive opacity-100",
+        display?.missing && "border-dashed text-muted-foreground opacity-60",
       )}
     >
       <TooltipProvider delayDuration={0}>
@@ -75,7 +92,7 @@ export function ComposerReferenceChip({
                     decoding="async"
                   />
                 ) : (
-                  <PencilSimpleIcon className="h-3.5 w-3.5" />
+                  (display?.icon ?? <PencilSimpleIcon className="h-3.5 w-3.5" />)
                 )}
                 {isUploading ? (
                   <span className="absolute inset-0 grid place-items-center bg-background/70">
@@ -114,6 +131,17 @@ export function ComposerReferenceChip({
           ) : null}
         </Tooltip>
       </TooltipProvider>
+      {isFailed && display?.onRetry ? (
+        <button
+          type="button"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={display.onRetry}
+          className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-foreground hover:bg-accent"
+          aria-label={t("chat.retryAction")}
+        >
+          <ArrowClockwiseIcon className="h-3.5 w-3.5" />
+        </button>
+      ) : null}
       <button
         type="button"
         onMouseDown={(event) => event.preventDefault()}

@@ -1,4 +1,4 @@
-import { ArrowUpIcon, CaretDownIcon, SquareIcon } from "@phosphor-icons/react";
+import { ArrowUpIcon, CaretDownIcon, SquareIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { type ComponentPropsWithoutRef, forwardRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { BerryOrbit } from "@/components/common/berryon-loader";
@@ -21,6 +21,36 @@ export const AgentComposerShell = forwardRef<
     />
   );
 });
+
+export function AgentComposerDropOverlay({ label }: { label: string }) {
+  return (
+    <div
+      data-agent-reference-drop-overlay
+      className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-[24px] border border-dashed border-ring bg-background/95 text-xs font-medium text-foreground shadow-xs backdrop-blur-xs"
+    >
+      <UploadSimpleIcon className="h-5 w-5 text-muted-foreground" />
+      <span>{label}</span>
+    </div>
+  );
+}
+
+export function AgentComposerIconButton({
+  label,
+  children,
+  ...props
+}: Omit<ComponentPropsWithoutRef<"button">, "className"> & { label: string }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted/70 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
+      aria-label={label}
+      title={label}
+    >
+      {children}
+    </button>
+  );
+}
 
 export function AgentComposerControls({ start, end }: { start?: ReactNode; end: ReactNode }) {
   return (

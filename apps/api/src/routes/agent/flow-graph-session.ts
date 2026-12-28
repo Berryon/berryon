@@ -6,6 +6,7 @@ import type {
   FlowAgentRunReport,
   RequestFlowRunAction,
 } from "@repo/shared";
+import { replaceFlowNodeTokens } from "@repo/shared";
 
 const INDEX_TEXT_LIMIT = 240;
 
@@ -54,6 +55,14 @@ export class FlowGraphSession {
 
   describeIds(ids: readonly string[]): string {
     return ids.map((id) => this.alias(id)).join(", ");
+  }
+
+  describeMentions(message: string): string {
+    return replaceFlowNodeTokens(message, ({ id, title }) => {
+      const node = this.graph.nodes.find((item) => item.id === id);
+      if (!node) return `${JSON.stringify(title)} [deleted from the canvas]`;
+      return `${JSON.stringify(node.title ?? title)} [${this.alias(id)}]`;
+    });
   }
 
   describeCreated(created: Record<string, string>): string {

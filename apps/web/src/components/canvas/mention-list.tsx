@@ -1,5 +1,13 @@
 import { Image, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useState } from "react";
+import {
+  forwardRef,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import type { MentionItem } from "@/hooks/use-mention-items";
@@ -9,6 +17,8 @@ export type MentionCategory = "reference" | "project" | "assets";
 export interface CategorizedMentionItem extends MentionItem {
   category?: MentionCategory;
   sourceUrl?: string;
+  kindLabel?: string;
+  kindIcon?: ReactNode;
 }
 
 export interface MentionListRef {
@@ -167,10 +177,15 @@ export const MentionList = forwardRef<MentionListRef, MentionListProps>(
                         />
                       ) : (
                         <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-muted">
-                          <Image className="h-4 w-4 text-muted-foreground" />
+                          {item.kindIcon ?? <Image className="h-4 w-4 text-muted-foreground" />}
                         </div>
                       )}
                       <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                      {item.kindLabel ? (
+                        <span className="shrink-0 text-[11px] text-muted-foreground">
+                          {item.kindLabel}
+                        </span>
+                      ) : null}
                     </button>
                   );
                 })}
