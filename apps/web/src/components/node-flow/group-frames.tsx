@@ -99,7 +99,10 @@ export function NodeFlowGroupFrames() {
   const [resizePreview, setResizePreview] = useState<GroupResizePreview | null>(null);
   const dragRef = useRef<GroupDragState | null>(null);
   const resizeRef = useRef<GroupResizeState | null>(null);
-  const frames = useMemo(() => getNodeFlowGroupFrames(ui.document), [ui.document]);
+  const frames = useMemo(
+    () => getNodeFlowGroupFrames(ui.previewDocument ?? ui.document),
+    [ui.document, ui.previewDocument],
+  );
   // React Flow keeps selection in its own store; read it as a primitive so frames only re-render
   // when the selected set actually changes.
   const selectedNodeIdsValue = useStore((state) =>

@@ -11,6 +11,8 @@ import { getNodeFlowResultBatches, selectNodeFlowResult } from "@/lib/node-flow-
 
 type Commit = (update: (document: NodeFlowDocument) => NodeFlowDocument, group?: string) => boolean;
 
+export type NodeFlowResultActions = ReturnType<typeof createNodeFlowResultActions>;
+
 export function createNodeFlowResultActions(
   commit: Commit,
   title: (type: NodeFlowNode["type"]) => string,

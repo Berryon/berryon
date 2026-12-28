@@ -8,7 +8,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import type { NodeFlowDocument, NodeFlowNode } from "@repo/shared";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { PanelHeader } from "@/components/canvas/rail-panel-chrome";
 import { Button } from "@/components/ui/button";
@@ -24,8 +24,8 @@ import {
   getNodeFlowRunRequestedCount,
   type NodeFlowRunLifecycle,
 } from "@/lib/node-flow-run-lifecycle";
-import { formatNodeFlowVideoTime } from "@/lib/node-flow-video-controls";
 import { useOptionalNodeFlowUI } from "./context";
+import { ElapsedTime } from "./elapsed-time";
 import { LibraryThumbnail } from "./library-media";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 
@@ -75,20 +75,12 @@ export interface NodeFlowTasksPopoverProps {
   onBatchOpenChange?: (open: boolean) => void;
 }
 
-function ElapsedTime({ taskId }: { taskId: string }) {
-  const created = useGenerationTaskCreatedAt(taskId);
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    if (!created) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [created]);
-  const elapsed = created ? (now - Date.parse(created)) / 1000 : NaN;
-  if (!Number.isFinite(elapsed) || elapsed < 0) return null;
+function TaskElapsedTime({ taskId }: { taskId: string }) {
   return (
-    <span className="ml-2 text-[11px] tabular-nums text-muted-foreground">
-      {formatNodeFlowVideoTime(elapsed)}
-    </span>
+    <ElapsedTime
+      startedAt={useGenerationTaskCreatedAt(taskId)}
+      className="ml-2 text-[11px] tabular-nums text-muted-foreground"
+    />
   );
 }
 
@@ -263,7 +255,7 @@ export function NodeFlowTasksPopover({
                       {status}
                     </Shimmer>
                     {lifecycle.active && !problem && lifecycle.run?.taskId && (
-                      <ElapsedTime taskId={lifecycle.run.taskId} />
+                      <TaskElapsedTime taskId={lifecycle.run.taskId} />
                     )}
                     {lifecycle.kind === "failed" && (
                       <span className="mt-1 block text-xs leading-4 text-muted-foreground">

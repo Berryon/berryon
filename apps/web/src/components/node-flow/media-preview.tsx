@@ -42,7 +42,8 @@ function OpenPreview({ node, onClose }: { node: NodeFlowNode; onClose: () => voi
   const { t } = useTranslation("nodeFlow");
   const ui = useNodeFlowUI();
   const [opener] = useState(() => findOpener(node.id));
-  const media = getNodeFlowDisplayMedia(ui.document, node);
+  const shown = ui.previewDocument ?? ui.document;
+  const media = getNodeFlowDisplayMedia(shown, node);
   const [appliedId, setAppliedId] = useState<string | null>(null);
   const applied = !!media && appliedId === media.id;
   const apply = getNodeFlowPreviewApplyAction(ui.document, node, ui.disabled, ui.onApplyResult);
@@ -54,7 +55,7 @@ function OpenPreview({ node, onClose }: { node: NodeFlowNode; onClose: () => voi
   if (!media) return null;
   const title = node.title || t(`media.${node.type}`);
   const runId = node.resultPreview?.runId ?? node.origin?.runId;
-  const origin = ui.document.runs.find((run) => run.id === runId);
+  const origin = shown.runs.find((run) => run.id === runId);
   let model = "";
   if (origin) {
     const { request } = origin;

@@ -338,16 +338,21 @@ export function useNodeFlow(
       .then((remote) => {
         if (!active || !idle() || remote.document.revision <= revision.current) return;
         const local = current.current;
-        const opened = openNodeFlowDocument(remote.document);
-        let next = opened;
-        if (rebaseFlowResults(confirmedDocument.current, local, remote.document, remote.runs)) {
-          next = settleNodeFlowLayout(local, opened);
-          onLayoutSettled.current?.(local, next);
-        } else setHistoryEpoch((epoch) => epoch + 1);
+        const merged = rebaseFlowResults(
+          confirmedDocument.current,
+          local,
+          remote.document,
+          remote.runs,
+        );
+        const next = merged
+          ? settleNodeFlowLayout(local, merged)
+          : openNodeFlowDocument(remote.document);
+        if (merged) onLayoutSettled.current?.(local, next);
+        else setHistoryEpoch((epoch) => epoch + 1);
         confirmedDocument.current = remote.document;
         revision.current = remote.document.revision;
         current.current = { ...next, viewport: local.viewport };
-        if (next !== opened) queue.markDirty();
+        if (merged && next !== merged) queue.markDirty();
         confirmedTitle.current = remote.name;
         currentTitle.current = remote.name;
         setDocument(current.current);

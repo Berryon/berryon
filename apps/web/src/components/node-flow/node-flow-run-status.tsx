@@ -2,10 +2,29 @@ import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { MediaPlaceholder } from "@/components/canvas/media-placeholder";
 import { BerryOrbit } from "@/components/common/berryon-loader";
+import { useGenerationTaskCreatedAt } from "@/hooks/use-flow-history";
 import { getNodeFlowErrorKey, type NodeFlowRunLifecycle } from "@/lib/node-flow-run-lifecycle";
+import { ElapsedTime } from "./elapsed-time";
+
+function Wait({ startedAt }: { startedAt: string | null }) {
+  return (
+    <ElapsedTime
+      startedAt={startedAt}
+      after={60}
+      className="ml-auto shrink-0 pl-2 tabular-nums opacity-70"
+    />
+  );
+}
+
+function TaskWait({ taskId }: { taskId: string }) {
+  return <Wait startedAt={useGenerationTaskCreatedAt(taskId)} />;
+}
+
+export const isNodeFlowActivityBusy = (activity: NodeFlowActivity | null) =>
+  activity === "uploading" || activity === "queued" || activity === "running";
 
 /** Work the canvas knows about outside the node's own run record. */
-export type NodeFlowActivity = "uploading" | "queued" | "running";
+export type NodeFlowActivity = "uploading" | "queued" | "running" | "failed" | "notStarted";
 
 const STABLE_ROW = {
   width: "calc((100% - 20px) * var(--canvas-zoom, 1))",
@@ -29,15 +48,20 @@ export function NodeFlowRunStatus({
   activity = null,
   mediaType,
   empty,
+  startedAt = null,
 }: {
   lifecycle: NodeFlowRunLifecycle;
   activity?: NodeFlowActivity | null;
   mediaType: "image" | "video";
   empty: boolean;
+  startedAt?: string | null;
 }) {
   const { t } = useTranslation("nodeFlow");
-  const busy = activity !== null || lifecycle.active;
-  if (!busy && !lifecycle.labelKey) return null;
+  const busy = isNodeFlowActivityBusy(activity) || lifecycle.active;
+  if (!busy && !activity && !lifecycle.labelKey) return null;
+  if (activity === "notStarted" && !empty) return null;
+  const taskId = lifecycle.active ? lifecycle.run?.taskId : null;
+  const elapsed = taskId ? <TaskWait taskId={taskId} /> : <Wait startedAt={startedAt} />;
   let label = t(lifecycle.labelKey ?? "status.running");
   if (activity === "uploading") label = t("assets.uploading");
   else if (activity && !lifecycle.active) label = t(`status.${activity}`);
@@ -59,6 +83,7 @@ export function NodeFlowRunStatus({
           mediaType={mediaType}
           status={status}
           label={label}
+          detail={elapsed}
           frameWidth="100%"
           frameHeight="100%"
           zoomStable
@@ -79,10 +104,21 @@ export function NodeFlowRunStatus({
         >
           <BerryOrbit />
           <span className="min-w-0 truncate font-medium">{label}</span>
+          {elapsed}
         </div>
       </div>
     );
-  const failed = lifecycle.kind === "failed";
+  if (activity === "notStarted")
+    return (
+      <div
+        className="absolute bottom-2.5 left-2.5 text-[11px] text-muted-foreground"
+        style={STABLE_ROW}
+        {...attributes}
+      >
+        {label}
+      </div>
+    );
+  const failed = activity === "failed" || lifecycle.kind === "failed";
   if (empty)
     return (
       <div
