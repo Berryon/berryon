@@ -22,7 +22,11 @@ import {
 import { ApimartApiError, ApimartTimeoutError } from "./apimart-provider-http";
 import { ApimartVideoGenerationAdapter } from "./apimart-video-adapter";
 import { downloadBriaLayers } from "./bria-decompose";
-import { decomposeImageViaApimart, decomposeImageViaNanoBanana3 } from "./decompose";
+import {
+  DecomposeInpaintError,
+  decomposeImageViaApimart,
+  decomposeImageViaNanoBanana3,
+} from "./decompose";
 import {
   downloadFalAngle,
   downloadFalBackground,
@@ -147,7 +151,9 @@ export async function withProviderSignal<T>(
 
 class FalTaskFailedError extends Error {}
 
-export function isDefinitiveProviderFailure(error: unknown, requestId: string) {
+export function isDefinitiveProviderFailure(error: unknown, requestId: string): boolean {
+  if (error instanceof DecomposeInpaintError)
+    return isDefinitiveProviderFailure(error.cause, requestId);
   if (error instanceof FalTaskFailedError) return true;
   if (
     error instanceof ApimartApiError &&

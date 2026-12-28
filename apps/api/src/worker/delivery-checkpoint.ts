@@ -439,6 +439,9 @@ async function transition(
             finishedAt: new Date(),
             providerOutputs: [next.output],
           }),
+          ...(publishResult && {
+            providerDeadlineAt: sql`GREATEST(${generationAttempts.providerDeadlineAt}, ${generationAttempts.createdAt} + interval '24 hours')`,
+          }),
         })
         .where(
           and(

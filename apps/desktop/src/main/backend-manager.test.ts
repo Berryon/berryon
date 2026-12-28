@@ -76,3 +76,25 @@ it.each([true, false])(
     expect(params.confirmRestore).toHaveBeenCalledOnce();
   },
 );
+
+it("waits for the backend to apply the local endpoint setting and cleans up after itself", async () => {
+  vi.useFakeTimers();
+  const { params, child } = setup();
+  const pending = launchBackendProcess(params);
+  child.emit("message", { type: "ready" });
+  const backend = await pending;
+  const listeners = child.listenerCount("message");
+
+  const applied = vi.fn();
+  const update = backend.setAllowLocalByok(true).then(applied);
+  await vi.advanceTimersByTimeAsync(100);
+  expect(applied).not.toHaveBeenCalled();
+  child.emit("message", { type: "allow-local-byok-updated", enabled: true });
+  await update;
+
+  const paused = backend.pauseWorker();
+  await vi.advanceTimersByTimeAsync(10_000);
+  await paused;
+  expect(child.listenerCount("message")).toBe(listeners);
+  child.emit("exit", 0);
+});

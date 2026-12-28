@@ -341,7 +341,8 @@ export async function finalizeGenerationTaskSuccess(
       taggedVideo?.payload ?? extractVideoEditTaskPayload(task.requestPayload).payload;
     const sourceVideoUrl =
       task.type === "video_edit" ? (videoRequest as EditVideo).videoUrl : undefined;
-    const sourceVideoKey = sourceVideoUrl ? mediaKeyFromUrl(sourceVideoUrl) : null;
+    const sourceVideoKey =
+      isSelfHostMode() && sourceVideoUrl ? mediaKeyFromUrl(sourceVideoUrl) : null;
     const sourceVideo =
       sourceVideoUrl && task.projectId
         ? await tx

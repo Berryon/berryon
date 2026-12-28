@@ -214,9 +214,12 @@ it("does not fall back to a configured server key on decrypt failure", async () 
     .insert(userByokKeys)
     .values({ userId, provider: "fal", encryptedKey: "broken-ciphertext" });
   const res = await submit("/remove-background", { imageData });
-  expect(res.status).toBe(500);
+  expect(res.status).toBe(503);
   expect(await res.json()).toMatchObject({
-    error: { message: expect.stringContaining("Could not decrypt") },
+    error: {
+      code: "MODEL_PROVIDER_UNAVAILABLE",
+      message: expect.stringContaining("Could not decrypt"),
+    },
   });
   expect(await db.select().from(generationTasks)).toHaveLength(0);
 });

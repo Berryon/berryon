@@ -68,6 +68,7 @@ export class DecomposeInpaintError extends Error {
   constructor(cause: unknown) {
     super(
       `Layer decomposition inference failed: ${cause instanceof Error ? cause.message : String(cause)}`,
+      { cause },
     );
     this.name = "DecomposeInpaintError";
   }

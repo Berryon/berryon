@@ -129,6 +129,31 @@ describe("byok-store cloud-mode isolation", () => {
   });
 });
 
+it("isolates a key that can no longer be decrypted", async () => {
+  vi.stubEnv("SELF_HOST_MODE", "true");
+  vi.stubEnv("BYOK_ENCRYPTION_KEY", "current-key-at-least-32-characters-long");
+  const row = { baseUrl: null, model: null, updatedAt: new Date() };
+  mockState.rows = [
+    { ...row, provider: "openai", encryptedKey: "v1:from-before-the-reset" },
+    {
+      ...row,
+      provider: "fal",
+      encryptedKey: encryptApiKey("fal-key", { aad: "user-1:fal" }),
+    },
+  ];
+
+  const credentials = await getByokOverridesForUser("user-1").finally(() => {
+    mockState.rows = null;
+    vi.unstubAllEnvs();
+  });
+
+  expect(credentials?.falApiKey).toBe("fal-key");
+  expect(credentials?.openaiApiKey).toBeUndefined();
+  expect(credentials?.blockedProviders).toEqual({
+    openai: expect.stringContaining("Re-save it in Settings"),
+  });
+});
+
 it("fails closed on a self-host lookup failure", async () => {
   vi.stubEnv("SELF_HOST_MODE", "true");
   try {

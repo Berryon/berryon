@@ -170,14 +170,23 @@ jobs:
           done
           if [ -z "${CSC_LINK:-}${WIN_CSC_LINK:-}" ]; then
             export CSC_IDENTITY_AUTO_DISCOVERY=false
+            unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID
           fi
           read -r -a builder_args <<< "$BUILDER_ARGS"
           args=(--config electron-builder.yml)
           if [ "$RUNNER_OS" = "macOS" ] && [ -z "${CSC_LINK:-}" ]; then
             args+=(-c.mac.identity=-)
+          elif [ "$RUNNER_OS" = "macOS" ] && [ "$PUBLISHING" = "true" ]; then
+            args+=(-c.forceCodeSigning=true)
           fi
           args+=("${builder_args[@]}" --publish never)
           pnpm exec electron-builder "${args[@]}"
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            codesign --verify --deep --strict release/mac*/Berryon.app
+          fi
+          if [ "$RUNNER_OS" = "macOS" ] && [ "$PUBLISHING" = "true" ]; then
+            xcrun stapler validate release/mac*/Berryon.app
+          fi
       - name: Launch packaged app
         if: runner.os != 'Linux'
         timeout-minutes: 5
@@ -265,6 +274,14 @@ jobs:
           gh release view desktop-latest >/dev/null 2>&1 || gh release create desktop-latest \
             --prerelease --target "$GITHUB_SHA" --title "Berryon Desktop update feed" \
             --notes "Files used by the desktop app to update itself. Download the app from its versioned release instead."
+          if gh release download desktop-latest --dir current --pattern latest.yml 2>/dev/null; then
+            current="$(sed -n 's/^version: //p' current/latest.yml)"
+            next="${TAG#desktop-v}"
+            if [ "$(printf '%s\n%s\n' "$current" "$next" | sort -V | tail -n 1)" != "$next" ]; then
+              echo "Refusing to move the update feed from $current back to $next" >&2
+              exit 1
+            fi
+          fi
           mapfile -t packages < <(find feed -type f ! -name "latest*.yml")
           gh release upload desktop-latest "${packages[@]}" --clobber
           gh release upload desktop-latest feed/latest*.yml --clobber

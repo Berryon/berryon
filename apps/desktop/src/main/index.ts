@@ -18,7 +18,6 @@ import type {
   DesktopInfo,
   DesktopSettingsPatch,
   SaveFileResult,
-  UpdateStatusEvent,
 } from "../shared/types";
 import { launchBackendProcess, RestoreDeclined, type StartedBackend } from "./backend-manager";
 import {
@@ -37,6 +36,7 @@ import {
   isTrustedIpcSender,
   validateDesktopSettingsPatch,
 } from "./security";
+import { createUpdateFeedback } from "./update-feedback";
 import { createDesktopUpdater, type DesktopUpdater } from "./updater";
 
 const MAX_SAVE_FILE_BYTES = 512 * 1024 * 1024;
@@ -71,10 +71,20 @@ async function resolveProxyForBackend(config: DesktopConfig): Promise<string | u
   return undefined;
 }
 
-function broadcastUpdateStatus(event: UpdateStatusEvent): void {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send("desktop:update-status", event);
-  }
+const updateFeedback = createUpdateFeedback({
+  send(event) {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("desktop:update-status", event);
+    }
+  },
+  notify(message) {
+    void dialog.showMessageBox({ type: "info", message });
+  },
+});
+
+function checkForUpdatesManually(): void {
+  updateFeedback.requested();
+  void updater?.checkForUpdates();
 }
 
 function isWindowBoundsVisible(bounds: NonNullable<DesktopConfig["windowBounds"]>): boolean {
@@ -325,7 +335,7 @@ function registerIpcHandlers(params: {
       saveDesktopConfig(params.configDir, next);
       desktopConfig = next;
       if (patch.allowLocalByokUrls !== undefined && backend) {
-        backend.setAllowLocalByok(desktopConfig.allowLocalByokUrls);
+        await backend.setAllowLocalByok(desktopConfig.allowLocalByokUrls);
       }
       return { restartRequired: onlyLiveByokChange && backend ? false : restartRequired };
     },
@@ -339,6 +349,11 @@ function registerIpcHandlers(params: {
   ipcMain.handle("desktop:check-updates", async (event) => {
     assertTrustedIpc(event);
     await updater?.checkForUpdates();
+  });
+
+  ipcMain.handle("desktop:get-update-status", (event) => {
+    assertTrustedIpc(event);
+    return updateFeedback.latest();
   });
 
   ipcMain.handle("desktop:install-update", (event) => {
@@ -392,7 +407,7 @@ async function boot() {
     callback(allowedPermissions.has(permission));
   });
 
-  updater = createDesktopUpdater(broadcastUpdateStatus);
+  updater = createDesktopUpdater(updateFeedback.receive);
 
   installDesktopMenu({
     openExamples: () => {
@@ -430,7 +445,7 @@ async function boot() {
       void shell.openPath(logsDir);
     },
     checkForUpdates: () => {
-      void updater?.checkForUpdates();
+      checkForUpdatesManually();
     },
     openDocs: () => {
       void shell.openExternal("https://github.com/Berryon/berryon");

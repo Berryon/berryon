@@ -36,7 +36,7 @@ export interface StartedBackend {
   mediaDir: string;
   pauseWorker: () => Promise<void>;
   resumeWorker: () => void;
-  setAllowLocalByok: (enabled: boolean) => void;
+  setAllowLocalByok: (enabled: boolean) => Promise<void>;
   shutdown: () => Promise<void>;
 }
 
@@ -200,23 +200,28 @@ async function start(params: LaunchOptions, restore?: string): Promise<StartedBa
     }
   });
 
-  const pauseWorker = () =>
+  const request = (message: Record<string, unknown>, reply: string, timeoutMs: number) =>
     new Promise<void>((resolve) => {
       if (expectedShutdown || exited) {
         resolve();
         return;
       }
-      const timer = setTimeout(resolve, 10_000);
-      const onMsg = (msg: Record<string, unknown>) => {
-        if (msg.type === "worker-paused") {
-          clearTimeout(timer);
-          child.off("message", onMsg);
-          resolve();
-        }
+      const finish = () => {
+        clearTimeout(timer);
+        child.off("message", onMessage);
+        child.off("exit", finish);
+        resolve();
       };
-      child.on("message", onMsg);
-      child.postMessage({ type: "pause-worker" });
+      const onMessage = (received: Record<string, unknown>) => {
+        if (received.type === reply) finish();
+      };
+      const timer = setTimeout(finish, timeoutMs);
+      child.on("message", onMessage);
+      child.once("exit", finish);
+      child.postMessage(message);
     });
+
+  const pauseWorker = () => request({ type: "pause-worker" }, "worker-paused", 10_000);
 
   const resumeWorker = () => {
     if (!expectedShutdown && !exited) {
@@ -224,11 +229,8 @@ async function start(params: LaunchOptions, restore?: string): Promise<StartedBa
     }
   };
 
-  const setAllowLocalByok = (enabled: boolean) => {
-    if (!expectedShutdown && !exited) {
-      child.postMessage({ type: "set-allow-local-byok", enabled });
-    }
-  };
+  const setAllowLocalByok = (enabled: boolean) =>
+    request({ type: "set-allow-local-byok", enabled }, "allow-local-byok-updated", 3000);
 
   const shutdown = () =>
     new Promise<void>((resolve) => {

@@ -62,6 +62,39 @@ it("fences the checkpoint and preserves ordered image bytes only while active", 
   expect(await db.select().from(generationAttempts)).toHaveLength(0);
 });
 
+it.each([true, false])(
+  "gives a result saved for an older request its full day only in self-host mode (%s)",
+  async (selfHost) => {
+    vi.stubEnv("SELF_HOST_MODE", String(selfHost));
+    try {
+      const task = await setup();
+      const [before] = await db.select().from(generationAttempts);
+      const image = {
+        imageData: Buffer.from([1]),
+        width: 1,
+        height: 1,
+        mimeType: "image/png",
+        durationMs: 1,
+      };
+      expect(
+        await saveDelivery(task, {
+          providerRequestId: randomUUID(),
+          durationMs: 1,
+          images: [image],
+        }),
+      ).toBe(true);
+      const [after] = await db.select().from(generationAttempts);
+      expect(after.providerDeadlineAt?.getTime()).toBe(
+        selfHost
+          ? before.createdAt.getTime() + 24 * 60 * 60_000
+          : before.providerDeadlineAt?.getTime(),
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+);
+
 it("keeps oversized results out of PostgreSQL", async () => {
   const task = await setup();
   expect(

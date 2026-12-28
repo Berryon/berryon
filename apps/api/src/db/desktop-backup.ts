@@ -66,6 +66,10 @@ export function backupDatabase(pgdata: string, kind: "upgrade" | "startup") {
   const staging = path.join(root, `.${name}`);
   try {
     mkdirSync(root, { recursive: true, mode: 0o700 });
+    for (const leftover of readdirSync(root)) {
+      if (/^\.\d{13}-(startup|upgrade)-[a-f0-9-]{36}$/.test(leftover))
+        rmSync(path.join(root, leftover), { recursive: true, force: true });
+    }
     copyDatabase(pgdata, staging);
     renameSync(staging, path.join(root, name));
     const keep = kind === "upgrade" ? 1 : 3;

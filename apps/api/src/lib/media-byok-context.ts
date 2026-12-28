@@ -103,6 +103,7 @@ export function getActiveApimartCredentials(): { apiKey?: string; baseUrl: strin
 }
 
 export function getActiveFalApiKey(): string | undefined {
+  if (getActiveMediaByok()?.blockedProviders?.fal) return undefined;
   const byokKey = getActiveMediaByok()?.falApiKey?.trim();
   if (byokKey) {
     return byokKey;

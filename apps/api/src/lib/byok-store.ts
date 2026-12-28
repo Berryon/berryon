@@ -146,9 +146,11 @@ export async function getByokOverridesForUser(
       try {
         apiKey = decryptApiKey(row.encryptedKey, { aad: buildByokAad(userId, row.provider) });
       } catch {
-        throw new Error(
-          `Could not decrypt the personal ${row.provider} API key. Re-save it in Settings.`,
-        );
+        credentials.blockedProviders ??= {};
+        credentials.blockedProviders[row.provider] =
+          `Could not decrypt the personal ${row.provider} API key. Re-save it in Settings.`;
+        hasAnyOverride = true;
+        continue;
       }
     }
     const model = row.model || undefined;

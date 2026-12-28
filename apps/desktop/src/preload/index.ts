@@ -23,7 +23,14 @@ const bridge: BerryonDesktopBridge = {
       listener(payload);
     };
     ipcRenderer.on("desktop:update-status", handler);
+    let active = true;
+    void ipcRenderer
+      .invoke("desktop:get-update-status")
+      .then((latest: UpdateStatusEvent | null) => {
+        if (active && latest?.status === "downloaded") listener(latest);
+      });
     return () => {
+      active = false;
       ipcRenderer.removeListener("desktop:update-status", handler);
     };
   },

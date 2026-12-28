@@ -5,6 +5,7 @@ import {
   mkdirSync,
   readFileSync,
   renameSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
@@ -37,8 +38,16 @@ function generateSecret(): string {
 
 function writeSecretsAtomically(filePath: string, payload: StoredSecretsFile): void {
   const tmpPath = `${filePath}.tmp-${crypto.randomUUID()}`;
-  writeFileSync(tmpPath, `${JSON.stringify(payload, null, 2)}\n`, { mode: 0o600 });
-  renameSync(tmpPath, filePath);
+  try {
+    writeFileSync(tmpPath, `${JSON.stringify(payload, null, 2)}\n`, {
+      mode: 0o600,
+      flush: true,
+      flag: "wx",
+    });
+    renameSync(tmpPath, filePath);
+  } finally {
+    rmSync(tmpPath, { force: true });
+  }
 }
 
 export function loadOrCreateDesktopSecrets(
