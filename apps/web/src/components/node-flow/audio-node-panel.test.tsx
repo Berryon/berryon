@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test, { after, afterEach } from "node:test";
 import { quoteTtsMicroUsd, TTS_MODELS } from "@repo/shared";
-import { formatApprovalLabel } from "@/lib/billing-display";
+import { formatCostLabel } from "@/lib/billing-display";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 import { createNodeFlowNode } from "@/lib/node-flow";
 
@@ -100,17 +100,17 @@ test("a live quote follows the script length and the selected model", async () =
   const input = view.container.querySelector("textarea")!;
   fireEvent.change(input, { target: { value: "x".repeat(100) } });
   const kokoro = quoteTtsMicroUsd({ modelId: "kokoro", textLength: 100 }).microUsd;
-  assert.equal(estimate(), formatApprovalLabel(kokoro, true));
+  assert.equal(estimate(), formatCostLabel(kokoro, true));
 
   fireEvent.change(input, { target: { value: "x".repeat(400) } });
   const longer = quoteTtsMicroUsd({ modelId: "kokoro", textLength: 400 }).microUsd;
   assert.ok(longer > kokoro);
-  assert.equal(estimate(), formatApprovalLabel(longer, true));
+  assert.equal(estimate(), formatCostLabel(longer, true));
 
   await selectModel(labels["elevenlabs-v4"]);
   const eleven = quoteTtsMicroUsd({ modelId: "elevenlabs-v4", textLength: 400 }).microUsd;
   assert.ok(eleven > longer);
-  assert.equal(estimate(), formatApprovalLabel(eleven, true));
+  assert.equal(estimate(), formatCostLabel(eleven, true));
 });
 
 test("self-hosted audio nodes never quote a price when switching models", async (t) => {
@@ -189,7 +189,7 @@ test("music and effects retain separate drafts, controls and caps", async () => 
   fireEvent.change(text, { target: { value: "Rain" } });
   fireEvent.change(setting('input[type="range"]')!, { target: { value: "7" } });
   click("[data-audio-tts-generate] button");
-  assert.match(container.textContent ?? "", /\$0\.0168/);
+  assert.match(container.textContent ?? "", /\$0\.017/);
   click('[data-mode="music"]');
   assert.equal(text.value, "Warm piano");
   const music = {

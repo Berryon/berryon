@@ -72,7 +72,7 @@ export function FlowImageEditDialog({
 }) {
   const { t } = useTranslation("nodeFlow");
   const { t: canvasText } = useTranslation("canvas");
-  const costLabel = useCostLabel("approval");
+  const costLabel = useCostLabel();
   const promptId = useId();
   const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -89,7 +89,7 @@ export function FlowImageEditDialog({
   const [error, setError] = useState("");
   useLayoutEffect(() => () => pending.current?.abort(), []);
 
-  const settings = useImagePreset(operation);
+  const settings = useImagePreset(operation, { image: source.url, disabled: busy || disabled });
   const preset = settings?.image ? settings : null;
   const masked = operation === "repaint" || operation === "erase";
   const dims = dimensions ?? source;
@@ -278,6 +278,19 @@ export function FlowImageEditDialog({
           }}
         >
           {image}
+          {settings?.hint && (
+            <>
+              <span
+                aria-hidden
+                data-light-hint
+                className="pointer-events-none absolute inset-0 mix-blend-hard-light"
+                style={{ background: settings.hint }}
+              />
+              <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-background/80 px-2 py-0.5 text-[11px] text-muted-foreground">
+                {t("light.hint")}
+              </span>
+            </>
+          )}
           {masked && (
             <canvas
               ref={canvas}
@@ -364,18 +377,26 @@ export function FlowImageEditDialog({
           {operation === "expand" && (
             <>
               <ToolField label={t("aiEdit.ratio")} aside={`${width} × ${height}`}>
-                <ToolChoices
-                  value={ratio}
-                  onChange={setRatio}
-                  options={EXPAND_RATIO_OPTIONS.map((value) => ({
-                    value,
-                    label: value === "original" ? t("aiEdit.original") : value,
-                  }))}
-                />
+                <div className="grid gap-1.5">
+                  {[
+                    ["original" as const],
+                    EXPAND_RATIO_OPTIONS.filter((r) => r !== "original"),
+                  ].map((group) => (
+                    <ToolChoices
+                      key={group[0]}
+                      value={ratio}
+                      onChange={setRatio}
+                      options={group.map((value) => ({
+                        value,
+                        label: value === "original" ? t("aiEdit.original") : value,
+                      }))}
+                    />
+                  ))}
+                </div>
               </ToolField>
               <ToolField label={t("aiEdit.scale")}>
                 <ToolChoices
-                  columns={4}
+                  max={4}
                   value={scale}
                   onChange={setScale}
                   options={EXPAND_SCALE_OPTIONS.map((value) => ({ value, label: `${value}×` }))}
@@ -386,12 +407,11 @@ export function FlowImageEditDialog({
           {sections.map((section) => (
             <ToolField key={section.id} label={section.label}>
               <ToolChoices
-                columns={2}
                 value={upscale}
                 onChange={setUpscale}
                 options={section.options.map((item) => ({
                   value: item.value,
-                  label: item.label,
+                  label: item.label.split(" · ").at(-1) ?? item.label,
                   disabled: item.disabled,
                   title: item.disabledReason ?? item.description,
                 }))}

@@ -65,7 +65,6 @@ test("shell labels exist in both languages without locale fallback", async () =>
     "workbench-zoom",
     "tasks-popover",
     "timeline",
-    "audio-panel",
     "playlist-node",
   ]) {
     const source = readFileSync(new URL(`./${file}.tsx`, import.meta.url), "utf8");

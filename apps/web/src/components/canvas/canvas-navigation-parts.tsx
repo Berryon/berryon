@@ -131,7 +131,10 @@ export function CanvasNavigationRegion({
 
 export function CanvasNavigationPill({ children }: { children: ReactNode }) {
   return (
-    <div className="flex h-9 items-center gap-0.5 rounded-full border border-border/80 bg-popover/75 px-1.5 backdrop-blur-md">
+    <div
+      data-canvas-chrome
+      className="flex h-9 items-center gap-0.5 rounded-full border border-border/80 bg-popover/75 px-1.5 backdrop-blur-md"
+    >
       {children}
     </div>
   );
@@ -139,7 +142,10 @@ export function CanvasNavigationPill({ children }: { children: ReactNode }) {
 
 export function CanvasMinimapFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="absolute right-0 bottom-[calc(100%+8px)] overflow-hidden rounded-[12px] border border-border/80 bg-popover/75 p-1 shadow-[0_12px_32px_rgba(0,0,0,0.24)] backdrop-blur-md">
+    <div
+      data-canvas-chrome
+      className="absolute right-0 bottom-[calc(100%+8px)] overflow-hidden rounded-[12px] border border-border/80 bg-popover/75 p-1 shadow-[0_12px_32px_rgba(0,0,0,0.24)] backdrop-blur-md"
+    >
       {children}
     </div>
   );

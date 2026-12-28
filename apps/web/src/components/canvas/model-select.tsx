@@ -53,7 +53,7 @@ export function ModelOptionList({
   quoteMicroUsd,
 }: ModelOptionListProps) {
   const { t } = useTranslation("canvas");
-  const costLabel = useCostLabel(mediaMode === "video" ? "approval" : "compact");
+  const costLabel = useCostLabel();
   const isVideo = mediaMode === "video";
   const availableVideoModels = useAvailableVideoModels();
   const models = modelsOverride ?? (isVideo ? availableVideoModels : IMAGE_MODELS);

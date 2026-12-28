@@ -276,7 +276,7 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
         <NodeFlowSelectedNode
           node={node}
           onPreview={onPreview}
-          onEditText={() => setEditorOpen(true)}
+          onEditText={editorOpen ? undefined : () => setEditorOpen(true)}
           audio={{
             upstreamText: getNodeFlowUpstreamText(ui.document, id),
             generating: audioGenerating || active,

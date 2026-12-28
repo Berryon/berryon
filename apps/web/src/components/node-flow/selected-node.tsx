@@ -387,6 +387,7 @@ function SelectedText({ node, onEditText }: NodeFlowSelectedNodeProps) {
         </>
       }
       composer={ai.action && <TextAiComposer key={ai.action} ai={ai} />}
+      composerTitle={ai.action ? t(`textAi.quickActions.${ai.action}`) : undefined}
     />
   );
 }

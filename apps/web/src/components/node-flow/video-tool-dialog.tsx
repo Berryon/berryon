@@ -10,6 +10,7 @@ import { billingEnabled, useCostLabel } from "@/lib/billing-display";
 import { buildVideoEdit, quoteVideoTool } from "@/lib/node-flow-media-requests";
 import type { SubmitMediaEdit } from "./context";
 import { MediaToolDialog, ToolChoices, ToolField, toolTextareaClass } from "./media-tool-dialog";
+import { ToolVideoPreview } from "./tool-video-preview";
 
 export function VideoToolDialog({
   nodeId,
@@ -32,7 +33,7 @@ export function VideoToolDialog({
 }) {
   const { t } = useTranslation("nodeFlow");
   const promptId = useId();
-  const label = useCostLabel("approval");
+  const label = useCostLabel();
   const [prompt, setPrompt] = useState("");
   const [refs, setRefs] = useState<string[]>([]);
   const [index, setIndex] = useState(tool === "extend" ? 2 : 0);
@@ -48,6 +49,7 @@ export function VideoToolDialog({
     gcTime: 0,
   });
   const choices = quote.data?.choices;
+  const clip = nodes.find((node) => node.id === nodeId)?.media;
   const choice = choices?.[index];
   const images = new Map(
     nodes.flatMap((n) => (n.type === "image" && n.media ? [[n.media.url, n.title] as const] : [])),
@@ -109,16 +111,13 @@ export function VideoToolDialog({
             }
       }
       preview={
-        <video
+        <ToolVideoPreview
           src={videoUrl}
-          controls
-          muted
-          playsInline
-          preload="metadata"
-          className="max-h-[min(56dvh,520px)] max-w-full rounded-lg max-sm:max-h-[26dvh]"
-        >
-          <track kind="captions" />
-        </video>
+          label={t(`videoTools.${tool}`)}
+          width={clip?.width ?? quote.data?.source.inputWidth}
+          height={clip?.height ?? quote.data?.source.inputHeight}
+          durationHint={clip?.duration}
+        />
       }
     >
       {quote.isFetching && (
@@ -136,7 +135,7 @@ export function VideoToolDialog({
           {tool !== "edit" && (
             <ToolField label={t(tool === "extend" ? "videoTools.seconds" : "videoTools.target")}>
               <ToolChoices
-                columns={tool === "extend" ? 4 : 2}
+                max={tool === "extend" ? 5 : 2}
                 value={index}
                 onChange={setIndex}
                 options={(choices ?? []).map(({ input }, value) => ({

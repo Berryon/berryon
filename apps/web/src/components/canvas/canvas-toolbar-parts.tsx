@@ -138,7 +138,10 @@ export function CanvasToolbarNav({
       }}
     >
       {above}
-      <div className="pointer-events-auto flex h-11 items-center gap-1 rounded-full border border-border/80 bg-popover/90 px-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.32)] backdrop-blur-xl">
+      <div
+        data-canvas-chrome
+        className="pointer-events-auto flex h-11 items-center gap-1 rounded-full border border-border/80 bg-popover/90 px-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.32)] backdrop-blur-xl"
+      >
         {children}
       </div>
     </nav>
