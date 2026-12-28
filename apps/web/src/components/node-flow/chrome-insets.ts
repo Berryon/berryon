@@ -8,7 +8,8 @@ import { isNodeFlowDockedPanel, type NodeFlowLeftPanel } from "./chrome-state";
 
 export const NODE_FLOW_DOCK_MIN_WIDTH = 768;
 export const NODE_FLOW_LEFT_PANEL_WIDTH = 360;
-const TOOLBAR_AND_ZOOM_WIDTH = 720;
+const TOOLBAR_AND_ZOOM_WIDTH = 650;
+const LABELLED_TOOLBAR_WIDTH = 980;
 
 export interface NodeFlowInsetsInput {
   viewportWidth: number;
@@ -25,6 +26,7 @@ export interface NodeFlowInsets {
   resource: number;
   stage: number;
   stacked: boolean;
+  labelled: boolean;
 }
 
 export function getNodeFlowInsets({
@@ -48,6 +50,7 @@ export function getNodeFlowInsets({
     resource,
     stage,
     stacked: stage < TOOLBAR_AND_ZOOM_WIDTH,
+    labelled: stage >= LABELLED_TOOLBAR_WIDTH,
   };
 }
 

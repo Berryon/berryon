@@ -6,6 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 export interface ShortcutColumn {
   heading: string;
@@ -43,7 +44,12 @@ export function ShortcutsDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
+        <div
+          className={cn(
+            "grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3",
+            columns.length > 4 ? "lg:grid-cols-5" : "lg:grid-cols-4",
+          )}
+        >
           {columns.map((column) => (
             <section key={column.heading} className="min-w-0 space-y-2.5">
               <h3 className="border-b border-white/10 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">

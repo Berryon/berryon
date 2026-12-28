@@ -136,6 +136,7 @@ export function useNodeFlowChrome({ nodes, disabled, onSelectNode }: UseNodeFlow
     stageRef,
     rootStyle: nodeFlowInsetStyle(insets),
     stacked: insets.stacked,
+    labelled: insets.labelled,
     stageWidth: insets.stage,
     agentSide,
     locate,

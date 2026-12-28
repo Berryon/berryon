@@ -233,6 +233,7 @@ export const nodeFlow = {
     connections: "Show connections",
   },
   emptyCanvas: {
+    agentHint: "Tell the Agent what to make, or add something with the tools below.",
     title: "What film do you want to make?",
     ideas: {
       ad: {
@@ -243,13 +244,13 @@ export const nodeFlow = {
       },
       story: {
         title: "Character story",
-        description: "One character who stays the same in every shot",
+        description: "The same face in every shot",
         prompt:
           "Create a character: [describe the character]. Keep them the same in 3 connected shots that tell a short story about [what happens].",
       },
       photo: {
         title: "Bring a photo to life",
-        description: "Turn a picture of yours into a short video",
+        description: "Your picture as a short video",
         prompt:
           "I will add a photo. Turn it into a 5 second video with gentle camera movement. Keep the person, colours and setting the same.",
       },

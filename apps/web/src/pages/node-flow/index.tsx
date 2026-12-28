@@ -804,7 +804,7 @@ function NodeFlowEditor({
           onOpenLibrary={openLibrary}
         />
         {empty && !agentStarted && !editor.menu && !picking && (
-          <NodeFlowEmptyState onIdea={draftIdea} />
+          <NodeFlowEmptyState agentOpen={chrome.state.agentOpen} onIdea={draftIdea} />
         )}
         <div className="pointer-events-none absolute inset-x-4 top-20 z-40 flex flex-col items-center gap-2">
           {flow.conflict && (
@@ -860,7 +860,7 @@ function NodeFlowEditor({
             onUpload: () => upload(),
             uploading: isUploading,
             disabled: locked,
-            labelled: empty && !chrome.stacked,
+            labelled: empty && chrome.labelled,
             stacked: chrome.stacked,
           }}
           zoom={{

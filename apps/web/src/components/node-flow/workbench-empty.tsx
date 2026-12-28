@@ -11,8 +11,20 @@ const ICONS: Record<NodeFlowIdea, Icon> = {
   photo: ImageSquareIcon,
 };
 
-export function NodeFlowEmptyState({ onIdea }: { onIdea: (prompt: string) => void }) {
+export function NodeFlowEmptyState({
+  agentOpen,
+  onIdea,
+}: {
+  agentOpen: boolean;
+  onIdea: (prompt: string) => void;
+}) {
   const { t } = useTranslation("nodeFlow");
+  if (agentOpen)
+    return (
+      <p className="pointer-events-none absolute inset-x-6 top-1/2 z-40 -translate-y-1/2 text-balance text-center text-sm text-muted-foreground">
+        {t("emptyCanvas.agentHint")}
+      </p>
+    );
   return (
     <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center overflow-y-auto px-6 pt-20 pb-28">
       <div className="pointer-events-auto my-auto w-full max-w-3xl">

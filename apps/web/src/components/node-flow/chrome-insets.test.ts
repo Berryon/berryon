@@ -43,6 +43,16 @@ test("on a phone both panels are layers over a full-width canvas", () => {
   assert.equal(phone.stacked, true);
 });
 
+test("the bottom bars share one row only where both fit", () => {
+  const stage = (viewportWidth: number, left: NodeFlowInsetsInput["left"] = null) => {
+    const { stacked, labelled } = getNodeFlowInsets({ ...desktop, viewportWidth, left });
+    return { stacked, labelled };
+  };
+  assert.deepEqual(stage(1440), { stacked: false, labelled: true });
+  assert.deepEqual(stage(1280), { stacked: false, labelled: false });
+  assert.deepEqual(stage(1280, "assets"), { stacked: true, labelled: false });
+});
+
 test("the canvas between the docks stays usable in every reachable state", () => {
   fc.assert(
     fc.property(

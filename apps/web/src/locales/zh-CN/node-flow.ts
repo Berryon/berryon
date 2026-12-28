@@ -232,6 +232,7 @@ export const nodeFlow = {
     connections: "显示连线",
   },
   emptyCanvas: {
+    agentHint: "告诉 Agent 想做什么，或用下方工具添加内容。",
     title: "想做一支什么短片？",
     ideas: {
       ad: {
@@ -242,13 +243,13 @@ export const nodeFlow = {
       },
       story: {
         title: "角色故事",
-        description: "每个镜头里都是同一个角色",
+        description: "每个镜头都是同一个角色",
         prompt:
           "创建一个角色：[描述角色]。在 3 个连续镜头里保持角色一致，讲一个小故事：[发生了什么]。",
       },
       photo: {
         title: "让照片动起来",
-        description: "把你的照片变成一段短视频",
+        description: "把照片变成一段短视频",
         prompt: "我会添加一张照片。请把它变成 5 秒视频，镜头缓慢移动，人物、颜色和场景保持不变。",
       },
     },
