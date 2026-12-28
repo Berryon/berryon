@@ -1,20 +1,28 @@
-import * as Popover from "@radix-ui/react-popover";
+import {
+  ClockCounterClockwiseIcon,
+  ImageIcon,
+  QueueIcon,
+  VideoCameraIcon,
+  WarningCircleIcon,
+  WaveformIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import type { NodeFlowDocument, NodeFlowNode } from "@repo/shared";
-import { useId, useLayoutEffect, useMemo, useState } from "react";
+import { Suspense, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { guardCompositionEscape } from "@/lib/ime-keyboard";
-import { getNodeFlowRunLifecycle, type NodeFlowRunLifecycle } from "@/lib/node-flow-run-lifecycle";
-import { FlowIcon, type FlowIconName } from "./flow-icons";
-import { nodeFlowWheelGuard } from "./wheel-guard";
-import "./tasks-popover.css";
+import { PanelHeader } from "@/components/canvas/rail-panel-chrome";
 
-const NODE_ICONS: Record<NodeFlowNode["type"], FlowIconName> = {
-  text: "node-text",
-  image: "node-image",
-  video: "node-video",
-  audio: "node-audio",
-  playlist: "playlist",
-};
+import { MediaThumbnail } from "@/components/common/media-thumbnail";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Shimmer } from "@/components/ui/shimmer";
+import {
+  getNodeFlowErrorKey,
+  getNodeFlowRunLifecycle,
+  getNodeFlowRunRequestedCount,
+  type NodeFlowRunLifecycle,
+} from "@/lib/node-flow-run-lifecycle";
+import { nodeFlowWheelGuard } from "./wheel-guard";
 
 export interface NodeFlowActiveTask {
   node: NodeFlowNode;
@@ -22,17 +30,29 @@ export interface NodeFlowActiveTask {
 }
 
 /** Nodes whose latest generation is still in flight, in canvas order. */
-export function getNodeFlowActiveTasks(document: NodeFlowDocument): NodeFlowActiveTask[] {
+export function getNodeFlowActiveTasks(
+  document: NodeFlowDocument,
+  includeProblems = false,
+): NodeFlowActiveTask[] {
   // Avoid scanning the full result history for every idle node on each canvas edit.
   const active = new Set<string>();
   for (const run of document.runs) {
-    if (run.status === "queued" || run.status === "running") active.add(run.nodeId);
+    if (
+      run.status === "queued" ||
+      run.status === "running" ||
+      (includeProblems &&
+        run.status !== "cancelled" &&
+        (run.status !== "succeeded" || run.results.length < getNodeFlowRunRequestedCount(run)))
+    )
+      active.add(run.nodeId);
     else active.delete(run.nodeId);
   }
   return document.nodes.flatMap((node) => {
     if (!active.has(node.id)) return [];
     const lifecycle = getNodeFlowRunLifecycle(document, node.id);
-    return lifecycle.active ? [{ node, lifecycle }] : [];
+    return lifecycle.active || lifecycle.kind === "failed" || lifecycle.partial
+      ? [{ node, lifecycle }]
+      : [];
   });
 }
 
@@ -44,148 +64,146 @@ export interface NodeFlowTasksPopoverProps {
   disabled?: boolean;
   onLocate: (nodeId: string) => void;
   onCancel: (nodeId: string) => void;
-  /** Receives the element the batch queue renders into while its section is expanded. */
-  onBatchHost: (element: HTMLElement | null) => void;
-  batchOpen: boolean;
-  onBatchOpenChange: (open: boolean) => void;
+
+  onBatchHost?: (element: HTMLElement | null) => void;
+  batchOpen?: boolean;
+  onBatchOpenChange?: (open: boolean) => void;
 }
 
-/**
- * Top-right "Tasks": a count of running and queued generations in this canvas, and a popover that
- * lists them with their status and a cancel button, followed by the batch generation queue.
- */
 export function NodeFlowTasksPopover({
   document,
   open,
   onOpenChange,
   portalContainer,
-  disabled = false,
+  disabled,
   onLocate,
   onCancel,
-  onBatchHost,
-  batchOpen,
-  onBatchOpenChange,
 }: NodeFlowTasksPopoverProps) {
   const { t } = useTranslation("nodeFlow");
-  const batchId = useId();
-  const [content, setContent] = useState<HTMLDivElement | null>(null);
-  useLayoutEffect(() => nodeFlowWheelGuard(content), [content]);
-  const tasks = useMemo(() => getNodeFlowActiveTasks(document), [document]);
-  const queued = tasks.filter(({ lifecycle }) => lifecycle.kind === "queued").length;
-  const running = tasks.length - queued;
+  const tasks = useMemo(() => getNodeFlowActiveTasks(document, true), [document]);
   const label = t("tasks.title");
+  const pending = tasks.some(({ lifecycle }) => lifecycle.active);
+  if (!tasks.length && !open) return null;
   return (
-    <Popover.Root open={open} onOpenChange={onOpenChange}>
-      <Popover.Trigger
-        className="nf-workbench-action"
-        data-tasks-trigger="true"
-        aria-label={tasks.length > 0 ? t("tasks.triggerLabel", { count: tasks.length }) : label}
-        disabled={disabled}
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="secondary"
+          size="icon"
+          aria-label={label}
+          title={label}
+          data-tasks-trigger="true"
+          className="rounded-full border border-border/80 bg-popover/75 backdrop-blur-md"
+        >
+          {pending ? (
+            <QueueIcon />
+          ) : tasks.length ? (
+            <WarningCircleIcon className="text-destructive" />
+          ) : (
+            <ClockCounterClockwiseIcon />
+          )}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        ref={nodeFlowWheelGuard}
+        container={portalContainer}
+        collisionBoundary={portalContainer?.closest(".node-flow-canvas")}
+        collisionPadding={10}
+        align="end"
+        sideOffset={8}
+        aria-label={label}
+        data-tasks-popover="true"
+        style={{ zIndex: 260 }}
+        className="nodrag nopan nowheel w-[min(360px,calc(100vw-20px))] rounded-2xl border-border/80 bg-popover/95 p-3 shadow-lg backdrop-blur-md motion-reduce:animate-none!"
       >
-        <FlowIcon name="tasks" />
-        <span>{label}</span>
-        {tasks.length > 0 && (
-          <span className="nf-workbench-action-badge" data-tasks-count={tasks.length}>
-            {tasks.length}
-          </span>
+        <Suspense fallback={label}>
+          <PanelHeader title={label} onClose={() => onOpenChange(false)} />
+        </Suspense>
+        {!tasks.length && (
+          <p role="status" className="py-6 text-center text-xs text-muted-foreground">
+            {t("tasks.empty")}
+          </p>
         )}
-      </Popover.Trigger>
-      {portalContainer && (
-        <Popover.Portal container={portalContainer}>
-          <Popover.Content
-            ref={setContent}
-            className="nf-menu nf-tasks nodrag nopan nowheel"
-            data-tasks-popover="true"
-            side="bottom"
-            align="start"
-            sideOffset={8}
-            collisionPadding={16}
-            style={{ zIndex: 80 }}
-            onEscapeKeyDown={guardCompositionEscape((event) => {
-              if (event.repeat) return event.preventDefault();
-              if (!batchOpen) return;
-              event.preventDefault();
-              onBatchOpenChange(false);
-              content?.querySelector<HTMLButtonElement>("[data-batch-toggle]")?.focus();
-            })}
-            aria-label={label}
-          >
-            <header className="nf-tasks-header">
-              <strong>{label}</strong>
-              <span>{t("tasks.summary", { running, queued })}</span>
-            </header>
-            {tasks.length === 0 ? (
-              <p className="nf-tasks-empty">{t("tasks.empty")}</p>
-            ) : (
-              <ul className="nf-tasks-list">
-                {tasks.map(({ node, lifecycle }) => {
-                  const title = node.title || t(`media.${node.type}`);
-                  return (
-                    <li key={node.id} className="nf-tasks-row" data-task-node={node.id}>
-                      <button
-                        type="button"
-                        className="nf-tasks-locate"
-                        title={t("tasks.locate")}
-                        onClick={() => onLocate(node.id)}
-                      >
-                        <FlowIcon name={NODE_ICONS[node.type]} />
-                        <span className="nf-tasks-text">
-                          <span className="nf-tasks-title">{title}</span>
-                          <span className="nf-tasks-status" data-status={lifecycle.kind}>
-                            {lifecycle.labelKey ? t(lifecycle.labelKey) : ""}
-                          </span>
-                          <span
-                            className="nf-tasks-progress"
-                            data-status={lifecycle.kind}
-                            aria-hidden="true"
-                          >
-                            <span />
-                          </span>
-                        </span>
-                      </button>
-                      {lifecycle.canCancel && (
-                        <button
-                          type="button"
-                          className="nf-tasks-cancel"
-                          data-task-cancel="true"
-                          aria-label={t("tasks.cancel", { title })}
-                          disabled={disabled}
-                          onClick={() => onCancel(node.id)}
-                        >
-                          {t("cancel")}
-                        </button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            <div className="nf-tasks-batch">
-              <button
-                type="button"
-                className="nf-tasks-batch-toggle"
-                data-batch-toggle="true"
-                aria-expanded={batchOpen}
-                aria-controls={batchId}
-                onClick={() => onBatchOpenChange(!batchOpen)}
+        <ul className="max-h-[min(60dvh,calc(var(--radix-popover-content-available-height)-72px))] space-y-2 overflow-y-auto overscroll-contain">
+          {tasks.map(({ node, lifecycle }) => {
+            const title = node.title.trim() || t(`media.${node.type}`);
+            const Icon =
+              node.type === "image"
+                ? ImageIcon
+                : node.type === "video"
+                  ? VideoCameraIcon
+                  : WaveformIcon;
+            const problem = !lifecycle.active || lifecycle.kind === "unknown";
+            const result = lifecycle.run?.results[0];
+            return (
+              <li
+                key={node.id}
+                data-task-node={node.id}
+                className="flex items-center gap-2 rounded-lg border border-border/80 bg-card/75 pr-2 hover:bg-card"
               >
-                <FlowIcon name="batch" />
-                <span className="nf-tasks-text">
-                  <span className="nf-tasks-title">{t("batch.title")}</span>
-                  <span className="nf-tasks-status">{t("tasks.batchHint")}</span>
-                </span>
-                <FlowIcon name={batchOpen ? "chevron-down" : "chevron-right"} />
-              </button>
-              <div
-                id={batchId}
-                ref={onBatchHost}
-                className="nf-tasks-batch-body"
-                hidden={!batchOpen}
-              />
-            </div>
-          </Popover.Content>
-        </Popover.Portal>
-      )}
-    </Popover.Root>
+                <button
+                  type="button"
+                  title={t("tasks.locate")}
+                  onClick={() => {
+                    onLocate(node.id);
+                    onOpenChange(false);
+                  }}
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-3 text-left focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                >
+                  <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted/50">
+                    {result ? (
+                      <MediaThumbnail
+                        imagePreset="thumb"
+                        src={result.url}
+                        mediaType={result.mediaType}
+                        className="size-full object-cover"
+                      />
+                    ) : problem ? (
+                      <WarningCircleIcon className="size-4 text-destructive" />
+                    ) : (
+                      <Icon className="size-4 text-muted-foreground" />
+                    )}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="line-clamp-2 wrap-anywhere text-[13px] font-medium">
+                      {title}
+                    </span>
+                    <Shimmer
+                      active={!problem}
+                      className={
+                        problem ? "text-xs text-destructive" : "text-xs text-muted-foreground"
+                      }
+                    >
+                      {lifecycle.labelKey ? t(lifecycle.labelKey) : ""}
+                    </Shimmer>
+                    {lifecycle.kind === "failed" && lifecycle.errorCode && (
+                      <span className="mt-1 block text-xs leading-4 text-muted-foreground">
+                        {t(getNodeFlowErrorKey(lifecycle.errorCode))}
+                      </span>
+                    )}
+                  </span>
+                </button>
+                {lifecycle.canCancel && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 shrink-0"
+                    aria-label={t("tasks.cancel", { title })}
+                    title={t("cancel")}
+                    data-task-cancel="true"
+                    disabled={disabled}
+                    onClick={() => onCancel(node.id)}
+                  >
+                    <XIcon />
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </PopoverContent>
+    </Popover>
   );
 }

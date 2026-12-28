@@ -1,5 +1,12 @@
+import {
+  ImageIcon,
+  QueueIcon,
+  TextTIcon,
+  VideoCameraIcon,
+  WaveformIcon,
+} from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
-import { CdnImage } from "@/components/common/cdn-image";
+import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import {
   getNodeFlowSearchThumbnail,
   getNodeFlowSearchTypeLabelKey,
@@ -7,16 +14,14 @@ import {
   type NodeFlowSearchResult,
   splitNodeSearchMatch,
 } from "@/lib/node-flow-search";
-import { nodeFlowVideoThumbnailUrl } from "@/lib/node-flow-video-thumbnail";
-import { FlowIcon, type FlowIconName } from "./flow-icons";
 
-const TYPE_ICONS: Record<NodeFlowNodeType, FlowIconName> = {
-  image: "node-image",
-  video: "node-video",
-  text: "node-text",
-  audio: "node-audio",
-  playlist: "playlist",
-};
+const TYPE_ICONS = {
+  image: ImageIcon,
+  video: VideoCameraIcon,
+  text: TextTIcon,
+  audio: WaveformIcon,
+  playlist: QueueIcon,
+} satisfies Record<NodeFlowNodeType, typeof ImageIcon>;
 
 /** Highlights the matched parts of a result title or prompt snippet. */
 function MatchText({ text, query }: { text: string; query: string }) {
@@ -24,7 +29,12 @@ function MatchText({ text, query }: { text: string; query: string }) {
   return splitNodeSearchMatch(text, query).map((segment) => {
     const key = offset;
     offset += segment.text.length;
-    if (segment.match) return <mark key={key}>{segment.text}</mark>;
+    if (segment.match)
+      return (
+        <mark key={key} className="rounded-sm bg-foreground/15 text-foreground">
+          {segment.text}
+        </mark>
+      );
     return <span key={key}>{segment.text}</span>;
   });
 }
@@ -50,20 +60,16 @@ export function NodeFlowSearchResults({
   const { t } = useTranslation("nodeFlow");
   if (results.length === 0) {
     return (
-      <p className="nf-node-search-empty" role="status">
+      <p className="py-8 text-center text-xs text-muted-foreground" role="status">
         {t("nodeSearch.empty")}
       </p>
     );
   }
   return (
-    <div
-      className="nf-node-search-options"
-      id={listId}
-      role="listbox"
-      aria-label={t("nodeSearch.title")}
-    >
+    <div className="space-y-1" id={listId} role="listbox" aria-label={t("nodeSearch.title")}>
       {results.map((result, index) => {
         const type = result.node.type;
+        const Icon = TYPE_ICONS[type];
         const title = result.node.title.trim() || t("nodeSearch.untitled");
         const thumbnail = getNodeFlowSearchThumbnail(result.node);
         return (
@@ -72,7 +78,7 @@ export function NodeFlowSearchResults({
             id={`${listId}-option-${index}`}
             type="button"
             role="option"
-            className="nf-node-search-row"
+            className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left aria-selected:bg-foreground/10"
             aria-selected={index === active}
             tabIndex={-1}
             title={t("nodeSearch.locate")}
@@ -80,49 +86,35 @@ export function NodeFlowSearchResults({
             onPointerMove={() => onHover(index)}
             onClick={() => onLocate(result)}
           >
-            <span className="nf-node-search-thumb" data-type={type} aria-hidden="true">
-              <FlowIcon name={TYPE_ICONS[type]} className="nf-node-search-thumb-fallback" />
-              {thumbnail?.kind === "image" ? (
-                <CdnImage
-                  key={thumbnail.url}
+            <span
+              className="relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground"
+              data-type={type}
+              aria-hidden="true"
+            >
+              {thumbnail ? (
+                <MediaThumbnail
                   src={thumbnail.url}
-                  alt=""
-                  className="nf-node-search-thumb-media"
-                  onLoad={(event) => {
-                    event.currentTarget.hidden = false;
-                  }}
-                  onError={(event) => {
-                    event.currentTarget.hidden = true;
-                  }}
+                  mediaType={thumbnail.kind}
+                  imagePreset="thumb"
+                  videoPreset="thumb"
+                  className="size-full object-cover"
                 />
-              ) : thumbnail?.kind === "video" ? (
-                <video
-                  key={thumbnail.url}
-                  src={nodeFlowVideoThumbnailUrl(thumbnail.url)}
-                  className="nf-node-search-thumb-media"
-                  muted
-                  playsInline
-                  preload="metadata"
-                  onError={(event) => {
-                    event.currentTarget.hidden = true;
-                  }}
-                >
-                  <track kind="captions" />
-                </video>
-              ) : null}
+              ) : (
+                <Icon className="size-4" />
+              )}
             </span>
-            <span className="nf-node-search-copy">
-              <span className="nf-node-search-row-title">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-medium">
                 <MatchText text={title} query={query} />
               </span>
               {result.promptSnippet ? (
-                <span className="nf-node-search-row-prompt">
-                  <span className="nf-node-search-row-label">{t("nodeSearch.promptLabel")}</span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  <span className="mr-1">{t("nodeSearch.promptLabel")}</span>
                   <MatchText text={result.promptSnippet} query={query} />
                 </span>
               ) : null}
             </span>
-            <span className="nf-node-search-row-type">
+            <span className="text-[11px] text-muted-foreground">
               {t(getNodeFlowSearchTypeLabelKey(type))}
             </span>
           </button>

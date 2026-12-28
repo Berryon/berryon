@@ -2,7 +2,7 @@ import type { NodeFlowDocument, NodeFlowPinColor } from "@repo/shared";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { groupNodeFlowPins, nextPinnedNodeId } from "@/lib/node-flow-pins";
-import "./pins.css";
+import "./pin-badge.css";
 
 const PIN_COLOR_LABEL_KEYS = {
   yellow: "pin.colorYellow",
@@ -15,10 +15,6 @@ const PIN_COLOR_LABEL_KEYS = {
 
 export interface NodeFlowPinsProps {
   document: NodeFlowDocument;
-  /**
-   * Canvas editor controller. The overview bar itself only navigates; pin mutations stay on the
-   * canonical context-menu path, but the editor is accepted per the frozen props contract.
-   */
   editor: { setNodePin: (nodeId: string, color: NodeFlowPinColor | null) => boolean };
   onLocate: (nodeId: string) => void;
 }
@@ -41,7 +37,11 @@ export function NodeFlowPins({ document, onLocate }: NodeFlowPinsProps) {
     onLocate(next);
   };
   return (
-    <div className="nf-pins nodrag nopan nowheel" role="toolbar" aria-label={t("pin.label")}>
+    <div
+      className="absolute bottom-20 left-3 z-20 flex gap-1 rounded-full border border-border/80 bg-popover/75 p-1 backdrop-blur-md nodrag nopan nowheel"
+      role="toolbar"
+      aria-label={t("pin.label")}
+    >
       {groups.map((group) => {
         const label = `${t(PIN_COLOR_LABEL_KEYS[group.color])} · ${t("pin.locate")} · ${t(
           "pin.pinnedCount",
@@ -51,13 +51,17 @@ export function NodeFlowPins({ document, onLocate }: NodeFlowPinsProps) {
           <button
             key={group.color}
             type="button"
-            className="nf-pins-chip"
+            className="flex h-7 items-center gap-1 rounded-full px-2 text-xs hover:bg-accent"
             aria-label={label}
             title={label}
             onClick={() => locateNext(group.color)}
           >
-            <span className="nf-pins-dot" data-color={group.color} aria-hidden />
-            <span className="nf-pins-count">{group.count}</span>
+            <span
+              className={`nf-pin-${group.color} size-2 rounded-full bg-(--nf-pin-color)`}
+              data-color={group.color}
+              aria-hidden
+            />
+            <span>{group.count}</span>
           </button>
         );
       })}

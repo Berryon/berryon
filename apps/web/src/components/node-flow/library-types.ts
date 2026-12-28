@@ -17,4 +17,5 @@ export type InsertNodeFlowLibraryMedia = (
   type: "image" | "video",
   media: NodeFlowMedia,
   title: string,
+  point?: { x: number; y: number },
 ) => boolean;

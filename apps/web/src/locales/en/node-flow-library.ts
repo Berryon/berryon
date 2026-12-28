@@ -1,4 +1,9 @@
 export const library = {
+  generated: "Generated",
+  uploads: "Uploads",
+  uploadsEmpty: "No uploads yet",
+  searchGenerated: "Search generated media",
+
   title: "Assets",
   back: "Back to canvas",
   aiCharacters: "AI characters",

@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { quietApi, unwrap } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import {
   MENTION_SUBJECT_CREATE_NAME_LIMIT,
   normalizeMentionSubjectCreateName,
@@ -26,6 +27,7 @@ import { SubjectReferencePicker } from "./subject-reference-picker";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 
 interface NodeFlowSubjectsDialogProps {
+  embedded?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Image/video media currently on the canvas, offered by the reference picker. */
@@ -60,6 +62,7 @@ export function NodeFlowSubjectsDialog({
   open,
   onOpenChange,
   canvasRefs,
+  embedded = false,
   createIntent,
 }: NodeFlowSubjectsDialogProps) {
   const { t } = useTranslation("nodeFlow");
@@ -203,7 +206,7 @@ export function NodeFlowSubjectsDialog({
 
   const listView = (
     <>
-      <p className="text-sm text-muted-foreground">{t("subject.emptyHint")}</p>
+      {!embedded && <p className="text-sm text-muted-foreground">{t("subject.emptyHint")}</p>}
       <div className="flex items-center gap-2">
         <div className="relative min-w-0 flex-1">
           <MagnifyingGlassIcon
@@ -218,7 +221,7 @@ export function NodeFlowSubjectsDialog({
             onChange={(event) => setSearch(event.target.value)}
           />
         </div>
-        <Button type="button" size="sm" onClick={startCreate}>
+        <Button type="button" size="sm" variant="secondary" onClick={startCreate}>
           <PlusIcon aria-hidden className="size-4" />
           {t("subject.create")}
         </Button>
@@ -252,7 +255,7 @@ export function NodeFlowSubjectsDialog({
           {filtered.map((subject) => (
             <li
               key={subject.id}
-              className="flex items-center gap-3 rounded-xl border border-border bg-card/60 p-2.5"
+              className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/60 p-2.5"
             >
               {subjectCover(subject)}
               <div className="min-w-0 flex-1">
@@ -263,8 +266,8 @@ export function NodeFlowSubjectsDialog({
                 </p>
               </div>
               {deleteTarget === subject.id ? (
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <p className="max-w-44 text-right text-xs text-muted-foreground">
+                <div className="flex w-full flex-wrap items-center justify-end gap-1.5">
+                  <p className="w-full text-left text-xs text-muted-foreground">
                     {t("subject.deleteConfirm")}
                   </p>
                   <Button
@@ -291,6 +294,7 @@ export function NodeFlowSubjectsDialog({
                     type="button"
                     variant="ghost"
                     size="icon"
+                    className="size-7"
                     aria-label={t("subject.edit")}
                     disabled={saving}
                     onClick={() => startEdit(subject)}
@@ -301,6 +305,7 @@ export function NodeFlowSubjectsDialog({
                     type="button"
                     variant="ghost"
                     size="icon"
+                    className="size-7"
                     aria-label={t("subject.delete")}
                     disabled={saving}
                     onClick={() => setDeleteTarget(subject.id)}
@@ -318,7 +323,7 @@ export function NodeFlowSubjectsDialog({
 
   const formView = draft && (
     <form
-      className="flex min-h-0 flex-1 flex-col gap-3"
+      className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
         void save();
@@ -401,7 +406,7 @@ export function NodeFlowSubjectsDialog({
                   </span>
                 )}
                 <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-                  {ref.mediaId}
+                  {t(ref.mediaType === "image" ? "media.image" : "media.video")}
                 </span>
                 <Button
                   type="button"
@@ -435,6 +440,57 @@ export function NodeFlowSubjectsDialog({
     </form>
   );
 
+  const picker = (
+    <>
+      {" "}
+      {draft && (
+        <SubjectReferencePicker
+          open={pickerOpen}
+          onOpenChange={setPickerOpen}
+          initialRefs={draft.refs}
+          canvasRefs={canvasRefs}
+          maxRefs={MAX_SUBJECT_REFS}
+          onConfirm={(refs) => updateDraft({ refs })}
+        />
+      )}
+    </>
+  );
+  if (embedded)
+    return (
+      <fieldset
+        aria-label={t("subject.libraryTitle")}
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-3"
+        onKeyDown={(event) => {
+          if (
+            event.key !== "Escape" ||
+            event.defaultPrevented ||
+            event.repeat ||
+            isComposingKey(event.nativeEvent) ||
+            pickerOpen ||
+            saving
+          )
+            return;
+          if (draft || deleteTarget || search) {
+            event.preventDefault();
+            setDraft(null);
+            setDeleteTarget(null);
+            setSearch("");
+          }
+        }}
+      >
+        {draft ? (
+          <>
+            <h3 className="text-[13px] font-medium">
+              {t(draft.id ? "subject.edit" : "subject.create")}
+            </h3>
+            {formView}
+          </>
+        ) : (
+          listView
+        )}
+        {picker}
+      </fieldset>
+    );
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent
@@ -444,7 +500,7 @@ export function NodeFlowSubjectsDialog({
         className="nodrag nowheel flex h-[min(640px,86vh)] w-[560px] max-w-[calc(100vw-32px)] flex-col gap-0 rounded-2xl p-5"
       >
         <div className="mb-4 flex items-center justify-between gap-2">
-          <DialogTitle className="flex items-center gap-2 text-base font-semibold">
+          <DialogTitle className="flex items-center gap-2 text-sm font-semibold">
             <UserIcon aria-hidden className="size-4" />
             {draft ? t(draft.id ? "subject.edit" : "subject.create") : t("subject.libraryTitle")}
           </DialogTitle>
@@ -459,16 +515,7 @@ export function NodeFlowSubjectsDialog({
           </Button>
         </div>
         {draft ? formView : listView}
-        {draft && (
-          <SubjectReferencePicker
-            open={pickerOpen}
-            onOpenChange={setPickerOpen}
-            initialRefs={draft.refs}
-            canvasRefs={canvasRefs}
-            maxRefs={MAX_SUBJECT_REFS}
-            onConfirm={(refs) => updateDraft({ refs })}
-          />
-        )}
+        {picker}
       </DialogContent>
     </Dialog>
   );

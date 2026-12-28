@@ -1,26 +1,28 @@
 import {
-  ArrowLeftIcon,
   FolderSimpleIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   StarIcon,
   UploadSimpleIcon,
+  XIcon,
 } from "@phosphor-icons/react";
+import type { SubjectRef } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AssetUploadInput, useAssetUpload } from "@/components/assets/asset-upload";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { OverlayLayer } from "@/components/ui/overlay-layer";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useFlowHistoryInvalidation } from "@/hooks/use-flow-history";
 import { quietApi, unwrap } from "@/lib/api";
 import { type AssetFolderLike, assetFolderPath } from "@/lib/asset-folder-tree";
 import { isComposingKey } from "@/lib/ime-keyboard";
+import { createHistoryInsertMedia, planHistoryInsert } from "@/lib/node-flow-history-insert";
+import { hasOpenRadixOverlay, isEditableKeyboardTarget } from "@/lib/overlay-keyboard";
+import { useOptionalNodeFlowUI } from "./context";
+import { NodeFlowHistoryPanel } from "./history-panel";
 import { NodeFlowLibraryAssetActionDialogs } from "./library-asset-action-dialogs";
 import { createLibraryUploadArchive } from "./library-assets-upload";
 import { LibraryFolderActionDialogs, LibraryFolderRecovery } from "./library-folder-action-dialogs";
@@ -28,14 +30,16 @@ import { createLibraryFolderMove } from "./library-folder-move";
 import { createLibraryFolderRename, isLibraryOwnerQuery } from "./library-folder-rename";
 import { LibraryFolderTree } from "./library-folder-tree";
 import { LibraryError, LibraryItems } from "./library-items";
+import type { DropPoint } from "./library-media";
 import type { InsertNodeFlowLibraryMedia, NodeFlowLibraryAsset } from "./library-types";
 import { NodeFlowLibraryUploadFolderDialog } from "./library-upload-folder-dialog";
+import { NodeFlowSubjectsDialog } from "./subjects";
+import { NodeFlowTemplatesPanel, type NodeFlowTemplatesPanelProps } from "./templates";
 import { type LibraryAssetActions, useLibraryAssetActions } from "./use-library-asset-actions";
 import { useLibraryAssetFavorites, useLibraryFolders } from "./use-library-assets";
 import { useLibraryFolderActions } from "./use-library-folder-actions";
 import { useNodeFlowLibraryInsert } from "./use-library-insert";
 import { nodeFlowWheelGuard } from "./wheel-guard";
-import "./library.css";
 
 interface LibraryProps {
   open: boolean;
@@ -44,7 +48,9 @@ interface LibraryProps {
   disabled: boolean;
   onClose: () => void;
   onInsert: InsertNodeFlowLibraryMedia;
-  /** Opens the subject library dialog; the entry stays disabled when omitted. */
+  editor?: NodeFlowTemplatesPanelProps["editor"];
+  canvasRefs?: SubjectRef[];
+  templateSeed?: NodeFlowTemplatesPanelProps["createIntent"];
   onOpenSubjects?: () => void;
 }
 type LibraryOperation =
@@ -59,6 +65,8 @@ type LibraryOperation =
 
 /** Unmount each owner/project/opening so old UI and asynchronous work cannot be revived. */
 export function NodeFlowLibrary(props: LibraryProps) {
+  const ui = useOptionalNodeFlowUI();
+  useFlowHistoryInvalidation(props.projectId, ui?.document.runs);
   if (!props.open || !props.ownerId) return null;
   return (
     <LibrarySession
@@ -75,13 +83,33 @@ function LibrarySession({
   disabled,
   onClose,
   onInsert,
-  onOpenSubjects,
+  editor,
+  canvasRefs = [],
+  templateSeed,
 }: LibraryProps & { ownerId: string }) {
   const { t } = useTranslation("nodeFlow");
   const client = useQueryClient();
   const [opening] = useState(() => crypto.randomUUID());
   const scopeKey = `${ownerId}:${projectId}:${opening}`;
   const [search, setSearch] = useState("");
+  const ui = useOptionalNodeFlowUI();
+  const [tab, setTab] = useState(templateSeed ? "templates" : "generated");
+  const [dismissedSeed, setDismissedSeed] = useState<number>();
+  const [foldersOpen, setFoldersOpen] = useState(false);
+  const drawer = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const opener = document.activeElement;
+    drawer.current
+      ?.querySelector<HTMLElement>("[role=tab][aria-selected=true]")
+      ?.focus({ preventScroll: true });
+    return () => {
+      if (opener instanceof HTMLElement && drawer.current?.contains(document.activeElement))
+        opener.focus({ preventScroll: true });
+    };
+  }, []);
+  useEffect(() => {
+    if (templateSeed) setTab("templates");
+  }, [templateSeed]);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [expanded, setExpanded] = useState<string[]>([]);
   const [creatingParentId, setCreatingParentId] = useState<string | null | undefined>();
@@ -95,30 +123,23 @@ function LibrarySession({
   const operation = useRef<LibraryOperation | null>(null);
   const createLock = useRef(false);
   const createEpoch = useRef(0);
-  // Escape closes the panel as an a11y alternative to the back button. Inner dialogs, menus and
-  // text inputs keep their own Escape handling; this only fires for the panel itself.
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented || isComposingKey(event)) return;
+    const close = (e: KeyboardEvent) => {
       if (
-        event.target instanceof Element &&
-        event.target.closest(
-          "[role='dialog'], [role='menu'], input, textarea, [contenteditable='true']",
-        )
+        e.key !== "Escape" ||
+        e.repeat ||
+        e.defaultPrevented ||
+        isComposingKey(e) ||
+        hasOpenRadixOverlay() ||
+        isEditableKeyboardTarget(e.target)
       )
         return;
-      if (
-        document.querySelector(
-          "[role='dialog'][data-state='open'], [role='menu'][data-state='open']",
-        )
-      )
-        return;
+      if (e.target instanceof Element && drawer.current?.contains(e.target)) return;
+      e.preventDefault();
       onClose();
     };
-    // Capture phase: the panel root stops React synthetic keydown propagation, so a bubble-phase
-    // window listener would never see Escape while focus is inside the panel.
-    window.addEventListener("keydown", handleKeyDown, true);
-    return () => window.removeEventListener("keydown", handleKeyDown, true);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
   }, [onClose]);
   const live = useRef({ mounted: true, disabled });
   if (disabled && !live.current.disabled) ++createEpoch.current;
@@ -142,12 +163,22 @@ function LibrarySession({
     });
   const folders = useLibraryFolders(ownerId, scopeKey);
   const favorites = useLibraryAssetFavorites({ ownerId, scopeKey });
+  const insert: InsertNodeFlowLibraryMedia = (type, media, title, point) => {
+    const accepted =
+      point && editor
+        ? !!editor.addNode(type, point, [], media, title, "output", "preserve")
+        : onInsert(type, media, title);
+    if (accepted && window.innerWidth < 640) onClose();
+    return accepted;
+  };
+  const position = (p?: DropPoint) =>
+    p && editor ? editor.graph.screenToFlowPosition(p) : undefined;
   const insertion = useNodeFlowLibraryInsert({
     open: true,
     ownerId,
     projectId,
     disabled: blockedFor("insert"),
-    onInsert,
+    onInsert: insert,
   });
   const showFolder = (folderId: string | null) => {
     if (!live.current.mounted || live.current.disabled) return;
@@ -381,10 +412,10 @@ function LibrarySession({
     disabled: blocked,
     pendingId: insertion.pendingId,
     favorites,
-    onInsert: async (asset: NodeFlowLibraryAsset) => {
+    onInsert: async (asset: NodeFlowLibraryAsset, point?: DropPoint) => {
       if (!claim("insert")) return;
       try {
-        await insertion.insert(asset);
+        await insertion.insert(asset, position(point));
       } finally {
         release("insert");
       }
@@ -396,7 +427,7 @@ function LibrarySession({
     <>
       <Input
         autoFocus
-        className="nf-library-folder-input"
+        className="h-8 text-xs"
         value={folderName}
         maxLength={100}
         disabled={creatingPending || disabled}
@@ -421,7 +452,7 @@ function LibrarySession({
         }}
       />
       {createFailed && (
-        <p className="nf-library-error" role="alert">
+        <p className="py-2 text-xs text-destructive" role="alert">
           {t("library.createFailed")}
         </p>
       )}
@@ -433,35 +464,20 @@ function LibrarySession({
       <Button
         type="button"
         variant="ghost"
-        className="nf-library-unavailable"
+        className="w-full justify-start text-xs"
+        size="sm"
         disabled={blocked}
-        onClick={() => {
-          if (!live.current.mounted || live.current.disabled) return;
-          setSearch("");
-          setFavoritesOpen(true);
-        }}
+        onClick={() => beginCreate(null)}
       >
-        <StarIcon />
-        {t("library.favorites")}
+        <PlusIcon />
+        {t("library.newFolder")}
       </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        className="nf-library-unavailable"
-        disabled={!onOpenSubjects}
-        onClick={() => {
-          if (!live.current.mounted || !onOpenSubjects) return;
-          onOpenSubjects();
-        }}
-      >
-        <FolderSimpleIcon />
-        {t("library.subjects")}
-        {!onOpenSubjects && ` · ${t("library.unavailable")}`}
-      </Button>
-      <p className="nf-library-section">{t("library.folders")}</p>
       {creatingParentId === null && createInput}
       {folders.isLoading && (
-        <p className="nf-library-status" role="status">
+        <p
+          className="col-span-full flex flex-wrap items-center justify-center gap-2 px-2 py-5 text-center text-xs text-muted-foreground"
+          role="status"
+        >
           {t("library.loading")}
         </p>
       )}
@@ -493,264 +509,394 @@ function LibrarySession({
       />
     </>
   );
-  const favoritesView = (
-    <>
-      <div className="nf-library-favorites-header">
-        <p className="nf-library-section">{t("library.favorites")}</p>
-        <Button type="button" variant="ghost" size="sm" onClick={() => setFavoritesOpen(false)}>
-          <ArrowLeftIcon />
-          {t("library.folders")}
-        </Button>
-      </div>
-      <LibraryItems {...listProps} folderId={undefined} favoriteOnly pathFor={pathFor} />
-    </>
-  );
-  const searchView = (
-    <LibraryItems
-      key={query}
-      {...listProps}
-      folderId={undefined}
-      search={query}
-      pathFor={pathFor}
-    />
-  );
-  let libraryContent = folderView;
-  if (query) libraryContent = searchView;
-  else if (favoritesOpen) libraryContent = favoritesView;
-
+  const tabs = [
+    ["generated", t("library.generated")],
+    ["uploads", t("library.uploads")],
+    ["templates", t("template.myTitle")],
+    ["subjects", t("library.subjects")],
+  ] as const;
+  const startUpload = () => {
+    if (claim("upload")) {
+      uploadDialogActive.current = true;
+      setUploadFolderOpen(true);
+    }
+  };
   return (
-    <aside
-      ref={nodeFlowWheelGuard}
-      className="nf-library nodrag nopan nowheel"
-      aria-label={t("library.title")}
-      onPointerDown={(event) => event.stopPropagation()}
-      onClick={(event) => event.stopPropagation()}
-      onDoubleClick={(event) => event.stopPropagation()}
-      onKeyDown={(event) => event.stopPropagation()}
-    >
-      <header className="nf-library-header">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={t("library.back")}
-          onClick={onClose}
+    <OverlayLayer.Provider value={250}>
+      <aside
+        ref={(el) => {
+          drawer.current = el;
+          return nodeFlowWheelGuard(el);
+        }}
+        className="nodrag nopan nowheel pointer-events-auto absolute inset-y-0 left-0 z-250 flex w-[min(360px,100%)] flex-col border-r border-border bg-popover/95 text-foreground shadow-xl backdrop-blur-xl max-sm:w-full"
+        data-canvas-shortcuts="off"
+        data-left-panel="assets"
+        aria-label={t("library.title")}
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => event.stopPropagation()}
+        onDoubleClick={(event) => event.stopPropagation()}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (
+            e.key !== "Escape" ||
+            e.defaultPrevented ||
+            e.repeat ||
+            isComposingKey(e.nativeEvent) ||
+            hasOpenRadixOverlay() ||
+            !(e.target instanceof Node && e.currentTarget.contains(e.target))
+          )
+            return;
+          e.preventDefault();
+          if (search) setSearch("");
+          else onClose();
+        }}
+      >
+        <Tabs
+          value={tab}
+          onValueChange={(value) => {
+            if (tab === "templates" && value !== tab) setDismissedSeed(templateSeed?.nonce);
+            setTab(value);
+            setSearch("");
+          }}
+          className="flex min-h-0 flex-1 flex-col"
         >
-          <ArrowLeftIcon />
-        </Button>
-        <strong>{t("library.title")}</strong>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+          <header className="flex h-12 shrink-0 items-center justify-between gap-1 border-b border-border/60 px-2">
+            <TabsList
+              aria-label={t("library.title")}
+              className="flex min-w-0 flex-1 justify-between bg-transparent p-0"
+            >
+              {tabs.map(([value, label]) => (
+                <TabsTrigger
+                  key={value}
+                  value={value}
+                  disabled={operation.current !== null && tab !== value}
+                  className="h-8 rounded-full px-1.5 text-[12px] font-medium hover:bg-accent/60 data-[state=active]:bg-foreground/10 data-[state=active]:shadow-none max-[355px]:px-1 max-[355px]:text-[11px]"
+                >
+                  {label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              disabled={blocked}
-              aria-label={t("library.add")}
+              className="size-7 shrink-0"
+              aria-label={t("close")}
+              onClick={onClose}
             >
-              <PlusIcon />
+              <XIcon />
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            side="bottom"
-            align="end"
-            onCloseAutoFocus={(event) => {
-              if (operation.current === "create") event.preventDefault();
-            }}
+          </header>
+          {tab !== "subjects" && (
+            <div className="mx-3 mt-3 flex items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <MagnifyingGlassIcon
+                  aria-hidden
+                  className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  className="h-9 rounded-xl bg-muted/40 pl-8 text-[13px] md:text-[13px]"
+                  value={search}
+                  disabled={operation.current !== null}
+                  maxLength={255}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t(
+                    tab === "generated" ? "library.searchGenerated" : "library.search",
+                  )}
+                  aria-label={t("library.search")}
+                />
+              </div>
+              {tab === "uploads" && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={blocked}
+                  onClick={startUpload}
+                >
+                  <UploadSimpleIcon />
+                  {t("library.upload")}
+                </Button>
+              )}
+            </div>
+          )}
+          <TabsContent
+            value="generated"
+            className="min-h-0 flex-1 p-3 pt-1 data-[state=active]:flex data-[state=active]:flex-col"
           >
-            <DropdownMenuItem
-              onSelect={() => {
-                if (claim("upload")) {
-                  uploadDialogActive.current = true;
-                  setUploadFolderOpen(true);
-                }
+            <NodeFlowHistoryPanel
+              open={tab === "generated"}
+              projectId={projectId}
+              disabled={blocked}
+              onClose={onClose}
+              search={query}
+              onInsert={(task, result, point) => {
+                const plan = planHistoryInsert({
+                  task,
+                  result,
+                  disabled: blocked,
+                  untitledTitle: t("history.untitled"),
+                });
+                if (plan.kind !== "insert") return plan.kind;
+                return insert(plan.input.type, plan.input.media, plan.input.title, position(point))
+                  ? "inserted"
+                  : "failed";
               }}
-            >
-              <UploadSimpleIcon />
-              {t("library.upload")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={() => {
-                beginCreate(null);
+              onInsertLocal={(result, title, point) => {
+                const media = createHistoryInsertMedia(result);
+                if (!media || (result.mediaType !== "image" && result.mediaType !== "video"))
+                  return "invalid";
+                return insert(result.mediaType, media, title, position(point))
+                  ? "inserted"
+                  : "failed";
               }}
-            >
-              <FolderSimpleIcon />
-              {t("library.newFolder")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </header>
-      <div className="nf-library-tabs">
-        <div className="nf-library-content">
-          <div className="nf-library-search">
-            <MagnifyingGlassIcon aria-hidden />
-            <Input
-              value={search}
-              disabled={operation.current === "create" || operation.current === "folder-rename"}
-              maxLength={255}
-              onChange={(event) => setSearch(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== "Escape" || isComposingKey(event.nativeEvent)) return;
-                event.preventDefault();
-                event.stopPropagation();
-                // First Escape clears an active search; an empty search closes the panel.
-                if (search) setSearch("");
-                else onClose();
-              }}
-              placeholder={t("library.search")}
-              aria-label={t("library.search")}
             />
-          </div>
-          <div className="nf-library-scroll">{libraryContent}</div>
-        </div>
-      </div>
-      {favorites.failed && (
-        <div className="nf-library-status" role="alert">
-          <span>{t("library.favoriteFailed")}</span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={blocked}
-            onClick={() => void favorites.retry()}
+          </TabsContent>
+          <TabsContent
+            value="uploads"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3"
           >
-            {t("library.retry")}
-          </Button>
-        </div>
-      )}
-      <LibraryFolderRecovery
-        actions={folderActions}
-        disabled={blocked}
-        onResume={() => {
-          if (!claim("folder-action")) return;
-          if (!folderActions.resume()) release("folder-action");
-        }}
-      />
-      {insertion.message && (
-        <p className="nf-library-status" role="status">
-          {insertion.message}
-        </p>
-      )}
-      {upload.uploadProgress && (
-        <p className="nf-library-status" role="status">
-          {t("library.uploadProgress", upload.uploadProgress)}
-        </p>
-      )}
-      {upload.failedFiles.length > 0 && (
-        <div className="nf-library-status nf-library-archive">
-          <span role="alert">
-            {t("library.uploadFailedCount", { count: upload.failedFiles.length })}
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={upload.isUploading}
-            onClick={() => upload.retryFailed()}
-          >
-            {t("library.retryUpload")}
-          </Button>
-        </div>
-      )}
-      {archiveFailures.length > 0 && (
-        <div className="nf-library-archive-queue">
-          {archiveFailures.map((item) => (
-            <div key={item.assetId} className="nf-library-status nf-library-archive">
-              <strong>{item.title}</strong>
-              <span role="alert">{t("library.archiveFailed")}</span>
+            <div className="mb-2 flex items-center justify-between">
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                disabled={blocked || item.pending}
-                onClick={async () => {
-                  if (!claim("archive")) return;
-                  try {
-                    await archive.retry(item.assetId);
-                  } finally {
-                    release("archive");
-                  }
+                disabled={blocked}
+                aria-pressed={foldersOpen}
+                className="h-8 px-2 text-xs aria-pressed:bg-accent"
+                onClick={() => {
+                  setFoldersOpen(!foldersOpen);
+                  setFavoritesOpen(false);
+                  setSearch("");
                 }}
               >
-                {t("library.retryArchive")}
+                <FolderSimpleIcon />
+                {t("library.folders")}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={blocked}
+                aria-pressed={favoritesOpen}
+                className="h-8 px-2 text-xs aria-pressed:bg-accent"
+                onClick={() => {
+                  setFavoritesOpen(!favoritesOpen);
+                  setFoldersOpen(false);
+                }}
+              >
+                <StarIcon weight={favoritesOpen ? "fill" : "regular"} />
+                {t("library.favorites")}
               </Button>
             </div>
-          ))}
-        </div>
-      )}
-      <AssetUploadInput
-        inputRef={upload.inputRef}
-        handleFiles={async (files) => {
-          if (operation.current !== "upload") return;
-          try {
-            await upload.handleFiles(files);
-          } finally {
-            release("upload");
-          }
-        }}
-      />
-      {uploadFolderOpen && (
-        <NodeFlowLibraryUploadFolderDialog
-          folders={folders.data ?? []}
-          disabled={blockedFor("upload") || upload.isUploading || creatingPending}
-          loading={folders.isLoading}
-          failed={folders.isError}
-          onRetry={() => void folders.refetch()}
-          onCancel={() => {
-            ++createEpoch.current;
-            uploadDialogActive.current = false;
-            setUploadFolderOpen(false);
-            if (!createLock.current) release("upload");
-          }}
-          onCreateFolder={createFolder}
-          onConfirm={(folderId) => {
-            if (blockedFor("upload") || upload.isUploading) return;
-            uploadFolder.current = folderId;
-            uploadDialogActive.current = false;
-            setUploadFolderOpen(false);
-            upload.openFilePicker();
+            {foldersOpen && !query ? (
+              folderView
+            ) : (
+              <LibraryItems
+                {...listProps}
+                favoriteOnly={favoritesOpen}
+                folderId={undefined}
+                search={query}
+                pathFor={pathFor}
+              />
+            )}
+          </TabsContent>
+          <TabsContent
+            value="templates"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pt-1"
+          >
+            {editor && ui ? (
+              <NodeFlowTemplatesPanel
+                open={tab === "templates"}
+                editor={editor}
+                document={ui.document}
+                search={query}
+                disabled={blocked}
+                createIntent={dismissedSeed === templateSeed?.nonce ? null : templateSeed}
+                onOpenChange={(next) => {
+                  if (!next) onClose();
+                }}
+              />
+            ) : (
+              <p className="py-8 text-center text-xs text-muted-foreground">
+                {t("template.emptyHint")}
+              </p>
+            )}
+          </TabsContent>
+          <TabsContent
+            value="subjects"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pt-1 data-[state=active]:flex data-[state=active]:flex-col"
+          >
+            <NodeFlowSubjectsDialog
+              embedded
+              open={tab === "subjects"}
+              canvasRefs={canvasRefs}
+              onOpenChange={(next) => {
+                if (!next) onClose();
+              }}
+            />
+          </TabsContent>
+        </Tabs>
+        {favorites.failed && (
+          <div
+            className="col-span-full flex flex-wrap items-center justify-center gap-2 px-2 py-5 text-center text-xs text-muted-foreground"
+            role="alert"
+          >
+            <span>{t("library.favoriteFailed")}</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={blocked}
+              onClick={() => void favorites.retry()}
+            >
+              {t("library.retry")}
+            </Button>
+          </div>
+        )}
+        <LibraryFolderRecovery
+          actions={folderActions}
+          disabled={blocked}
+          onResume={() => {
+            if (!claim("folder-action")) return;
+            if (!folderActions.resume()) release("folder-action");
           }}
         />
-      )}
-      {moveState.folder && (
-        <NodeFlowLibraryUploadFolderDialog
-          key={moveState.folder.id}
-          purpose="folder-move"
-          movingFolderId={moveState.folder.id}
-          message={moveState.failed ? t("library.folderMoveFailed") : null}
-          folders={folders.data ?? []}
-          disabled={blockedFor("folder-move") || moveState.pending || creatingPending}
-          loading={folders.isLoading}
-          failed={folders.isError}
-          onRetry={() => void folders.refetch()}
-          onCancel={() => {
-            ++createEpoch.current;
-            folderMove.cancel();
-          }}
-          onCreateFolder={createFolder}
-          onConfirm={(folderId) => {
-            if (folderId !== null && !blockedFor("folder-move"))
-              void folderMove.submit(folderId, folders.data ?? []);
+        {insertion.message && (
+          <p
+            className="col-span-full flex flex-wrap items-center justify-center gap-2 px-2 py-5 text-center text-xs text-muted-foreground"
+            role="status"
+          >
+            {insertion.message}
+          </p>
+        )}
+        {upload.uploadProgress && (
+          <p
+            className="col-span-full flex flex-wrap items-center justify-center gap-2 px-2 py-5 text-center text-xs text-muted-foreground"
+            role="status"
+          >
+            {t("library.uploadProgress", upload.uploadProgress)}
+          </p>
+        )}
+        {upload.failedFiles.length > 0 && (
+          <div className="col-span-full flex flex-wrap items-center justify-center gap-2 px-2 py-5 text-center text-xs text-muted-foreground gap-1">
+            <span role="alert">
+              {t("library.uploadFailedCount", { count: upload.failedFiles.length })}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={upload.isUploading}
+              onClick={() => upload.retryFailed()}
+            >
+              {t("library.retryUpload")}
+            </Button>
+          </div>
+        )}
+        {archiveFailures.length > 0 && (
+          <div className="max-h-36 overflow-y-auto">
+            {archiveFailures.map((item) => (
+              <div
+                key={item.assetId}
+                className="col-span-full flex flex-wrap items-center justify-center gap-2 px-2 py-5 text-center text-xs text-muted-foreground gap-1"
+              >
+                <strong>{item.title}</strong>
+                <span role="alert">{t("library.archiveFailed")}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={blocked || item.pending}
+                  onClick={async () => {
+                    if (!claim("archive")) return;
+                    try {
+                      await archive.retry(item.assetId);
+                    } finally {
+                      release("archive");
+                    }
+                  }}
+                >
+                  {t("library.retryArchive")}
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+        <AssetUploadInput
+          inputRef={upload.inputRef}
+          handleFiles={async (files) => {
+            if (operation.current !== "upload") return;
+            try {
+              await upload.handleFiles(files);
+            } finally {
+              release("upload");
+            }
           }}
         />
-      )}
-      <NodeFlowLibraryAssetActionDialogs
-        actions={rowActions}
-        folders={folders.data ?? []}
-        foldersLoading={folders.isLoading}
-        foldersFailed={folders.isError}
-        onRetryFolders={() => void folders.refetch()}
-        onCreateFolder={createFolder}
-      />
-      <LibraryFolderActionDialogs
-        actions={folderActionDialogs}
-        folders={folders.data ?? []}
-        loading={folders.isLoading}
-        failed={folders.isError}
-        disabled={blockedFor("folder-action") || creatingPending}
-        onRetryFolders={() => void folders.refetch()}
-        onCreateFolder={createFolder}
-      />
-    </aside>
+        {uploadFolderOpen && (
+          <NodeFlowLibraryUploadFolderDialog
+            folders={folders.data ?? []}
+            disabled={blockedFor("upload") || upload.isUploading || creatingPending}
+            loading={folders.isLoading}
+            failed={folders.isError}
+            onRetry={() => void folders.refetch()}
+            onCancel={() => {
+              ++createEpoch.current;
+              uploadDialogActive.current = false;
+              setUploadFolderOpen(false);
+              if (!createLock.current) release("upload");
+            }}
+            onCreateFolder={createFolder}
+            onConfirm={(folderId) => {
+              if (blockedFor("upload") || upload.isUploading) return;
+              uploadFolder.current = folderId;
+              uploadDialogActive.current = false;
+              setUploadFolderOpen(false);
+              upload.openFilePicker();
+            }}
+          />
+        )}
+        {moveState.folder && (
+          <NodeFlowLibraryUploadFolderDialog
+            key={moveState.folder.id}
+            purpose="folder-move"
+            movingFolderId={moveState.folder.id}
+            message={moveState.failed ? t("library.folderMoveFailed") : null}
+            folders={folders.data ?? []}
+            disabled={blockedFor("folder-move") || moveState.pending || creatingPending}
+            loading={folders.isLoading}
+            failed={folders.isError}
+            onRetry={() => void folders.refetch()}
+            onCancel={() => {
+              ++createEpoch.current;
+              folderMove.cancel();
+            }}
+            onCreateFolder={createFolder}
+            onConfirm={(folderId) => {
+              if (folderId !== null && !blockedFor("folder-move"))
+                void folderMove.submit(folderId, folders.data ?? []);
+            }}
+          />
+        )}
+        <NodeFlowLibraryAssetActionDialogs
+          actions={rowActions}
+          folders={folders.data ?? []}
+          foldersLoading={folders.isLoading}
+          foldersFailed={folders.isError}
+          onRetryFolders={() => void folders.refetch()}
+          onCreateFolder={createFolder}
+        />
+        <LibraryFolderActionDialogs
+          actions={folderActionDialogs}
+          folders={folders.data ?? []}
+          loading={folders.isLoading}
+          failed={folders.isError}
+          disabled={blockedFor("folder-action") || creatingPending}
+          onRetryFolders={() => void folders.refetch()}
+          onCreateFolder={createFolder}
+        />
+      </aside>
+    </OverlayLayer.Provider>
   );
 }

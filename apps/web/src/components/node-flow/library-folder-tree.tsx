@@ -62,12 +62,12 @@ function FolderLevel({ branches, ...props }: FolderTreeProps & { branches: Asset
       }
     >
       {branches.map(({ folder, children }) => (
-        <AccordionItem key={folder.id} value={folder.id} className="nf-library-folder">
-          <div className="nf-library-folder-row">
+        <AccordionItem key={folder.id} value={folder.id} className="border-none">
+          <div className="flex min-w-0 items-center gap-1 [&>h3]:min-w-0 [&>h3]:flex-1">
             {renameState.folder?.id === folder.id ? (
               <Input
                 autoFocus
-                className="nf-library-folder-input"
+                className="h-8 text-xs"
                 aria-label={t("library.renameFolder")}
                 aria-invalid={!renameState.name.trim() || renameState.failed}
                 value={renameState.name}
@@ -93,7 +93,7 @@ function FolderLevel({ branches, ...props }: FolderTreeProps & { branches: Asset
               />
             ) : (
               <AccordionTrigger
-                className="nf-library-folder-trigger"
+                className="w-full gap-1 rounded-lg px-2 py-2 text-xs hover:bg-accent hover:no-underline [&>span]:flex [&>span]:min-w-0 [&>span]:items-center [&>span]:gap-2 [&>span]:truncate [&>span>svg]:size-4 [&>span>svg]:shrink-0"
                 disabled={props.blocked}
                 aria-label={t(
                   props.expanded.includes(folder.id)
@@ -109,12 +109,13 @@ function FolderLevel({ branches, ...props }: FolderTreeProps & { branches: Asset
               </AccordionTrigger>
             )}
             {folder.id !== "unfiled" && (
-              <DropdownMenu>
+              <DropdownMenu handoffScope={folder.id}>
                 <DropdownMenuTrigger asChild>
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
+                    className="size-7"
                     disabled={props.blocked}
                     aria-label={t("library.folderActions", { name: folder.name })}
                   >
@@ -131,28 +132,28 @@ function FolderLevel({ branches, ...props }: FolderTreeProps & { branches: Asset
                       event.preventDefault();
                   }}
                 >
-                  <DropdownMenuItem onSelect={() => props.onCreate(folder.id)}>
+                  <DropdownMenuItem onSelectAfterClose={() => props.onCreate(folder.id)}>
                     {t("library.newFolder")}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => props.onRename(folder)}>
+                  <DropdownMenuItem onSelectAfterClose={() => props.onRename(folder)}>
                     {t("library.renameFolder")}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => props.onMove(folder)}>
+                  <DropdownMenuItem onSelectAfterClose={() => props.onMove(folder)}>
                     {t("library.actions.move")}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={props.mutationRecovery}
-                    onSelect={() => props.onAction("copy", folder)}
+                    onSelectAfterClose={() => props.onAction("copy", folder)}
                   >
                     {t("library.actions.duplicate")}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => props.onAction("download", folder)}>
+                  <DropdownMenuItem onSelectAfterClose={() => props.onAction("download", folder)}>
                     {t("library.actions.download")}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     disabled={props.mutationRecovery}
-                    onSelect={() => props.onAction("delete", folder)}
+                    onSelectAfterClose={() => props.onAction("delete", folder)}
                   >
                     {t("library.actions.delete")}
                   </DropdownMenuItem>
@@ -161,11 +162,11 @@ function FolderLevel({ branches, ...props }: FolderTreeProps & { branches: Asset
             )}
           </div>
           {renameState.folder?.id === folder.id && renameState.failed && (
-            <p className="nf-library-error" role="alert">
+            <p className="py-2 text-xs text-destructive" role="alert">
               {t("library.folderRenameFailed")}
             </p>
           )}
-          <AccordionContent className="nf-library-folder-items">
+          <AccordionContent className="pl-2">
             {props.creatingParentId === folder.id && props.createInput}
             {children.length > 0 && <FolderLevel {...props} branches={children} />}
             {props.renderItems(folder.id === "unfiled" ? null : folder.id)}

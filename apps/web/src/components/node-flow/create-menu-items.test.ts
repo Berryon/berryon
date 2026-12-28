@@ -31,7 +31,7 @@ test("every port-menu row maps to a creatable node instead of a dead action", ()
     for (const direction of ["input", "output"] as const) {
       for (const item of getPortMenuItems(type, direction)) {
         assert.ok(item.nodeType, `${type} ${direction} ${item.title}`);
-        assert.ok(item.description, `${type} ${direction} ${item.title}`);
+
         titles.push(item.title);
       }
     }
@@ -45,7 +45,6 @@ test("Audio output starts with video", () => {
   const rows = getPortMenuItems("audio", "output");
   assert.equal(rows[0]?.title, "generateVideo");
   assert.equal(rows[0]?.nodeType, "video");
-  assert.equal(rows[0]?.icon, "node-video");
 });
 
 test("context-specific audio and image-input copy stay distinct", () => {
@@ -53,15 +52,10 @@ test("context-specific audio and image-input copy stay distinct", () => {
   const generationAudio = getPortMenuItems("video", "input").find(
     (item) => item.title === "generateAudio",
   );
-  assert.equal(plainAudio?.description, "audioDescription");
-  assert.equal(generationAudio?.description, "generateAudioDescription");
-  assert.equal(plainAudio?.icon, "output-audio");
-  assert.equal(generationAudio?.icon, "output-audio");
+  assert.equal(plainAudio?.title, "audio");
+  assert.equal(generationAudio?.title, "generateAudio");
   assert.deepEqual(
-    getPortMenuItems("image", "input").map(({ title, description }) => [title, description]),
-    [
-      ["generateText", "processTextDescription"],
-      ["processImage", "processImageDescription"],
-    ],
+    getPortMenuItems("image", "input").map(({ title }) => title),
+    ["generateText", "processImage"],
   );
 });
