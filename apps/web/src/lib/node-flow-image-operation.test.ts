@@ -14,6 +14,7 @@ import {
   beginNodeFlowRun,
   createNodeFlowNode,
   createNodeFlowRun,
+  restoreNodeFlowDocument,
 } from "./node-flow";
 import { createNodeFlowHistory } from "./node-flow-history";
 import { prepareNodeFlowImageEdit } from "./node-flow-image-operation";
@@ -142,4 +143,74 @@ test("edit inputs reject inline sources, masks, unknown fields and invalid appro
       false,
     );
   }
+});
+
+test("a preset creates an editable reference generation with one history step and a recoverable ID", () => {
+  const doc = createNodeFlowDocument();
+  const source = createNodeFlowNode(
+    "image",
+    { x: 20, y: 30 },
+    { id: "ref", media: { id: "original", url: imageData } },
+  );
+  doc.nodes.push(source, createNodeFlowNode("image", { x: 400, y: 30 }, { id: "occupied" }));
+  const image = { model: "nano-banana-3", imageSize: "2K", aspectRatio: "16:9" } as const;
+  const preset = {
+    sourceId: source.id,
+    title: "Nine shots",
+    onInsert: () => {},
+    request: {
+      kind: "preset",
+      input: { ...base, image, prompt: "  my edited prompt  " },
+      approvedMicroUsd: 62520,
+    },
+  } as const;
+  const { graph, run } = prepareNodeFlowImageEdit(doc, "grid", projectId, preset);
+  assert.equal(graph.nodes[0], source);
+  assert.equal(doc.nodes.length, 2);
+  assert.deepEqual(graph.nodes[2].draft, { count: 1, prompt: "my edited prompt", image });
+  assert.ok(graph.nodes[2].position.x > source.position.x + 250);
+  assert.ok(graph.nodes[2].position.y >= 280);
+  assert.equal(graph.edges[0].source, source.id);
+  assert.equal(graph.edges[0].target, "grid");
+  assert.equal(run.request.kind, "image");
+  assert.deepEqual(run.request.input.referenceImages, [imageData]);
+  assert.equal(run.request.input.prompt, "my edited prompt");
+  assert.equal(run.request.input.numberOfImages, 1);
+  const history = createNodeFlowHistory();
+  history.record(doc, graph);
+  const recovered = restoreNodeFlowDocument(
+    nodeFlowDocumentSchema.parse(JSON.parse(JSON.stringify(beginNodeFlowRun(graph, run)))),
+  );
+  assert.equal(recovered.runs[0].status, "unknown");
+  assert.equal(recovered.runs[0].id, run.id);
+  assert.deepEqual(recovered.runs[0].request, run.request);
+  assert.equal(history.undo(recovered), recovered);
+  const done = applyNodeFlowTask(recovered, run.id, {
+    id: crypto.randomUUID(),
+    projectId,
+    status: "succeeded",
+    errorMessage: null,
+    results: [
+      { mediaId: crypto.randomUUID(), mediaType: "image", url: "https://img.berryon.ai/grid.png" },
+    ],
+  });
+  assert.equal(done.nodes[2].media?.url, "https://img.berryon.ai/grid.png");
+  assert.deepEqual(history.undo(done), doc);
+  assert.throws(
+    () => prepareNodeFlowImageEdit(doc, "grid", crypto.randomUUID(), preset),
+    /missingReference/,
+  );
+  assert.throws(
+    () =>
+      prepareNodeFlowImageEdit(doc, "grid", projectId, { ...preset, signal: AbortSignal.abort() }),
+    /runFailed/,
+  );
+  assert.throws(
+    () =>
+      prepareNodeFlowImageEdit(doc, "grid", projectId, {
+        ...preset,
+        request: { ...preset.request, input: { ...preset.request.input, imageData: maskData } },
+      }),
+    /missingReference/,
+  );
 });

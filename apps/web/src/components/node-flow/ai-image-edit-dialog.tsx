@@ -35,12 +35,22 @@ import { billingEnabled, useCostLabel } from "@/lib/billing-display";
 import { uploadInpaintMask } from "@/lib/generation-task-submissions";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import type { NodeFlowImageEditSource } from "@/lib/node-flow-image-edit-types";
+import type { FlowImageToolRequest } from "@/lib/node-flow-image-operation";
+import { resolveNodeFlowImageGeneration } from "@/lib/node-flow-image-settings";
 import { isEditableKeyboardTarget } from "@/lib/overlay-keyboard";
 import type { NodeFlowUIContextValue } from "./context";
 import { useNodeFlowDialogReturnFocus } from "./dialog-return-focus";
+import { ImageRange, imagePresets, useImagePreset } from "./image-presets";
 
-type Operation = NodeFlowImageEdit["operation"];
-const operations: Operation[] = ["remove-background", "upscale", "expand", "repaint", "erase"];
+type Operation = NodeFlowImageEdit["operation"] | (typeof imagePresets)[number];
+const operations: Operation[] = [
+  "remove-background",
+  "upscale",
+  "expand",
+  "repaint",
+  "erase",
+  ...imagePresets,
+];
 
 export function maskPoint(event: PointerEvent<HTMLCanvasElement>) {
   const rect = event.currentTarget.getBoundingClientRect();
@@ -83,6 +93,7 @@ export function FlowImageEditDialog({
   const [error, setError] = useState("");
   useLayoutEffect(() => () => pending.current?.abort(), []);
 
+  const preset = useImagePreset(operation);
   const masked = operation === "repaint" || operation === "erase";
   const dims = dimensions ?? source;
   const mask = getStudioMaskCapability(dims.width, dims.height);
@@ -109,6 +120,11 @@ export function FlowImageEditDialog({
     if (!billingEnabled) return 0;
     if (invalid || !dimensions) return null;
     try {
+      if (preset)
+        return resolveNodeFlowImageGeneration(
+          { draft: { prompt: preset.prompt, image: preset.image, count: 1 } },
+          1,
+        ).microUsd;
       if (operation === "upscale") return option?.approvedMicroUsd ?? null;
       if (operation === "expand") return quoteExpandMicroUsd(geometry).microUsd;
       if (masked)
@@ -130,6 +146,7 @@ export function FlowImageEditDialog({
     loadFailed ||
     invalid ||
     approvedMicroUsd === null ||
+    (preset && !preset.prompt) ||
     (masked && !strokes.length) ||
     (operation === "repaint" && !prompts.repaint.trim());
 
@@ -156,7 +173,7 @@ export function FlowImageEditDialog({
     setError("");
     try {
       const common = { kind: "image-edit" as const, approvedMicroUsd };
-      let request: NodeFlowImageEdit;
+      let request: FlowImageToolRequest;
       switch (operation) {
         case "remove-background":
           request = { ...common, operation, input: base };
@@ -171,7 +188,8 @@ export function FlowImageEditDialog({
         case "expand":
           request = { ...common, operation, input: expand };
           break;
-        default: {
+        case "repaint":
+        case "erase": {
           const blob = await renderMaskStrokesToPngBlob(strokes, dims.width, dims.height);
           if (!blob) throw new Error(t("aiEdit.maskHint"));
           if (controller.signal.aborted) return;
@@ -186,7 +204,15 @@ export function FlowImageEditDialog({
                 operation === "erase" ? DEFAULT_INPAINT_REMOVAL_PROMPT : prompts.repaint.trim(),
             },
           };
+          break;
         }
+        default:
+          if (!preset) return;
+          request = {
+            kind: "preset",
+            approvedMicroUsd,
+            input: { ...base, prompt: preset.prompt, image: preset.image },
+          };
       }
       if (controller.signal.aborted) return;
       const inserted = await onSubmit(
@@ -213,7 +239,7 @@ export function FlowImageEditDialog({
       }}
     >
       <DialogContent
-        className="max-h-[92dvh] w-[min(94vw,760px)] max-w-none overflow-y-auto"
+        className="max-h-[92dvh] w-[min(94vw,760px)] max-w-none overflow-y-auto max-sm:gap-2 max-sm:p-4"
         closeLabel={t("close")}
         onCloseAutoFocus={returnFocus}
         aria-describedby={undefined}
@@ -234,14 +260,15 @@ export function FlowImageEditDialog({
         }}
       >
         <DialogTitle>{t("aiEdit.title")}</DialogTitle>
-        <fieldset className="grid min-w-0 gap-4 text-sm" disabled={busy || disabled}>
+        <fieldset className="grid min-w-0 gap-3 text-sm" disabled={busy || disabled}>
           <div className="flex flex-wrap gap-1">
             {operations.map((item) => (
               <Button
                 type="button"
                 key={item}
                 size="sm"
-                variant={operation === item ? "secondary" : "ghost"}
+                className="aria-pressed:bg-primary/15 aria-pressed:text-primary max-sm:h-8 max-sm:px-2 max-sm:text-xs"
+                variant="ghost"
                 aria-pressed={operation === item}
                 onClick={() => {
                   setOperation(item);
@@ -252,100 +279,98 @@ export function FlowImageEditDialog({
               </Button>
             ))}
           </div>
-          <div className="grid place-items-center rounded-xl bg-muted py-3">
-            <div
-              className="relative outline outline-dashed outline-border"
-              style={{
-                aspectRatio: width / height,
-                width: `min(100%, ${(44 * width) / height}dvh)`,
-              }}
-            >
-              <CdnImage
-                src={source.url}
-                alt={source.title}
-                draggable={false}
-                className="absolute"
+          <div className={preset ? "grid min-w-0 items-stretch gap-4 sm:grid-cols-2" : "contents"}>
+            <div className="grid min-w-0 place-items-center rounded-xl bg-muted py-3">
+              <div
+                className="relative outline outline-dashed outline-border [--preview-height:30dvh] max-sm:[--preview-height:15dvh]"
                 style={{
-                  width: `${(dims.width * 100) / width}%`,
-                  height: `${(dims.height * 100) / height}%`,
-                  left: `${operation === "expand" ? (geometry.offsetX * 100) / width : 0}%`,
-                  top: `${operation === "expand" ? (geometry.offsetY * 100) / height : 0}%`,
+                  aspectRatio: width / height,
+                  width: `min(100%, calc(${preset ? "var(--preview-height)" : "44dvh"} * ${width / height}))`,
                 }}
-                onLoad={(e) => {
-                  setDimensions({
-                    width: e.currentTarget.naturalWidth,
-                    height: e.currentTarget.naturalHeight,
-                  });
-                  setLoadFailed(false);
-                }}
-                onError={() => setLoadFailed(true)}
-              />
-              {masked && (
-                <canvas
-                  ref={canvas}
-                  {...mask.clampedDimensions}
-                  className="absolute inset-0 h-full w-full touch-none cursor-crosshair"
-                  aria-label={t("aiEdit.maskHint")}
-                  onPointerDown={(event) => {
-                    if (
-                      !dimensions ||
-                      busy ||
-                      disabled ||
-                      event.button !== 0 ||
-                      pointer.current !== null
-                    )
-                      return;
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                    pointer.current = event.pointerId;
-                    const point = maskPoint(event);
-                    setStrokes((list) => [
-                      ...list,
-                      { mode: "paint", sizeNormalized: brush / 100, points: [point] },
-                    ]);
+              >
+                <CdnImage
+                  src={source.url}
+                  alt={source.title}
+                  draggable={false}
+                  className="absolute"
+                  style={{
+                    width: `${(dims.width * 100) / width}%`,
+                    height: `${(dims.height * 100) / height}%`,
+                    left: `${operation === "expand" ? (geometry.offsetX * 100) / width : 0}%`,
+                    top: `${operation === "expand" ? (geometry.offsetY * 100) / height : 0}%`,
                   }}
-                  onPointerMove={(event) => {
-                    if (pointer.current !== event.pointerId) return;
-                    const point = maskPoint(event);
-                    setStrokes((list) => {
-                      const stroke = list.at(-1);
-                      return stroke
-                        ? [...list.slice(0, -1), { ...stroke, points: [...stroke.points, point] }]
-                        : list;
+                  onLoad={(e) => {
+                    setDimensions({
+                      width: e.currentTarget.naturalWidth,
+                      height: e.currentTarget.naturalHeight,
                     });
+                    setLoadFailed(false);
                   }}
-                  onPointerCancel={(event) => {
-                    if (pointer.current === event.pointerId) {
-                      pointer.current = null;
-                      undo();
-                    }
-                  }}
-                  onPointerUp={(event) => {
-                    if (pointer.current === event.pointerId) pointer.current = null;
-                  }}
-                  onLostPointerCapture={(event) => {
-                    if (pointer.current === event.pointerId) {
-                      pointer.current = null;
-                      undo();
-                    }
-                  }}
+                  onError={() => setLoadFailed(true)}
                 />
-              )}
+                {masked && (
+                  <canvas
+                    ref={canvas}
+                    {...mask.clampedDimensions}
+                    className="absolute inset-0 h-full w-full touch-none cursor-crosshair"
+                    aria-label={t("aiEdit.maskHint")}
+                    onPointerDown={(event) => {
+                      if (
+                        !dimensions ||
+                        busy ||
+                        disabled ||
+                        event.button !== 0 ||
+                        pointer.current !== null
+                      )
+                        return;
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                      pointer.current = event.pointerId;
+                      const point = maskPoint(event);
+                      setStrokes((list) => [
+                        ...list,
+                        { mode: "paint", sizeNormalized: brush / 100, points: [point] },
+                      ]);
+                    }}
+                    onPointerMove={(event) => {
+                      if (pointer.current !== event.pointerId) return;
+                      const point = maskPoint(event);
+                      setStrokes((list) => {
+                        const stroke = list.at(-1);
+                        return stroke
+                          ? [...list.slice(0, -1), { ...stroke, points: [...stroke.points, point] }]
+                          : list;
+                      });
+                    }}
+                    onPointerCancel={(event) => {
+                      if (pointer.current === event.pointerId) {
+                        pointer.current = null;
+                        undo();
+                      }
+                    }}
+                    onPointerUp={(event) => {
+                      if (pointer.current === event.pointerId) pointer.current = null;
+                    }}
+                    onLostPointerCapture={(event) => {
+                      if (pointer.current === event.pointerId) {
+                        pointer.current = null;
+                        undo();
+                      }
+                    }}
+                  />
+                )}
+              </div>
             </div>
+            {preset?.controls}
           </div>
           {masked && (
             <div className="flex flex-wrap items-center gap-2">
-              <label className="flex items-center gap-2">
-                {t("aiEdit.brush")}
-                <input
-                  className="accent-foreground"
-                  type="range"
-                  min="1"
-                  max="25"
-                  value={brush}
-                  onChange={(e) => setBrush(e.target.valueAsNumber)}
-                />
-                {brush}%
-              </label>
+              <ImageRange
+                label={t("aiEdit.brush")}
+                value={brush}
+                onChange={setBrush}
+                min={1}
+                max={25}
+              />
               <Button
                 type="button"
                 variant="ghost"
@@ -437,6 +462,7 @@ export function FlowImageEditDialog({
               onChange={(event) => setPrompts({ ...prompts, [operation]: event.target.value })}
             />
           )}
+          {preset && !preset.prompt && <span role="alert">{t("missingPrompt")}</span>}
           {(error || loadFailed || (dimensions && (invalid || approvedMicroUsd === null))) && (
             <div role="alert" className="text-destructive">
               {error ||
@@ -445,7 +471,7 @@ export function FlowImageEditDialog({
                   : (option?.disabledReason ?? t("aiEdit.invalid")))}
             </div>
           )}
-          <div className="flex items-center justify-end gap-3">
+          <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 bg-dialog py-1">
             {billingEnabled && approvedMicroUsd !== null && (
               <span>{t("composer.estimate", { cost: costLabel(approvedMicroUsd) })}</span>
             )}

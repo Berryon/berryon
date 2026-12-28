@@ -293,6 +293,14 @@
   border-radius: 999px;
   color: inherit;
 }
+@media (max-width: 390px) {
+  .node-flow-canvas
+    .nf-media-tools:not(.nf-media-tools-compact)
+    :is(.nf-media-tool-anchor, .nf-media-tool) {
+    width: calc((100vw - 60px) / 8);
+    padding-inline: 0;
+  }
+}
 .node-flow-canvas .nf-media-tool:disabled {
   opacity: 0.4;
   cursor: not-allowed;

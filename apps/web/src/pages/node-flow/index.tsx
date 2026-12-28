@@ -512,6 +512,7 @@ function NodeFlowEditor({
         onImageEdit: async (sourceId, title, request, signal) => {
           const nodeId = crypto.randomUUID();
           const outcome = await flow.run(nodeId, {
+            approvedMicroUsd: request.approvedMicroUsd,
             imageEdit: {
               sourceId, title, request, signal,
               onInsert: (before, after) => editor.recordImageEdit(nodeId, before, after),
