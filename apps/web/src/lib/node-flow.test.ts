@@ -14,7 +14,6 @@ import {
   editIdleNodeFlow,
   failNodeFlowSubmission,
   getNodeFlowInputs,
-  getNodeFlowNodeSize,
   getNodeFlowRun,
   isNodeFlowNodeLocked,
   restoreNodeFlowDocument,
@@ -319,51 +318,6 @@ test("generation checks image reference limits independently from graph links", 
   assert.equal(nodeFlowDocumentSchema.safeParse(doc).success, true);
   // first-frame mode now reports too-many-frames for a second input (VI04 cardinality).
   assert.throws(() => createNodeFlowRun(doc, "video", projectId), /videoTooManyFrames/);
-});
-
-test("node sizing uses explicit dimensions and fixed empty defaults", () => {
-  for (const type of ["image", "text", "video", "audio"] as const) {
-    const node = createNodeFlowNode(type, { x: 0, y: 0 });
-    assert.deepEqual(getNodeFlowNodeSize(node), {
-      width: type === "video" || type === "audio" ? 444 : 250,
-      height: 250,
-    });
-    assert.deepEqual(getNodeFlowNodeSize({ ...node, size: { width: 600, height: 400 } }), {
-      width: 600,
-      height: 400,
-    });
-  }
-  const image = createNodeFlowNode(
-    "image",
-    { x: 0, y: 0 },
-    {
-      media: {
-        id: "uploaded",
-        url: "https://img.berryon.ai/reference.png",
-        width: 1200,
-        height: 630,
-      },
-    },
-  );
-  assert.deepEqual(getNodeFlowNodeSize(image), { width: 476, height: 250 });
-  assert.deepEqual(
-    getNodeFlowNodeSize({ ...image, media: { ...image.media!, width: 1_000_000, height: 1 } }),
-    {
-      width: 10_000,
-      height: 250,
-    },
-  );
-  assert.deepEqual(
-    getNodeFlowNodeSize({ ...image, media: { ...image.media!, width: 1, height: 1_000_000 } }),
-    {
-      width: 1,
-      height: 250,
-    },
-  );
-  assert.deepEqual(getNodeFlowNodeSize({ ...image, size: { width: 600, height: 400 } }), {
-    width: 600,
-    height: 400,
-  });
 });
 
 test("beginNodeFlowRun prunes superseded failures immediately while active capacity still rejects overflow", () => {

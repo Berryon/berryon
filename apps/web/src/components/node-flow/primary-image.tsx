@@ -5,9 +5,9 @@ import { CdnImage } from "@/components/common/cdn-image";
 import { buildCdnImageUrl } from "@/lib/cdn-transform";
 import { shouldShowPrimaryImageError } from "@/lib/media-load-error";
 import { getNodeFlowImageDisplayPreset } from "@/lib/node-flow-image-display";
+import { cn } from "@/lib/utils";
 import { NodeFlowMediaLoadError } from "./media-load-error";
 import { createPrimaryImageState, type PrimaryImageFrame } from "./primary-image-state";
-import "./primary-image.css";
 
 interface PrimaryImageProps {
   media: Pick<NodeFlowMedia, "id" | "url">;
@@ -27,7 +27,7 @@ function afterTwoFrames(commit: () => void) {
 }
 
 /**
- * Render directly inside nf-node-media; switching a display variant never changes canonical media.
+ * Switching a display variant never changes canonical media.
  * Retry keys the state machine by attempt so only the same display URL is remounted.
  */
 export function NodeFlowPrimaryImage({ media, alt, zoom, onImageLoad }: PrimaryImageProps) {
@@ -115,7 +115,13 @@ function PrimaryImageAttempt({
           alt={frame.phase === "current" ? alt : ""}
           aria-hidden={frame.phase !== "current"}
           draggable={false}
-          className="nf-primary-image"
+          className={cn(
+            "absolute inset-0 block h-full w-full object-contain transition-opacity duration-[180ms] ease-out motion-reduce:transition-none",
+            frame.phase === "current" && "z-[1]",
+            frame.phase === "pending" && "pointer-events-none z-[2] opacity-0",
+            frame.phase === "previous" && "pointer-events-none z-0",
+            hiddenRequests.has(frame.requestId) && "invisible",
+          )}
           data-primary-phase={frame.phase}
           data-primary-failed={hiddenRequests.has(frame.requestId) || undefined}
           data-primary-media-id={frame.media.id}
@@ -153,7 +159,6 @@ function PrimaryImageAttempt({
       ))}
       {failure && (
         <NodeFlowMediaLoadError
-          className="nf-node-media-error"
           message={t("media.loadFailed")}
           retryLabel={t("media.retry")}
           onRetry={() => onRetry(failure.src)}

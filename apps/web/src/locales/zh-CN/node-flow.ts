@@ -9,7 +9,7 @@ import { results } from "./node-flow-results";
 import { showcase } from "./node-flow-showcase";
 import { storyboardEdit } from "./node-flow-storyboard";
 import { timeline } from "./node-flow-timeline";
-import { videoPlayer, videoTrim } from "./node-flow-video";
+import { videoTrim } from "./node-flow-video";
 export const nodeFlow = {
   sharing: {
     revokeTitle: "撤销分享链接？",
@@ -121,20 +121,13 @@ export const nodeFlow = {
     groupFailed: "打组失败，请重试",
     groupRename: "重命名编组",
     groupTitlePlaceholder: "编组标题",
-    groupColor: "编组颜色",
     groupSelectMembers: "选中成员",
     groupResize: "调整分组大小",
     groupSaveTemplate: "将编组保存为模板",
-    groupMembers: "成员",
     groupAddMembers: "加入选中节点",
     groupRemoveMembers: "移出选中成员",
     groupMembersAdded: "已加入 {{count}} 个节点",
     groupMembersRemoved: "已移出 {{count}} 个节点",
-    groupColorBlue: "蓝色",
-    groupColorGreen: "绿色",
-    groupColorAmber: "琥珀",
-    groupColorRose: "玫红",
-    groupColorViolet: "紫色",
     subject: "新建主体",
     save: "保存到素材库",
     download: "下载",
@@ -160,13 +153,8 @@ export const nodeFlow = {
   unsupportedInputType: "当前生成模型仅支持图片引用。",
   p1: {
     preview: {
-      details: "媒体信息",
-      resolution: "分辨率",
-      date: "日期",
       apply: "应用到画布",
       applied: "已添加到画布",
-      favorite: "收藏",
-      loading: "预览加载中…",
     },
     titlePlaceholder: "请输入标题",
     titleTooLong: "请将标题缩减至 {{count}} 个字符以内再保存。当前草稿已保留。",
@@ -476,7 +464,6 @@ export const nodeFlow = {
     captureFrame: "截取当前帧",
     captureFrameAdded: "已把截取画面添加为图片",
     captureFrameFailed: "截取画面失败，请重试",
-    previewDescription: "完整媒体预览",
     rename: "节点名称",
     duplicate: "复制节点",
     delete: "删除节点",
@@ -558,7 +545,6 @@ export const nodeFlow = {
     failed: "生成失败",
     cancelled: "已取消",
     partial: "部分完成",
-    partialCount: "{{count}}/{{requested}}",
     emptyResult: "未返回结果",
   },
   errors: {
@@ -769,7 +755,6 @@ export const nodeFlow = {
     colorPurple: "紫色",
     colorOrange: "橙色",
   },
-  videoPlayer,
   videoTrim,
   videoTools: {
     extend: "延长视频",

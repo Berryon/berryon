@@ -1,5 +1,6 @@
 import { quietApi, unwrap } from "@/lib/api";
 import { captureNodeFlowVideoFrame, createNodeFlowFrameFileName } from "./node-flow-frame";
+import { getNodeFlowRatioSize, type NodeFlowSize } from "./node-flow-node-size";
 
 export interface NodeFlowFrameEditor {
   addNode: (
@@ -10,6 +11,7 @@ export interface NodeFlowFrameEditor {
     title?: string,
   ) => { id: string } | undefined;
   viewportCenter: (type?: "image") => { x: number; y: number };
+  placeBeside?: (nodeId: string, size: NodeFlowSize) => { x: number; y: number } | undefined;
 }
 
 export interface NodeFlowFrameInsertDeps {
@@ -69,7 +71,8 @@ export async function insertNodeFlowCapturedFrame(
   });
   if (!asset.id || !asset.r2Url) throw new Error("Frame confirm failed");
 
-  const position = editor.viewportCenter("image");
+  const size = getNodeFlowRatioSize(frame);
+  const position = (size && editor.placeBeside?.(node.id, size)) ?? editor.viewportCenter("image");
   const title = node.title ? `${node.title} · 截帧` : undefined;
   const inserted = editor.addNode(
     "image",

@@ -9,7 +9,7 @@ import { results } from "./node-flow-results";
 import { showcase } from "./node-flow-showcase";
 import { storyboardEdit } from "./node-flow-storyboard";
 import { timeline } from "./node-flow-timeline";
-import { videoPlayer, videoTrim } from "./node-flow-video";
+import { videoTrim } from "./node-flow-video";
 export const nodeFlow = {
   sharing: {
     revokeTitle: "Revoke this link?",
@@ -123,20 +123,13 @@ export const nodeFlow = {
     groupFailed: "Could not group these nodes. Please retry.",
     groupRename: "Rename group",
     groupTitlePlaceholder: "Group title",
-    groupColor: "Group color",
     groupSelectMembers: "Select members",
     groupResize: "Resize group",
     groupSaveTemplate: "Save group as template",
-    groupMembers: "Members",
     groupAddMembers: "Add selected nodes",
     groupRemoveMembers: "Remove selected nodes",
     groupMembersAdded: "Added {{count}} node(s) to the group",
     groupMembersRemoved: "Removed {{count}} node(s) from the group",
-    groupColorBlue: "Blue",
-    groupColorGreen: "Green",
-    groupColorAmber: "Amber",
-    groupColorRose: "Rose",
-    groupColorViolet: "Violet",
     subject: "Create subject",
     save: "Save to Assets",
     download: "Download",
@@ -161,13 +154,8 @@ export const nodeFlow = {
   unsupportedInputType: "This generation model accepts image references only.",
   p1: {
     preview: {
-      details: "Media details",
-      resolution: "Resolution",
-      date: "Date",
       apply: "Apply to canvas",
       applied: "Added to canvas",
-      favorite: "Favorite",
-      loading: "Loading preview…",
     },
     titlePlaceholder: "Enter a title",
     titleTooLong: "Keep the title within {{count}} characters to save it. Your draft is preserved.",
@@ -411,7 +399,6 @@ export const nodeFlow = {
     captureFrame: "Capture frame",
     captureFrameAdded: "Frame added as an image",
     captureFrameFailed: "Could not capture this frame. Please retry.",
-    previewDescription: "Full media preview",
     rename: "Node title",
     duplicate: "Duplicate node",
     delete: "Delete node",
@@ -569,7 +556,6 @@ export const nodeFlow = {
     failed: "Generation failed",
     cancelled: "Cancelled",
     partial: "Partially complete",
-    partialCount: "{{count}}/{{requested}}",
     emptyResult: "No result returned",
   },
   errors: {
@@ -787,7 +773,6 @@ export const nodeFlow = {
     colorPurple: "Purple",
     colorOrange: "Orange",
   },
-  videoPlayer,
   videoTrim,
   videoTools: {
     extend: "Extend video",

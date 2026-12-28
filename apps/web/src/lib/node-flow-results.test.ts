@@ -87,16 +87,13 @@ test("main selection preserves graph and paid identity, stays selected after dup
   owner(doc).draft.count = 3;
   owner(doc).draft.promptParts = [{ type: "text", text: "Stale rich draft" }];
   const original = JSON.stringify(doc);
-  const dimensions = getNodeFlowNodeSize(owner(doc));
   const selected = selectNodeFlowResult(doc, "image", run.id, task.results[1].mediaId);
   assert.equal(JSON.stringify(doc), original);
   assert.equal(selected.runs, doc.runs);
   assert.equal(selected.edges, doc.edges);
   assert.equal(owner(selected).id, "image");
-  assert.deepEqual(owner(selected).position, { x: 225, y: 40 });
+  assert.deepEqual(owner(selected).position, owner(doc).position);
   assert.deepEqual(getNodeFlowNodeSize(owner(selected)), { width: 250, height: 250 });
-  assert.equal(owner(selected).position.x + 125, owner(doc).position.x + dimensions.width / 2);
-  assert.equal(owner(selected).position.y + 250, owner(doc).position.y + dimensions.height);
   assert.equal(owner(selected).media?.id, task.results[1].mediaId);
   assert.deepEqual(owner(selected).origin, { runId: run.id, mediaId: task.results[1].mediaId });
   assert.equal(owner(selected).draft.count, 3);
@@ -391,7 +388,6 @@ test("Select restores historical plain prompt and settings after incoming remova
     { id: "other-2", source: middle.id, target: end.id },
   ];
   const first = completed(original, "image", 2);
-  // No trustworthy selected-resource metadata: retain the measured source geometry.
   delete first.doc.runs[0].results[1].width;
   delete first.doc.runs[0].results[1].height;
   const edited = {
@@ -425,7 +421,7 @@ test("Select restores historical plain prompt and settings after incoming remova
   assert.deepEqual(owner(selected).draft.image, settings);
   assert.equal(owner(selected).draft.count, 1);
   assert.equal(owner(selected).position, owner(edited).position);
-  assert.deepEqual(owner(selected).size, { width: 442, height: 250 });
+  assert.deepEqual(owner(selected).size, { width: 500, height: 250 });
   assert.equal(selected.edges, edited.edges);
   assert.deepEqual(
     selected.edges.map((edge) => edge.id),

@@ -34,7 +34,9 @@ export {
 
 import { resolveNodeFlowErrorMessage } from "./generation-preparation-error";
 import type { NodeFlowBatchResultMode } from "./node-flow-batch-result-preferences";
-import { getNodeFlowImageRatioSize } from "./node-flow-image-settings";
+import { fitNodeFlowFormat, getNodeFlowNodeSize, getNodeFlowTextSize } from "./node-flow-node-size";
+
+export { getNodeFlowNodeSize };
 
 export const FLOW_IMAGE_MODEL = "gpt-image-2.5-flare";
 export const FLOW_VIDEO_MODEL = "veo-3.1-fast-generate-preview";
@@ -70,8 +72,8 @@ export function createNodeFlowNode(
   const image = type === "image" ? options.image : undefined;
   const size =
     options.size ??
-    (image && !options.media ? getNodeFlowImageRatioSize(image.aspectRatio) : undefined);
-  return {
+    (type === "text" ? getNodeFlowTextSize(options.text ?? options.prompt) : undefined);
+  const node: NodeFlowNode = {
     id: options.id ?? crypto.randomUUID(),
     type,
     position,
@@ -88,21 +90,7 @@ export function createNodeFlowNode(
     },
     origin: null,
   };
-}
-
-export function getNodeFlowNodeSize(node: NodeFlowNode) {
-  if (node.size) return node.size;
-  if (node.type === "video" || node.type === "audio" || node.type === "playlist")
-    return { width: 444, height: 250 };
-  if (node.type === "image" && node.media?.width && node.media.height)
-    return {
-      width: Math.min(
-        10_000,
-        Math.max(1, Math.round((250 * node.media.width) / node.media.height)),
-      ),
-      height: 250,
-    };
-  return { width: 250, height: 250 };
+  return options.size ? node : fitNodeFlowFormat(node);
 }
 
 const NODE_FLOW_RUN_TERMINAL_STATUSES: ReadonlySet<NodeFlowRunRecord["status"]> = new Set([
@@ -239,6 +227,14 @@ export function createNodeFlowSubmission(
   return run;
 }
 
+const RESULT_GAP = 90;
+
+function withResultMedia(node: NodeFlowNode, media: NodeFlowMedia): NodeFlowNode {
+  if (!media.width || !media.height) return { ...node, media };
+  const { size: _size, ...rest } = node;
+  return { ...rest, media };
+}
+
 function addResultNode(
   document: NodeFlowDocument,
   owner: NodeFlowNode,
@@ -268,17 +264,33 @@ function addResultNode(
   if (frozenRun.request.kind !== "image-edit" && (!textInputs.length || !draft.promptParts))
     draft.prompt = frozenRun.request.input.prompt;
   const connected = draft.promptParts ? sources : inputs;
-  const { resultHistory: _history, resultPreview: _preview, ...card } = owner;
-  const node: NodeFlowNode = {
+  const {
+    resultHistory: _history,
+    resultPreview: _preview,
+    size: savedSize,
+    userResized: _resized,
+    ...card
+  } = owner;
+  const shaped: NodeFlowNode = {
     ...card,
+    ...(savedSize && !(media.width && media.height) && { size: savedSize }),
     draft,
     id,
-    position: {
-      x: Math.min(1_000_000, owner.position.x + index * 340),
-      y: Math.min(1_000_000, owner.position.y + 420),
-    },
     media,
     origin,
+  };
+  const size = getNodeFlowNodeSize(shaped);
+  const node: NodeFlowNode = {
+    ...shaped,
+    position: {
+      x: Math.min(1_000_000, owner.position.x + index * (size.width + RESULT_GAP)),
+      y: Math.min(
+        1_000_000,
+        owner.position.y +
+          getNodeFlowNodeSize({ ...shaped, media: owner.media }).height +
+          RESULT_GAP,
+      ),
+    },
   };
   return {
     document: {
@@ -476,14 +488,13 @@ export function applyNodeFlowTask(
       nodes: next.nodes.map((node) =>
         node.id === owner.id
           ? {
-              ...committedOwner,
-              media: {
+              ...withResultMedia(committedOwner, {
                 id: first.mediaId,
                 url: first.url,
                 ...videoDuration,
                 ...(first.width !== undefined && { width: first.width }),
                 ...(first.height !== undefined && { height: first.height }),
-              },
+              }),
               origin: { runId, mediaId: first.mediaId },
               resultHistory,
             }
@@ -534,7 +545,7 @@ export function applyNodeFlowTask(
       next = {
         ...next,
         nodes: next.nodes.map((node) =>
-          node.id === owner.id ? { ...committedOwner, media, origin } : node,
+          node.id === owner.id ? { ...withResultMedia(committedOwner, media), origin } : node,
         ),
       };
     } else {
