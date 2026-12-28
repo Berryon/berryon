@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Three concurrent test lanes: pure Node and BERRYON_SHARED_DOM=1 use --test-isolation=none.
- * Tests stubbing globals, timers or i18n use --test-isolation=process. Separate Node and DOM processes
- * keep window undefined in pure Node and reduce total runtime from ~3–8 min to ~20–40 sec.
+ * Pure Node and shared-DOM files load together with --test-isolation=none. Files stubbing globals,
+ * timers or i18n go through run-serial-tests.mjs: one process, one file at a time, with fresh project
+ * modules and restored globals. A file that still leaks belongs in ISOLATED_FILES (own process).
  */
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import { join, relative, resolve } from "node:path";
 
 const WEB_ROOT = resolve(import.meta.dirname, "..");
 
-const ISOLATED_CONTENT_PATTERN =
+const SERIAL_CONTENT_PATTERN =
   /changeLanguage|i18next\.init|mock\.timers|mock\.method|createServer|\bglobalThis\b|\bprocess\.env\b|happy-dom|HTMLMediaElement\.prototype/;
 
 const ISOLATED_FILES = new Set(["src/lib/dom-test-setup.test.ts"]);
@@ -38,9 +38,9 @@ function discoverTestFiles(root = WEB_ROOT) {
 function classifyFile(relPath) {
   if (ISOLATED_FILES.has(relPath) || ISOLATED_PATH_PATTERN.test(relPath)) return "isolated";
   const content = readFileSync(join(WEB_ROOT, relPath), "utf8");
-  if (ISOLATED_CONTENT_PATTERN.test(content)) return "isolated";
-  if (DOM_CONTENT_PATTERN.test(content)) return "dom";
-  return "pure";
+  const serial = SERIAL_CONTENT_PATTERN.test(content);
+  if (DOM_CONTENT_PATTERN.test(content)) return serial ? "serial-dom" : "dom";
+  return serial ? "serial-node" : "pure";
 }
 
 function shardFiles(files, count) {
@@ -53,7 +53,7 @@ function shardFiles(files, count) {
   return buckets;
 }
 
-function runNodeTest(label, extraArgs, files, extraEnv = {}) {
+function runNodeTest(label, extraArgs, files, extraEnv = {}, serial = false) {
   if (!files.length) return Promise.resolve({ label, code: 0, ms: 0, stdout: "", stderr: "" });
   const started = Date.now();
   return new Promise((resolvePromise) => {
@@ -64,10 +64,10 @@ function runNodeTest(label, extraArgs, files, extraEnv = {}) {
         "tsx",
         "--import",
         "./scripts/css-stub-register.mjs",
-        "--test",
         ...extraArgs,
         "--test-force-exit",
         "--test-reporter=dot",
+        ...(serial ? ["scripts/run-serial-tests.mjs"] : ["--test"]),
         ...files,
       ],
       {
@@ -123,25 +123,20 @@ async function main() {
   }
 
   const all = discoverTestFiles();
-  const pure = [];
-  const dom = [];
-  const isolated = [];
-  for (const file of all) {
-    const lane = classifyFile(file);
-    if (lane === "isolated") isolated.push(file);
-    else if (lane === "dom") dom.push(file);
-    else pure.push(file);
-  }
+  const lanes = { pure: [], dom: [], "serial-node": [], "serial-dom": [], isolated: [] };
+  for (const file of all) lanes[classifyFile(file)].push(file);
+  const { pure, dom, isolated } = lanes;
 
   const rawCpus = Number(process.env.WEB_TEST_CONCURRENCY) || os.availableParallelism();
   const cpus = Math.max(2, rawCpus);
   const pureShards = shardFiles(pure, Math.min(Math.max(2, Math.floor(cpus / 2)), 5));
   const domShards = shardFiles(dom, Math.min(Math.max(2, Math.floor(cpus / 3)), 4));
+  const serialDomShards = shardFiles(lanes["serial-dom"], cpus >= 8 ? 2 : 1);
   const isolatedConcurrency = Math.max(2, Math.min(8, cpus));
 
   const started = Date.now();
   console.log(
-    `[web:test] ${all.length} files (${pure.length} pure x${pureShards.length}, ${dom.length} shared-dom x${domShards.length}, ${isolated.length} isolated @${isolatedConcurrency})`,
+    `[web:test] ${all.length} files (${pure.length} pure x${pureShards.length}, ${dom.length} shared-dom x${domShards.length}, ${lanes["serial-node"].length} serial x1, ${lanes["serial-dom"].length} serial-dom x${serialDomShards.length}, ${isolated.length} isolated @${isolatedConcurrency})`,
   );
 
   const tasks = [
@@ -156,6 +151,16 @@ async function main() {
         {
           BERRYON_SHARED_DOM: "1",
         },
+      ),
+    ),
+    runNodeTest(`serial-node(${lanes["serial-node"].length})`, [], lanes["serial-node"], {}, true),
+    ...serialDomShards.map((bucket, idx) =>
+      runNodeTest(
+        `serial-dom-${idx + 1}(${bucket.length})`,
+        ["--import", "./scripts/dom-preload.mjs"],
+        bucket,
+        { BERRYON_SHARED_DOM: "1" },
+        true,
       ),
     ),
     ...(isolated.length
