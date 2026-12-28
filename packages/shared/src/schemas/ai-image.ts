@@ -706,6 +706,32 @@ export const marketingVideoGenerateSchema = z
     }
   });
 
+export const angleImageSchema = z.object({
+  projectId: z.guid(),
+  imageData: mediaReferenceSchema,
+  horizontal: z.number().min(-180).max(180),
+  vertical: z.number().min(-30).max(90),
+  zoom: z.number().min(0).max(10),
+});
+export type AngleImage = z.infer<typeof angleImageSchema>;
+
+export const angleImageTaskPayloadSchema = angleImageSchema.extend({
+  outputSize: z
+    .object({ width: z.number().int().positive(), height: z.number().int().positive() })
+    .optional(),
+});
+export type AngleImageTaskPayload = z.infer<typeof angleImageTaskPayloadSchema>;
+
+export function angleOutputSize({ width, height }: { width: number; height: number }) {
+  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width <= 0 || height <= 0)
+    return null;
+  const ratio = Math.max(width, height) / Math.min(width, height);
+  const long = Math.floor(Math.min(2048, Math.sqrt(1_000_000 * ratio)) / 16) * 16;
+  const short = Math.min(Math.round(long / ratio / 16), Math.floor(1_000_000 / long / 16)) * 16;
+  if (short < 16) return null;
+  return width >= height ? { width: long, height: short } : { width: short, height: long };
+}
+
 const EXPAND_MIN_DIMENSION = 64;
 const EXPAND_MAX_DIMENSION = 8192;
 const EXPAND_MAX_PIXELS = 17_000_000;

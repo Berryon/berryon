@@ -2,11 +2,13 @@ import {
   buildApimartInpaintBody,
   buildApimartNanoBanana3DecomposeBody,
   buildApimartNanoBanana3UpscaleBody,
+  buildFalAngleInput,
   buildFalOrdinaryImageSubmission,
   type GenerationExecutionSpec,
 } from "@repo/generation-core";
 import {
   type AIProvider,
+  ANGLE_MODEL_ID,
   buildMuseVideo2FalRequest,
   isCatalogVideoModelId,
   MUSE_VIDEO_2_MODEL_ID,
@@ -62,6 +64,8 @@ export function compileGenerationExecutionSpec(
   provider: AIProvider,
   options: CompileGenerationExecutionSpecOptions = {},
 ): GenerationExecutionSpec | null {
+  if (request.type === "image_angle" && provider === "fal")
+    return spec("fal-image", ANGLE_MODEL_ID, buildFalAngleInput(request.request));
   if (request.type === "image_expand" && provider === "fal") {
     const { sourceWidth, sourceHeight, targetWidth, targetHeight, offsetX, offsetY } =
       request.request;

@@ -9,6 +9,16 @@ import {
 } from "./generation-execution-engine";
 
 describe("generation execution engine", () => {
+  it("requires one URL for multi-angle", () => {
+    const input = {
+      taskType: "image_angle",
+      providerModel: "fal-ai/qwen-image-edit-2511-multiple-angles",
+    };
+    const url = "https://img.berryon.ai/source.png";
+    expect(getMigratedWorkflowProvider({ ...input, mediaInputs: [url] })).toBe("fal");
+    for (const mediaInputs of [[], [url, url], ["blob:test"]])
+      expect(getMigratedWorkflowProvider({ ...input, mediaInputs })).toBeNull();
+  });
   it("admits Nano Banana 2.1 generation and URL references to the fal Workflow adapter", () => {
     for (const referenceImages of [undefined, ["https://img.berryon.ai/reference.webp"]]) {
       const input = {

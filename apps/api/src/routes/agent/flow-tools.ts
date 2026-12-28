@@ -75,7 +75,7 @@ function parseOperations(input: unknown) {
 }
 
 const supportedMedia =
-  "Images: remove-background, upscale, expand, angle, relight, storyboard (nine shots), turnaround (three views). Videos: extend, edit, upscale. Repaint and erase require a mask painted by the user.";
+  "Images: remove-background, upscale, expand, angle (camera horizontal -180 to 180, vertical -30 to 90), relight, storyboard (nine shots), turnaround (three views). Videos: extend, edit, upscale. Repaint and erase require a mask painted by the user.";
 const mediaInput = z.object({
   edits: z
     .array(

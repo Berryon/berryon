@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { GenerationExecutionSpec } from "@repo/generation-core";
 import type {
+  AngleImage,
   DecomposeImageRequest,
   DecomposeImageTaskPayload,
   EditVideo,
@@ -69,6 +70,7 @@ import {
   type RemoveBackgroundTaskRequest,
   type UpscaleImageTaskRequest,
   type VectorizeImageTaskRequest,
+  verifiedAngleSize,
 } from "./generation-task-pricing";
 import { addQueueMetadata, toSummary } from "./generation-task-queue-metadata";
 import {
@@ -117,6 +119,7 @@ type SubmitGenerationTaskInput =
   | SubmitTaskCommon<"image_upscale", UpscaleImageTaskRequest>
   | SubmitTaskCommon<"image_background_remove", RemoveBackgroundTaskRequest>
   | SubmitTaskCommon<"image_vectorize", VectorizeImageTaskRequest>
+  | SubmitTaskCommon<"image_angle", AngleImage>
   | SubmitTaskCommon<"image_expand", ExpandImageTaskRequest>
   | SubmitTaskCommon<"image_decompose", DecomposeImageRequest | DecomposeImageTaskPayload>;
 
@@ -153,6 +156,7 @@ function getWorkflowMediaInputs(input: SubmitGenerationTaskInput): readonly stri
     input.type === "image_upscale" ||
     input.type === "image_background_remove" ||
     input.type === "image_vectorize" ||
+    input.type === "image_angle" ||
     input.type === "image_expand"
   ) {
     return [input.request.imageData];
@@ -398,6 +402,13 @@ async function submitGenerationTaskInternal(
       ...input,
       request: pinCatalogVideoRequest(catalogEntry, withoutEmbeddedExecutionSpec(input.request)),
     };
+  }
+  if (input.type === "image_angle") {
+    const request = {
+      ...input.request,
+      outputSize: await verifiedAngleSize(input.request.imageData),
+    };
+    input = { ...input, request };
   }
   const quote = await getTaskQuote(
     museRequest ? { type: "video_generate", request: museRequest } : input,

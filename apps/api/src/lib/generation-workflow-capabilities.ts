@@ -1,5 +1,6 @@
 import {
   type AIProvider,
+  ANGLE_MODEL_ID,
   isCatalogVideoModelId,
   MUSE_VIDEO_2_MODEL_ID,
   type PricingTariffSnapshot,
@@ -79,6 +80,7 @@ export const WORKFLOW_CAPABILITY_KEYS = [
   capabilityKey("vectorize", "fal", "fal-ai/recraft/vectorize"),
   capabilityKey("inpaint", "apimart", "nano-banana-3"),
   capabilityKey("inpaint", "apimart", "gpt-image-2-official"),
+  capabilityKey("angle", "fal", ANGLE_MODEL_ID),
   capabilityKey("expand", "fal", "fal-ai/flux-2-pro/outpaint"),
   capabilityKey("decompose", "apimart", "nano-banana-3"),
   capabilityKey("decompose", "apimart", "seedream-5-pro"),
@@ -116,6 +118,8 @@ export function getWorkflowCapabilityProvider(input: {
   if (input.taskType === "image_vectorize") {
     return input.providerModel === "fal-ai/recraft/vectorize" ? "fal" : null;
   }
+  if (input.taskType === "image_angle")
+    return input.providerModel === ANGLE_MODEL_ID ? "fal" : null;
   if (input.taskType === "image_expand") {
     return input.providerModel === "fal-ai/flux-2-pro/outpaint" ? "fal" : null;
   }

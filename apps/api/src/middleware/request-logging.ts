@@ -18,6 +18,7 @@ const generationPaths = new Set(
     "generate",
     "inpaint",
     "upscale",
+    "angle",
     "expand",
     "decompose",
     "remove-background",

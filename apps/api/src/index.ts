@@ -199,6 +199,7 @@ const appGenerationClearanceRoutes = [
   "/api/ai-images/decompose",
   "/api/ai-images/edit-video",
   "/api/ai-images/edit-video/quote",
+  "/api/ai-images/angle",
   "/api/ai-images/expand",
   "/api/ai-images/extract-text",
   "/api/ai-images/generate",

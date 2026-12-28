@@ -1,4 +1,5 @@
 import type {
+  AngleImageTaskPayload,
   BalanceLedgerType,
   DecomposeImageRequest,
   DecomposeImageTaskPayload,
@@ -18,6 +19,8 @@ import type {
   VectorizeImageTaskPayload,
 } from "@repo/shared";
 import {
+  ANGLE_MODEL_ID,
+  angleOutputSize,
   countVideoReferenceImages,
   getImageModelConfig,
   isValidNanoBanana3MaskAspectRatio,
@@ -63,6 +66,7 @@ export type SubmitGenerationTaskType =
   | "image_background_remove"
   | "image_vectorize"
   | "image_decompose"
+  | "image_angle"
   | "image_expand"
   | "image_inpaint";
 
@@ -90,6 +94,7 @@ export type SubmitGenerationRequest =
       request: VectorizeImageTaskRequest;
       metadata?: GenerationTaskMetadata;
     }
+  | { type: "image_angle"; request: AngleImageTaskPayload; metadata?: GenerationTaskMetadata }
   | { type: "image_expand"; request: ExpandImageTaskRequest; metadata?: GenerationTaskMetadata }
   | {
       type: "image_decompose";
@@ -117,6 +122,17 @@ export function getRefundLedgerTypeForTaskType(
 
 export const probeImageDimensions = readVerifiedImageDimensions;
 
+export async function verifiedAngleSize(imageData: string) {
+  const outputSize = angleOutputSize(await probeImageDimensions(imageData));
+  if (!outputSize)
+    throw new GenerationTaskSubmissionError(
+      "Unsupported multi-angle image dimensions",
+      400,
+      "INVALID_ANGLE_DIMENSIONS",
+    );
+  return outputSize;
+}
+
 function quoteVideoReservation(request: GenerateVideoTaskRequest, runtime: QuoteRuntimeOptions) {
   return quoteVideoMicroUsd(
     {
@@ -140,6 +156,10 @@ export async function getTaskQuote(
   input: SubmitGenerationRequest,
   runtime: QuoteRuntimeOptions,
 ): Promise<PriceQuote | null> {
+  if (input.type === "image_angle") {
+    if (!input.request.outputSize) await verifiedAngleSize(input.request.imageData);
+    return isSelfHostMode() ? null : quoteFixedOperationMicroUsd("image-angle", runtime);
+  }
   if (input.type === "image_inpaint") {
     const dims = await probeImageDimensions(input.request.imageData);
     if (!isValidNanoBanana3MaskAspectRatio(dims.width, dims.height)) {
@@ -276,6 +296,7 @@ export function getProviderModel(input: SubmitGenerationRequest): string {
   if (input.type === "image_expand") {
     return EXPAND_MODEL_ID;
   }
+  if (input.type === "image_angle") return ANGLE_MODEL_ID;
   if (input.type === "image_inpaint") return INPAINT_PROVIDER_MODEL;
   if (input.type === "image_vectorize") return VECTORIZE_PROVIDER_MODEL;
   return BG_REMOVE_PROVIDER_MODEL;
@@ -362,6 +383,14 @@ export function buildRequestPayload(
         ...input.request,
         model: input.request.model ?? DEFAULT_DECOMPOSE_PROVIDER_MODEL,
       },
+    };
+  }
+  if (input.type === "image_angle") {
+    return {
+      operation: "angle",
+      inputPreparation: "media-v1",
+      ...(input.metadata ? { metadata: input.metadata } : {}),
+      payload: input.request,
     };
   }
   if (input.type === "image_expand") {
