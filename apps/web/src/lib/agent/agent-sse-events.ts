@@ -6,6 +6,8 @@ import {
   agentQuestionReceiptSchema,
   agentRunDoneSchema,
   agentSteeringAppliedSchema,
+  type EditFlowAction,
+  type FlowAgentEditResult,
 } from "@repo/shared";
 import { toast } from "sonner";
 import type { Editor } from "tldraw";
@@ -42,6 +44,16 @@ export interface CanvasActionAck {
     shapeIds: string[];
     taskId?: string;
   };
+  flowResult?: FlowAgentEditResult;
+}
+
+export interface FlowAgentHost {
+  projectId: string;
+  execute: (action: EditFlowAction) => {
+    success: boolean;
+    error?: string;
+    result: FlowAgentEditResult;
+  };
 }
 
 export interface AgentStreamRequest {
@@ -61,6 +73,7 @@ interface ProcessSSEEventOptions {
   executeCanvasAction?: ExecuteCanvasAction;
   request?: AgentStreamRequest;
   requestGenerationClearance?: () => Promise<void>;
+  flow?: FlowAgentHost;
 }
 
 const streamErrorSchema = z.object({
@@ -79,7 +92,7 @@ function readOptionalData(data: string): unknown {
 
 export async function processSSEEvent(
   raw: string,
-  editor: Editor,
+  editor: Editor | null,
   options: ProcessSSEEventOptions = {},
 ): Promise<CanvasActionAck | null> {
   let eventType = "";
@@ -97,7 +110,7 @@ export async function processSSEEvent(
 
   const store = useAgentStore.getState();
   if (options.request?.userId && options.request.userId !== getCurrentUserId()) return null;
-  const visibleProjectId = useAIStore.getState().projectId;
+  const visibleProjectId = options.flow?.projectId ?? useAIStore.getState().projectId;
   if (
     options.request &&
     (!store.isActiveRequest(options.request.projectId, options.request.requestId) ||
@@ -176,6 +189,14 @@ export async function processSSEEvent(
       const parsed = agentActionSchema.safeParse(readOptionalData(data));
       if (!parsed.success || parsed.data._type === "message") break;
       const action = parsed.data;
+      if (action._type === "edit_flow") {
+        const { runId, projectId, toolCallId } = action;
+        if (!options.flow || options.flow.projectId !== projectId)
+          return { runId, projectId, toolCallId, success: false, error: "Canvas is not open" };
+        const { success, error, result } = options.flow.execute(action);
+        return { runId, projectId, toolCallId, success, error, flowResult: result };
+      }
+      if (!editor) break;
       if (action._type === "generation_task_submitted") {
         store.addGenerationTaskToLastAssistant({
           taskId: action.taskId,
@@ -282,4 +303,28 @@ export async function processSSEEvent(
     }
   }
   return null;
+}
+
+export async function readAgentEventFrames(
+  body: ReadableStream<Uint8Array>,
+  signal: AbortSignal,
+  handleFrame: (frame: string) => Promise<void>,
+): Promise<void> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    while (!signal.aborted) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const frames = buffer.split("\n\n");
+      buffer = frames.pop() || "";
+      for (const frame of frames) if (frame.trim()) await handleFrame(frame);
+    }
+    const rest = buffer + decoder.decode();
+    if (!signal.aborted && rest.trim()) await handleFrame(rest);
+  } finally {
+    reader.releaseLock();
+  }
 }

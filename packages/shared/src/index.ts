@@ -75,6 +75,7 @@ export * from "./schemas/media-reference";
 export * from "./schemas/mockup";
 export * from "./schemas/moodboard";
 export * from "./schemas/node-flow";
+export * from "./schemas/node-flow-agent";
 export * from "./schemas/node-flow-ai";
 export * from "./schemas/order";
 export const FLORENCE_OCR_ENDPOINT = "fal-ai/florence-2-large/ocr-with-region";

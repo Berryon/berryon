@@ -182,6 +182,7 @@ export function createNodeFlowHistory() {
       group = undefined;
       return restored;
     },
+    currentGroup: () => (past.length > 0 ? group : undefined),
     canUndo: () => past.length > 0,
     canRedo: () => future.length > 0,
   };

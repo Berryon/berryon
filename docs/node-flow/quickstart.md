@@ -4,7 +4,7 @@ On [Berryon Cloud](https://berryon.ai/flows), sign in and choose **New → Video
 
 On Docker, sign in locally and open [the bundled examples](http://localhost:8080/examples/). Choose **Orbit** or the product film. In **Film → Timeline**, edit the first caption, then choose **Export → Export film**. Keep the tab open and click **Download** when rendering finishes. Both projects include clips, so this requires no model keys.
 
-To start from scratch, sign in and open **Video** in the sidebar. A regular account can edit videos, use available templates and export a film. The editor works on Berryon Cloud and [local Docker installations](../self-hosting.md). Flow Agent is disabled. You decide which nodes to run.
+To start from scratch, sign in and open **Video** in the sidebar. A regular account can edit videos, use available templates and export a film. The editor works on Berryon Cloud and [local Docker installations](../self-hosting.md). You decide which nodes to run.
 
 ## Try it with your own clip
 
@@ -31,6 +31,14 @@ When the **Templates** gallery has no published films, it offers three starter p
 | Narrated short | Text → Video and Text → Audio | Use the script for a shot and its narration. Upload a recording or choose a voice. Attach the audio to the shot in the timeline before exporting. |
 
 Use **Fit view** to find off-screen nodes. A connection supplies context to the next step. Editing text does not rerun downstream models. If a shot is missing from an edited timeline, use its add-shot control. Existing clips can be reused.
+
+## Ask the Flow Agent
+
+Open **Flow Agent** at the top right and describe a workflow or a change, such as “Build a three-shot rain scene with a character reference” or “Make shot 3 a night scene”. Select nodes first to say “these”.
+
+- The agent adds, connects and rewrites nodes directly on the canvas. **Undo these changes** or Cmd/Ctrl+Z reverts a whole turn.
+- It never starts a generation, changes models or deletes your nodes. If you edit a node while it works, your version stays.
+- Canvas text, titles and prompts are sent to the configured language model. Media files are not. On Cloud each turn is billed by model usage.
 
 ## Before using an AI model
 

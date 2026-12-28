@@ -4,8 +4,12 @@ import { projects } from "../db/schema";
 import { storeMediaKeys } from "./media-storage-normalize";
 
 /** Both the project route and showcase clones supply validated createProjectSchema data. */
-export async function createProject(userId: string, data: CreateProject) {
-  const [project] = await db
+export async function createProject(
+  userId: string,
+  data: CreateProject,
+  writer: Pick<typeof db, "insert"> = db,
+) {
+  const [project] = await writer
     .insert(projects)
     .values({
       ...data,

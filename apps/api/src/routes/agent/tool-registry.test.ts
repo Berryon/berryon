@@ -89,6 +89,8 @@ describe("agent tool registry contract", () => {
       "web_fetch",
       ...expectedNames,
       "read_canvas",
+      "read_flow",
+      "edit_flow",
     ]);
     expect(agentToolDefinitions.map((tool) => tool.name)).toEqual([
       "web_search",

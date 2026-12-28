@@ -1,4 +1,8 @@
-import type { AgentContextInput } from "@repo/shared";
+import {
+  type AgentContextInput,
+  type FlowAgentEditResult,
+  flowAgentEditResultSchema,
+} from "@repo/shared";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { agentEvents } from "../../db/schema";
@@ -8,6 +12,7 @@ export interface CanvasActionAckResult {
   status: "success" | "error";
   error?: string;
   canvasContext?: AgentContextInput;
+  flowResult?: FlowAgentEditResult;
 }
 
 const SAFETY_POLL_FALLBACK_MS = 2_000;
@@ -43,7 +48,9 @@ export async function waitForCanvasActionAcks(input: {
         status?: unknown;
         error?: unknown;
         canvasContext?: unknown;
+        flowResult?: unknown;
       };
+      const flowResult = flowAgentEditResultSchema.safeParse(payload.flowResult);
       if (
         typeof payload.toolCallId === "string" &&
         requestedToolCallIds.has(payload.toolCallId) &&
@@ -55,6 +62,7 @@ export async function waitForCanvasActionAcks(input: {
           ...(payload.canvasContext && typeof payload.canvasContext === "object"
             ? { canvasContext: payload.canvasContext as AgentContextInput }
             : {}),
+          ...(flowResult.success ? { flowResult: flowResult.data } : {}),
         });
       }
     }

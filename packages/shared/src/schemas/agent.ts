@@ -11,6 +11,7 @@ import {
   generationTaskStatusSchema,
 } from "./generation-task";
 import { mediaReferenceSchema } from "./media-reference";
+import { editFlowActionSchema, flowAgentEditResultSchema } from "./node-flow-agent";
 
 export const AGENT_RUN_STATUSES = [
   "running",
@@ -248,6 +249,7 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
   generationTaskSubmittedActionSchema,
   createScriptActionSchema,
   updateScriptActionSchema,
+  editFlowActionSchema,
 ]);
 
 // --- Action status schema (SSE action_status events) ---
@@ -542,6 +544,7 @@ export const agentToolStatusEventSchema = agentEventBaseSchema.extend({
     mutatesCanvas: z.boolean().optional(),
     costsCredits: z.boolean().optional(),
     canvasContext: agentContextSchema.optional(),
+    flowResult: flowAgentEditResultSchema.optional(),
   }),
 });
 

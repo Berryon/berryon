@@ -849,7 +849,6 @@ function NodeFlowEditor({
           batchOpen={batchOpen}
           readDocument={flow.readDocument}
           conflict={flow.conflict}
-          onApplyFlowOperations={agentPanel.applyFlowOperations}
         />
         {account?.isAdmin && (
           <FlowShowcasePublishDialog

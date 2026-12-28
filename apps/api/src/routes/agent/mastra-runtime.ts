@@ -138,6 +138,7 @@ export async function runMastraAgentRuntime({
   moodboardContext,
   canvasShapeIds,
   canvasContext,
+  flowGraph,
   taskSummaries,
   enableCanvasHarness = false,
   contextBudget,
@@ -358,7 +359,7 @@ export async function runMastraAgentRuntime({
       });
     }
   }
-  const nativeSkills = getNativeSkills(request.selectedSkill);
+  const nativeSkills = flowGraph ? [] : getNativeSkills(request.selectedSkill);
   const toolSearch = createAgentToolSearchState({
     requestToolNames: request.tools.map((tool) => tool.name),
     includeAskUser: Boolean(questions),
@@ -436,6 +437,7 @@ export async function runMastraAgentRuntime({
     moodboardContext,
     canvasShapeIds: canvasShapeIds ? new Set(canvasShapeIds) : undefined,
     canvasContext,
+    flowGraph,
     taskSummaries,
     enableCanvasHarness,
     trustedUserText,
@@ -671,7 +673,7 @@ export async function runMastraAgentRuntime({
       ].join("\n\n"),
       model,
       workspace: buildAgentSkillsWorkspace(request.selectedSkill, nativeSkills),
-      inputProcessors: buildAgentSkillsProcessors(request.selectedSkill),
+      inputProcessors: flowGraph ? [] : buildAgentSkillsProcessors(request.selectedSkill),
       tools,
       // A narration tripwire short-circuits the remaining processors.
       outputProcessors: [countProcessor, questionGuard?.processor ?? protocolProcessor],
