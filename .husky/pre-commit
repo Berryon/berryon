@@ -13,5 +13,4 @@ run_pnpm check:cdn-image
 # Guard shape meta: must sanitize before passing to tldraw
 run_pnpm check:shape-meta
 
-run_pnpm --filter @repo/shared exec tsc --noEmit
-run_pnpm --filter @repo/api exec tsc --noEmit
+run_pnpm exec turbo run typecheck --filter=@repo/api

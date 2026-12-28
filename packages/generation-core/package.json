@@ -14,7 +14,7 @@
     "lint": "biome check .",
     "test": "vitest",
     "test:run": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit --checkers 1 --incremental --tsBuildInfoFile .turbo/typecheck/tsbuildinfo"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.12",

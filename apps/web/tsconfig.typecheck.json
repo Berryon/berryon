@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"],
+      "@repo/shared": ["../../packages/shared/src/index.ts"],
+      "@repo/api": ["../api/.turbo/typecheck/types/apps/api/src/index.d.ts"],
+      "@repo/api/client": ["../api/.turbo/typecheck/types/apps/api/src/client.d.ts"]
+    }
+  }
+}
