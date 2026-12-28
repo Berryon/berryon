@@ -1,7 +1,8 @@
-import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { PencilSimpleIcon, PlusIcon, SquaresFourIcon, TrashIcon } from "@phosphor-icons/react";
 import type { FlowTemplatePayload, FlowTemplateSummary, NodeFlowDocument } from "@repo/shared";
+import { MAX_FLOW_TEMPLATE_NODES } from "@repo/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,36 +11,22 @@ import { Textarea } from "@/components/ui/textarea";
 import { quietApi, unwrap } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import {
-  filterNodeFlowPublicTemplates,
-  getNodeFlowPublicTemplateFilterLabelKey,
-  NODE_FLOW_BUILTIN_TEMPLATES,
-  NODE_FLOW_PUBLIC_TEMPLATE_FILTERS,
-  type NodeFlowBuiltinTemplate,
-  type NodeFlowPublicTemplateFilter,
-  summarizeNodeFlowTemplateTypes,
-} from "@/lib/node-flow-builtin-templates";
-import {
   applyNodeFlowTemplate,
   extractNodeFlowTemplate,
   getNodeFlowTemplateApplyErrorKey,
   resolveNodeFlowTemplateTargetIds,
 } from "@/lib/node-flow-template";
-import { buildNodeFlowTemplatePreview } from "@/lib/node-flow-template-preview";
-import { hasOpenRadixOverlay, isEditableKeyboardTarget } from "@/lib/overlay-keyboard";
+import { hasOpenRadixOverlay } from "@/lib/overlay-keyboard";
+
 import type { useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
-import { FlowIcon } from "./flow-icons";
+
 import { isComposingKey } from "./ime-keyboard";
-import { NodeFlowTemplateLayoutPreview } from "./template-layout-preview";
-import {
-  formatNodeFlowTemplateTypeSummary,
-  NodeFlowTemplateTypePreview,
-} from "./template-type-preview";
-import { nodeFlowWheelGuard } from "./wheel-guard";
-import "./templates.css";
 
 type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;
 
-interface NodeFlowTemplatesPanelProps {
+export interface NodeFlowTemplatesPanelProps {
+  search?: string;
+  disabled?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   document: NodeFlowDocument;
@@ -49,6 +36,7 @@ interface NodeFlowTemplatesPanelProps {
 }
 
 interface TemplateDraft {
+  canvasIds?: string[];
   /** `null` creates a template from the current selection; otherwise edits that template. */
   id: string | null;
   name: string;
@@ -74,23 +62,16 @@ function stripTemplateRuns(payload: FlowTemplatePayload): FlowTemplatePayload {
   };
 }
 
-/**
- * Flow template library (matrix AS12/AS13/AS14/OR07 UI), docked on the left next to the rail.
- *
- * Reads and writes templates through the API only. The canvas document is read for extracting a
- * selection and written only when applying a template: one `editor.commit` inserts the template
- * nodes/edges/runs, so applying stays a single undo step. No generation, asset or credit changes.
- */
 export function NodeFlowTemplatesPanel({
   open,
   onOpenChange,
   document,
   editor,
   createIntent,
+  search = "",
+  disabled = false,
 }: NodeFlowTemplatesPanelProps) {
   const { t, i18n } = useTranslation("nodeFlow");
-  const titleId = useId();
-  const panelRef = useRef<HTMLElement>(null);
   const client = useQueryClient();
   const { data: session, isPending: sessionPending } = useSession();
   const ownerId = !sessionPending && session?.user.id ? session.user.id : null;
@@ -101,20 +82,16 @@ export function NodeFlowTemplatesPanel({
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [applyingId, setApplyingId] = useState<string | null>(null);
-  const [publicCategory, setPublicCategory] = useState<NodeFlowPublicTemplateFilter>("all");
-  const live = useRef({ mounted: true, open });
+  const live = useRef({ mounted: true, open, disabled });
   const consumedIntentNonce = useRef<number | null>(null);
   live.current.open = open;
+  live.current.disabled = disabled;
   useEffect(() => {
     live.current.mounted = true;
     return () => {
       live.current.mounted = false;
     };
   }, []);
-  // Opening moves focus into the panel so Escape closes it right away.
-  useEffect(() => {
-    if (open) panelRef.current?.focus();
-  }, [open]);
   useEffect(() => {
     if (!open || !createIntent || consumedIntentNonce.current === createIntent.nonce) return;
     consumedIntentNonce.current = createIntent.nonce;
@@ -129,18 +106,11 @@ export function NodeFlowTemplatesPanel({
     queryFn: ({ signal }) =>
       unwrap(quietApi.api["flow-templates"].list.$post({ json: {} }, { init: { signal } })),
   });
-  const publicTemplatesQuery = useQuery({
-    queryKey: ["flow-templates", "public"],
-    enabled: open,
-    retry: false,
-    networkMode: "always",
-    queryFn: ({ signal }) =>
-      unwrap(quietApi.api["flow-templates"].public.$post({ json: {} }, { init: { signal } })),
-  });
-  // The curated local list keeps the section usable while the request loads or if it fails.
-  const publicTemplates = publicTemplatesQuery.data?.items ?? NODE_FLOW_BUILTIN_TEMPLATES;
-  const filteredPublicTemplates = filterNodeFlowPublicTemplates(publicTemplates, publicCategory);
-  const items = active ? templates.data?.items : undefined;
+  const items = active
+    ? templates.data?.items.filter((item) =>
+        `${item.name} ${item.description}`.toLowerCase().includes(search.trim().toLowerCase()),
+      )
+    : undefined;
   const language = i18n.resolvedLanguage ?? i18n.language ?? "en";
   const dateTimeFormatter = new Intl.DateTimeFormat(language, {
     dateStyle: "medium",
@@ -150,7 +120,7 @@ export function NodeFlowTemplatesPanel({
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? "" : dateTimeFormatter.format(date);
   };
-  const busy = saving || deleting || applyingId !== null;
+  const busy = disabled || saving || deleting || applyingId !== null;
   const changeOpen = (next: boolean) => {
     if (!next) {
       setDraft(null);
@@ -188,11 +158,11 @@ export function NodeFlowTemplatesPanel({
     formOpen: draft?.id === null,
     intentActive: intentForm,
     intentNodeIds: createIntent?.nodeIds,
-    selectedIds: editor.selectedIds,
+    selectedIds: draft?.canvasIds ?? editor.selectedIds,
   });
   const canSave =
     !!draft &&
-    targetIds.length > 0 &&
+    (draft.id !== null || targetIds.length > 0) &&
     draft.name.trim().length > 0 &&
     draft.name.trim().length <= TEMPLATE_NAME_LIMIT &&
     draft.description.trim().length <= TEMPLATE_DESCRIPTION_LIMIT &&
@@ -240,7 +210,7 @@ export function NodeFlowTemplatesPanel({
       if (live.current.mounted) setSaving(false);
     }
   };
-  const applyPayload = (payload: FlowTemplatePayload, successMessage?: string) => {
+  const applyPayload = (payload: FlowTemplatePayload) => {
     const prepared = stripTemplateRuns(payload);
     const anchor = editor.viewportCenter();
     try {
@@ -258,8 +228,7 @@ export function NodeFlowTemplatesPanel({
       toast.error(t("template.applyFailed"));
       return false;
     }
-    if (successMessage) toast.success(successMessage);
-    // My templates keep closing without a toast; public templates pass an explicit success copy.
+
     changeOpen(false);
     return true;
   };
@@ -268,22 +237,10 @@ export function NodeFlowTemplatesPanel({
     setApplyingId(id);
     try {
       const detail = await unwrap(quietApi.api["flow-templates"].get.$post({ json: { id } }));
-      if (!live.current.mounted) return;
+      if (!live.current.mounted || !live.current.open || live.current.disabled) return;
       applyPayload(detail.payload);
     } catch {
       if (live.current.mounted) toast.error(t("template.applyFailed"));
-    } finally {
-      if (live.current.mounted) setApplyingId(null);
-    }
-  };
-  const applyBuiltinTemplate = async (template: NodeFlowBuiltinTemplate) => {
-    if (busy) return;
-    setApplyingId(template.id);
-    try {
-      // Let the applying label paint before the synchronous undoable commit runs.
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-      if (!live.current.mounted || !live.current.open) return;
-      applyPayload(template.payload, t("template.publicApplied"));
     } finally {
       if (live.current.mounted) setApplyingId(null);
     }
@@ -304,92 +261,25 @@ export function NodeFlowTemplatesPanel({
     }
   };
 
-  const typeLabels = {
-    image: t("nodeSearch.typeImage"),
-    video: t("nodeSearch.typeVideo"),
-    text: t("nodeSearch.typeText"),
-    audio: t("nodeSearch.typeAudio"),
-  };
-  const renderTemplatePreview = (template: NodeFlowBuiltinTemplate) => {
-    const counts = summarizeNodeFlowTemplateTypes(template.payload.nodes);
-    return (
-      <NodeFlowTemplateTypePreview
-        counts={counts}
-        labels={typeLabels}
-        ariaLabel={t("template.previewTypes", {
-          summary: formatNodeFlowTemplateTypeSummary(counts, typeLabels),
-        })}
-      />
-    );
-  };
+  const canSelectAll =
+    document.nodes.length > 0 && document.nodes.length <= MAX_FLOW_TEMPLATE_NODES;
+  const saveSelection = (
+    <Button
+      type="button"
+      variant="ghost"
+      className="text-xs"
+      size="sm"
+      disabled={busy}
+      onClick={startCreate}
+    >
+      <PlusIcon aria-hidden />
+      {t("template.saveSelection")}
+    </Button>
+  );
   const listView = (
     <>
-      <div className="mt-1 min-h-0 flex-1 overflow-y-auto">
-        <section aria-label={t("template.publicTitle")}>
-          <p className="text-sm font-medium">{t("template.publicTitle")}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">{t("template.publicHint")}</p>
-          <fieldset
-            className="mt-2 flex flex-wrap gap-1.5 border-0 p-0"
-            aria-label={t("template.publicTitle")}
-          >
-            {NODE_FLOW_PUBLIC_TEMPLATE_FILTERS.map((filter) => (
-              <Button
-                key={filter}
-                type="button"
-                size="sm"
-                variant={publicCategory === filter ? "secondary" : "ghost"}
-                aria-pressed={publicCategory === filter}
-                onClick={() => setPublicCategory(filter)}
-              >
-                {t(getNodeFlowPublicTemplateFilterLabelKey(filter))}
-              </Button>
-            ))}
-          </fieldset>
-          <ul className="mt-2 flex flex-col gap-2">
-            {filteredPublicTemplates.map((template) => (
-              <li
-                key={template.id}
-                className="flex items-center gap-3 rounded-xl border border-border bg-card/60 p-2.5"
-              >
-                <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
-                  <NodeFlowTemplateLayoutPreview
-                    preview={buildNodeFlowTemplatePreview(template.payload)}
-                    label={t("template.previewLayout", { name: t(template.nameKey) })}
-                  />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                    <span className="truncate">{t(template.nameKey)}</span>
-                    <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">
-                      {t(template.categoryKey)}
-                    </span>
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {t("template.nodeCount", { count: template.payload.nodes.length })}
-                    {` · ${t(template.descriptionKey)}`}
-                  </p>
-                  {renderTemplatePreview(template)}
-                </div>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => void applyBuiltinTemplate(template)}
-                >
-                  {applyingId === template.id ? t("template.loading") : t("template.apply")}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <div className="mt-4 flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">{t("template.myTitle")}</p>
-          <Button type="button" size="sm" disabled={busy} onClick={startCreate}>
-            <PlusIcon aria-hidden className="size-4" />
-            {t("template.saveSelection")}
-          </Button>
-        </div>
+      <div className="space-y-2">
+        {editor.selectedIds.length > 0 && !!items?.length && saveSelection}
         {(sessionPending || (active && templates.isPending)) && (
           <p className="py-8 text-center text-sm text-muted-foreground">{t("template.loading")}</p>
         )}
@@ -407,9 +297,42 @@ export function NodeFlowTemplatesPanel({
           </div>
         )}
         {active && templates.isSuccess && (items?.length ?? 0) === 0 && (
-          <div className="py-8 text-center">
-            <p className="text-sm text-foreground">{t("template.empty")}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t("template.emptyHint")}</p>
+          <div className="flex flex-col items-center gap-2 px-3 py-12 text-center">
+            <SquaresFourIcon className="mb-1 size-6 text-muted-foreground" />
+            <p className="text-[13px] font-medium">
+              {t(search ? "library.noResults" : "template.empty")}
+            </p>
+            {!search && (
+              <>
+                <p className="text-xs leading-5 text-muted-foreground">{t("template.emptyHint")}</p>
+                {editor.selectedIds.length ? (
+                  saveSelection
+                ) : (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="mt-1 text-xs"
+                    disabled={busy}
+                    onClick={() => {
+                      if (!canSelectAll) {
+                        changeOpen(false);
+                        return;
+                      }
+                      setIntentForm(false);
+                      setDraft({
+                        id: null,
+                        name: "",
+                        description: "",
+                        canvasIds: document.nodes.map((n) => n.id),
+                      });
+                    }}
+                  >
+                    {t(canSelectAll ? "template.useCanvas" : "library.back")}
+                  </Button>
+                )}
+              </>
+            )}
           </div>
         )}
         <ul className="mt-3 flex flex-col gap-2">
@@ -419,7 +342,7 @@ export function NodeFlowTemplatesPanel({
               className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/60 p-2.5"
             >
               <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
-                <FlowIcon name="templates" aria-hidden className="size-4" />
+                <SquaresFourIcon aria-hidden className="size-4" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{template.name}</p>
@@ -430,8 +353,8 @@ export function NodeFlowTemplatesPanel({
                 </p>
               </div>
               {deleteTarget === template.id ? (
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <p className="max-w-44 text-xs text-muted-foreground">
+                <div className="flex w-full flex-wrap items-center gap-1.5">
+                  <p className="w-full text-xs text-muted-foreground">
                     {t("template.deleteConfirm")}
                   </p>
                   <Button
@@ -468,6 +391,7 @@ export function NodeFlowTemplatesPanel({
                     type="button"
                     variant="ghost"
                     size="icon"
+                    className="size-7"
                     aria-label={t("template.rename")}
                     disabled={busy}
                     onClick={() => startRename(template)}
@@ -478,6 +402,7 @@ export function NodeFlowTemplatesPanel({
                     type="button"
                     variant="ghost"
                     size="icon"
+                    className="size-7"
                     aria-label={t("template.delete")}
                     disabled={busy}
                     onClick={() => setDeleteTarget(template.id)}
@@ -507,6 +432,7 @@ export function NodeFlowTemplatesPanel({
         </label>
         <Input
           id="nf-template-name"
+          className="h-9 rounded-xl bg-muted/40 px-3 text-[13px] md:text-[13px] focus-visible:ring-1 focus-visible:ring-foreground/30 focus-visible:ring-offset-0"
           autoFocus
           value={draft.name}
           maxLength={TEMPLATE_NAME_LIMIT}
@@ -530,7 +456,7 @@ export function NodeFlowTemplatesPanel({
           aria-label={t("template.description")}
           placeholder={t("template.descriptionPlaceholder")}
           disabled={saving}
-          className="min-h-20"
+          className="min-h-20 rounded-xl bg-muted/40 px-3 text-[13px] md:text-[13px] focus-visible:ring-1 focus-visible:ring-foreground/30 focus-visible:ring-offset-0"
           onChange={(event) => updateDraft({ description: event.target.value })}
         />
       </div>
@@ -565,7 +491,6 @@ export function NodeFlowTemplatesPanel({
       event.repeat ||
       event.defaultPrevented ||
       isComposingKey(event.nativeEvent) ||
-      isEditableKeyboardTarget(event.target) ||
       hasOpenRadixOverlay() ||
       saving
     )
@@ -573,6 +498,7 @@ export function NodeFlowTemplatesPanel({
     event.preventDefault();
     // A form or delete confirmation steps back to the list before the panel closes.
     if (draft || deleteTarget) {
+      event.currentTarget.closest<HTMLElement>('[role="tabpanel"]')?.focus({ preventScroll: true });
       setDraft(null);
       setIntentForm(false);
       setDeleteTarget(null);
@@ -583,34 +509,19 @@ export function NodeFlowTemplatesPanel({
 
   if (!open) return null;
   return (
-    <aside
-      ref={(element) => {
-        panelRef.current = element;
-        return nodeFlowWheelGuard(element);
-      }}
-      tabIndex={-1}
-      className="nf-templates nodrag nopan nowheel"
-      data-left-panel="templates"
-      data-canvas-shortcuts="off"
-      aria-labelledby={titleId}
-      onKeyDown={handleKeyDown}
-    >
-      <div className="nf-templates-header">
-        <h2 id={titleId}>
-          {draft ? t(draft.id ? "template.rename" : "template.saveSelection") : t("template.title")}
-        </h2>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={t("close")}
-          disabled={saving}
-          onClick={() => changeOpen(false)}
-        >
-          <FlowIcon name="shortcut-close" aria-hidden className="size-4" />
-        </Button>
-      </div>
-      <div className="nf-templates-body">{draft ? formView : listView}</div>
-    </aside>
+    <fieldset className="min-w-0" aria-label={t("template.myTitle")} onKeyDown={handleKeyDown}>
+      {draft && (
+        <h3 className="mb-3 text-[13px] font-medium">
+          {t(
+            draft.id
+              ? "template.rename"
+              : draft.canvasIds
+                ? "template.useCanvas"
+                : "template.saveSelection",
+          )}
+        </h3>
+      )}
+      {draft ? formView : listView}
+    </fieldset>
   );
 }

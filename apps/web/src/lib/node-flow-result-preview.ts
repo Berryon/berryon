@@ -7,7 +7,8 @@ import {
   nodeFlowRunMediaType,
   videoEditDuration,
 } from "@repo/shared";
-import { getNodeFlowNodeSize, isNodeFlowNodeLocked } from "./node-flow";
+import { isNodeFlowNodeLocked } from "./node-flow";
+import { getNodeFlowRatioSize } from "./node-flow-node-size";
 
 type Dimensions = { width: number; height: number };
 export interface NodeFlowResultPreviewSnapshot {
@@ -78,25 +79,10 @@ function validDimensions(dimensions?: Partial<Dimensions>): dimensions is Dimens
   );
 }
 
-/** Both result selection and temporary previews preserve horizontal center and bottom. */
+/** A frame changes shape from its top left corner, so columns stay aligned. */
 export function getNodeFlowResultGeometry(node: NodeFlowNode, dimensions?: Partial<Dimensions>) {
-  if (!validDimensions(dimensions))
-    return { position: node.position, ...(node.size !== undefined && { size: node.size }) };
-  const ratio = dimensions.width / dimensions.height;
-  const size =
-    ratio >= 1
-      ? { width: Math.round(250 * ratio), height: 250 }
-      : { width: 250, height: Math.round(250 / ratio) };
-  if (size.width > 10_000 || size.height > 10_000)
-    return { position: node.position, ...(node.size !== undefined && { size: node.size }) };
-  const previous = getNodeFlowNodeSize(node);
-  return {
-    size,
-    position: {
-      x: node.position.x + (previous.width - size.width) / 2,
-      y: node.position.y + previous.height - size.height,
-    },
-  };
+  const size = validDimensions(dimensions) ? getNodeFlowRatioSize(dimensions) : node.size;
+  return { position: node.position, ...(size && { size }) };
 }
 
 function replaceNode(

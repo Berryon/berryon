@@ -1,10 +1,31 @@
-import * as Menu from "@radix-ui/react-dropdown-menu";
-import { NODE_FLOW_PIN_COLORS, type NodeFlowNodePin, type NodeFlowPinColor } from "@repo/shared";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  ArrowClockwiseIcon,
+  ArrowCounterClockwiseIcon,
+  BoundingBoxIcon,
+  ClipboardIcon,
+  CopyIcon,
+  CopySimpleIcon,
+  DownloadSimpleIcon,
+  FolderIcon,
+  FolderPlusIcon,
+  PlusIcon,
+  SelectionSlashIcon,
+  TrashIcon,
+  UploadSimpleIcon,
+} from "@phosphor-icons/react";
+import type { NodeFlowNodePin } from "@repo/shared";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { isComposingKey } from "@/lib/ime-keyboard";
-import { nextNodeFlowContextMenuIndex } from "@/lib/node-flow-context-menu";
 import {
   isNodeFlowContextMenuRowAvailable,
   type NodeFlowContextMenuAvailabilityState,
@@ -14,11 +35,7 @@ import {
   isNodeFlowShortcutTarget,
   nodeFlowMenuShortcut,
 } from "@/lib/node-flow-keys";
-import { useFlowMenuPosition } from "./create-menu-position";
-import "./workbench.css";
-import "./context-menu.css";
-import "./pin-badge.css";
-
+import { useOptionalNodeFlowUI } from "./context";
 export type NodeFlowContextAction =
   | "copy"
   | "paste"
@@ -42,6 +59,7 @@ export type NodeFlowContextAction =
   | "pin-orange"
   | "pin-clear";
 export interface NodeFlowContextMenuProps {
+  projectId?: string;
   open?: boolean;
   point: { x: number; y: number };
   nodeId?: string;
@@ -57,297 +75,144 @@ export interface NodeFlowContextMenuProps {
   canGroup?: boolean;
   /** Group id owning the context node; enables "ungroup" in the node menu. */
   groupedNodeId?: string | null;
-  /** Persisted pin of the context node; the matching color row renders the active check. */
   nodePin?: NodeFlowNodePin | null;
   onAction: (action: NodeFlowContextAction) => void;
   onClose: () => void;
 }
 
-export function NodeFlowContextMenu({
-  open = true,
-  point,
-  nodeId,
-  nodeType,
-  canDelete = true,
-  canPaste,
-  canUndo,
-  canRedo,
-  hasMedia = false,
-  canSave = false,
-  canCopyMedia = false,
-  canGroup = false,
-  groupedNodeId = null,
-  nodePin = null,
-  onAction,
-  onClose,
-}: NodeFlowContextMenuProps) {
+const commandIcons = {
+  copy: CopyIcon,
+  duplicate: CopySimpleIcon,
+  paste: ClipboardIcon,
+  group: BoundingBoxIcon,
+  ungroup: SelectionSlashIcon,
+  delete: TrashIcon,
+  download: DownloadSimpleIcon,
+  save: FolderPlusIcon,
+  assets: FolderIcon,
+  add: PlusIcon,
+  upload: UploadSimpleIcon,
+  undo: ArrowCounterClockwiseIcon,
+  redo: ArrowClockwiseIcon,
+};
+type Command = keyof typeof commandIcons;
+export function NodeFlowContextMenu(props: NodeFlowContextMenuProps) {
+  const { open = true, point, nodeId, onAction, onClose } = props;
   const { t } = useTranslation("nodeFlow");
-  const [highlighted, setHighlighted] = useState<Record<"node" | "pane", NodeFlowContextAction>>({
-    node: "save",
-    pane: "upload",
-  });
-  const canvasFocus = useRef<Element | null>(null);
-  const restoreOpeningFocus = useRef(false);
-  const [content, setContent] = useState<HTMLDivElement | null>(null);
-  const position = useFlowMenuPosition(point, open ? content : null);
-  useLayoutEffect(() => {
-    restoreOpeningFocus.current = open;
-    if (open) canvasFocus.current = document.activeElement;
-  }, [open]);
-  const scope = nodeId ? "node" : "pane";
-  const highlight = (action: NodeFlowContextAction) =>
-    setHighlighted((current) =>
-      current[scope] === action ? current : { ...current, [scope]: action },
-    );
-  const pinRow = (action: NodeFlowContextAction, label: string, color?: NodeFlowPinColor) => {
-    // The clear row has no color; only a real color can be the persisted pin. Keeping the row
-    // state purely visual means the row still dispatches its frozen `pin-*` action when clicked.
-    const active = color !== undefined && color === nodePin?.color;
-    return (
-      <Menu.Item
-        key={action}
-        className="nf-menu-context-row nf-menu-pin-row"
-        data-context-action={action}
-        data-context-highlighted={highlighted[scope] === action || undefined}
-        data-pin-color={color}
-        data-pin-active={active ? "true" : undefined}
-        aria-current={active ? "true" : undefined}
-        onPointerMove={(event) => {
-          event.preventDefault();
-          highlight(action);
-        }}
-        onPointerLeave={(event) => event.preventDefault()}
-        onFocus={() => highlight(action)}
-        onSelect={() => {
-          onAction(action);
-          onClose();
-        }}
-      >
-        {color && <span className={`nf-pin-swatch nf-pin-${color}`} aria-hidden="true" />}
-        {label}
-        {active && (
-          <span className="nf-menu-pin-check" aria-hidden="true">
-            ✓
-          </span>
-        )}
-      </Menu.Item>
-    );
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const ui = useOptionalNodeFlowUI();
+  const state: NodeFlowContextMenuAvailabilityState = props;
+  const available = (action: Command) =>
+    isNodeFlowContextMenuRowAvailable(action, state) &&
+    (action !== "delete" || props.canDelete !== false);
+  const chosen = (...commands: Command[]) => commands.filter(available);
+  const primary = nodeId
+    ? chosen("copy", "duplicate", "paste", "group", "ungroup")
+    : chosen("add", "upload", "assets");
+  const secondary = nodeId ? chosen("save", "download") : chosen("paste", "undo", "redo");
+  const mod =
+    typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
+  const shortcuts: Partial<Record<Command, string>> = {
+    copy: `${mod}C`,
+    paste: `${mod}V`,
+    duplicate: `${mod}D`,
+    undo: `${mod}Z`,
+    redo: `${mod}Shift+Z`,
+    delete: "⌫",
   };
-  const pinColorLabel = (color: NodeFlowPinColor) =>
-    t(`pin.color${color[0].toUpperCase()}${color.slice(1)}`);
   useEffect(() => {
-    if (!open || !content) return;
-    // Focus is restored to the canvas, so Radix's own menu keyboard handling never sees these
-    // keys; the capture listener drives the same highlight state the pointer handlers use.
+    if (!open) return;
     const handler = (event: KeyboardEvent) => {
       if (
         event.defaultPrevented ||
         isComposingKey(event) ||
-        !isNodeFlowShortcutTarget(event.target, content)
+        !isNodeFlowShortcutTarget(event.target, menu.current)
       )
         return;
       if (isNodeFlowNativePasteKey(event)) {
-        // Leave the key to the browser: its native `paste` event needs no clipboard permission.
-        // The canvas ignores paste events while a menu is open, so close it synchronously,
-        // before the browser dispatches `paste` for this keystroke.
-        if (!event.repeat) flushSync(onClose);
+        if (!event.repeat) {
+          if (
+            document.activeElement instanceof HTMLElement &&
+            menu.current?.contains(document.activeElement)
+          )
+            document.activeElement.blur();
+          flushSync(onClose);
+        }
         return;
       }
-      const key = event.key;
-      const shortcut = nodeFlowMenuShortcut(event);
-      if (!shortcut && !["ArrowDown", "ArrowUp", "Enter", "Escape"].includes(key)) return;
-      const items = Array.from(
-        content.querySelectorAll<HTMLElement>('[role="menuitem"][data-context-action]'),
-      );
-      const actions = items.map(
-        (item) => item.dataset.contextAction as NodeFlowContextAction | undefined,
-      );
-      const currentIndex = actions.indexOf(shortcut ?? highlighted[scope]);
-      const index = currentIndex === -1 ? null : currentIndex;
-      if (key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        onClose();
-        return;
-      }
-      if (shortcut || key === "Enter") {
-        if (index === null) return;
-        event.preventDefault();
-        event.stopPropagation();
-        if (event.repeat) return;
-        const item = items[index];
-        if (!item || item.getAttribute("aria-disabled") === "true") return;
-        const action = actions[index];
-        if (!action) return;
-        onAction(action);
-        onClose();
-        return;
-      }
-      const next = nextNodeFlowContextMenuIndex(
-        {
-          count: items.length,
-          current: index,
-          available: items.map((item) => item.getAttribute("aria-disabled") !== "true"),
-        },
-        key === "ArrowDown" ? 1 : -1,
-      );
-      if (next === null) return;
-      const action = actions[next];
-      if (!action) return;
+      const command = nodeFlowMenuShortcut(event);
+      if (!command) return;
       event.preventDefault();
       event.stopPropagation();
-      items[next]?.scrollIntoView({ block: "nearest" });
-      setHighlighted((current) => ({ ...current, [scope]: action }));
+      if (event.repeat || !menu.current?.querySelector(`[data-context-action="${command}"]`))
+        return;
+      onAction(command);
+      onClose();
     };
     window.addEventListener("keydown", handler, true);
     return () => window.removeEventListener("keydown", handler, true);
-  }, [content, highlighted, onAction, onClose, open, scope]);
-  const availabilityState: NodeFlowContextMenuAvailabilityState = {
-    nodeId,
-    nodeType,
-    hasMedia,
-    canSave,
-    canCopyMedia,
-    canPaste,
-    canGroup,
-    groupedNodeId,
-    canUndo,
-    canRedo,
+  }, [open, onAction, onClose]);
+  const row = (action: Command) => {
+    const Icon = commandIcons[action];
+    const handoff = action === "save" || action === "assets" || action === "add";
+    return (
+      <DropdownMenuItem
+        key={action}
+        data-context-action={action}
+        className={
+          action === "delete"
+            ? "text-[13px] text-destructive focus:text-destructive"
+            : "text-[13px]"
+        }
+        onSelect={handoff ? undefined : () => onAction(action)}
+        onSelectAfterClose={handoff ? () => onAction(action) : undefined}
+      >
+        <Icon />
+        {t(`context.${action}`)}
+        {shortcuts[action] && <DropdownMenuShortcut>{shortcuts[action]}</DropdownMenuShortcut>}
+      </DropdownMenuItem>
+    );
   };
-  const row = (
-    action: NodeFlowContextAction,
-    shortcut?: string,
-    available = isNodeFlowContextMenuRowAvailable(action, availabilityState),
-  ) => (
-    <Menu.Item
-      key={action}
-      className="nf-menu-context-row"
-      aria-disabled={!available}
-      data-context-action={action}
-      data-context-highlighted={highlighted[scope] === action || undefined}
-      data-unavailable={
-        (!available && ["delete", "paste", "undo", "redo"].includes(action)) || undefined
-      }
-      onPointerMove={(event) => {
-        // Reference context menus retain canvas focus and remember the hovered command.
-        event.preventDefault();
-        highlight(action);
-      }}
-      onPointerLeave={(event) => event.preventDefault()}
-      onFocus={() => highlight(action)}
-      onSelect={(event) => {
-        if (!available) return event.preventDefault();
-        onAction(action);
-        onClose();
-      }}
-    >
-      {t(`context.${action}`)}
-      {shortcut && <span className="nf-menu-shortcut">{shortcut}</span>}
-    </Menu.Item>
-  );
   return (
-    <Menu.Root
+    <DropdownMenu
+      handoffScope={props.projectId ?? ui?.projectId}
       open={open}
       modal={false}
-      onOpenChange={(open) => {
-        if (!open) onClose();
+      onOpenChange={(next) => {
+        if (!next) onClose();
       }}
     >
-      <Menu.Trigger
-        key={position ? `${position.x}:${position.y}` : undefined}
-        className="nf-menu-point"
+      <DropdownMenuTrigger
+        ref={setTrigger}
         tabIndex={-1}
-        style={{ left: position?.x ?? point.x, top: position?.y ?? point.y }}
         aria-label={t("selectionActions")}
+        className="pointer-events-none fixed size-0 opacity-0"
+        style={{ left: point.x, top: point.y }}
       />
-      <Menu.Content
-        className="nf-menu nf-menu-context nodrag nowheel"
-        ref={setContent}
-        style={{
-          visibility: position ? "visible" : "hidden",
-          transformOrigin: position?.transformOrigin,
-        }}
+      <DropdownMenuContent
+        ref={menu}
         align="start"
-        side="bottom"
-        avoidCollisions={false}
         sideOffset={0}
-        onFocusCapture={(event) => {
-          if (!restoreOpeningFocus.current || event.target !== event.currentTarget) return;
-          restoreOpeningFocus.current = false;
-          const content = event.currentTarget;
-          const target = canvasFocus.current;
-          // Restore after Radix finishes its capture bookkeeping, including Tab's start point.
-          queueMicrotask(() => {
-            if (!content.isConnected || content.dataset.state !== "open") return;
-            if (target === document.body) {
-              const body = document.body;
-              const previous = body.getAttribute("tabindex");
-              body.setAttribute("tabindex", "-1");
-              body.focus({ preventScroll: true });
-              if (previous === null) body.removeAttribute("tabindex");
-              else body.setAttribute("tabindex", previous);
-            } else if (target instanceof HTMLElement || target instanceof SVGElement) {
-              target.focus({ preventScroll: true });
-            }
-            if (document.activeElement === content) content.blur();
-          });
-        }}
-        onFocusOutside={(event) => event.preventDefault()}
+        collisionBoundary={trigger?.closest(".node-flow-canvas")}
+        collisionPadding={10}
+        style={{ zIndex: 300 }}
+        className="nodrag nopan nowheel max-h-[var(--radix-dropdown-menu-content-available-height)] w-56 overflow-y-auto motion-reduce:animate-none!"
         onCloseAutoFocus={(event) => event.preventDefault()}
+        onEscapeKeyDown={(e) => {
+          if (e.repeat) e.preventDefault();
+        }}
       >
-        <div className="nf-menu-context-content">
-          {nodeId ? (
-            <>
-              {row("save")}
-              {hasMedia && (
-                <>
-                  <Menu.Separator className="nf-menu-separator" />
-                  <Menu.Group className="nf-menu-context-group">{row("download")}</Menu.Group>
-                </>
-              )}
-              <Menu.Group className="nf-menu-context-group">
-                {row("copy", "⌘C")}
-                {row("paste", "⌘V")}
-                {row("duplicate")}
-                {row("group")}
-                {row("ungroup")}
-              </Menu.Group>
-              <Menu.Separator className="nf-menu-separator" />
-              <Menu.Label className="nf-menu-pin-label">{t("pin.label")}</Menu.Label>
-              <div className="nf-menu-pin-grid">
-                {NODE_FLOW_PIN_COLORS.map((color) =>
-                  pinRow(`pin-${color}`, pinColorLabel(color), color),
-                )}
-              </div>
-              {pinRow("pin-clear", t("pin.clear"))}
-              <Menu.Separator className="nf-menu-separator" />
-              {row("delete", "⌫,del", canDelete)}
-              {(nodeType === "image" || canCopyMedia) && (
-                <>
-                  <Menu.Separator className="nf-menu-separator" />
-                  {row("copyMedia")}
-                </>
-              )}
-            </>
-          ) : (
-            <>
-              <Menu.Group className="nf-menu-context-group">
-                {row("upload")}
-                {row("assets")}
-              </Menu.Group>
-              <Menu.Separator className="nf-menu-separator" />
-              <Menu.Group className="nf-menu-context-group">{row("add")}</Menu.Group>
-              <Menu.Separator className="nf-menu-separator" />
-              <Menu.Group className="nf-menu-context-group">
-                {row("undo", "⌘Z")}
-                {row("redo", "⇧⌘Z")}
-              </Menu.Group>
-              <Menu.Separator className="nf-menu-separator" />
-              {row("paste", "⌘V")}
-            </>
-          )}
-        </div>
-      </Menu.Content>
-    </Menu.Root>
+        {primary.map(row)}
+        {secondary.length > 0 && <DropdownMenuSeparator />}
+        {secondary.map(row)}
+        {available("delete") && (
+          <>
+            <DropdownMenuSeparator />
+            {row("delete")}
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

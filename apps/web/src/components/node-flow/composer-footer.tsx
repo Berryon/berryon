@@ -1,6 +1,6 @@
-import { ArrowClockwiseIcon, ArrowUpIcon, SquareIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { BerryOrbit } from "@/components/common/berryon-loader";
+import { AgentSendButton } from "@/components/canvas/agent-composer-shell";
 
 export function ComposerFooter({ children }: { children: ReactNode }) {
   return (
@@ -9,12 +9,6 @@ export function ComposerFooter({ children }: { children: ReactNode }) {
     </div>
   );
 }
-
-const ICONS = {
-  run: <ArrowUpIcon className="size-4.5" weight="bold" />,
-  recover: <ArrowClockwiseIcon className="size-4.5" />,
-  stop: <SquareIcon className="size-4" weight="fill" />,
-};
 
 export function ComposerSubmit({
   kind,
@@ -25,7 +19,7 @@ export function ComposerSubmit({
   onClick,
   ...props
 }: {
-  kind: keyof typeof ICONS;
+  kind: "run" | "recover" | "stop";
   label: string;
   price?: string | null;
   disabled: boolean;
@@ -33,7 +27,7 @@ export function ComposerSubmit({
   onClick: () => void;
 } & Record<`data-${string}`, string | undefined>) {
   return (
-    <span className="flex shrink-0 items-center gap-2">
+    <span className="flex shrink-0 items-center gap-2" data-composer-submit={kind} {...props}>
       {price && (
         <span
           className="text-xs font-medium text-muted-foreground tabular-nums"
@@ -42,18 +36,16 @@ export function ComposerSubmit({
           {price}
         </span>
       )}
-      <button
-        type="button"
+      <AgentSendButton
+        working={kind === "stop"}
+        submitting={busy}
         disabled={disabled}
-        aria-busy={busy || undefined}
-        aria-label={label}
-        title={label}
-        onClick={onClick}
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40"
-        {...props}
-      >
-        {busy ? <BerryOrbit className="size-5" /> : ICONS[kind]}
-      </button>
+        stopDisabled={disabled}
+        label={label}
+        icon={kind === "recover" ? <ArrowClockwiseIcon className="size-5" /> : undefined}
+        onSend={onClick}
+        onStop={onClick}
+      />
     </span>
   );
 }

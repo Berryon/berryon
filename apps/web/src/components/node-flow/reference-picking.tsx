@@ -2,7 +2,6 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { nodeFlowWheelGuard } from "./wheel-guard";
-import "./reference-picking.css";
 
 export function NodeFlowReferencePickBanner({ onExit }: { onExit: () => void }) {
   const { t } = useTranslation("nodeFlow");

@@ -1,11 +1,17 @@
 import {
   type NodeFlowDocument,
   type NodeFlowGroup,
+  type NodeFlowNode,
   type NodeFlowStack,
   type NodeFlowTimeline,
   nodeFlowDocumentSchema,
 } from "@repo/shared";
 import { editIdleNodeFlow, isNodeFlowRunActive } from "./node-flow";
+
+type Point = NodeFlowNode["position"];
+type Size = NodeFlowNode["size"];
+const samePoint = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
+const sameSize = (a: Size, b: Size) => a?.width === b?.width && a?.height === b?.height;
 
 type GraphSnapshot = Pick<NodeFlowDocument, "nodes" | "edges"> & {
   groups?: NodeFlowGroup[];
@@ -149,7 +155,36 @@ export function createNodeFlowHistory() {
     return nodeFlowDocumentSchema.safeParse(idleValidated).success ? idleValidated : null;
   };
 
+  const absorbLayout = (before: NodeFlowDocument, after: NodeFlowDocument) => {
+    if (before.nodes === after.nodes) return;
+    const previous = new Map(before.nodes.map((node) => [node.id, node]));
+    const shifts = new Map(
+      after.nodes.flatMap((node) => {
+        const old = previous.get(node.id);
+        return old && (!samePoint(old.position, node.position) || !sameSize(old.size, node.size))
+          ? [[node.id, { old, node }] as const]
+          : [];
+      }),
+    );
+    if (!shifts.size) return;
+    for (const entry of [...past, ...future])
+      entry.nodes = entry.nodes.map((item) => {
+        const shift = shifts.get(item.id);
+        if (!shift) return item;
+        const { size, ...rest } = item;
+        const nextSize = sameSize(size, shift.old.size) ? shift.node.size : size;
+        return {
+          ...rest,
+          position: samePoint(item.position, shift.old.position)
+            ? shift.node.position
+            : item.position,
+          ...(nextSize && { size: nextSize }),
+        };
+      });
+  };
+
   return {
+    absorbLayout,
     reset() {
       past.length = 0;
       future.length = 0;
@@ -172,7 +207,10 @@ export function createNodeFlowHistory() {
       )
         return;
       // Automatic variant calibration must not add Undo steps or discard pending Redo.
-      if (editGroup === "image-load") return;
+      if (editGroup === "image-load") {
+        absorbLayout(before, after);
+        return;
+      }
       if (editGroup?.startsWith("audio-result:")) {
         const id = editGroup.slice("audio-result:".length);
         const result = after.nodes.find((node) => node.id === id);

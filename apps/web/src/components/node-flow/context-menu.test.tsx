@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test, { after, afterEach } from "node:test";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
-import { getCreateMenuPosition } from "./create-menu-position";
 
 const dom = installDomTestGlobals();
 const { cleanup, render, fireEvent } = await import("@testing-library/react");
@@ -36,7 +35,7 @@ function setup(nodeId?: string, canDelete = true, onAction?: (action: string) =>
 }
 
 test("node shortcuts share menu actions with pointer activation after canvas focus returns", () => {
-  const { actions, container } = setup("B");
+  const { actions } = setup("B");
   fireEvent.keyDown(document.body, { key: "Backspace" });
   fireEvent.keyDown(document.body, { key: "Delete" });
   fireEvent.keyDown(document.body, { key: "c", metaKey: true });
@@ -51,7 +50,7 @@ test("node shortcuts share menu actions with pointer activation after canvas foc
     "duplicate",
     "close",
   ]);
-  fireEvent.click(container.querySelector('[data-context-action="delete"]')!);
+  fireEvent.click(document.querySelector('[data-context-action="delete"]')!);
   assert.equal(actions[8], "delete");
 });
 
@@ -69,7 +68,7 @@ test("Cmd/Ctrl+V only closes the menu and leaves the key to the native paste eve
   });
   try {
     // Mirrors the canvas overlays: the menu's Paste action reads the async clipboard API.
-    const { actions, container } = setup("B", true, (action) => {
+    const { actions } = setup("B", true, (action) => {
       if (action === "paste") void navigator.clipboard.readText();
     });
     // `true`: not default-prevented, so the browser still dispatches its `paste` event.
@@ -79,7 +78,7 @@ test("Cmd/Ctrl+V only closes the menu and leaves the key to the native paste eve
     assert.deepEqual(actions, ["close", "close"]);
     assert.equal(reads, 0);
     // Choosing the Paste row itself still uses the async clipboard API.
-    fireEvent.click(container.querySelector('[data-context-action="paste"]')!);
+    fireEvent.click(document.querySelector('[data-context-action="paste"]')!);
     assert.deepEqual(actions.slice(0, 3), ["close", "close", "paste"]);
     assert.equal(reads, 1);
   } finally {
@@ -91,7 +90,7 @@ test("Cmd/Ctrl+V only closes the menu and leaves the key to the native paste eve
 test("locked deletes, IME keys, editable fields and other overlays never dispatch commands", () => {
   const { actions, container } = setup("B", false);
   fireEvent.keyDown(document.body, { key: "Delete" });
-  fireEvent.click(container.querySelector('[data-context-action="delete"]')!);
+  assert.equal(document.querySelector('[data-context-action="delete"]'), null);
   fireEvent.keyDown(document.body, { key: "c", ctrlKey: true, keyCode: 229 });
   fireEvent.keyDown(document.body, { key: "d", ctrlKey: true, repeat: true });
   for (const role of ["textbox", "menu", "dialog", "alertdialog", "listbox"]) {
@@ -111,19 +110,13 @@ test("pane shortcuts use history commands and never delete the prior selection",
   assert.deepEqual(actions, ["undo", "close", "redo", "close"]);
 });
 
-test("reported 569px menu and small resized windows keep both edges reachable", () => {
-  const menu = { offsetWidth: 240, offsetHeight: 569 };
-  for (const viewport of [
-    { width: 1470, height: 1033 },
-    { width: 350, height: 420 },
-  ]) {
-    for (const x of [0, viewport.width / 2, viewport.width]) {
-      for (const y of [0, 450, viewport.height]) {
-        const pos = getCreateMenuPosition({ x, y }, menu, viewport);
-        assert.ok(pos.x >= 12 && pos.x + menu.offsetWidth <= viewport.width - 12);
-        const height = Math.min(viewport.height - 24, menu.offsetHeight);
-        assert.ok(pos.y >= 12 && pos.y + height <= viewport.height - 12);
-      }
-    }
-  }
+test("the node menu omits unavailable commands, pin colors and duplicate clipboard actions", () => {
+  setup("text", false);
+  assert.deepEqual(
+    Array.from(document.querySelectorAll("[data-context-action]"), (item) =>
+      item.getAttribute("data-context-action"),
+    ),
+    ["copy", "duplicate", "paste"],
+  );
+  assert.equal(document.querySelector('[role="menuitem"][aria-disabled="true"]'), null);
 });

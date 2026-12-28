@@ -6,6 +6,14 @@ import { useEditor, useReadonly, useValue } from "tldraw";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import { getModelDisplayName } from "@/lib/model-display";
 import { useAgentStore } from "@/stores/use-agent-store";
+import {
+  MediaLabelDimensions,
+  MediaLabelIcon,
+  MediaLabelName,
+  mediaLabelColor,
+  mediaLabelRow,
+  zoomStable,
+} from "./media-label-view";
 
 interface MediaLabelProps {
   shapeId: TLShapeId;
@@ -18,19 +26,6 @@ interface MediaLabelProps {
   naturalHeight?: number | null;
   onRename?: (newName: string) => void;
 }
-
-// Zoom-invariant CSS dimensions driven by `--canvas-inv-zoom` on the canvas container so
-// panning and zooming trigger ZERO React re-renders across all media shapes.
-const ICON_SIZE = "calc(12px * var(--canvas-inv-zoom, 1))";
-const FONT_SIZE = "calc(12px * var(--canvas-inv-zoom, 1))";
-const SPACING = "calc(4px * var(--canvas-inv-zoom, 1))";
-const DOUBLE_SPACING = "calc(8px * var(--canvas-inv-zoom, 1))";
-const PADDING_X = "calc(2px * var(--canvas-inv-zoom, 1))";
-const PADDING_TOP = "calc(2px * var(--canvas-inv-zoom, 1))";
-const PADDING_BOTTOM = "calc(4px * var(--canvas-inv-zoom, 1))";
-const CHAT_BUTTON_SIZE = "calc(24px * var(--canvas-inv-zoom, 1))";
-const CHAT_BUTTON_INSET = "calc(8px * var(--canvas-inv-zoom, 1))";
-const RADIUS = "calc(6px * var(--canvas-inv-zoom, 1))";
 
 function MediaLabelImpl({
   shapeId,
@@ -70,7 +65,7 @@ function MediaLabelImpl({
     return ids.length === 1 && ids[0] === shapeId;
   }, [editor, shapeId]);
   const showDetails = isSelected || isHovered;
-  const labelColor = isSelected ? "rgba(255,255,255,0.96)" : "var(--color-text-3)";
+  const labelColor = mediaLabelColor(isSelected);
   const dimensions = naturalWidth && naturalHeight ? `${naturalWidth} × ${naturalHeight}` : null;
   const showAddToChat = type === "image" && isOnlySelected && !isReadonly;
 
@@ -133,20 +128,8 @@ function MediaLabelImpl({
         onPointerDownCapture={stopPointerToCanvas}
         onPointerDown={stopPointerToCanvas}
       >
-        <div
-          className="flex items-center"
-          style={{
-            gap: SPACING,
-            paddingLeft: PADDING_X,
-            paddingRight: PADDING_X,
-            paddingTop: PADDING_TOP,
-            paddingBottom: PADDING_BOTTOM,
-          }}
-        >
-          <Icon
-            className="shrink-0"
-            style={{ width: ICON_SIZE, height: ICON_SIZE, color: labelColor }}
-          />
+        <div className="flex items-center" style={mediaLabelRow}>
+          <MediaLabelIcon icon={Icon} color={labelColor} />
           <input
             ref={inputRef}
             type="text"
@@ -168,7 +151,7 @@ function MediaLabelImpl({
               }
             }}
             className="min-w-0 flex-1 border-none bg-transparent p-0 leading-tight outline-hidden"
-            style={{ fontSize: FONT_SIZE, color: labelColor }}
+            style={{ fontSize: zoomStable(12), color: labelColor }}
           />
         </div>
       </div>
@@ -178,56 +161,26 @@ function MediaLabelImpl({
   return (
     <div
       className="relative flex w-full items-center justify-between"
-      style={{ pointerEvents: isReadonly ? "none" : "all", gap: DOUBLE_SPACING }}
+      style={{ pointerEvents: isReadonly ? "none" : "all", gap: zoomStable(8) }}
       data-media-label=""
       onPointerDownCapture={stopPointerToCanvas}
       onPointerDown={stopPointerToCanvas}
     >
-      <button
+      <MediaLabelName
         ref={renameButtonRef}
-        type="button"
+        icon={Icon}
+        name={name}
+        color={labelColor}
         disabled={!canRename}
         aria-label={name || modelLabel || t("shapeMenu.rename")}
         onDoubleClick={handleDoubleClick}
         onClick={(event) => {
           if (event.detail === 0) handleDoubleClick(event);
         }}
-        className="flex min-w-0 items-center"
         title={modelLabel || undefined}
-        style={{
-          gap: SPACING,
-          paddingLeft: PADDING_X,
-          paddingRight: PADDING_X,
-          paddingTop: PADDING_TOP,
-          paddingBottom: PADDING_BOTTOM,
-          borderRadius: RADIUS,
-        }}
-      >
-        <Icon
-          className="shrink-0"
-          style={{ width: ICON_SIZE, height: ICON_SIZE, color: labelColor }}
-        />
-        <span
-          className="min-w-0 truncate leading-tight"
-          style={{ fontSize: FONT_SIZE, color: labelColor }}
-        >
-          {name}
-        </span>
-      </button>
+      />
       {showDetails && dimensions ? (
-        <span
-          className="shrink-0 leading-tight tabular-nums"
-          data-media-label-dimensions=""
-          style={{
-            fontSize: FONT_SIZE,
-            color: labelColor,
-            paddingRight: PADDING_X,
-            paddingBottom: PADDING_BOTTOM,
-            paddingTop: PADDING_TOP,
-          }}
-        >
-          {dimensions}
-        </span>
+        <MediaLabelDimensions value={dimensions} color={labelColor} />
       ) : null}
       {showAddToChat ? (
         <button
@@ -237,13 +190,13 @@ function MediaLabelImpl({
           title={t("imageTools.addToChat")}
           className="absolute flex items-center justify-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/75"
           style={{
-            top: `calc(100% + ${CHAT_BUTTON_INSET})`,
-            right: CHAT_BUTTON_INSET,
-            height: CHAT_BUTTON_SIZE,
-            minWidth: CHAT_BUTTON_SIZE,
-            padding: `0 ${SPACING}`,
-            gap: "calc(1px * var(--canvas-inv-zoom, 1))",
-            fontSize: FONT_SIZE,
+            top: `calc(100% + ${zoomStable(8)})`,
+            right: zoomStable(8),
+            height: zoomStable(24),
+            minWidth: zoomStable(24),
+            padding: `0 ${zoomStable(4)}`,
+            gap: zoomStable(1),
+            fontSize: zoomStable(12),
             zIndex: 2,
           }}
           onClick={(event) => {
@@ -251,7 +204,7 @@ function MediaLabelImpl({
             useAgentStore.getState().requestComposerReference(shapeId);
           }}
         >
-          <SparkleIcon style={{ width: ICON_SIZE, height: ICON_SIZE }} weight="fill" />
+          <SparkleIcon style={{ width: zoomStable(12), height: zoomStable(12) }} weight="fill" />
           <span aria-hidden="true" className="leading-none">
             +
           </span>

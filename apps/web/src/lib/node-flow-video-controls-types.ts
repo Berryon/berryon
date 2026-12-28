@@ -24,10 +24,3 @@ export type NodeFlowVideoControlAction =
 export const NODE_FLOW_VIDEO_SEEK_STEP_SECONDS = 5;
 export const NODE_FLOW_VIDEO_SEEK_STEP_LARGE_SECONDS = 10;
 export const NODE_FLOW_VIDEO_VOLUME_STEP = 0.1;
-
-export interface NodeFlowVideoControlsProps {
-  src: string;
-  label: string;
-  className?: string;
-  onOpenFullscreen?: () => void;
-}

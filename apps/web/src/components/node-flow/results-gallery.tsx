@@ -1,3 +1,4 @@
+import { CaretDownIcon } from "@phosphor-icons/react";
 import type { NodeFlowNode } from "@repo/shared";
 import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
@@ -5,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import { Button } from "@/components/ui/button";
 import { downloadFileWithFallback } from "@/lib/download-utils";
+import { getNodeFlowRatioSize } from "@/lib/node-flow-node-size";
 import {
   captureNodeFlowResultPreview,
   getNodeFlowDisplayMedia,
@@ -13,10 +15,17 @@ import { getNodeFlowResultBatches, getNodeFlowResultCount } from "@/lib/node-flo
 import { cn } from "@/lib/utils";
 import { useNodeFlowUI } from "./context";
 import { FlowIcon } from "./flow-icons";
+import { NODE_CORNER_BUTTON } from "./nodes-media";
 import { FlowTooltip } from "./reference-tooltip";
 import { type GalleryResult, useResultsGallery } from "./use-results-gallery";
 import { nodeFlowWheelGuard } from "./wheel-guard";
-import "./results-gallery.css";
+
+const SCREEN_SIZED = {
+  transform: "scale(var(--canvas-inv-zoom, 1))",
+  transformOrigin: "top left",
+};
+const REVEALED =
+  "pointer-events-none absolute top-2 flex items-center rounded-md bg-black/55 text-white opacity-0 transition-opacity group-focus-within/result:pointer-events-auto group-focus-within/result:opacity-100 group-hover/result:pointer-events-auto group-hover/result:opacity-100 [&_button:hover]:bg-white/15 [&_button:hover]:text-white [&_svg]:size-4";
 
 interface GallerySize {
   width: number;
@@ -50,20 +59,17 @@ function ResultCard({
   const columns = 2;
   const left = open ? (size.width + 16) * (index % columns) : 12 * (index + 1);
   const top = open ? -(size.height + 16) * Math.floor(index / columns) : 4 * (index + 1);
-  let width = size.width;
-  let height = size.height;
-  if (open && item.media.width && item.media.height) {
-    const ratio = item.media.width / item.media.height;
-    width = ratio > 1 ? Math.round(250 * ratio) : 250;
-    height = ratio < 1 ? Math.round(250 / ratio) : 250;
-  }
+  const { width, height } = (open && getNodeFlowRatioSize(item.media)) || size;
   const option = t("results.option", { number: index + 1 });
   const select = () => {
     if (!disabled) onSelect(item);
   };
   return (
     <motion.div
-      className={cn("nf-result-card nodrag nopan nowheel", disabled && "nf-result-disabled")}
+      className={cn(
+        "group/result nodrag nopan nowheel pointer-events-auto absolute overflow-hidden rounded-xl border border-border bg-muted",
+        disabled ? "cursor-not-allowed opacity-70" : "cursor-pointer",
+      )}
       role="group"
       aria-label={option}
       data-open={open}
@@ -86,7 +92,7 @@ function ResultCard({
       <Button
         type="button"
         variant="ghost"
-        className="nf-result-select"
+        className="absolute inset-0 block h-full w-full cursor-[inherit] rounded-xl p-0 hover:bg-transparent focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-inset"
         aria-label={t("results.select", { number: index + 1 })}
         aria-current={displayUrl === item.media.url ? "true" : undefined}
         tabIndex={open ? 0 : -1}
@@ -96,7 +102,7 @@ function ResultCard({
         {open && node.type === "image" && (
           <OptimizedCdnImage
             key={attempt}
-            className="nf-result-media"
+            className="block h-full w-full object-cover"
             src={item.media.url}
             preset="previewCard"
             alt=""
@@ -109,7 +115,7 @@ function ResultCard({
         {open && node.type === "video" && (
           <video
             key={attempt}
-            className="nf-result-media"
+            className="block h-full w-full object-cover"
             src={item.media.url}
             muted
             loop
@@ -125,7 +131,10 @@ function ResultCard({
         )}
       </Button>
       {open && failed && (
-        <div className="nf-result-load-error" role="status">
+        <div
+          className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-background/80 p-4 text-center text-xs"
+          role="status"
+        >
           <span>{t("results.previewFailed")}</span>
           <Button
             type="button"
@@ -142,13 +151,18 @@ function ResultCard({
       )}
       {open && !failed && (
         <>
-          <div className="nf-result-tools">
+          <div
+            className={cn(
+              REVEALED,
+              "left-2 [&_button]:size-8 [&_button]:rounded-md [&_button]:p-0",
+            )}
+            style={SCREEN_SIZED}
+          >
             <FlowTooltip label={t("saveResult")}>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="nf-result-tool"
                 disabled={disabled}
                 aria-label={t("saveResult")}
                 onClick={() => ui.onSaveResult(item.media.id)}
@@ -161,7 +175,6 @@ function ResultCard({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="nf-result-tool"
                 disabled={disabled}
                 aria-label={t("results.apply")}
                 onClick={() => ui.onApplyResult(node.id, item.runId, item.media.id)}
@@ -174,7 +187,6 @@ function ResultCard({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="nf-result-tool"
                 aria-label={t("p1.tools.download")}
                 disabled={disabled}
                 onClick={() => {
@@ -188,11 +200,14 @@ function ResultCard({
               </Button>
             </FlowTooltip>
           </div>
-          <div className="nf-result-primary-wrap">
+          <div
+            className={cn(REVEALED, "right-2")}
+            style={{ ...SCREEN_SIZED, transformOrigin: "top right" }}
+          >
             <Button
               type="button"
               variant="ghost"
-              className="nf-result-primary"
+              className="h-8 rounded-md px-2.5 text-xs"
               disabled={disabled}
               onClick={select}
             >
@@ -257,15 +272,17 @@ export function NodeFlowResultsGallery({
   const columns = Math.min(batch.media.length, 2);
   return (
     <section
-      className="nf-results-gallery nodrag nopan nowheel"
+      data-results-gallery
+      className="nodrag nopan nowheel pointer-events-none absolute inset-0 overflow-visible"
       ref={nodeFlowWheelGuard}
       aria-label={t("results.label")}
     >
       {selected && (
         <Button
           type="button"
-          variant="secondary"
-          className="nf-results-count"
+          variant="ghost"
+          className={`${NODE_CORNER_BUTTON} pointer-events-auto top-2 right-2 gap-1 tabular-nums`}
+          style={{ ...SCREEN_SIZED, transformOrigin: "top right" }}
           aria-label={t(open ? "results.collapse" : "results.expand", { count })}
           aria-expanded={open}
           aria-controls={`nf-results-${node.id}`}
@@ -277,10 +294,19 @@ export function NodeFlowResultsGallery({
           }}
         >
           <span>{count >= 50 ? "50+" : count}</span>
-          <FlowIcon name="results-chevron" />
+          <CaretDownIcon
+            className={cn(
+              "transition-transform motion-reduce:transition-none",
+              open && "rotate-180",
+            )}
+            aria-hidden
+          />
         </Button>
       )}
-      <div id={`nf-results-${node.id}`} className="nf-result-items">
+      <div
+        id={`nf-results-${node.id}`}
+        className="pointer-events-none absolute inset-0 overflow-visible"
+      >
         {items.map((item, index) => (
           <ResultCard
             key={`${item.runId}:${item.media.id}`}
@@ -298,13 +324,16 @@ export function NodeFlowResultsGallery({
         ))}
       </div>
       {open && batches.length > 1 && (
-        <div className="nf-results-batches" style={{ left: 0, top: size.height + 16 }}>
+        <div
+          className="pointer-events-auto absolute z-20 flex max-w-full flex-wrap items-center gap-2"
+          style={{ left: 0, top: size.height + 16 }}
+        >
           {batches.map((group, index) => (
             <Button
               key={group.runId}
               type="button"
               variant="ghost"
-              className="nf-results-batch"
+              className="h-2 w-6 shrink-0 rounded-full bg-foreground/30 p-0 hover:bg-foreground/60 aria-pressed:w-10 aria-pressed:bg-foreground"
               aria-label={t("results.batch", { number: index + 1 })}
               aria-pressed={index === batchIndex}
               disabled={disabled}
@@ -319,7 +348,7 @@ export function NodeFlowResultsGallery({
       )}
       {open && (
         <div
-          className="nf-results-backdrop"
+          className="pointer-events-auto absolute z-[5] rounded-3xl bg-background/80 backdrop-blur-xs"
           aria-hidden="true"
           style={{
             left: -72,

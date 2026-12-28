@@ -37,7 +37,7 @@ test("audio generation uses the connected script unless locally overridden and v
   );
   const { container, rerender } = render(panel("Connected text"));
   const input = container.querySelector("textarea")!;
-  const generate = container.querySelector<HTMLButtonElement>("[data-audio-tts-generate]")!;
+  const generate = container.querySelector<HTMLButtonElement>("[data-audio-tts-generate] button")!;
   assert.equal(input.placeholder, "Connected text");
   assert.equal(generate.disabled, false);
   fireEvent.click(generate);
@@ -155,7 +155,7 @@ test("an over-long script shows no quote instead of a clamped, misleading one", 
   });
   assert.equal(view.container.querySelector("[data-composer-price]"), null);
   assert.equal(
-    view.container.querySelector<HTMLButtonElement>("[data-audio-tts-generate]")?.disabled,
+    view.container.querySelector<HTMLButtonElement>("[data-audio-tts-generate] button")?.disabled,
     true,
   );
 });
@@ -176,19 +176,19 @@ test("music and effects retain separate drafts, controls and caps", async () => 
   const text = container.querySelector("textarea")!;
   click('[data-mode="music"]');
   fireEvent.change(text, { target: { value: "Warm piano" } });
-  click("[data-audio-tts-generate]");
+  click("[data-audio-tts-generate] button");
   const setting = (selector: string) => {
     if (!document.querySelector(selector)) click("[data-audio-settings]");
     return document.querySelector(selector);
   };
   fireEvent.click(setting('[role="switch"]')!);
-  click("[data-audio-tts-generate]");
+  click("[data-audio-tts-generate] button");
   click('[data-mode="effect"]');
   assert.equal(text.value, "");
   assert.equal(document.querySelector('[role="switch"]'), null);
   fireEvent.change(text, { target: { value: "Rain" } });
   fireEvent.change(setting('input[type="range"]')!, { target: { value: "7" } });
-  click("[data-audio-tts-generate]");
+  click("[data-audio-tts-generate] button");
   assert.match(container.textContent ?? "", /\$0\.0168/);
   click('[data-mode="music"]');
   assert.equal(text.value, "Warm piano");

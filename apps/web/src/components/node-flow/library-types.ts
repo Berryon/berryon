@@ -5,6 +5,7 @@ export interface NodeFlowLibraryAsset {
   title: string;
   type: "image" | "video";
   r2Url: string;
+  thumbnailR2Url?: string | null;
   folderId: string | null;
   isFavorite: boolean;
   width?: number | null;
@@ -17,4 +18,5 @@ export type InsertNodeFlowLibraryMedia = (
   type: "image" | "video",
   media: NodeFlowMedia,
   title: string,
+  point?: { x: number; y: number },
 ) => boolean;

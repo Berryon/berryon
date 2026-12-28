@@ -15,7 +15,6 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { shallow } from "zustand/shallow";
 import { FloatingToolbarButton, floatingToolbarClass } from "@/components/canvas/floating-surface";
-import { MEDIA_LABEL_HEIGHT } from "@/components/canvas/image-toolbar-position";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import {
@@ -165,7 +164,6 @@ export function SelectionFrame({
 
   const area = insetArea({ x: 0, y: 0, ...paneSize }, insets);
   const compact = area.w < COMPACT_WIDTH || zoom < 0.5;
-  const labelHeight = MEDIA_LABEL_HEIGHT * Math.max(1, zoom);
   const toScreen = (rect: LayoutRect): LayoutRect => ({
     x: rect.x * zoom + panX,
     y: rect.y * zoom + panY,
@@ -174,8 +172,7 @@ export function SelectionFrame({
   });
   const node = bounds && toScreen(bounds);
   const shown = node !== null && isInView(node, area) && !bounds?.dragging;
-  const toolbarRect =
-    node && toolbar && toolbarSize ? placeToolbar(node, toolbarSize, area, labelHeight) : null;
+  const toolbarRect = node && toolbar && toolbarSize ? placeToolbar(node, toolbarSize, area) : null;
 
   let placement: ComposerPlacement | null = null;
   if (node && composer && composerSize && (!toolbar || toolbarSize)) {
@@ -183,7 +180,6 @@ export function SelectionFrame({
     const own = new Set(nodeIds);
     placement = placeComposer({
       node,
-      labelHeight,
       toolbar: toolbarRect,
       area,
       composer: composerSize,

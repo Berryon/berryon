@@ -137,7 +137,7 @@ test("a typed media download error renders a message with the file name", async 
 });
 
 test("the new editor handoff and readme keys exist in both locales", () => {
-  const keys = ["title", "hint", "fcpxml", "capcut", "capcutHint", "preparing", "failed"] as const;
+  const keys = ["fcpxml", "capcut", "capcutHint", "preparing", "failed"] as const;
   for (const key of keys) {
     assert.ok(nodeFlowEn.timeline.editorHandoff[key], `en editorHandoff.${key}`);
     assert.ok(nodeFlowZh.timeline.editorHandoff[key], `zh-CN editorHandoff.${key}`);

@@ -227,7 +227,7 @@ export function ToolRange({
         type="range"
         aria-label={label}
         aria-valuetext={format(value)}
-        className="h-1.5 w-full min-w-0 cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50"
+        className="h-1.5 w-full min-w-0 cursor-pointer accent-foreground disabled:cursor-not-allowed disabled:opacity-50"
         min={min}
         max={max}
         step={step}

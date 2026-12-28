@@ -69,6 +69,14 @@ export function persistAgentPanelSide(side: AgentPanelSide): void {
   }
 }
 
+export function getEffectiveAgentPanelWidth(
+  width: number,
+  maximized: boolean,
+  viewportWidth: number,
+): number {
+  return maximized ? Math.min(AGENT_PANEL_MAXIMIZED_MAX_WIDTH, viewportWidth - 24) : width;
+}
+
 /** Width the docked Agent panel covers on a viewport of `viewportWidth` pixels. */
 export function getAgentPanelInset(isOpen: boolean, width: number, viewportWidth: number): number {
   return isOpen ? Math.min(width, viewportWidth) : 0;

@@ -32,7 +32,7 @@ export function NodeFlowLibraryAssetActionDialogs({
   if (!state) return null;
   if (state.action === "rename")
     return (
-      <div className="nf-library-action-message">
+      <div className="flex flex-wrap items-center justify-center gap-1 p-2 text-xs">
         {state.message && <p role="alert">{t(state.message)}</p>}
         <Button type="button" variant="ghost" disabled={state.pending} onClick={actions.cancel}>
           {t("library.cancel")}
@@ -92,7 +92,7 @@ export function NodeFlowLibraryAssetActionDialogs({
       </AlertDialog>
     );
   return state.message ? (
-    <div role="alert" className="nf-library-action-message">
+    <div role="alert" className="flex flex-wrap items-center justify-center gap-1 p-2 text-xs">
       <p>{t(state.message)}</p>
       <Button
         type="button"

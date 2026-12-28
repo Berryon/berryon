@@ -34,6 +34,8 @@ import {
   type NodeFlowImageGridTile,
   planNodeFlowImageGridLayout,
 } from "@/lib/node-flow-image-grid";
+import { getNodeFlowRatioSize } from "@/lib/node-flow-node-size";
+import { findFreeNodeFlowPosition, placeBesideNodeFlowNode } from "@/lib/node-flow-placement";
 import { insertNodeFlowReferenceImages } from "@/lib/node-flow-reference-insert";
 import { getNodeFlowResultGeometry } from "@/lib/node-flow-result-preview";
 
@@ -44,8 +46,6 @@ import { getNodeFlowResultGeometry } from "@/lib/node-flow-result-preview";
  * The source node and the flow document are never mutated; insertions go through the existing
  * editor paths so the canvas save contract stays in one place. No generation runs are created.
  */
-
-const DERIVATIVE_GAP = 80;
 
 type DerivativeMedia = { id: string; url: string; width: number; height: number };
 
@@ -168,16 +168,11 @@ export function NodeFlowImageEditProvider({
       const fileName = nodeFlowImageDerivativeFileName(source, kind, derivative);
       const uploaded = await uploadNodeFlowImageDerivative(derivative, fileName);
       const anchor = documentRef.current.nodes.find((node) => node.id === source.nodeId);
-      const anchorSize = anchor
-        ? getNodeFlowNodeSize(anchor)
-        : { width: source.width, height: source.height };
+      const size = getNodeFlowRatioSize(uploaded);
       const created = addNode(
         "image",
-        anchor
-          ? {
-              x: anchor.position.x + anchorSize.width + DERIVATIVE_GAP,
-              y: anchor.position.y,
-            }
+        anchor && size
+          ? placeBesideNodeFlowNode(documentRef.current.nodes, anchor, size)
           : undefined,
         [],
         { id: uploaded.id, url: uploaded.url, width: uploaded.width, height: uploaded.height },
@@ -238,12 +233,24 @@ export function NodeFlowImageEditProvider({
           const tile = createNodeFlowNode("image", { x: 0, y: 0 }, { media });
           return getNodeFlowResultGeometry(tile, media).size ?? getNodeFlowNodeSize(tile);
         });
-        const positions = planNodeFlowImageGridLayout({
+        const planned = planNodeFlowImageGridLayout({
           anchor: { ...anchor.position, ...getNodeFlowNodeSize(anchor) },
           grid,
           tileSizes,
           gap: 48,
         });
+        const { x, y } = planned[0] ?? anchor.position;
+        const right = Math.max(...planned.map((point, index) => point.x + tileSizes[index]!.width));
+        const bottom = Math.max(
+          ...planned.map((point, index) => point.y + tileSizes[index]!.height),
+        );
+        const free = findFreeNodeFlowPosition(documentRef.current.nodes, {
+          x,
+          y,
+          width: right - x,
+          height: bottom - y,
+        });
+        const positions = planned.map((point) => ({ x: point.x, y: point.y + free.y - y }));
         const created = addImageNodes(
           uploaded.map(({ media, tile }, index) => ({
             position: positions[index] ?? anchor.position,

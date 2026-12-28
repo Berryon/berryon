@@ -41,6 +41,7 @@ export interface ChatMessage {
   segments: MessageSegment[];
   timestamp: number;
   requestId?: string;
+  serverId?: string;
   run?: MessageRunState;
 }
 
@@ -168,6 +169,7 @@ export interface AgentState {
     mode?: ChatMessageMode,
   ) => string;
   removeMessage: (messageId: string) => void;
+  confirmMessage: (messageId: string, serverId: string) => void;
   upsertSteeringMessage: (
     projectId: string,
     requestId: string,

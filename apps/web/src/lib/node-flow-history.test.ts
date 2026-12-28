@@ -232,7 +232,7 @@ test("resizing and text edits persist through undo and redo without changing run
   assert.equal(undoneText.nodes[2].text, "Before");
   assert.deepEqual(undoneText.nodes[2].size, update[0].size);
   const undoneResize = history.undo(undoneText);
-  assert.equal(undoneResize.nodes[2].size, undefined);
+  assert.deepEqual(undoneResize.nodes[2].size, document.nodes[2].size);
   assert.deepEqual(undoneResize.nodes[2].position, { x: 100, y: 200 });
   const redone = history.redo(history.redo(undoneResize));
   assert.equal(redone.nodes[2].text, "After");

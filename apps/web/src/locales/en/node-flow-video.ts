@@ -1,17 +1,3 @@
-export const videoPlayer = {
-  play: "Play",
-  pause: "Pause",
-  mute: "Mute",
-  unmute: "Unmute",
-  fullscreen: "Open fullscreen preview",
-  seek: "Seek",
-  volume: "Volume",
-  nativeFullscreen: "Native fullscreen",
-  exitNativeFullscreen: "Exit native fullscreen",
-  progress: "{{current}} / {{total}}",
-  keyboardHint: "Space play/pause · ←/→ seek · M mute · Shift+↑/↓ volume",
-};
-
 export const videoTrim = {
   tabSmart: "Split by shot",
   tabTrim: "Trim",

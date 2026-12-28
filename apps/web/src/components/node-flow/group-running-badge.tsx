@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Shimmer } from "@/components/ui/shimmer";
 
 export interface NodeFlowGroupRunningBadgeProps {
   /** Progress of this group's own run; undefined when the group is not running. */
@@ -10,8 +11,10 @@ export function NodeFlowGroupRunningBadge({ progress }: NodeFlowGroupRunningBadg
   const { t } = useTranslation("nodeFlow");
   if (!progress) return null;
   return (
-    <span className="nf-group-running" role="status">
-      {t("groupExecution.runningProgress", { done: progress.done, total: progress.total })}
+    <span className="shrink-0 text-[11px] tabular-nums" role="status">
+      <Shimmer>
+        {t("groupExecution.runningProgress", { done: progress.done, total: progress.total })}
+      </Shimmer>
     </span>
   );
 }

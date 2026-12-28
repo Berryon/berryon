@@ -31,7 +31,6 @@ import {
   readPendingGenerationDraft,
 } from "@/lib/pending-generation-draft-storage";
 import { usePricingTariffVersion } from "@/lib/pricing-tariffs-client";
-import { cn } from "@/lib/utils";
 import {
   hasAvailableVideoModelSelection,
   useFreshVideoModelConfig,
@@ -45,6 +44,7 @@ import {
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
 import { useAgentVideoModelCatalogSync } from "@/stores/video-model-catalog-sync";
 import { AgentAppendQueueDock } from "./agent-append-queue-dock";
+import { AgentComposerShell } from "./agent-composer-shell";
 import type { AppendInspiration } from "./agent-inspiration";
 import { useHomeGenerationDraft } from "./auto-generate-on-mount";
 import { ComposerControlRow } from "./chat-composer-controls";
@@ -772,17 +772,13 @@ export function ChatPanelComposer({
         onChange={handleReferenceInputChange}
       />
       <AgentAppendQueueDock coordinator={appendCoordinator} isWorking={isWorking} />
-      <fieldset
+      <AgentComposerShell
         ref={composerShellRef}
-        data-agent-composer-shell
+        agentSurface={chatComposerMode === "agent"}
         onDragEnter={handleReferenceDragEnter}
         onDragOver={handleReferenceDragOver}
         onDragLeave={handleReferenceDragLeave}
         onDrop={handleReferenceDrop}
-        className={cn(
-          "relative min-w-0 overflow-hidden rounded-[24px] border border-border bg-background/74 shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04),0_18px_42px_hsl(var(--background)/0.46)] transition-colors focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/25",
-          chatComposerMode === "agent" && "chat-composer-agent-surface",
-        )}
       >
         <div className="relative min-h-[138px] px-4 pb-2 pt-4">
           {visiblePendingReferences.length > 0 && (
@@ -910,7 +906,7 @@ export function ChatPanelComposer({
             <span>{t("chat.dropReferenceImages")}</span>
           </div>
         ) : null}
-      </fieldset>
+      </AgentComposerShell>
     </div>
   );
 }

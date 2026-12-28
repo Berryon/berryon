@@ -4,7 +4,6 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { cn } from "@/lib/utils";
 import { useNodeFlowUI } from "./context";
 import { isComposingKey } from "./ime-keyboard";
 import {
@@ -15,7 +14,7 @@ import {
   readNodeFlowTextClipboard,
 } from "./text-document";
 import { createNodeFlowTextDraft } from "./text-draft";
-import { textNodeTypeClass } from "./text-node";
+import { TEXT_NODE_TYPE } from "./text-node";
 import { clearNodeFlowDraft, reportNodeFlowDraft } from "./uncommitted-drafts";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 
@@ -71,7 +70,8 @@ export function NodeFlowTextEditor({ node, onClose }: { node: NodeFlowNode; onCl
     content: initialDocument,
     editorProps: {
       attributes: {
-        class: cn(textNodeTypeClass, "min-h-full cursor-text outline-hidden"),
+        class:
+          "min-h-full cursor-text whitespace-pre-wrap break-words outline-hidden [&_p]:m-0 [&_p+p]:mt-[1.5em]",
         role: "textbox",
         "aria-multiline": "true",
         "aria-label": t("p1.textContent"),
@@ -163,7 +163,8 @@ export function NodeFlowTextEditor({ node, onClose }: { node: NodeFlowNode; onCl
     <div
       ref={nodeFlowWheelGuard}
       data-text-node-editor
-      className="nodrag nopan nowheel absolute inset-0 z-10 cursor-text overflow-y-auto overscroll-contain rounded-[16px] bg-muted ring-1 ring-foreground/50"
+      className="nodrag nopan nowheel absolute inset-0 z-10 cursor-text overflow-y-auto overscroll-contain rounded-xl bg-card px-4 py-3.5 text-foreground/85 [scrollbar-width:thin]"
+      style={TEXT_NODE_TYPE}
       onPointerDown={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
       onBlur={(event) => {
@@ -180,16 +181,13 @@ export function NodeFlowTextEditor({ node, onClose }: { node: NodeFlowNode; onCl
       {state.text === "" && (
         <p
           aria-hidden
-          className={cn(
-            textNodeTypeClass,
-            "pointer-events-none absolute inset-x-0 top-0 text-muted-foreground",
-          )}
+          className="pointer-events-none absolute inset-x-4 top-3.5 text-muted-foreground"
         >
           {t("p1.textEditorPlaceholder")}
         </p>
       )}
       {error && (
-        <p role="alert" className="sticky bottom-0 bg-muted px-4 py-2 text-xs text-destructive">
+        <p role="alert" className="sticky bottom-0 bg-card py-1 text-destructive">
           {error}
         </p>
       )}

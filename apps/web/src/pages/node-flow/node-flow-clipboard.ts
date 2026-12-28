@@ -5,6 +5,7 @@ import {
   nodeFlowDocumentSchema,
 } from "@repo/shared";
 import { getNodeFlowNodeSize } from "../../lib/node-flow";
+import { placeBesideNodeFlowNode } from "../../lib/node-flow-placement";
 import { getNodeFlowReferences } from "../../lib/node-flow-references";
 
 const CLIPBOARD_FORMAT = "berryon-node-flow-selection";
@@ -172,21 +173,9 @@ export function createNodeFlowPasteSequence() {
   };
 }
 
-export function getNodeFlowDuplicatePosition(node: NodeFlowNode) {
-  return {
-    x: node.position.x + getNodeFlowNodeSize(node).width + 100,
-    y: node.position.y,
-  };
-}
-
-export function getNodeFlowMainAddPosition(
-  bounds: { width: number; height: number },
-  viewport: { x: number; y: number; zoom: number },
-  randomX: number,
-  randomY: number,
+export function getNodeFlowDuplicatePosition(
+  node: NodeFlowNode,
+  nodes: readonly NodeFlowNode[] = [],
 ) {
-  return {
-    x: (bounds.width / 2 - viewport.x) / viewport.zoom - 125 + randomX * 100 - 50,
-    y: (bounds.height / 2 - viewport.y) / viewport.zoom - 125 + randomY * 100 - 50,
-  };
+  return placeBesideNodeFlowNode(nodes, node, getNodeFlowNodeSize(node));
 }
