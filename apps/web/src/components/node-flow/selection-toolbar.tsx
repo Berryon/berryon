@@ -1,7 +1,21 @@
-import { NodeToolbar, Position, useStore } from "@xyflow/react";
-import { Fragment, useRef, useState } from "react";
+import {
+  CaretDownIcon,
+  DownloadSimpleIcon,
+  FilmSlateIcon,
+  FloppyDiskIcon,
+  type Icon,
+  SelectionAllIcon,
+  SquaresFourIcon,
+  StackIcon,
+} from "@phosphor-icons/react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import {
+  multiSelectToolbarButtonClass,
+  multiSelectToolbarClass,
+} from "@/components/canvas/floating-surface";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,102 +34,57 @@ import {
   type NodeFlowAutoLayoutMode,
 } from "@/lib/node-flow-layout-types";
 import { getNodeFlowSaveTargets } from "@/lib/node-flow-save-targets";
+import { cn } from "@/lib/utils";
 import { useNodeFlowUI } from "./context";
-import { FlowIcon, type FlowIconName } from "./flow-icons";
-import { FlowTooltip } from "./reference-tooltip";
+import { SelectionFrame, useSelectionFrame } from "./selected-node-frame";
 import { useNodeFlowDownload } from "./use-node-flow-download";
 
-const actions = ["layout", "stack", "group", "playlist", "download", "save"] as const;
-
-const LAYOUT_MODE_OPTIONS: readonly { mode: NodeFlowAutoLayoutMode; labelKey: string }[] = [
+const LAYOUT_MODES: readonly { mode: NodeFlowAutoLayoutMode; labelKey: string }[] = [
   { mode: "grid", labelKey: "selection.layoutGrid" },
   { mode: "row", labelKey: "selection.layoutRow" },
   { mode: "column", labelKey: "selection.layoutColumn" },
 ];
 
-function SelectionLayoutMenu({
-  ids,
-  canLayout,
-  lockedCount,
-}: {
-  ids: string[];
-  canLayout: boolean;
-  lockedCount: number;
-}) {
+const buttonClass = cn(
+  multiSelectToolbarButtonClass,
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40",
+);
+
+function SelectionLayoutMenu({ ids }: { ids: string[] }) {
   const { t } = useTranslation("nodeFlow");
   const ui = useNodeFlowUI();
-  const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<NodeFlowAutoLayoutMode>("grid");
+  const { compact } = useSelectionFrame();
   const [gap, setGap] = useState<number>(NODE_FLOW_LAYOUT_DEFAULT_GAP);
-  const [applying, setApplying] = useState(false);
-  const applyingRef = useRef(false);
-
-  const applyLayout = (nextMode: NodeFlowAutoLayoutMode, nextGap: number) => {
-    if (applyingRef.current) {
-      return;
-    }
-    applyingRef.current = true;
-    setApplying(true);
-    try {
-      // The frozen editor callback is synchronous and returns false when nothing was applied.
-      if (ui.onLayoutNodes(ids, nextMode, nextGap)) {
-        toast.success(t("selection.layoutApplied"));
-        setOpen(false);
-      } else {
-        toast.error(t("selection.layoutFailed"));
-      }
-    } catch {
-      toast.error(t("selection.layoutFailed"));
-    } finally {
-      applyingRef.current = false;
-      setApplying(false);
-    }
+  const label = t("selection.layout");
+  const apply = (mode: NodeFlowAutoLayoutMode) => {
+    if (!ui.onLayoutNodes(ids, mode, gap)) toast.error(t("selection.layoutFailed"));
   };
-
   return (
-    <DropdownMenu
-      open={canLayout && open}
-      onOpenChange={(nextOpen) => {
-        if (nextOpen && !canLayout) return;
-        setOpen(nextOpen);
-      }}
-    >
-      <FlowTooltip label={t("selection.layout")}>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-disabled={!canLayout}
-            aria-label={t("selection.layout")}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <FlowIcon name="selection-layout" />
-          </button>
-        </DropdownMenuTrigger>
-      </FlowTooltip>
-      <DropdownMenuContent align="center" sideOffset={10} className="min-w-52 p-2">
-        <DropdownMenuLabel className="px-3 pt-1 pb-1 text-xs font-medium text-muted-foreground">
-          {t("selection.layout")}
-        </DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={mode}>
-          {LAYOUT_MODE_OPTIONS.map((option) => (
-            <DropdownMenuRadioItem
-              key={option.mode}
-              value={option.mode}
-              disabled={applying}
-              onSelect={(event) => {
-                // Selecting a mode applies immediately, including re-selecting the current mode so
-                // a failed attempt can be retried without switching modes.
-                event.preventDefault();
-                setMode(option.mode);
-                applyLayout(option.mode, gap);
-              }}
-            >
-              {t(option.labelKey)}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className={buttonClass}
+          aria-label={label}
+          title={compact ? label : undefined}
+        >
+          <SquaresFourIcon className="h-4 w-4" />
+          {!compact && <span>{label}</span>}
+          <CaretDownIcon className="h-3 w-3" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        collisionPadding={8}
+        className="nodrag nopan nowheel z-[300] w-48"
+      >
+        {LAYOUT_MODES.map(({ mode, labelKey }) => (
+          <DropdownMenuItem key={mode} onSelect={() => apply(mode)}>
+            {t(labelKey)}
+          </DropdownMenuItem>
+        ))}
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="px-3 pt-1 pb-1 text-xs font-medium text-muted-foreground">
+        <DropdownMenuLabel className="text-xs text-muted-foreground">
           {t("selection.layoutGap")}
         </DropdownMenuLabel>
         <DropdownMenuRadioGroup value={String(gap)}>
@@ -123,7 +92,6 @@ function SelectionLayoutMenu({
             <DropdownMenuRadioItem
               key={value}
               value={String(value)}
-              disabled={applying}
               onSelect={(event) => {
                 event.preventDefault();
                 setGap(value);
@@ -133,39 +101,44 @@ function SelectionLayoutMenu({
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <p className="px-3 pt-1 pb-2 text-xs leading-4 text-muted-foreground">
-          {t("selection.layoutHint")}
-        </p>
-        {lockedCount > 0 && (
-          <p
-            className="px-3 pb-2 text-xs leading-4 text-muted-foreground"
-            data-selection-layout-locked-hint
-          >
-            {t("selection.layoutLockedHint", { count: lockedCount })}
-          </p>
-        )}
-        <DropdownMenuItem
-          disabled={applying || !canLayout}
-          onSelect={(event) => {
-            event.preventDefault();
-            applyLayout(mode, gap);
-          }}
-          className="justify-center font-medium"
-        >
-          {t("selection.layoutApply")}
-        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
-function SelectionDownloadButton({ ids, canDownload }: { ids: string[]; canDownload: boolean }) {
+function SelectionAction({
+  label,
+  icon: ActionIcon,
+  busy = false,
+  onSelect,
+}: {
+  label: string;
+  icon: Icon;
+  busy?: boolean;
+  onSelect: () => void;
+}) {
+  const { compact } = useSelectionFrame();
+  return (
+    <button
+      type="button"
+      className={buttonClass}
+      aria-label={label}
+      aria-busy={busy || undefined}
+      title={compact ? label : undefined}
+      disabled={busy}
+      onClick={onSelect}
+    >
+      {busy ? <BerryOrbit /> : <ActionIcon className="h-4 w-4" />}
+      {!compact && <span>{label}</span>}
+    </button>
+  );
+}
+
+function SelectionDownload({ ids }: { ids: string[] }) {
   const { t } = useTranslation("nodeFlow");
   const { downloading, progress, download } = useNodeFlowDownload();
-  const enabled = canDownload && !downloading;
   let label = t("selection.download");
-  if (downloading) {
+  if (downloading)
     label =
       progress && progress.total > 1
         ? t("selection.downloadingProgress", {
@@ -173,94 +146,68 @@ function SelectionDownloadButton({ ids, canDownload }: { ids: string[]; canDownl
             total: progress.total,
           })
         : t("selection.downloading");
-  }
   return (
-    <FlowTooltip label={label}>
-      <button
-        type="button"
-        aria-disabled={!enabled}
-        aria-busy={downloading}
-        aria-label={label}
-        onClick={
-          enabled
-            ? () => {
-                void download(ids);
-              }
-            : undefined
-        }
-      >
-        <FlowIcon name="toolbar-download" />
-      </button>
-    </FlowTooltip>
+    <SelectionAction
+      label={label}
+      icon={DownloadSimpleIcon}
+      busy={downloading}
+      onSelect={() => void download(ids)}
+    />
   );
 }
 
 export function NodeFlowSelectionToolbar({ ids }: { ids: string[] }) {
   const { t } = useTranslation("nodeFlow");
   const ui = useNodeFlowUI();
-  const zoom = useStore((state) => state.transform[2]);
-  const canSave = !ui.disabled && getNodeFlowSaveTargets(ui.document, ids).length > 0;
+  const label = t("selected.count", { count: ids.length });
   // Locked nodes (active runs) stay fixed, so the layout needs at least two movable members.
-  const lockedCount = ids.filter((id) => isNodeFlowNodeLocked(ui.document, id)).length;
-  const canLayout = ids.length - lockedCount >= 2 && !ui.disabled;
-  const canGroup = ids.length >= 2 && !ui.disabled && !!ui.onGroupSelection;
-  const canPlaylist =
-    !ui.disabled &&
-    !!ui.onCreatePlaylist &&
-    ui.document.nodes.filter(
-      (node) => ids.includes(node.id) && node.type === "video" && node.media?.url,
-    ).length >= 2;
-  const canStack = ids.length >= 2 && !ui.disabled && !!ui.onStackSelection;
-  const canDownload = !ui.disabled && getNodeFlowDownloadTargets(ui.document, ids).length > 0;
-  // Every rendered action maps to a wired handler; unwired ones are not listed above.
-  const actionHandlers: Partial<Record<(typeof actions)[number], () => void>> = {
-    ...(canSave ? { save: () => ui.onSaveNodes(ids) } : {}),
-    ...(canGroup ? { group: () => void ui.onGroupSelection?.(ids) } : {}),
-    ...(canPlaylist ? { playlist: () => ui.onCreatePlaylist?.(ids) } : {}),
-    ...(canStack ? { stack: () => void ui.onStackSelection?.(ids) } : {}),
-  };
+  const movable = ids.filter((id) => !isNodeFlowNodeLocked(ui.document, id)).length;
+  const videos = ui.document.nodes.filter(
+    (node) => ids.includes(node.id) && node.type === "video" && node.media?.url,
+  ).length;
+  const enabled = !ui.disabled && ids.length >= 2;
   return (
-    <NodeToolbar
-      nodeId={ids}
-      isVisible
-      position={Position.Top}
-      offset={Math.round(28 * zoom + 12)}
-      className="nf-selection-toolbar nodrag nopan nowheel"
-    >
-      {actions.map((action) => {
-        if (action === "layout") {
-          return (
-            <Fragment key={action}>
-              <SelectionLayoutMenu ids={ids} canLayout={canLayout} lockedCount={lockedCount} />
-            </Fragment>
-          );
-        }
-        if (action === "download") {
-          return (
-            <Fragment key={action}>
-              <span className="nf-selection-divider" />
-              <SelectionDownloadButton ids={ids} canDownload={canDownload} />
-            </Fragment>
-          );
-        }
-        if (action === "playlist" && !ui.onCreatePlaylist) return null;
-        const handler = actionHandlers[action];
-        const label = action === "playlist" ? t("playlist.title") : t(`selection.${action}`);
-        return (
-          <Fragment key={action}>
-            {action === "stack" && <span className="nf-selection-divider" />}
-            <FlowTooltip label={label}>
-              <button type="button" aria-disabled={!handler} aria-label={label} onClick={handler}>
-                <FlowIcon
-                  name={
-                    action === "playlist" ? "playlist" : (`selection-${action}` as FlowIconName)
-                  }
-                />
-              </button>
-            </FlowTooltip>
-          </Fragment>
-        );
-      })}
-    </NodeToolbar>
+    <SelectionFrame
+      nodeIds={ids}
+      label={label}
+      toolbarClassName={cn(multiSelectToolbarClass, "absolute justify-start")}
+      toolbar={
+        <>
+          <span className="px-2 text-[13px] text-muted-foreground">{label}</span>
+          {enabled && movable >= 2 && <SelectionLayoutMenu ids={ids} />}
+          {enabled && ui.onGroupSelection && (
+            <SelectionAction
+              label={t("selection.group")}
+              icon={SelectionAllIcon}
+              onSelect={() => ui.onGroupSelection?.(ids)}
+            />
+          )}
+          {enabled && ui.onStackSelection && (
+            <SelectionAction
+              label={t("selection.stack")}
+              icon={StackIcon}
+              onSelect={() => ui.onStackSelection?.(ids)}
+            />
+          )}
+          {enabled && ui.onCreatePlaylist && videos >= 2 && (
+            <SelectionAction
+              label={t("playlist.title")}
+              icon={FilmSlateIcon}
+              onSelect={() => ui.onCreatePlaylist?.(ids)}
+            />
+          )}
+          {!ui.disabled && getNodeFlowSaveTargets(ui.document, ids).length > 0 && (
+            <SelectionAction
+              label={t("selection.save")}
+              icon={FloppyDiskIcon}
+              onSelect={() => ui.onSaveNodes(ids)}
+            />
+          )}
+          {!ui.disabled && getNodeFlowDownloadTargets(ui.document, ids).length > 0 && (
+            <SelectionDownload ids={ids} />
+          )}
+        </>
+      }
+    />
   );
 }

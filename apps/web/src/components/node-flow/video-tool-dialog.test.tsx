@@ -55,7 +55,7 @@ test("edit requires a written change and freezes one approval during repeated cl
       </I18nextProvider>
     </QueryClientProvider>,
   );
-  const button = ui.getByRole("button", { name: /Create video node/ }) as HTMLButtonElement;
+  const button = ui.getByRole("button", { name: /Create video/ }) as HTMLButtonElement;
   assert.equal(button.disabled, true);
   fireEvent.change(ui.getByRole("textbox"), { target: { value: "  Add rain  " } });
   fireEvent.click(button);

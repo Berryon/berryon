@@ -5,8 +5,7 @@ import { cn } from "@/lib/utils";
 import { isComposingKey } from "./ime-keyboard";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 
-/** 14 px type that never drops below 11 px on screen until the canvas is under 40% zoom. */
-const TYPE: CSSProperties = {
+export const TEXT_NODE_TYPE: CSSProperties = {
   fontSize: `min(max(14px, ${zoomStable(11)}), 28px)`,
   lineHeight: 1.5,
 };
@@ -48,8 +47,9 @@ export function NodeFlowTextBody({
       ref={body}
       role="button"
       tabIndex={disabled ? -1 : 0}
+      data-text-node-body
       className={cn(
-        "nf-text-body h-full w-full cursor-default rounded-xl px-4 py-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "h-full w-full cursor-default rounded-xl px-4 py-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
         scrollable && "nowheel",
       )}
       aria-disabled={disabled}
@@ -72,7 +72,7 @@ export function NodeFlowTextBody({
           "[scrollbar-width:thin]",
           scrollable ? "h-full overflow-y-auto" : "h-[round(down,100%,1lh)] overflow-hidden",
         )}
-        style={{ ...TYPE, ...(cut && !scrollable && { maskImage: LAST_LINE_FADE }) }}
+        style={{ ...TEXT_NODE_TYPE, ...(cut && !scrollable && { maskImage: LAST_LINE_FADE }) }}
       >
         <div
           ref={content}

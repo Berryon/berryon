@@ -180,6 +180,8 @@ export function ModelOptionList({
  */
 interface ModelSelectProps {
   quoteMicroUsd?: ModelOptionListProps["quoteMicroUsd"];
+  models?: ModelOptionListProps["models"];
+  disabled?: boolean;
   className?: string;
   placement?: "top" | "bottom";
   surface?: "glass" | "solid";
@@ -200,6 +202,8 @@ interface ModelSelectProps {
 
 export function ModelSelect({
   quoteMicroUsd,
+  models,
+  disabled,
   className,
   placement = "top",
   surface = "glass",
@@ -242,6 +246,7 @@ export function ModelSelect({
     >
       <ModelOptionList
         quoteMicroUsd={quoteMicroUsd}
+        models={models}
         autoOption={autoOption}
         hideMediaTabs={hideMediaTabs}
         mediaMode={mediaMode}
@@ -261,6 +266,7 @@ export function ModelSelect({
         <PopoverTrigger asChild>
           <button
             type="button"
+            disabled={disabled}
             aria-label={modelMenuName(activeModel, t)}
             title={modelMenuName(activeModel, t)}
             className={cn(

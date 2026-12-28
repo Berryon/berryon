@@ -86,6 +86,8 @@ export function AgentSendButton({
   working,
   submitting = false,
   disabled,
+  stopDisabled = false,
+  label,
   icon = <ArrowUpIcon className="relative z-1 h-5 w-5" weight="regular" />,
   onSend,
   onStop,
@@ -93,6 +95,8 @@ export function AgentSendButton({
   working: boolean;
   submitting?: boolean;
   disabled: boolean;
+  stopDisabled?: boolean;
+  label?: string;
   icon?: ReactNode;
   onSend: () => void;
   onStop: () => void;
@@ -103,8 +107,10 @@ export function AgentSendButton({
       <button
         type="button"
         onClick={onStop}
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
-        aria-label={t("chat.stopGeneration")}
+        disabled={stopDisabled}
+        title={label}
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
+        aria-label={label ?? t("chat.stopGeneration")}
       >
         <SquareIcon className="h-4 w-4" weight="fill" />
       </button>
@@ -115,8 +121,9 @@ export function AgentSendButton({
       onClick={onSend}
       disabled={disabled}
       aria-busy={submitting || undefined}
+      title={label}
       className="relative grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
-      aria-label={t("chat.sendMessage")}
+      aria-label={label ?? t("chat.sendMessage")}
     >
       {submitting ? <BerryOrbit className="relative z-1 size-5" /> : icon}
     </button>

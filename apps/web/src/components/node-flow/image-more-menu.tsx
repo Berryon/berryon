@@ -1,110 +1,182 @@
-import { GridNineIcon } from "@phosphor-icons/react";
-import { useCallback, useRef, useState } from "react";
+import {
+  ArrowsOutSimpleIcon,
+  CropIcon,
+  CubeIcon,
+  DotsThreeIcon,
+  EraserIcon,
+  FloppyDiskIcon,
+  FrameCornersIcon,
+  GridFourIcon,
+  GridNineIcon,
+  SunIcon,
+  UploadSimpleIcon,
+  UserFocusIcon,
+} from "@phosphor-icons/react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { floatingToolbarButtonClass } from "@/components/canvas/floating-surface";
+import { BerryOrbit } from "@/components/common/berryon-loader";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { NodeFlowImageEditSource } from "@/lib/node-flow-image-edit-types";
 import { NODE_FLOW_IMAGE_GRID_SIZES, type NodeFlowImageGridSize } from "@/lib/node-flow-image-grid";
-import { FlowIcon } from "./flow-icons";
+import type { FlowImageOperation } from "./ai-image-edit-dialog";
+import { useSelectionFrame } from "./selected-node-frame";
 import { nodeFlowWheelGuard } from "./wheel-guard";
-import "./image-more-menu.css";
+
+const AI_ITEMS = [
+  { operation: "erase", icon: EraserIcon },
+  { operation: "angle", icon: CubeIcon },
+  { operation: "relight", icon: SunIcon },
+  { operation: "storyboard", icon: GridNineIcon },
+  { operation: "turnaround", icon: UserFocusIcon },
+] as const satisfies readonly { operation: FlowImageOperation; icon: typeof EraserIcon }[];
 
 export interface NodeFlowImageMoreMenuProps {
-  /** Null while the image node has no media yet; splitting then stays unavailable. */
   source: NodeFlowImageEditSource | null;
   disabled: boolean;
   onSplit: (grid: NodeFlowImageGridSize) => Promise<void> | void;
+  onOperation?: (operation: FlowImageOperation) => void;
+  onCrop?: () => void;
+  onResize?: () => void;
+  onReplace?: () => void;
+  onPreview?: () => void;
+  onSave?: () => void;
 }
 
-/**
- * IM16 "more" tool for image nodes: a small quick-split menu (2×2 / 3×3 / 4×4).
- *
- * The menu owns its transient states: the trigger is unusable without a source or while the
- * canvas is disabled, and a split disables the options and shows progress until the provider
- * pipeline resolves. Everything user-visible comes from the nodeFlow i18n namespace.
- */
-export function NodeFlowImageMoreMenu({ source, disabled, onSplit }: NodeFlowImageMoreMenuProps) {
+export function NodeFlowImageMoreMenu({
+  source,
+  disabled,
+  onSplit,
+  onOperation,
+  onCrop,
+  onResize,
+  onReplace,
+  onPreview,
+  onSave,
+}: NodeFlowImageMoreMenuProps) {
   const { t } = useTranslation("nodeFlow");
-  const [open, setOpen] = useState(false);
+  const { compact } = useSelectionFrame();
   const [splitting, setSplitting] = useState(false);
   const splittingRef = useRef(false);
   const unavailable = disabled || source === null;
+  const label = t("selected.more");
 
-  const split = useCallback(
-    async (grid: NodeFlowImageGridSize) => {
-      if (splittingRef.current || unavailable) return;
-      splittingRef.current = true;
-      setSplitting(true);
-      try {
-        await onSplit(grid);
-        setOpen(false);
-      } finally {
-        splittingRef.current = false;
-        setSplitting(false);
-      }
-    },
-    [onSplit, unavailable],
-  );
+  const split = async (grid: NodeFlowImageGridSize) => {
+    if (splittingRef.current || unavailable) return;
+    splittingRef.current = true;
+    setSplitting(true);
+    try {
+      await onSplit(grid);
+    } finally {
+      splittingRef.current = false;
+      setSplitting(false);
+    }
+  };
 
   return (
-    <>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="nf-media-tool"
-        disabled={unavailable || splitting}
-        aria-label={t(splitting ? "imageTools.splitting" : "aiEdit.splitNine")}
-        title={t("aiEdit.splitNine")}
-        onClick={() => void split(3)}
-      >
-        <GridNineIcon aria-hidden />
-      </Button>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="nf-media-tool"
-            data-image-more-trigger="true"
-            disabled={unavailable || splitting}
-            aria-label={t("imageTools.moreTitle")}
-            title={t("imageTools.moreTitle")}
-          >
-            <FlowIcon name="toolbar-more" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent
-          side="bottom"
-          align="start"
-          sideOffset={8}
-          aria-label={t("imageTools.moreTitle")}
-          className="nf-image-controls-popover nf-image-more-popover nodrag nopan nowheel"
+    <DropdownMenu modal={false} handoffScope={source?.nodeId}>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className={floatingToolbarButtonClass}
+          data-image-more-trigger="true"
+          aria-label={label}
+          aria-busy={splitting}
+          title={compact ? label : undefined}
         >
-          <div ref={nodeFlowWheelGuard} className="nf-image-more-list">
-            <span className="nf-image-more-heading">{t("imageTools.quickSplit")}</span>
-            {NODE_FLOW_IMAGE_GRID_SIZES.map((grid) => (
-              <Button
-                key={grid}
-                type="button"
-                variant="ghost"
-                className="nf-image-more-option"
-                data-image-split={grid}
-                disabled={unavailable || splitting}
-                onClick={() => void split(grid)}
+          {splitting ? (
+            <BerryOrbit className="size-4" />
+          ) : (
+            <DotsThreeIcon className="h-4 w-4" weight="bold" />
+          )}
+          {!compact && <span>{label}</span>}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        ref={nodeFlowWheelGuard}
+        align="end"
+        side="bottom"
+        collisionPadding={8}
+        className="nodrag nopan nowheel z-[300] max-h-[min(90dvh,var(--radix-dropdown-menu-content-available-height,90dvh))] w-60 max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain"
+      >
+        {onOperation && (
+          <>
+            <DropdownMenuLabel className="text-xs text-muted-foreground">
+              {t("selected.aiTools")}
+            </DropdownMenuLabel>
+            {AI_ITEMS.map(({ operation, icon: Icon }) => (
+              <DropdownMenuItem
+                key={operation}
+                disabled={unavailable}
+                onSelectAfterClose={() => onOperation(operation)}
               >
-                {t("imageTools.splitGrid", { size: grid })}
-              </Button>
+                <Icon />
+                {t(`aiEdit.${operation}`)}
+              </DropdownMenuItem>
             ))}
-            {splitting && (
-              <span role="status" className="nf-image-more-status">
-                {t("imageTools.splitting")}
-              </span>
-            )}
-          </div>
-        </PopoverContent>
-      </Popover>
-    </>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        <DropdownMenuLabel className="text-xs text-muted-foreground">
+          {t("selected.adjust")}
+        </DropdownMenuLabel>
+        {onCrop && (
+          <DropdownMenuItem disabled={unavailable} onSelectAfterClose={onCrop}>
+            <CropIcon />
+            {t("p1.tools.crop")}
+          </DropdownMenuItem>
+        )}
+        {onResize && (
+          <DropdownMenuItem disabled={unavailable} onSelectAfterClose={onResize}>
+            <FrameCornersIcon />
+            {t("p1.tools.resize")}
+          </DropdownMenuItem>
+        )}
+        {NODE_FLOW_IMAGE_GRID_SIZES.map((grid) => (
+          <DropdownMenuItem
+            key={grid}
+            data-image-split={grid}
+            disabled={unavailable || splitting}
+            onSelect={() => void split(grid)}
+          >
+            <GridFourIcon />
+            {t("selected.split", { size: grid })}
+          </DropdownMenuItem>
+        ))}
+        {(onReplace || onPreview || onSave) && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-xs text-muted-foreground">
+              {t("selected.file")}
+            </DropdownMenuLabel>
+          </>
+        )}
+        {onPreview && (
+          <DropdownMenuItem onSelectAfterClose={onPreview}>
+            <ArrowsOutSimpleIcon />
+            {t("media.preview")}
+          </DropdownMenuItem>
+        )}
+        {onReplace && (
+          <DropdownMenuItem disabled={disabled} onSelect={onReplace}>
+            <UploadSimpleIcon />
+            {t("selected.replace")}
+          </DropdownMenuItem>
+        )}
+        {onSave && (
+          <DropdownMenuItem disabled={disabled} onSelect={onSave}>
+            <FloppyDiskIcon />
+            {t("saveResult")}
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

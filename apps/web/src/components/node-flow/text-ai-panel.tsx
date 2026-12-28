@@ -1,6 +1,12 @@
-import { SparkleIcon } from "@phosphor-icons/react";
 import {
-  FLOW_TEXT_AI_MODES,
+  ArrowsOutLineVerticalIcon,
+  FilmSlateIcon,
+  PencilLineIcon,
+  SparkleIcon,
+  TranslateIcon,
+  XIcon,
+} from "@phosphor-icons/react";
+import {
   type FlowAgentOperation,
   type FlowTextAiMode,
   type FlowTextGenerateRequest,
@@ -11,29 +17,31 @@ import {
 } from "@repo/shared";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  ComposerPromptWell,
+  ComposerSheen,
+  FloatingToolbarButton,
+  floatingComposerClass,
+} from "@/components/canvas/floating-surface";
+import { PillGroup } from "@/components/canvas/settings-panel";
 import { openSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Shimmer } from "@/components/ui/shimmer";
 import { env } from "@/env";
 import { ApiError } from "@/lib/api";
+import { useCostLabel } from "@/lib/billing-display";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import { getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
 import { collectUpstreamNodeImages, collectUpstreamNodeTexts } from "@/lib/node-flow-agent-plan";
+import { ComposerFooter, ComposerSubmit } from "./composer-footer";
+import { ComposerSettings, SettingsSection } from "./composer-settings";
 import { useNodeFlowUI } from "./context";
 import {
   classifyFlowAiError,
   type FlowAiErrorState,
   requestFlowTextGenerate,
 } from "./flow-ai-client";
-import { nodeFlowWheelGuard } from "./wheel-guard";
-import "./text-ai-panel.css";
+import { useSelectionFrame } from "./selected-node-frame";
 
 export interface NodeFlowTextAiPanelProps {
   node: NodeFlowNode;
@@ -44,14 +52,15 @@ export interface NodeFlowTextAiPanelProps {
   selfHostMode?: boolean;
 }
 
-type QuickActionKey = "expand" | "storyboard" | "translate_en" | "rewrite";
-
-const QUICK_ACTION_MODES: Record<QuickActionKey, FlowTextAiMode> = {
-  expand: "expand",
-  storyboard: "storyboard",
-  translate_en: "refine",
-  rewrite: "refine",
-};
+const TEXT_ACTIONS = {
+  write: { mode: "generate", icon: SparkleIcon },
+  expand: { mode: "expand", icon: ArrowsOutLineVerticalIcon },
+  rewrite: { mode: "refine", icon: PencilLineIcon },
+  translate_en: { mode: "refine", icon: TranslateIcon },
+  storyboard: { mode: "storyboard", icon: FilmSlateIcon },
+} as const satisfies Record<string, { mode: FlowTextAiMode; icon: typeof SparkleIcon }>;
+type TextAction = keyof typeof TEXT_ACTIONS;
+const SHOT_COUNTS = [2, 3, 4, 5, 6, 7, 8] as const;
 
 const MAX_INSTRUCTION_LENGTH = 4_000;
 const SPAWN_ROW_STEP = 340;
@@ -96,20 +105,19 @@ function getAlertMessage(
   return error.message;
 }
 
-export function NodeFlowTextAiPanel({
+export function useTextAi({
   node,
-  visible = true,
   generateText = requestFlowTextGenerate,
   selfHostMode = env.VITE_SELF_HOST_MODE,
-}: NodeFlowTextAiPanelProps) {
+}: Omit<NodeFlowTextAiPanelProps, "visible">) {
   const { t } = useTranslation("nodeFlow");
   const ui = useNodeFlowUI();
   const applyOperationsRef = useRef(ui.onApplyFlowOperations);
   applyOperationsRef.current = ui.onApplyFlowOperations;
 
-  const [mode, setMode] = useState<FlowTextAiMode>("generate");
+  const [action, setAction] = useState<TextAction | null>(null);
   const [instruction, setInstruction] = useState("");
-  const [shotCount, setShotCount] = useState(4);
+  const [shotCount, setShotCount] = useState<(typeof SHOT_COUNTS)[number]>(4);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<FlowAiErrorState | null>(null);
   const [shots, setShots] = useState<StoryboardShotItem[]>([]);
@@ -135,15 +143,16 @@ export function NodeFlowTextAiPanel({
   const liveTextRef = useRef(currentText);
   liveTextRef.current = currentText;
 
-  if (node.type !== "text") return null;
-
   const locked = ui.disabled || isNodeFlowNodeLocked(ui.document, node.id);
   const projectId = ui.projectId ?? "";
   const approvedMicroUsd = selfHostMode ? undefined : quoteFlowTextMicroUsd(upstreamImages.length);
 
-  const runGenerate = async (targetMode: FlowTextAiMode, targetInstruction: string) => {
-    const trimmed = targetInstruction.trim();
-    if (!trimmed || loading || locked || !projectId) return;
+  const mode = action && TEXT_ACTIONS[action].mode;
+  const canRun = Boolean(mode && instruction.trim() && projectId && !loading && !locked);
+  const run = async () => {
+    const targetMode = mode;
+    const trimmed = instruction.trim();
+    if (!targetMode || !canRun) return;
     const startingText = currentText;
     setLoading(true);
     setError(null);
@@ -178,11 +187,11 @@ export function NodeFlowTextAiPanel({
     }
   };
 
-  const handleQuickAction = (key: QuickActionKey) => {
-    const nextMode = QUICK_ACTION_MODES[key];
-    const quickInstruction = t(`textAi.quickPrompts.${key}`);
-    setMode(nextMode);
-    setInstruction(quickInstruction);
+  const choose = (next: TextAction | null) => {
+    setAction(next);
+    setError(null);
+    setShots([]);
+    setInstruction(next && next !== "write" ? t(`textAi.quickPrompts.${next}`) : "");
   };
 
   const spawnShots = (items: readonly FlowTextStoryboardShot[]) => {
@@ -214,204 +223,176 @@ export function NodeFlowTextAiPanel({
     }
   };
 
-  const copyShotToText = (shot: FlowTextStoryboardShot) => {
-    if (locked) return;
-    const snippet = `${shot.title}: ${shot.prompt}`;
-    const nextText = currentText.trim() ? `${currentText.trim()}\n\n${snippet}` : snippet;
-    ui.onUpdateNode(node.id, { text: nextText });
+  return {
+    action,
+    choose,
+    instruction,
+    setInstruction,
+    shotCount,
+    setShotCount,
+    loading,
+    locked,
+    error: error && getAlertMessage(error, t, selfHostMode),
+    openSettings: Boolean(selfHostMode && error?.openSettings),
+    shots,
+    spawnShots,
+    approvedMicroUsd,
+    canRun,
+    run,
   };
+}
 
+type TextAi = ReturnType<typeof useTextAi>;
+
+export function TextAiActions({ ai }: { ai: TextAi }) {
+  const { t } = useTranslation("nodeFlow");
+  const { compact } = useSelectionFrame();
+  return (Object.keys(TEXT_ACTIONS) as TextAction[]).map((key) => {
+    const Icon = TEXT_ACTIONS[key].icon;
+    return (
+      <FloatingToolbarButton
+        key={key}
+        data-text-action={key}
+        label={t(`textAi.quickActions.${key}`)}
+        icon={<Icon className="h-4 w-4" />}
+        compact={compact}
+        aria-pressed={ai.action === key}
+        className={ai.action === key ? "bg-accent" : undefined}
+        disabled={ai.locked || ai.loading}
+        onClick={() => ai.choose(ai.action === key ? null : key)}
+      />
+    );
+  });
+}
+
+export function TextAiComposer({ ai }: { ai: TextAi }) {
+  const { t } = useTranslation("nodeFlow");
+  const costLabel = useCostLabel("approval");
+  if (!ai.action) return null;
+  const price = ai.approvedMicroUsd === undefined ? null : costLabel(ai.approvedMicroUsd);
+  const label = t(`textAi.quickActions.${ai.action}`);
+  const close = t("close");
   return (
-    <div
-      ref={nodeFlowWheelGuard}
-      className="nf-text-ai nodrag nopan nowheel"
-      data-text-ai-panel="true"
-      data-visible={visible || undefined}
-      onPointerDown={(event) => event.stopPropagation()}
-    >
-      <div className="nf-text-ai-header">
-        <div className="nf-text-ai-title">
-          <SparkleIcon size={15} weight="fill" aria-hidden />
-          <span>{t("textAi.title")}</span>
-        </div>
-        {upstreamTexts.length > 0 && (
-          <span className="nf-text-ai-upstream">
-            {t("textAi.upstreamCount", { count: upstreamTexts.length })}
-          </span>
-        )}
-      </div>
-
-      <div className="nf-text-ai-modes">
-        <Tabs
-          value={mode}
-          onValueChange={(value) => setMode(value as FlowTextAiMode)}
-          className="flex-1"
+    <div className={floatingComposerClass} data-text-ai-composer={ai.action}>
+      <ComposerSheen />
+      <div className="relative flex h-10 items-center justify-between pr-2 pl-3.5">
+        <span className="text-xs font-medium">{label}</span>
+        <button
+          type="button"
+          className="grid size-7 place-items-center rounded-[7px] text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={close}
+          title={close}
+          onClick={() => ai.choose(null)}
         >
-          <TabsList
-            aria-label={t("textAi.modesLabel")}
-            className="h-auto flex-wrap justify-start gap-1.5 bg-transparent p-0"
-          >
-            {FLOW_TEXT_AI_MODES.map((item) => (
-              <TabsTrigger
-                key={item}
-                value={item}
-                disabled={locked || loading}
-                className="h-6.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-0 text-xs font-normal text-neutral-300 hover:bg-white/10 data-[state=active]:border-white/35 data-[state=active]:bg-neutral-100 data-[state=active]:font-medium data-[state=active]:text-neutral-900"
-              >
-                {t(`textAi.modes.${item}`)}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-
-        {mode === "storyboard" && (
-          <div className="nf-text-ai-shot-select">
-            <span>{t("textAi.shotCount")}</span>
-            <Select
-              value={String(shotCount)}
-              disabled={locked || loading}
-              onValueChange={(value) => setShotCount(Number(value))}
-            >
-              <SelectTrigger
-                className="h-6.5 w-auto gap-1.5 rounded-lg border-white/15 bg-[#101010] px-2 text-xs text-neutral-100 shadow-none"
-                aria-label={t("textAi.shotCount")}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent ref={nodeFlowWheelGuard} className="nodrag nopan nowheel">
-                {[2, 3, 4, 5, 6, 7, 8].map((count) => (
-                  <SelectItem key={count} value={String(count)}>
-                    {count}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
+          <XIcon className="size-3.5" />
+        </button>
       </div>
-
-      <div className="nf-text-ai-chips">
-        {(["expand", "storyboard", "translate_en", "rewrite"] as const).map((key) => (
-          <button
-            key={key}
-            type="button"
-            className="nf-text-ai-chip"
-            disabled={locked || loading}
-            onClick={() => handleQuickAction(key)}
-          >
-            {t(`textAi.quickActions.${key}`)}
-          </button>
-        ))}
-      </div>
-
-      <span className="nf-text-ai-upstream">
-        {approvedMicroUsd === undefined
-          ? t("textAi.providerCost")
-          : t("textAi.cloudCost", {
-              cost: `$${(approvedMicroUsd / 1_000_000).toFixed(4)}`,
-            })}
-      </span>
-      <form
-        className="nf-text-ai-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void runGenerate(mode, instruction);
-        }}
-      >
+      <ComposerPromptWell>
         <textarea
-          className="nf-text-ai-input nodrag nopan nowheel"
-          value={instruction}
+          // biome-ignore lint/a11y/noAutofocus: picking an action is a request to edit its instruction.
+          autoFocus
+          className="block max-h-40 min-h-[60px] w-full resize-none bg-transparent text-sm leading-relaxed text-foreground outline-hidden placeholder:text-muted-foreground"
+          value={ai.instruction}
           maxLength={MAX_INSTRUCTION_LENGTH}
-          disabled={locked || loading}
+          disabled={ai.locked || ai.loading}
           placeholder={t("textAi.instructionPlaceholder")}
-          aria-label={t("textAi.instructionPlaceholder")}
-          onChange={(event) => setInstruction(event.target.value)}
+          aria-label={label}
+          onChange={(event) => ai.setInstruction(event.target.value)}
           onKeyDown={(event) => {
             if (isComposingKey(event.nativeEvent)) return;
-            if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+            if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && !event.repeat) {
               event.preventDefault();
-              void runGenerate(mode, instruction);
+              void ai.run();
             }
           }}
         />
-        <Button
-          type="submit"
-          size="sm"
-          disabled={locked || loading || !instruction.trim() || !projectId}
-        >
-          {loading ? t("textAi.generating") : t("textAi.generate")}
-        </Button>
-      </form>
-
-      {error && (
-        <div role="alert" className="nf-text-ai-alert" data-kind={error.kind}>
-          <span>{getAlertMessage(error, t, selfHostMode)}</span>
-          {selfHostMode && error.openSettings && (
-            <div>
-              <Button
-                type="button"
-                size="sm"
-                className="h-7 px-2.5 text-xs"
-                variant="outline"
-                onClick={() => openSettingsModal("byok")}
-              >
-                {t("textAi.openSettings")}
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {shots.length > 0 && (
-        <div className="nf-text-ai-shots">
-          <div className="nf-text-ai-shots-header">
-            <span>{t("textAi.shotsHeader", { count: shots.length })}</span>
+      </ComposerPromptWell>
+      {ai.error && (
+        <div role="alert" className="flex items-center gap-2 px-3.5 pt-1 text-xs text-destructive">
+          <span className="min-w-0 flex-1">{ai.error}</span>
+          {ai.openSettings && (
             <Button
               type="button"
               size="sm"
-              className="h-7 px-2.5 text-xs"
-              variant="secondary"
-              disabled={locked}
-              onClick={() => spawnShots(shots)}
+              variant="outline"
+              className="h-7 px-2.5 text-xs text-foreground"
+              onClick={() => openSettingsModal("byok")}
             >
-              {t("textAi.spawnAll")}
+              {t("textAi.openSettings")}
             </Button>
-          </div>
-          {shots.map((shot, index) => (
-            <div key={shot.id} className="nf-text-ai-shot-card">
-              <div className="nf-text-ai-shot-top">
-                <span>
-                  {index + 1}. {shot.title}
-                </span>
-                <span className="nf-text-ai-shot-badge">{t(`media.${shot.mediaType}`)}</span>
-              </div>
-              <p className="nf-text-ai-shot-prompt">{shot.prompt}</p>
-              <div className="nf-text-ai-shot-actions">
-                <Button
-                  type="button"
-                  size="sm"
-                  className="h-7 px-2 text-xs"
-                  variant="ghost"
-                  disabled={locked}
-                  onClick={() => copyShotToText(shot)}
-                >
-                  {t("textAi.copyToText")}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  className="h-7 px-2.5 text-xs"
-                  variant="outline"
-                  disabled={locked}
-                  onClick={() => spawnShots([shot])}
-                >
-                  {t("textAi.spawnNode")}
-                </Button>
-              </div>
-            </div>
-          ))}
+          )}
         </div>
       )}
+      {ai.shots.length > 0 && (
+        <div className="px-3.5 pt-1">
+          <ol className="max-h-40 overflow-y-auto overscroll-contain">
+            {ai.shots.map((shot, index) => (
+              <li key={shot.id} className="flex gap-2.5 py-1.5 text-xs">
+                <span className="w-4 shrink-0 text-right text-muted-foreground tabular-nums">
+                  {index + 1}
+                </span>
+                <span className="min-w-0">
+                  <span className="font-medium">{shot.title}</span>
+                  <span className="line-clamp-2 text-muted-foreground">{shot.prompt}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="my-1.5 h-8 rounded-full px-3 text-xs"
+            disabled={ai.locked}
+            onClick={() => {
+              ai.spawnShots(ai.shots);
+              ai.choose(null);
+            }}
+          >
+            {t("textAi.spawnAll", { count: ai.shots.length })}
+          </Button>
+        </div>
+      )}
+      <ComposerFooter>
+        {ai.action === "storyboard" && (
+          <ComposerSettings
+            label={t("textAi.shotCount")}
+            summary={t("textAi.shots", { count: ai.shotCount })}
+            disabled={ai.locked || ai.loading}
+          >
+            <SettingsSection label={t("textAi.shotCount")}>
+              <PillGroup options={SHOT_COUNTS} value={ai.shotCount} onChange={ai.setShotCount} />
+            </SettingsSection>
+          </ComposerSettings>
+        )}
+        {ai.loading && (
+          <Shimmer role="status" className="text-xs text-muted-foreground">
+            {t("textAi.generating")}
+          </Shimmer>
+        )}
+        <span className="flex-1" />
+        <ComposerSubmit
+          kind="run"
+          label={price ? `${t("textAi.generate")} · ${price}` : t("textAi.generate")}
+          price={price}
+          disabled={!ai.canRun}
+          busy={ai.loading}
+          onClick={() => void ai.run()}
+        />
+      </ComposerFooter>
+    </div>
+  );
+}
+
+export function NodeFlowTextAiPanel({ visible = true, ...props }: NodeFlowTextAiPanelProps) {
+  const ai = useTextAi(props);
+  if (!visible || props.node.type !== "text") return null;
+  return (
+    <div>
+      <div className="flex">
+        <TextAiActions ai={ai} />
+      </div>
+      <TextAiComposer ai={ai} />
     </div>
   );
 }

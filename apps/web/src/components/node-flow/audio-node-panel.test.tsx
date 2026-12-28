@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { after, afterEach } from "node:test";
-import { formatCostUsd, quoteTtsMicroUsd } from "@repo/shared";
+import { quoteTtsMicroUsd, TTS_MODELS } from "@repo/shared";
+import { formatApprovalLabel } from "@/lib/billing-display";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 import { createNodeFlowNode } from "@/lib/node-flow";
 
@@ -36,7 +37,7 @@ test("audio generation uses the connected script unless locally overridden and v
   );
   const { container, rerender } = render(panel("Connected text"));
   const input = container.querySelector("textarea")!;
-  const generate = container.querySelector<HTMLButtonElement>("[data-audio-tts-generate]")!;
+  const generate = container.querySelector<HTMLButtonElement>("[data-audio-tts-generate] button")!;
   assert.equal(input.placeholder, "Connected text");
   assert.equal(generate.disabled, false);
   fireEvent.click(generate);
@@ -77,43 +78,39 @@ async function mountLocalized(lng: "en" | "zh-CN") {
   );
 }
 
-test("the cost hint is honest pay-as-you-go copy in both languages", async () => {
-  const en = await mountLocalized("en");
-  const enHint = en.container.querySelector("[data-audio-cost-hint]")?.textContent ?? "";
-  assert.match(enHint, /per character from your balance/);
-  assert.match(enHint, /own key|self-hosted/);
-  assert.doesNotMatch(enHint, /not charged|platform covers/i);
-  cleanup();
-
-  const zh = await mountLocalized("zh-CN");
-  const zhHint = zh.container.querySelector("[data-audio-cost-hint]")?.textContent ?? "";
-  assert.match(zhHint, /\u4f59\u989d/);
-  assert.doesNotMatch(zhHint, /\u4e0d\u5411\u4f60\u6263\u8d39|\u7531\u5e73\u53f0\u627f\u62c5/);
-  assert.doesNotMatch(zhHint, /\u79ef\u5206|\u70b9\u6570/);
-});
-
 test("a live quote follows the script length and the selected model", async () => {
   const view = await mountLocalized("en");
-  const estimate = () =>
-    view.container.querySelector("[data-audio-cost-estimate]")?.textContent ?? null;
+  const estimate = () => view.container.querySelector("[data-composer-price]")?.textContent ?? null;
+  const selectModel = async (label: string) => {
+    if (!document.querySelector("[data-audio-tts-model]"))
+      fireEvent.click(view.container.querySelector("[data-audio-settings]")!);
+    const trigger = document.querySelector("[data-audio-tts-model]")!;
+    trigger.scrollIntoView = () => {};
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    const option = [...document.querySelectorAll('[role="option"]')].find(
+      (item) => item.textContent === label,
+    );
+    assert.ok(option, label);
+    fireEvent.keyDown(option, { key: "Enter" });
+  };
+  const labels = Object.fromEntries(TTS_MODELS.map((model) => [model.id, model.label]));
   // No script, no quote.
   assert.equal(estimate(), null);
 
   const input = view.container.querySelector("textarea")!;
   fireEvent.change(input, { target: { value: "x".repeat(100) } });
   const kokoro = quoteTtsMicroUsd({ modelId: "kokoro", textLength: 100 }).microUsd;
-  assert.equal(estimate(), `Estimated cost: ${formatCostUsd(kokoro)}`);
+  assert.equal(estimate(), formatApprovalLabel(kokoro, true));
 
   fireEvent.change(input, { target: { value: "x".repeat(400) } });
   const longer = quoteTtsMicroUsd({ modelId: "kokoro", textLength: 400 }).microUsd;
   assert.ok(longer > kokoro);
-  assert.equal(estimate(), `Estimated cost: ${formatCostUsd(longer)}`);
+  assert.equal(estimate(), formatApprovalLabel(longer, true));
 
-  const select = view.container.querySelector<HTMLSelectElement>("[data-audio-tts-model]")!;
-  fireEvent.change(select, { target: { value: "elevenlabs-v4" } });
+  await selectModel(labels["elevenlabs-v4"]);
   const eleven = quoteTtsMicroUsd({ modelId: "elevenlabs-v4", textLength: 400 }).microUsd;
   assert.ok(eleven > longer);
-  assert.equal(estimate(), `Estimated cost: ${formatCostUsd(eleven)}`);
+  assert.equal(estimate(), formatApprovalLabel(eleven, true));
 });
 
 test("self-hosted audio nodes never quote a price when switching models", async (t) => {
@@ -123,17 +120,27 @@ test("self-hosted audio nodes never quote a price when switching models", async 
   });
   env.VITE_SELF_HOST_MODE = true;
   const view = await mountLocalized("en");
-  const estimate = () =>
-    view.container.querySelector("[data-audio-cost-estimate]")?.textContent ?? null;
-  assert.match(view.container.textContent ?? "", /provider determines the final charge/);
+  const estimate = () => view.container.querySelector("[data-composer-price]")?.textContent ?? null;
+  const selectModel = async (label: string) => {
+    if (!document.querySelector("[data-audio-tts-model]"))
+      fireEvent.click(view.container.querySelector("[data-audio-settings]")!);
+    const trigger = document.querySelector("[data-audio-tts-model]")!;
+    trigger.scrollIntoView = () => {};
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    const option = [...document.querySelectorAll('[role="option"]')].find(
+      (item) => item.textContent === label,
+    );
+    assert.ok(option, label);
+    fireEvent.keyDown(option, { key: "Enter" });
+  };
+  const labels = Object.fromEntries(TTS_MODELS.map((model) => [model.id, model.label]));
   assert.equal(estimate(), null);
   const input = view.container.querySelector("textarea")!;
   fireEvent.change(input, { target: { value: "a" } });
   assert.equal(estimate(), null);
   fireEvent.change(input, { target: { value: "x".repeat(400) } });
-  const select = view.container.querySelector<HTMLSelectElement>("[data-audio-tts-model]")!;
   for (const modelId of ["kokoro", "elevenlabs-v4", "minimax-speech-2.8"] as const) {
-    fireEvent.change(select, { target: { value: modelId } });
+    await selectModel(labels[modelId]);
     assert.equal(estimate(), null);
   }
   fireEvent.change(input, { target: { value: "x".repeat(100000) } });
@@ -146,9 +153,9 @@ test("an over-long script shows no quote instead of a clamped, misleading one", 
   fireEvent.change(view.container.querySelector("textarea")!, {
     target: { value: "x".repeat(100000) },
   });
-  assert.equal(view.container.querySelector("[data-audio-cost-estimate]"), null);
+  assert.equal(view.container.querySelector("[data-composer-price]"), null);
   assert.equal(
-    view.container.querySelector<HTMLButtonElement>("[data-audio-tts-generate]")?.disabled,
+    view.container.querySelector<HTMLButtonElement>("[data-audio-tts-generate] button")?.disabled,
     true,
   );
 });
@@ -167,19 +174,23 @@ test("music and effects retain separate drafts, controls and caps", async () => 
   );
   const click = (selector: string) => fireEvent.click(container.querySelector(selector)!);
   const text = container.querySelector("textarea")!;
-  click('[data-audio-mode="music"]');
+  click('[data-mode="music"]');
   fireEvent.change(text, { target: { value: "Warm piano" } });
-  click("[data-audio-tts-generate]");
-  click('input[type="checkbox"]');
-  click("[data-audio-tts-generate]");
-  click('[data-audio-mode="effect"]');
+  click("[data-audio-tts-generate] button");
+  const setting = (selector: string) => {
+    if (!document.querySelector(selector)) click("[data-audio-settings]");
+    return document.querySelector(selector);
+  };
+  fireEvent.click(setting('[role="switch"]')!);
+  click("[data-audio-tts-generate] button");
+  click('[data-mode="effect"]');
   assert.equal(text.value, "");
-  assert.equal(container.querySelector('input[type="checkbox"]'), null);
+  assert.equal(document.querySelector('[role="switch"]'), null);
   fireEvent.change(text, { target: { value: "Rain" } });
-  fireEvent.change(container.querySelector('input[type="range"]')!, { target: { value: "7" } });
-  click("[data-audio-tts-generate]");
+  fireEvent.change(setting('input[type="range"]')!, { target: { value: "7" } });
+  click("[data-audio-tts-generate] button");
   assert.match(container.textContent ?? "", /\$0\.0168/);
-  click('[data-audio-mode="music"]');
+  click('[data-mode="music"]');
   assert.equal(text.value, "Warm piano");
   const music = {
     model: "music",
