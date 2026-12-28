@@ -563,7 +563,8 @@ async function submitGenerationTaskInternal(
         }),
       };
       if (
-        (source === "marketing_tool" || (source === "ui" && (prepareMuse || pinnedClip))) &&
+        (source === "marketing_tool" ||
+          (source === "ui" && (prepareMuse || pinnedClip || input.type === "image_angle"))) &&
         !isSelfHostMode() &&
         microUsdToReserve > 0 &&
         options?.approvedMicroUsd === undefined

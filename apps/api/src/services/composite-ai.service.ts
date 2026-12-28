@@ -122,7 +122,7 @@ export class CompositeAIService implements IAIService {
   }
 
   async angleImage(params: AngleImageParams): Promise<GenerateImageResult> {
-    return this.resolveForModel(ANGLE_MODEL_ID).angleImage(params);
+    return this.resolveForModel(ANGLE_MODEL_ID, true).angleImage(params);
   }
 
   async expandImage(params: ExpandImageParams): Promise<GenerateImageResult> {

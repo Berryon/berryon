@@ -718,6 +718,7 @@ export type AngleImage = z.infer<typeof angleImageSchema>;
 export const angleImageTaskPayloadSchema = angleImageSchema.extend({
   outputSize: z
     .object({ width: z.number().int().positive(), height: z.number().int().positive() })
+    .refine(({ width, height }) => width * height <= 1_000_000)
     .optional(),
 });
 export type AngleImageTaskPayload = z.infer<typeof angleImageTaskPayloadSchema>;

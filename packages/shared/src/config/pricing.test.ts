@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { quoteImageMicroUsd, quoteVideoMicroUsd } from "../lib/quote";
+import { quoteFixedOperationMicroUsd, quoteImageMicroUsd, quoteVideoMicroUsd } from "../lib/quote";
 import { usdToMicroUsd } from "./billing";
 import {
   applyUsageMarkupMicroUsd,
@@ -108,6 +108,7 @@ describe("supplier pricing transparency catalog", () => {
 
   it("charges exactly the supplier list price for every cataloged model spec", () => {
     const expectedQuotes: Record<string, number> = {
+      "image-angle": quoteFixedOperationMicroUsd("image-angle").microUsd,
       "nano-banana-2-1k": quoteImageMicroUsd({ modelId: "nano-banana-2", imageSize: "1K" })
         .microUsd,
       "nano-banana-2-2k": quoteImageMicroUsd({ modelId: "nano-banana-2", imageSize: "2K" })

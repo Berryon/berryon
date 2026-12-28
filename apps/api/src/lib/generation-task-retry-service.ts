@@ -230,7 +230,7 @@ async function retryGenerationTasksInternal(input: {
     }
     if (task.type === "image_generate") {
       const tagged = extractImageTaskPayload(task.requestPayload);
-      if (tagged.operation === "upscale")
+      if (tagged.operation === "upscale" || tagged.operation === "angle")
         await readVerifiedImageDimensions(tagged.payload.imageData);
     }
   }

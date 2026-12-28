@@ -193,7 +193,6 @@ export async function angleFalImage(params: AngleImageParams): Promise<GenerateI
   });
   notifyProviderRequestId(params.onProviderRequestId, result.requestId);
   const [image] = parseFalOrdinaryImageResult(result.data);
-  if (!image) throw new Error("Missing multi-angle image");
   const imageData = await downloadFalMedia(image.sourceUrl, "image:angle");
   return {
     imageData,
