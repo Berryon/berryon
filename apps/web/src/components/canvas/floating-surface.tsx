@@ -29,7 +29,10 @@ export const composerSettingsPopoverClass =
 
 export function ComposerSheen() {
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-[16px] bg-[linear-gradient(180deg,hsl(var(--background)/0.72),transparent)]" />
+    <div
+      data-composer-sheen
+      className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-[16px] bg-[linear-gradient(180deg,hsl(var(--background)/0.72),transparent)]"
+    />
   );
 }
 

@@ -91,6 +91,44 @@ test("the chosen side survives panning until it stops fitting", () => {
   );
 });
 
+test("an open minimap and the bottom toolbar are never covered", () => {
+  const minimap = { x: 1236, y: 660, w: 192, h: 132 };
+  const bar = { x: 560, y: 720, w: 320, h: 44 };
+  fc.assert(
+    fc.property(
+      fc.integer({ min: 0, max: 1240 }),
+      fc.integer({ min: 100, max: 600 }),
+      fc.integer({ min: 80, max: 400 }),
+      (x, y, size) => {
+        const node = { x, y, w: size, h: size };
+        const toolbar = placeToolbar(node, toolbarSize, area);
+        const placement = placeComposer({
+          node,
+          toolbar,
+          area,
+          composer,
+          neighbours: [],
+          chrome: [minimap, bar],
+        });
+        if (!placement) return;
+        const rect = { x: placement.x, y: placement.y, w: placement.width, h: composer.h };
+        assert.ok(!touches(rect, minimap) && !touches(rect, bar));
+      },
+    ),
+  );
+  const besideMinimap = { x: 560, y: 300, w: 260, h: 400 };
+  assert.ok(
+    placeComposer({
+      node: besideMinimap,
+      toolbar: null,
+      area,
+      composer,
+      neighbours: [],
+      chrome: [minimap],
+    }),
+  );
+});
+
 test("a placed composer is always inside the area and never on its node, title or toolbar", () => {
   fc.assert(
     fc.property(

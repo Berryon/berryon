@@ -112,7 +112,7 @@ test("quick actions show the full text price and wait for explicit submission wi
   assert.equal(container.querySelector("[data-text-ai-composer]"), null);
   choose("expand");
   assert.equal(requests.length, 0);
-  assert.equal(container.querySelector("[data-composer-price]")?.textContent, "$0.0036");
+  assert.equal(container.querySelector("[data-composer-price]")?.textContent, "$0.004");
   fireEvent.click(submit());
 
   await waitFor(() => {
@@ -130,9 +130,10 @@ test("quick actions show the full text price and wait for explicit submission wi
   assert.equal(textarea.value, "");
   assert.equal(submit().disabled, true);
   fireEvent.change(textarea, { target: { value: "Describe camera and lighting" } });
-  fireEvent.keyDown(textarea, { key: "Enter" });
+  fireEvent.keyDown(textarea, { key: "Enter", shiftKey: true });
+  fireEvent.keyDown(textarea, { key: "Enter", isComposing: true, keyCode: 229 });
   assert.equal(requests.length, 1);
-  fireEvent.keyDown(textarea, { key: "Enter", metaKey: true });
+  fireEvent.keyDown(textarea, { key: "Enter" });
 
   await waitFor(() => {
     assert.equal(requests.length, 2);
@@ -161,7 +162,7 @@ test("self-host text generation omits Cloud pricing and accepts text without ima
   fireEvent.click(container.querySelector('[data-text-action="rewrite"]')!);
   assert.equal(requests.length, 0);
   assert.equal(container.querySelector("[data-composer-price]"), null);
-  fireEvent.keyDown(container.querySelector("textarea")!, { key: "Enter", ctrlKey: true });
+  fireEvent.keyDown(container.querySelector("textarea")!, { key: "Enter" });
   await waitFor(() => assert.equal(updates.length, 1));
   assert.deepEqual(requests[0].upstreamImages, []);
   assert.equal("approvedMicroUsd" in requests[0], false);

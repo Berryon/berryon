@@ -560,8 +560,7 @@ export function NodeFlowPromptEditor(props: NodeFlowPromptEditorProps) {
           slotParse.current.edited = true;
           if (
             event.key !== "Enter" ||
-            !(event.metaKey || event.ctrlKey) ||
-            event.repeat ||
+            event.shiftKey ||
             view.composing ||
             isComposingKey(event) ||
             pendingMention.current ||
@@ -569,7 +568,7 @@ export function NodeFlowPromptEditor(props: NodeFlowPromptEditorProps) {
           )
             return false;
           event.preventDefault();
-          live.current.onSubmit();
+          if (!event.repeat) live.current.onSubmit();
           return true;
         },
       },

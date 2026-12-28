@@ -30,11 +30,13 @@ describe("micro-USD billing helpers", () => {
     expect(formatBalanceUsd(-50_000)).toBe("-$0.05");
   });
 
-  it("formats run costs to a tenth of a cent", () => {
+  it("formats run costs to a tenth of a cent, never below the charge", () => {
     expect(formatCostUsd(15_000)).toBe("$0.015");
     expect(formatCostUsd(17_500)).toBe("$0.018");
     expect(formatCostUsd(710_000)).toBe("$0.710");
     expect(formatCostUsd(0)).toBe("$0.000");
-    expect(formatCostUsd(400)).toBe("<$0.001");
+    expect(formatCostUsd(400)).toBe("$0.001");
+    expect(formatCostUsd(64_560)).toBe("$0.065");
+    expect(formatCostUsd(6_370)).toBe("$0.007");
   });
 });

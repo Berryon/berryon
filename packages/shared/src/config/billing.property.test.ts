@@ -166,12 +166,14 @@ describe("USD decimal precision properties", () => {
     );
   });
 
-  it("never shows a non-zero run cost as free", () => {
+  it("never shows a run cost below the charge or more than $0.001 above it", () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 1e10 }), (microUsd) => {
         const shown = formatCostUsd(microUsd);
-        expect(shown).not.toBe("$0.000");
-        expect(shown).toMatch(/^(<\$0\.001|\$\d+\.\d{3})$/);
+        expect(shown).toMatch(/^\$\d+\.\d{3}$/);
+        const shownMicroUsd = Math.round(Number(shown.slice(1)) * 1e6);
+        expect(shownMicroUsd).toBeGreaterThanOrEqual(microUsd);
+        expect(shownMicroUsd - microUsd).toBeLessThan(1_000);
       }),
       { numRuns: 1000 },
     );

@@ -319,7 +319,7 @@ export function FlowAgentComposer({
 
 function BudgetChip({ run }: { run: Budget }) {
   const { t } = useTranslation("nodeFlow");
-  const exactLabel = useCostLabel("approval");
+  const exactLabel = useCostLabel();
   const costLabel = (amount: number) =>
     amount % 1_000_000 === 0 ? `$${(amount / 1_000_000).toFixed(2)}` : exactLabel(amount);
   const [open, setOpen] = useState(false);

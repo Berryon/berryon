@@ -26,7 +26,6 @@ import {
 import { Shimmer } from "@/components/ui/shimmer";
 import { env } from "@/env";
 import { useCostLabel } from "@/lib/billing-display";
-import { isComposingKey } from "@/lib/ime-keyboard";
 import {
   defaultNodeFlowTtsVoiceId,
   listNodeFlowTtsModels,
@@ -42,6 +41,7 @@ import { ComposerFooter, ComposerSubmit } from "./composer-footer";
 import { ComposerSettings, SettingsSection, SettingsSwitch } from "./composer-settings";
 import { useOptionalNodeFlowUI } from "./context";
 import { ToolRange } from "./media-tool-dialog";
+import { submitOnEnter } from "./submit-on-enter";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 
 export type NodeFlowAudioGenerationInput =
@@ -131,7 +131,7 @@ export function NodeFlowAudioNodePanel({
   const ui = useOptionalNodeFlowUI();
   const generating = localGenerating || Boolean(ui?.isNodeSubmitting?.(node.id));
   usePricingTariffVersion();
-  const costLabel = useCostLabel("approval");
+  const costLabel = useCostLabel();
   const textId = useId();
   const modelOptions = useMemo<NodeFlowTtsModel[]>(
     () => models ?? listNodeFlowTtsModels(),
@@ -228,12 +228,7 @@ export function NodeFlowAudioNodePanel({
           placeholder={upstreamText || t(`audioNode.${mode}Example`)}
           disabled={disabled}
           onChange={(event) => setDrafts({ ...drafts, [mode]: event.target.value })}
-          onKeyDown={(event) => {
-            if (isComposingKey(event.nativeEvent) || event.repeat) return;
-            if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
-            event.preventDefault();
-            generate();
-          }}
+          onKeyDown={(event) => submitOnEnter(event, generate)}
         />
         {charCount > textLimit * 0.8 && (
           <span

@@ -90,7 +90,7 @@ export function NodeFlowBatchQueue({
 }: NodeFlowBatchQueueProps) {
   const { t } = useTranslation("nodeFlow");
   const confirm = useConfirm();
-  const costLabel = useCostLabel("approval");
+  const costLabel = useCostLabel();
   const tariffVersion = usePricingTariffVersion();
   const [state, setState] = useState<NodeFlowBatchQueueState | null>(null);
   const [selected, setSelected] = useState<string[] | null>(null);

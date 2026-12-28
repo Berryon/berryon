@@ -79,6 +79,7 @@ export interface ComposerPlacementInput {
   area: LayoutRect;
   composer: { w: number; h: number };
   neighbours: readonly LayoutRect[];
+  chrome?: readonly LayoutRect[];
   current?: Pick<ComposerPlacement, "side" | "alignment" | "width"> | null;
 }
 
@@ -97,6 +98,7 @@ export function placeComposer({
   area,
   composer,
   neighbours,
+  chrome = [],
   current,
 }: ComposerPlacementInput): ComposerPlacement | null {
   const bounds = {
@@ -143,12 +145,22 @@ export function placeComposer({
           y = toolbar.y < node.y ? toolbar.y + toolbar.h + EDGE_GAP : toolbar.y - EDGE_GAP - height;
           rect = { ...rect, y };
         }
+        const blocking = chrome.find((item) => overlapArea(rect, item) > 0);
+        if (blocking && vertical) {
+          const before = blocking.x - EDGE_GAP - width;
+          x = before >= bounds.x ? before : blocking.x + blocking.w + EDGE_GAP;
+          rect = { ...rect, x };
+        } else if (blocking) {
+          y = blocking.y - EDGE_GAP - height;
+          rect = { ...rect, y };
+        }
         const inside =
           rect.x >= bounds.x &&
           rect.y >= bounds.y &&
           rect.x + width <= bounds.x + bounds.w &&
           rect.y + height <= bounds.y + bounds.h;
-        if (!inside || obstacles.some((item) => overlapArea(rect, item) > 0)) continue;
+        if (!inside || [...obstacles, ...chrome].some((item) => overlapArea(rect, item) > 0))
+          continue;
         const placement = { side, alignment, x, y, width };
         if (current?.side === side && current.alignment === alignment && current.width === width)
           return placement;

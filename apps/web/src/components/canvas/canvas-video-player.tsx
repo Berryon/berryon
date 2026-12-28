@@ -252,15 +252,22 @@ function VideoPlayer({
       {failed && (
         <div
           role="alert"
-          className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80 p-3 text-center text-white"
-          onPointerDown={stop}
-          onPointerUp={stop}
-          onDoubleClick={stop}
-          onClick={stop}
-          onKeyDown={stop}
+          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80 p-3 text-center text-white"
         >
           <p className="text-xs">{t("videoPreview.loadFailed")}</p>
-          <Button variant="secondary" size="sm" onClick={player.retry}>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="pointer-events-auto"
+            onPointerDown={stop}
+            onPointerUp={stop}
+            onDoubleClick={stop}
+            onKeyDown={stop}
+            onClick={(event) => {
+              event.stopPropagation();
+              player.retry();
+            }}
+          >
             {t("videoPreview.retry")}
           </Button>
         </div>
