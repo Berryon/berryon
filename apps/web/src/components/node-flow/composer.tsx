@@ -124,6 +124,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   const runError = lifecycle.errorCode
     ? t(getNodeFlowErrorKey(lifecycle.errorCode))
     : lifecycle.error;
+  const composerError = node.media ? runError : null;
   const recovering = lifecycle.kind === "unknown";
   const cancelling = lifecycle.kind === "cancelling";
   const isImage = node.type === "image";
@@ -374,20 +375,20 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
           onCreateSubject={ui.onOpenSubjectCreate}
         />
       </ComposerPromptWell>
-      {(notes.length > 0 || runError) && (
+      {(notes.length > 0 || composerError) && (
         <div className="grid gap-1 px-3.5 pt-1 text-xs leading-relaxed text-muted-foreground">
           {notes.map((note) => (
             <p key={note} data-composer-note>
               {note}
             </p>
           ))}
-          {runError && (
+          {composerError && (
             <p
               role="alert"
               className="break-words text-destructive"
               data-run-error-code={lifecycle.errorCode ?? undefined}
             >
-              {runError}
+              {composerError}
             </p>
           )}
         </div>

@@ -31,6 +31,7 @@ export interface ComposerPlacement {
 export const COMPOSER_WIDTH = 620;
 export const COMPOSER_NARROW_WIDTH = 460;
 const NODE_GAP = 16;
+const PORT_GAP = 32;
 const EDGE_GAP = 8;
 const NARROW_EXTRA_HEIGHT = 44;
 
@@ -130,7 +131,7 @@ export function placeComposer({
               ? Math.max(...bottoms) + NODE_GAP
               : Math.min(...tops) - NODE_GAP - height;
         } else {
-          x = side === "right" ? node.x + node.w + NODE_GAP : node.x - NODE_GAP - width;
+          x = side === "right" ? node.x + node.w + PORT_GAP : node.x - PORT_GAP - width;
           y = clamp(
             align(node.y, node.h, height, alignment),
             bounds.y,
