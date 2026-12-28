@@ -40,6 +40,8 @@ export const projects = {
         requiredPhoto: "1 张照片",
         optionalItem: "{{label}}（可选）",
         sampleLabel: "示例 {{index}}",
+        previousSample: "上一个示例",
+        nextSample: "下一个示例",
         samplesLabel: "切换示例",
         useSkill: "使用这个技能",
         close: "关闭",
