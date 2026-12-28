@@ -129,12 +129,6 @@ function NodeFlowEditor({
   const flow = useNodeFlow(projectId, initial, name, { billingEnabled, paused });
   const editor = useNodeFlowEditor(flow, paused);
   const videoTrim = useNodeFlowVideoTrim(flow.document, editor);
-  const audioNode = useNodeFlowAudioNode(
-    flow.document,
-    editor,
-    (nodeId) => upload(nodeId),
-    account?.id,
-  );
   const hasSavedViewport =
     initial.viewportInitialized ??
     (initial.nodes.length > 0 ||
@@ -205,6 +199,15 @@ function NodeFlowEditor({
     showEdges,
   });
   const ownerId = !sessionPending && session?.user.id ? session.user.id : null;
+  const audioNode = useNodeFlowAudioNode(
+    flow.document,
+    editor,
+    (nodeId) => upload(nodeId),
+    !paused && ownerId && ownerId === account?.id ? ownerId : undefined,
+    projectId,
+    flow.save,
+  );
+
   useEffect(() => {
     setSaveDialog((dialog) => (dialog?.ownerId === ownerId ? dialog : null));
     setLibraryOwner((current) => (current === ownerId ? current : null));
@@ -464,7 +467,7 @@ function NodeFlowEditor({
         document: flow.document,
         disabled: locked,
         busy: flow.busy,
-        isNodeSubmitting: (nodeId) => flow.submittingNodeIds.includes(nodeId),
+        isNodeSubmitting: (nodeId) => flow.submittingNodeIds.includes(nodeId) || audioNode.generating.has(nodeId),
         pollingError: flow.pollingError,
         imageDisplayZoom,
         onImageLoad: editor.loadImage,

@@ -5,7 +5,12 @@
  */
 
 import { createHash, randomUUID } from "node:crypto";
-import { SIGNUP_BONUS_MICRO_USD, type TtsGenerateResult, type TtsModelId } from "@repo/shared";
+import {
+  type AudioClipRequest,
+  SIGNUP_BONUS_MICRO_USD,
+  type TtsGenerateResult,
+  type TtsModelId,
+} from "@repo/shared";
 import { and, eq, or, type SQL, type SQLWrapper, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { assets, ttsRequests, user } from "../db/schema";
@@ -95,14 +100,29 @@ export function resolveTtsUserBudgetLimits(
 }
 
 /** Canonical digest of a synthesis payload so a requestKey retry cannot switch models or scripts. */
-export function computeTtsPayloadHash(payload: {
-  model: string;
-  voiceId: string;
-  speed: number;
-  text: string;
-}): string {
+export function computeTtsPayloadHash(
+  payload:
+    | {
+        model: string;
+        voiceId: string;
+        speed: number;
+        text: string;
+      }
+    | AudioClipRequest,
+): string {
   return createHash("sha256")
-    .update(JSON.stringify([payload.model, payload.voiceId, payload.speed, payload.text]))
+    .update(
+      JSON.stringify(
+        "durationSeconds" in payload
+          ? [
+              payload.model,
+              payload.durationSeconds,
+              payload.model === "music" && payload.instrumental,
+              payload.text,
+            ]
+          : [payload.model, payload.voiceId, payload.speed, payload.text],
+      ),
+    )
     .digest("hex")
     .slice(0, 24);
 }
@@ -153,6 +173,7 @@ export function estimateTtsStorageBytes(textLength: number): number {
 }
 
 export interface TtsAdmissionInput {
+  clip?: boolean;
   approvedMicroUsd?: number;
   userId: string;
   requestKey: string;
@@ -180,6 +201,7 @@ export type TtsAdmissionResult =
   | { kind: "in-progress" }
   | { kind: "asset-missing" }
   | { kind: "attempts-exhausted" }
+  | { kind: "submit-unknown" }
   | {
       kind: "rate-limited";
       message: string;
@@ -372,11 +394,24 @@ export async function admitTtsRequest(
     // The lease is refreshed on every takeover, so an attempt that already entered the provider
     // cannot be taken over again immediately (R1).
     const leaseAgeMs = now.getTime() - existing.lastAttemptAt.getTime();
-    if (leaseAgeMs < TTS_PENDING_STALE_MS) return { kind: "in-progress" };
-    if (existing.attemptCount >= TTS_MAX_ATTEMPTS) return { kind: "attempts-exhausted" };
+    if (leaseAgeMs < TTS_PENDING_STALE_MS) {
+      if (!input.clip || existing.errorCode !== "AUDIO_WAITING" || !existing.providerAudioUrl)
+        return { kind: "in-progress" };
+      if (input.approvedMicroUsd === undefined || input.chargeMicroUsd > input.approvedMicroUsd)
+        return { kind: "quote-changed" };
+      await tx
+        .update(ttsRequests)
+        .set({ lastAttemptAt: now, errorCode: null })
+        .where(eq(ttsRequests.id, existing.id));
+      return {
+        kind: "admitted",
+        requestId: existing.id,
+        attemptCount: existing.attemptCount,
+        providerAudioUrl: existing.providerAudioUrl,
+      };
+    }
     retryOf = existing;
   } else if (existing?.status === "failed") {
-    if (existing.attemptCount >= TTS_MAX_ATTEMPTS) return { kind: "attempts-exhausted" };
     retryOf = existing;
   }
 
@@ -387,6 +422,14 @@ export async function admitTtsRequest(
   // A recovered provider result means this retry will not spend provider money, so the cost
   // budget must not reject a pure download/storage retry.
   const recoveredProviderAudioUrl = retryOf?.providerAudioUrl ?? null;
+  if (retryOf) {
+    if (input.clip && !recoveredProviderAudioUrl) return { kind: "submit-unknown" };
+    if (
+      retryOf.attemptCount >= TTS_MAX_ATTEMPTS &&
+      !(input.clip && recoveredProviderAudioUrl?.startsWith("audio:"))
+    )
+      return { kind: "attempts-exhausted" };
+  }
   const counts = await readRecentTtsCounts(tx, input.userId, now);
   const limits = resolveTtsUserBudgetLimits(owner, input.chargeMicroUsd > 0);
   const budgetFailure = findExceededBudget(counts, limits, Boolean(recoveredProviderAudioUrl));
@@ -405,7 +448,10 @@ export async function admitTtsRequest(
           eq(ttsRequests.userId, input.userId),
           sql`(
             (${ttsRequests.status} = 'pending' AND ${ttsRequests.lastAttemptAt} > ${clock} - interval '2 minutes')
-            OR (${ttsRequests.status} IN ('failed', 'pending') AND ${ttsRequests.providerAudioUrl} IS NOT NULL AND ${ttsRequests.attemptCount} < ${TTS_MAX_ATTEMPTS})
+            OR (${ttsRequests.status} IN ('failed', 'pending') AND ${ttsRequests.providerAudioUrl} IS NOT NULL
+              AND CASE WHEN starts_with(${ttsRequests.providerAudioUrl}, 'audio:')
+                THEN ${ttsRequests.lastAttemptAt} > ${clock} - interval '2 minutes'
+                ELSE ${ttsRequests.attemptCount} < ${TTS_MAX_ATTEMPTS} END)
           )`,
         ),
       );
@@ -497,10 +543,14 @@ export async function recordTtsProviderResult(input: {
   requestId: string;
   attemptCount: number;
   providerAudioUrl: string;
+  waiting?: boolean;
 }): Promise<boolean> {
   const updated = await getDb()
     .update(ttsRequests)
-    .set({ providerAudioUrl: input.providerAudioUrl })
+    .set({
+      providerAudioUrl: input.providerAudioUrl,
+      ...(input.waiting && { errorCode: "AUDIO_WAITING" }),
+    })
     .where(
       and(
         eq(ttsRequests.id, input.requestId),
@@ -515,7 +565,9 @@ export async function recordTtsProviderResult(input: {
 
 export interface TtsCompletionInput {
   chargeMicroUsd: number;
-  metadata: { model: TtsModelId; voiceId: string; charCount: number; supplierMicroUsd: number };
+  metadata:
+    | { model: TtsModelId; voiceId: string; charCount: number; supplierMicroUsd: number }
+    | { model: AudioClipRequest["model"]; durationSeconds: number; supplierMicroUsd: number };
   userId: string;
   requestId: string;
   attemptCount: number;
