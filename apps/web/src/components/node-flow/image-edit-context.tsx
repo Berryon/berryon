@@ -25,6 +25,7 @@ import {
   type NodeFlowImageGridTile,
   planNodeFlowImageGridLayout,
 } from "@/lib/node-flow-image-grid";
+import { getNodeFlowResultGeometry } from "@/lib/node-flow-result-preview";
 
 /**
  * Provider for /flows image-tool derivatives (IM04 subset / IM06 / IM14 / IM16).
@@ -165,26 +166,23 @@ export function NodeFlowImageEditProvider({
           uploaded.push({ media, tile: item.tile });
         }
         const anchor = documentRef.current.nodes.find((node) => node.id === source.nodeId);
-        const anchorSize = anchor
-          ? getNodeFlowNodeSize(anchor)
-          : { width: source.width, height: source.height };
-        const tileSizes = uploaded.map(({ media }) =>
-          getNodeFlowNodeSize(createNodeFlowNode("image", { x: 0, y: 0 }, { media })),
-        );
+        if (!anchor || anchor.media?.url !== source.url) {
+          toast.error(t("imageTools.splitFailed"));
+          return;
+        }
+        const tileSizes = uploaded.map(({ media }) => {
+          const tile = createNodeFlowNode("image", { x: 0, y: 0 }, { media });
+          return getNodeFlowResultGeometry(tile, media).size ?? getNodeFlowNodeSize(tile);
+        });
         const positions = planNodeFlowImageGridLayout({
-          anchor: {
-            x: anchor?.position.x ?? 0,
-            y: anchor?.position.y ?? 0,
-            width: anchorSize.width,
-            height: anchorSize.height,
-          },
+          anchor: { ...anchor.position, ...getNodeFlowNodeSize(anchor) },
           grid,
           tileSizes,
+          gap: 48,
         });
-        const origin = { x: anchor?.position.x ?? 0, y: anchor?.position.y ?? 0 };
         const created = addImageNodes(
           uploaded.map(({ media, tile }, index) => ({
-            position: positions[index] ?? origin,
+            position: positions[index] ?? anchor.position,
             media,
             title: nodeFlowImageGridTileTitle(source, grid, tile),
           })),

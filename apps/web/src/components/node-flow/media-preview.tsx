@@ -116,9 +116,13 @@ export function NodeFlowMediaPreview({
   let model = "";
   if (origin) {
     model =
-      origin.request.kind === "image"
-        ? getImageModelConfig(origin.request.input.model).name
-        : getVideoModelConfig(origin.request.input.model).name;
+      origin.request.kind === "video-edit"
+        ? t(`videoTools.${origin.request.input.tool}`)
+        : origin.request.kind === "image-edit"
+          ? t(`aiEdit.${origin.request.operation}`)
+          : origin.request.kind === "image"
+            ? getImageModelConfig(origin.request.input.model).name
+            : getVideoModelConfig(origin.request.input.model).name;
   }
   const width = media?.width ?? intrinsic?.width;
   const height = media?.height ?? intrinsic?.height;

@@ -5,10 +5,13 @@ import {
   type NodeFlowMedia,
   type NodeFlowNode,
   type NodeFlowPromptPart,
+  type NodeFlowRun,
   type NodeFlowRunRecord,
   type NodeFlowSubmission,
   nodeFlowDocumentSchema,
   nodeFlowNodeSchema,
+  nodeFlowRunMediaType,
+  videoEditDuration,
 } from "@repo/shared";
 import { getNodeFlowNodeSize, isNodeFlowNodeLocked } from "./node-flow";
 import { resolveNodeFlowImageGeneration } from "./node-flow-image-settings";
@@ -33,7 +36,7 @@ export function getNodeFlowResultBatches(
   if (!node) return [];
   return (node.resultHistory ?? []).flatMap((batch) => {
     const run = document.runs.find((item) => item.id === batch.runId);
-    if (!run || run.request.kind !== node.type) return [];
+    if (!run || nodeFlowRunMediaType(run) !== node.type) return [];
     const media: NodeFlowMedia[] = [];
     for (const id of batch.mediaIds) {
       const result = run.results.find(
@@ -43,6 +46,9 @@ export function getNodeFlowResultBatches(
       media.push({
         id,
         url: result.url,
+        ...(run.request.kind === "video-edit" && {
+          duration: videoEditDuration(run.request.input),
+        }),
         ...(run.request.kind === "video" && { duration: run.request.input.duration }),
         ...(result.width !== undefined && { width: result.width }),
         ...(result.height !== undefined && { height: result.height }),
@@ -63,7 +69,17 @@ export function getNodeFlowResultCount(document: NodeFlowDocument, nodeId: strin
   return ids.size;
 }
 
-function runReferenceImages(run: NodeFlowSubmission): string[] {
+type GenerationSubmission = NodeFlowSubmission & NodeFlowRun;
+
+function isGenerationSubmission(run: NodeFlowRunRecord): run is GenerationSubmission {
+  return (
+    run.request.kind !== "image-edit" &&
+    run.request.kind !== "video-edit" &&
+    isNodeFlowSubmission(run)
+  );
+}
+
+function runReferenceImages(run: GenerationSubmission): string[] {
   if (run.request.kind === "image") return run.request.input.referenceImages ?? [];
   const input = run.request.input;
   return (
@@ -75,7 +91,7 @@ function runReferenceImages(run: NodeFlowSubmission): string[] {
 function matchesFrozenPrompt(
   draft: Pick<NodeFlowNode["draft"], "prompt" | "promptParts">,
   references: readonly NodeFlowReference[],
-  run: NodeFlowSubmission,
+  run: GenerationSubmission,
 ): boolean {
   try {
     const projected = projectNodeFlowImagePrompt(draft, references);
@@ -98,7 +114,7 @@ function matchesFrozenPrompt(
 function restoredLegacyPromptParts(
   document: NodeFlowDocument,
   node: NodeFlowNode,
-  run: NodeFlowSubmission,
+  run: GenerationSubmission,
 ) {
   const references = getNodeFlowReferences(document, node.id);
   const unavailable = () => {
@@ -132,7 +148,7 @@ function restoredLegacyPromptParts(
 }
 
 function restoreFrozenResultParts(
-  run: NodeFlowSubmission,
+  run: GenerationSubmission,
   parts: NodeFlowPromptPart[],
 ): NodeFlowPromptPart[] {
   const references: NodeFlowReference[] = run.inputs.map((input, index) => ({
@@ -186,7 +202,8 @@ export function restoreNodeFlowResultDraft(
   node: NodeFlowNode,
   run: NodeFlowRunRecord,
 ): NodeFlowNode["draft"] | null {
-  if (!isNodeFlowSubmission(run))
+  if (run.request.kind === "image-edit" || run.request.kind === "video-edit") return node.draft;
+  if (!isGenerationSubmission(run))
     return restoreFinishedDraft(node, run, getNodeFlowReferences(document, node.id));
   const parts =
     run.promptParts === undefined
@@ -205,7 +222,8 @@ export function restoreNodeFlowAppliedResultDraft(
   node: NodeFlowNode,
   run: NodeFlowRunRecord,
 ): NodeFlowNode["draft"] | null {
-  if (!isNodeFlowSubmission(run))
+  if (run.request.kind === "image-edit" || run.request.kind === "video-edit") return node.draft;
+  if (!isGenerationSubmission(run))
     return restoreFinishedDraft(node, run, getNodeFlowReferences(document, node.id), true);
   let parts = run.promptParts;
   if (parts !== undefined) {
@@ -240,6 +258,7 @@ function restoreResultSettings(
   run: NodeFlowRunRecord,
   promptParts: NodeFlowPromptPart[] | undefined,
 ): NodeFlowNode["draft"] | null {
+  if (run.request.kind === "image-edit" || run.request.kind === "video-edit") return node.draft;
   const { promptParts: _promptParts, ...previous } = node.draft;
   const draft = { ...previous, ...(promptParts !== undefined && { promptParts }) };
   if (run.request.kind === "video") {

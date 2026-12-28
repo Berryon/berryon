@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { useAssetDropZone, useAssetUpload } from "@/components/assets/asset-upload";
 import { FlowShowcasePublishDialog } from "@/components/flow-showcase/flow-showcase-publish-dialog";
 import { NODE_FLOW_NODE_TYPES, NodeFlowUIProvider } from "@/components/node-flow";
+import type { SubmitMediaEdit } from "@/components/node-flow/context";
 import { NODE_FLOW_EDGE_TYPES } from "@/components/node-flow/edges";
 import {
   FLOW_AGENT_ENABLED,
@@ -129,12 +130,6 @@ function NodeFlowEditor({
   const flow = useNodeFlow(projectId, initial, name, { billingEnabled, paused });
   const editor = useNodeFlowEditor(flow, paused);
   const videoTrim = useNodeFlowVideoTrim(flow.document, editor);
-  const audioNode = useNodeFlowAudioNode(
-    flow.document,
-    editor,
-    (nodeId) => upload(nodeId),
-    account?.id,
-  );
   const hasSavedViewport =
     initial.viewportInitialized ??
     (initial.nodes.length > 0 ||
@@ -205,6 +200,15 @@ function NodeFlowEditor({
     showEdges,
   });
   const ownerId = !sessionPending && session?.user.id ? session.user.id : null;
+  const audioNode = useNodeFlowAudioNode(
+    flow.document,
+    editor,
+    (nodeId) => upload(nodeId),
+    !paused && ownerId && ownerId === account?.id ? ownerId : undefined,
+    projectId,
+    flow.save,
+  );
+
   useEffect(() => {
     setSaveDialog((dialog) => (dialog?.ownerId === ownerId ? dialog : null));
     setLibraryOwner((current) => (current === ownerId ? current : null));
@@ -455,6 +459,20 @@ function NodeFlowEditor({
       : flow.titleSaving || flow.saving || flow.dirty
         ? "saving"
         : "saved";
+  const submitEdit: SubmitMediaEdit = async (sourceId, title, request, signal) => {
+    const nodeId = crypto.randomUUID();
+    const outcome = await flow.run(nodeId, {
+      approvedMicroUsd: request.approvedMicroUsd,
+      imageEdit: {
+        sourceId,
+        title,
+        request,
+        signal,
+        onInsert: (before, after) => editor.recordImageEdit(nodeId, before, after),
+      },
+    });
+    return Boolean(outcome.runId);
+  };
   // biome-ignore format: keep the image-edit provider wrapper without reindenting the editor JSX
   return (
     <NodeFlowImageEditProvider editor={editor} document={flow.document}>
@@ -464,7 +482,7 @@ function NodeFlowEditor({
         document: flow.document,
         disabled: locked,
         busy: flow.busy,
-        isNodeSubmitting: (nodeId) => flow.submittingNodeIds.includes(nodeId),
+        isNodeSubmitting: (nodeId) => flow.submittingNodeIds.includes(nodeId) || audioNode.generating.has(nodeId),
         pollingError: flow.pollingError,
         imageDisplayZoom,
         onImageLoad: editor.loadImage,
@@ -509,6 +527,11 @@ function NodeFlowEditor({
             reorderNodeFlowReferences(document, nodeId, activeEdgeId, overEdgeId),
           ),
         onUncommittedDraftChange: flow.onUncommittedDraftChange,
+        onImageEdit: submitEdit,
+        onVideoEdit: submitEdit,
+        onRetryImageEdit: (nodeId, retryId) => {
+          void flow.run(nodeId, { imageEdit: { retryId } });
+        },
         onRun: (nodeId, approvedMicroUsd) => {
           void flow.run(nodeId, { approvedMicroUsd });
         },

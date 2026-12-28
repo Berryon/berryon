@@ -60,6 +60,7 @@ export type PricingProfileId =
   | "image-layerize"
   | "image-bria-delayer"
   | "image-expand"
+  | "video-upscale"
   | "image-upscale"
   | "image-vectorize"
   | "background-remove";
@@ -514,7 +515,7 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     baseMicroUsd: listUsd(MAGI_2_USD_PER_SECOND),
     durationMicroUsdMatrix: durationMicroUsdFromList(MAGI_2_USD_PER_SECOND, MAGI_2_DURATIONS),
   },
-  // APIMart `happywan` public list (2026-12-09): 480P $0.05/s, 720P $0.10/s, 1080P $0.20/s.
+  // https://apimart.ai/api/pricing/models/all happywan (2026-12-27): 480P $0.05/s, 720P $0.10/s, 1080P $0.20/s.
   "video-happywan": {
     id: "video-happywan",
     baseMicroUsd: listUsd(HAPPYWAN_STANDARD_USD_PER_SECOND["1080p"]),
@@ -575,8 +576,9 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     id: "image-expand",
     baseMicroUsd: listUsd(0.03),
   },
+  // https://fal.ai/models/fal-ai/seedvr/upscale/video (2026-12-27) $0.001 per output MP across all frames.
+  "video-upscale": { id: "video-upscale", baseMicroUsd: listUsd(0.001) },
   // Upscale via fal-ai/seedvr/upscale/image: $0.001 per output megapixel.
-  // See quoteUpscaleMicroUsd in lib/quote.ts for the per-MP formula.
   "image-upscale": {
     id: "image-upscale",
     baseMicroUsd: listUsd(0.001),

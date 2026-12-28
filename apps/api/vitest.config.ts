@@ -59,6 +59,7 @@ const unitTests = [
   "internal-media/processor",
   "internal-media/svg.property",
   "internal-media/video-cover",
+  "video-tools",
   "internal-media/video-probe",
   "local-date",
   "local-workspace-login",

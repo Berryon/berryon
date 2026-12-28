@@ -32,6 +32,7 @@ test("classifies 402 INSUFFICIENT_BALANCE, 429 retry windows, and terminal retry
   for (const [status, code] of [
     [429, "TTS_ATTEMPTS_EXHAUSTED"],
     [409, "TTS_ASSET_MISSING"],
+    [502, "AUDIO_TASK_FAILED"],
     [409, "TTS_REQUEST_KEY_MISMATCH"],
   ] as const) {
     assert.deepEqual(classifyNodeFlowTtsError({ status, code }), { kind: "other" });

@@ -1,4 +1,4 @@
-const REVIEW_PROJECT_PATH = /^\/review\/project\/[^/?#]+\/?$/;
+const REVIEW_PROJECT_PATH = /^\/review\/(?:project|flow)\/[^/?#]+\/?$/;
 const REVIEW_INVITE_PATH = /^\/review\/invite\/[^/?#]+\/?$/;
 
 function getPathname(value: string): string | null {
