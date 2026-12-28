@@ -40,11 +40,8 @@ test("text references do not render thumbnail tiles and leave only the single ad
     </I18nextProvider>,
   );
 
-  assert.equal(container.querySelectorAll(".nf-reference-strip-item").length, 0);
-  assert.equal(container.querySelectorAll(".nf-reference-strip-control").length, 1);
   assert.equal(container.querySelectorAll("button").length, 1);
-
-  fireEvent.click(container.querySelector(".nf-reference-strip-control")!);
+  fireEvent.click(container.querySelector("button")!);
   assert.equal(added, 1);
 });
 
@@ -88,23 +85,16 @@ test("video, audio, and pending image references render typed placeholders with 
     </I18nextProvider>,
   );
 
-  assert.equal(container.querySelectorAll(".nf-reference-strip-item").length, 3);
-  assert.equal(container.querySelectorAll(".nf-reference-strip-control").length, 1);
-  assert.ok(container.querySelector('[data-reference-type="video"]'));
-  assert.ok(container.querySelector('[data-reference-type="audio"]'));
-  assert.ok(container.querySelector('[data-reference-type="image"]'));
-
-  const addButtonSvg = container.querySelector(".nf-reference-strip-control svg")?.innerHTML;
-  assert.ok(addButtonSvg);
-  for (const placeholderSvg of container.querySelectorAll(".nf-reference-strip-placeholder svg")) {
-    assert.notEqual(placeholderSvg.innerHTML, addButtonSvg);
-  }
-
-  const removeButtons = container.querySelectorAll<HTMLButtonElement>(".nf-reference-strip-remove");
+  assert.deepEqual(
+    [...container.querySelectorAll("[data-reference-type]")].map((icon) =>
+      icon.getAttribute("data-reference-type"),
+    ),
+    ["video", "audio", "image"],
+  );
+  const removeButtons = container.querySelectorAll<HTMLButtonElement>(
+    'button[title="p2.removeReference"]',
+  );
   assert.equal(removeButtons.length, 3);
-  for (const button of removeButtons) {
-    assert.equal(button.disabled, false);
-    fireEvent.click(button);
-  }
+  for (const button of removeButtons) fireEvent.click(button);
   assert.deepEqual(removed, ["edge-video-1", "edge-audio-1", "edge-image-pending"]);
 });

@@ -1,21 +1,16 @@
 import { PlusIcon } from "@phosphor-icons/react";
-import {
-  Fragment,
-  type RefObject,
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Input } from "@/components/ui/input";
+import {
+  MentionListHeading,
+  MentionListSearch,
+  mentionListClass,
+  mentionListRowClass,
+} from "@/components/canvas/mention-list";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { type MentionSubjectPart, normalizeMentionSubjectCreateName } from "@/lib/mention-subject";
-import { NODE_FLOW_MENTION_SHORTCUT_LIMIT } from "@/lib/node-flow-mention-shortcut";
 import type { NodeFlowReference } from "@/lib/node-flow-references";
-import { FlowIcon } from "./flow-icons";
+import { cn } from "@/lib/utils";
 import { isComposingKey } from "./ime-keyboard";
 import { MentionLibraryRow, MentionLibrarySkeleton, MentionLibraryStatus } from "./mention-library";
 import {
@@ -34,7 +29,6 @@ import {
 import { useMentionAssets } from "./use-mention-assets";
 import { useMentionSubjects } from "./use-mention-subjects";
 import { nodeFlowWheelGuard } from "./wheel-guard";
-import "./mention-picker.css";
 
 /** A subject mention expands to several asset chips in one insertion (AS11). */
 export interface NodeFlowMentionSubjectSelection {
@@ -113,7 +107,6 @@ export function NodeFlowMentionPicker({
   const [expandedLinked, setExpandedLinked] = useState(false);
   const [expandedLibrary, setExpandedLibrary] = useState(false);
   const [active, setActive] = useState(0);
-  const [fades, setFades] = useState({ top: false, bottom: false });
   const normalized = query.trim();
   const createName = normalizeMentionSubjectCreateName(query);
   const library = useMentionAssets({
@@ -215,29 +208,6 @@ export function NodeFlowMentionPicker({
     scroll.current?.scrollTo({ top: 0 });
   }, [externalQuery, open, searchFocused]);
 
-  const updateFades = useCallback(() => {
-    const element = scroll.current;
-    if (!element) return;
-    const top = element.scrollTop > 1;
-    const bottom = element.scrollTop + element.clientHeight < element.scrollHeight - 1;
-    setFades((previous) =>
-      previous.top === top && previous.bottom === bottom ? previous : { top, bottom },
-    );
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    // Source Bm recomputes after rows/loading/expansion changes, using a 1px threshold.
-    void rows.length;
-    void loading;
-    updateFades();
-    const element = scroll.current;
-    if (!element) return;
-    const observer = new ResizeObserver(updateFades);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [open, rows.length, loading, updateFades]);
-
   useEffect(() => {
     if (open && keyboardSelection.current) {
       document.getElementById(`${listId}-${activeIndex}`)?.scrollIntoView({ block: "nearest" });
@@ -318,14 +288,15 @@ export function NodeFlowMentionPicker({
       <PopoverAnchor virtualRef={virtualAnchor} />
       <PopoverContent
         ref={nodeFlowWheelGuard}
-        className="nf-mention-picker nodrag nopan nowheel"
+        data-mention-picker
+        className={cn(mentionListClass, "nodrag nopan nowheel w-72 p-0")}
         align="start"
         side="bottom"
-        sideOffset={10}
+        sideOffset={4}
         collisionPadding={8}
         onKeyDown={(event) => event.stopPropagation()}
         onInteractOutside={(event) => {
-          if (event.target instanceof Element && event.target.closest(".nf-prompt-editor")) {
+          if (event.target instanceof Element && event.target.closest("[data-prompt-editor]")) {
             event.preventDefault();
           }
         }}
@@ -340,134 +311,104 @@ export function NodeFlowMentionPicker({
           else onClose("escape");
         }}
       >
-        <div className="nf-mention-search">
-          <FlowIcon name="node-search" />
-          <Input
-            ref={input}
-            className="nf-mention-search-input"
-            role="combobox"
-            aria-label={t("promptEditor.search")}
-            placeholder={t("promptEditor.search")}
-            aria-expanded={open}
-            aria-controls={emptyResults ? undefined : listId}
-            aria-autocomplete="list"
-            aria-activedescendant={rows.length ? `${listId}-${activeIndex}` : undefined}
-            value={query}
-            maxLength={255}
-            autoComplete="off"
-            spellCheck={false}
-            disabled={disabled}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={(event) => {
-              setSearchFocused(false);
-              if (blurFrame.current !== null) cancelAnimationFrame(blurFrame.current);
+        <MentionListSearch
+          ref={input}
+          role="combobox"
+          aria-label={t("promptEditor.search")}
+          placeholder={t("promptEditor.search")}
+          aria-expanded={open}
+          aria-controls={emptyResults ? undefined : listId}
+          aria-autocomplete="list"
+          aria-activedescendant={rows.length ? `${listId}-${activeIndex}` : undefined}
+          value={query}
+          maxLength={255}
+          autoComplete="off"
+          spellCheck={false}
+          disabled={disabled}
+          onFocus={() => setSearchFocused(true)}
+          onBlur={(event) => {
+            setSearchFocused(false);
+            if (blurFrame.current !== null) cancelAnimationFrame(blurFrame.current);
+            blurFrame.current = null;
+            if (!live.current.open || live.current.disabled) return;
+            const related = event.relatedTarget;
+            const inPicker =
+              related instanceof Element && Boolean(related.closest("[data-mention-picker]"));
+            const inEditor =
+              related instanceof Element && Boolean(related.closest("[data-prompt-editor]"));
+            blurFrame.current = requestAnimationFrame(() => {
               blurFrame.current = null;
               if (!live.current.open || live.current.disabled) return;
-              const related = event.relatedTarget;
-              const inPicker =
-                related instanceof Element && Boolean(related.closest(".nf-mention-picker"));
-              const inEditor =
-                related instanceof Element && Boolean(related.closest(".nf-prompt-editor"));
-              blurFrame.current = requestAnimationFrame(() => {
-                blurFrame.current = null;
-                if (!live.current.open || live.current.disabled) return;
-                if (inPicker) input.current?.focus();
-                else if (!inEditor) live.current.onClose("outside");
-              });
-            }}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setFolder(null);
-              pendingFolder.current = undefined;
-              setExpandedLinked(false);
-              setExpandedLibrary(false);
-              setActive(0);
-              scroll.current?.scrollTo({ top: 0 });
-            }}
-            onKeyDown={(event) => {
-              if (event.defaultPrevented || isComposingKey(event.nativeEvent)) return;
-              handleNavigationKey(event);
-            }}
-          />
-        </div>
+              if (inPicker) input.current?.focus();
+              else if (!inEditor) live.current.onClose("outside");
+            });
+          }}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setFolder(null);
+            pendingFolder.current = undefined;
+            setExpandedLinked(false);
+            setExpandedLibrary(false);
+            setActive(0);
+            scroll.current?.scrollTo({ top: 0 });
+          }}
+          onKeyDown={(event) => {
+            if (event.defaultPrevented || isComposingKey(event.nativeEvent)) return;
+            handleNavigationKey(event);
+          }}
+        />
         {onCreateSubject && createName && !disabled ? (
-          <div className="nf-mention-create">
-            <button
-              type="button"
-              className="nf-mention-create-button"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                onClose("outside");
-                onCreateSubject(createName);
-              }}
-            >
-              <PlusIcon aria-hidden />
-              <span>{t("promptEditor.createSubject", { name: createName })}</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            className={cn(mentionListRowClass(false), "border-b border-border/70 text-xs")}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              onClose("outside");
+              onCreateSubject(createName);
+            }}
+          >
+            <PlusIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="min-w-0 flex-1 truncate">
+              {t("promptEditor.createSubject", { name: createName })}
+            </span>
+          </button>
         ) : null}
         {emptyResults ? (
           <MentionLibraryStatus />
         ) : (
-          <div className="nf-mention-scroll-frame">
-            <div
-              aria-hidden
-              className="nf-mention-fade nf-mention-fade-top"
-              data-visible={fades.top}
-            />
-            <div
-              aria-hidden
-              className="nf-mention-fade nf-mention-fade-bottom"
-              data-visible={fades.bottom}
-            />
-            <div
-              ref={scroll}
-              className="nf-mention-scroll"
-              data-folder={inFolder}
-              id={listId}
-              role="listbox"
-              aria-label={t("promptEditor.library.label")}
-              aria-busy={loading}
-              onScroll={updateFades}
-            >
-              {groups.map((group, groupIndex) => (
-                <Fragment key={group.id}>
-                  {groupIndex > 0 && <div className="nf-mention-divider" />}
-                  <div className="nf-mention-linked">
-                    {group.id !== "folder" && group.rows.length > 0 && (
-                      <div className="nf-mention-group-heading">
-                        <span>{t(MENTION_GROUP_HEADINGS[group.id])}</span>
-                        {group.id === "linked" && <span>{t("promptEditor.linkedHint")}</span>}
-                      </div>
-                    )}
-                    {group.rows.map((row) => {
-                      const rowIndex = index++;
-                      return (
-                        <Fragment key={rowKey(row)}>
-                          <MentionLibraryRow
-                            row={row}
-                            id={`${listId}-${rowIndex}`}
-                            selected={activeIndex === rowIndex}
-                            disabled={disabled}
-                            query={normalized}
-                            shortcut={
-                              rowIndex < NODE_FLOW_MENTION_SHORTCUT_LIMIT ? rowIndex + 1 : null
-                            }
-                            onActive={() => setActive(rowIndex)}
-                            onSelect={() => selectRow(row)}
-                          />
-                          {row.kind === "back" && <div className="nf-mention-divider" />}
-                        </Fragment>
-                      );
-                    })}
-                    {(group.id === "library" || group.id === "folder") && loading && (
-                      <MentionLibrarySkeleton variant={inFolder ? "folder" : "single"} />
-                    )}
-                    {group.id === "folder" && !loading && !resultCount && <MentionLibraryStatus />}
-                  </div>
-                </Fragment>
-              ))}
-            </div>
+          <div
+            ref={scroll}
+            className="max-h-[240px] overflow-y-auto overscroll-contain py-1"
+            id={listId}
+            role="listbox"
+            aria-label={t("promptEditor.library.label")}
+            aria-busy={loading}
+          >
+            {groups.map((group) => (
+              <div key={group.id} className="pb-1 last:pb-0">
+                {group.id !== "folder" && group.rows.length > 0 && (
+                  <MentionListHeading>{t(MENTION_GROUP_HEADINGS[group.id])}</MentionListHeading>
+                )}
+                {group.rows.map((row) => {
+                  const rowIndex = index++;
+                  return (
+                    <MentionLibraryRow
+                      key={rowKey(row)}
+                      row={row}
+                      id={`${listId}-${rowIndex}`}
+                      selected={activeIndex === rowIndex}
+                      disabled={disabled}
+                      onActive={() => setActive(rowIndex)}
+                      onSelect={() => selectRow(row)}
+                    />
+                  );
+                })}
+                {(group.id === "library" || group.id === "folder") && loading && (
+                  <MentionLibrarySkeleton />
+                )}
+                {group.id === "folder" && !loading && !resultCount && <MentionLibraryStatus />}
+              </div>
+            ))}
           </div>
         )}
       </PopoverContent>

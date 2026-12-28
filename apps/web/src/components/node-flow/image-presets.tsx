@@ -1,16 +1,14 @@
 import {
-  ANGLE_MODEL_ID,
   MAX_NODE_FLOW_PROMPT_LENGTH,
   NANO_BANANA_3_MODEL_ID,
   type NodeFlowImageDraft,
   type NodeFlowImageEdit,
-  TOOL_MODEL_REGISTRY,
 } from "@repo/shared";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { ToolChoices, ToolField, ToolRange, toolTextareaClass } from "./media-tool-dialog";
 
 const presets = {
   relight: { aspectRatio: "auto", imageSize: "1K" },
@@ -63,45 +61,6 @@ export function buildImagePreset(
   return { image, prompt };
 }
 
-export function ImageRange({
-  label,
-  value,
-  onChange,
-  min,
-  max,
-  step = 1,
-  unit = "%",
-}: {
-  label: string;
-  value: number;
-  onChange: (value: number) => void;
-  min: number;
-  max: number;
-  step?: number;
-  unit?: string;
-}) {
-  return (
-    <label className="flex items-center gap-2">
-      <span className="min-w-20">{label}</span>
-      <input
-        type="range"
-        aria-label={label}
-        aria-valuetext={value + unit}
-        className="min-w-0 flex-1 accent-foreground"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
-      />
-      <span className="min-w-12 text-right tabular-nums">
-        {value}
-        {unit}
-      </span>
-    </label>
-  );
-}
-
 export function useImagePreset(operation: NodeFlowImageEdit["operation"] | Preset) {
   const { t } = useTranslation("nodeFlow");
   const fieldId = useId();
@@ -120,47 +79,37 @@ export function useImagePreset(operation: NodeFlowImageEdit["operation"] | Prese
     return {
       angle: { horizontal, vertical, distance },
       controls: (
-        <div className="grid min-w-0 content-center gap-3">
-          <div className="text-xs text-muted-foreground">
-            {TOOL_MODEL_REGISTRY[ANGLE_MODEL_ID].displayName}
-          </div>
-
-          <div className="grid grid-cols-3 gap-1">
-            {(Object.keys(angles) as (keyof typeof angles)[]).map((key) => (
-              <Button
-                key={key}
-                type="button"
-                size="sm"
-                variant={view === key ? "default" : "outline"}
-                aria-pressed={view === key}
-                onClick={() => {
-                  setHorizontal(angles[key][0]);
-                  setVertical(angles[key][1]);
-                }}
-              >
-                {t(`aiEdit.${key}`)}
-              </Button>
-            ))}
-          </div>
-          <ImageRange
+        <>
+          <ToolChoices
+            value={view}
+            onChange={(key) => {
+              setHorizontal(angles[key][0]);
+              setVertical(angles[key][1]);
+            }}
+            options={(Object.keys(angles) as (keyof typeof angles)[]).map((key) => ({
+              value: key,
+              label: t(`aiEdit.${key}`),
+            }))}
+          />
+          <ToolRange
             label={t("aiEdit.horizontal")}
             value={horizontal}
             onChange={setHorizontal}
             min={-180}
             max={180}
             step={5}
-            unit="°"
+            format={(value) => `${value}°`}
           />
-          <ImageRange
+          <ToolRange
             label={t("aiEdit.vertical")}
             value={vertical}
             onChange={setVertical}
             min={-30}
             max={90}
             step={5}
-            unit="°"
+            format={(value) => `${value}°`}
           />
-          <ImageRange
+          <ToolRange
             label={t("aiEdit.distance")}
             value={distance}
             onChange={setDistance}
@@ -168,8 +117,7 @@ export function useImagePreset(operation: NodeFlowImageEdit["operation"] | Prese
             max={200}
             step={5}
           />
-          <span className="text-xs text-muted-foreground">{t("aiEdit.angleHint")}</span>
-        </div>
+        </>
       ),
     };
   }
@@ -182,76 +130,59 @@ export function useImagePreset(operation: NodeFlowImageEdit["operation"] | Prese
     description,
     draft: drafts[id],
   });
-  const controls = (
-    <div className="grid min-w-0 content-center gap-3">
-      <div className="text-xs text-muted-foreground">
-        Nano Banana 3 · {image.imageSize} ·{" "}
-        {image.aspectRatio === "auto" ? t("aiEdit.auto") : image.aspectRatio}
-      </div>
-      {id === "relight" ? (
-        <>
-          <fieldset
-            className="grid min-w-0 gap-3 disabled:opacity-50"
-            disabled={!!description.trim()}
-          >
-            <legend className="mb-2">{t("aiEdit.direction")}</legend>
-            <div className="flex flex-wrap gap-1">
-              {directions.map((key) => (
-                <Button
-                  key={key}
-                  type="button"
-                  size="sm"
-                  variant={direction === key ? "default" : "outline"}
-                  aria-pressed={direction === key}
-                  onClick={() => setDirection(key)}
-                >
-                  {t(`aiEdit.${key}`)}
-                </Button>
-              ))}
-            </div>
-            <ImageRange
-              label={t("aiEdit.temperature")}
-              value={temperature}
-              onChange={setTemperature}
-              min={2000}
-              max={9000}
-              step={100}
-              unit=" K"
+  const controls =
+    id === "relight" ? (
+      <>
+        <fieldset
+          className="grid min-w-0 gap-5 disabled:opacity-50"
+          disabled={!!description.trim()}
+        >
+          <ToolField label={t("aiEdit.direction")}>
+            <ToolChoices
+              value={direction}
+              onChange={setDirection}
+              options={directions.map((key) => ({ value: key, label: t(`aiEdit.${key}`) }))}
             />
-            <ImageRange
-              label={t("aiEdit.strength")}
-              value={strength}
-              onChange={setStrength}
-              min={5}
-              max={100}
-              step={5}
-            />
-          </fieldset>
-          <label htmlFor={fieldId} className="grid min-w-0 gap-1 text-xs text-muted-foreground">
-            {t("aiEdit.description")}
-            <Input
-              id={fieldId}
-              className="min-w-0 text-foreground"
-              maxLength={300}
-              placeholder={t("aiEdit.example")}
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-            />
-          </label>
-        </>
-      ) : (
-        <label htmlFor={fieldId} className="grid min-w-0 gap-2">
-          {t("aiEdit.prompt")}
-          <Textarea
-            id={fieldId}
-            className="min-h-44 resize-y sm:min-h-56"
-            maxLength={MAX_NODE_FLOW_PROMPT_LENGTH}
-            value={prompt}
-            onChange={(event) => setDrafts({ ...drafts, [id]: event.target.value })}
+          </ToolField>
+          <ToolRange
+            label={t("aiEdit.temperature")}
+            value={temperature}
+            onChange={setTemperature}
+            min={2000}
+            max={9000}
+            step={100}
+            format={(value) => `${value} K`}
           />
-        </label>
-      )}
-    </div>
-  );
+          <ToolRange
+            label={t("aiEdit.strength")}
+            value={strength}
+            onChange={setStrength}
+            min={5}
+            max={100}
+            step={5}
+          />
+        </fieldset>
+        <ToolField label={t("aiEdit.description")} htmlFor={fieldId}>
+          <Input
+            id={fieldId}
+            className="h-9 min-w-0 text-sm"
+            maxLength={300}
+            placeholder={t("aiEdit.example")}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        </ToolField>
+      </>
+    ) : (
+      <ToolField label={t("aiEdit.prompt")} htmlFor={fieldId}>
+        <Textarea
+          id={fieldId}
+          className={`${toolTextareaClass} min-h-64`}
+          maxLength={MAX_NODE_FLOW_PROMPT_LENGTH}
+          value={prompt}
+          onChange={(event) => setDrafts({ ...drafts, [id]: event.target.value })}
+        />
+      </ToolField>
+    );
   return { image, prompt: prompt.trim(), controls };
 }

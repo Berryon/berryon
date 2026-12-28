@@ -17,11 +17,15 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   CursorClickIcon,
+  ImageIcon,
   LockSimpleIcon,
   PlusIcon,
   UploadSimpleIcon,
+  VideoCameraIcon,
+  WaveformIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
@@ -35,12 +39,42 @@ import type { RefImage } from "./reference-image-stack";
 
 export type { RefImage } from "./reference-image-stack";
 
+const MEDIA_ICONS = { image: ImageIcon, video: VideoCameraIcon, audio: WaveformIcon } as const;
+
+export function ReferenceThumbnail({ reference }: { reference: RefImage }) {
+  const type = reference.mediaType ?? "image";
+  if (type === "image" && reference.src)
+    return (
+      <OptimizedCdnImage
+        src={reference.src}
+        preset="thumb"
+        alt=""
+        draggable={false}
+        className="pointer-events-none h-full w-full object-cover"
+        loading="lazy"
+        decoding="async"
+      />
+    );
+  const Icon = MEDIA_ICONS[type];
+  return (
+    <span
+      data-reference-type={type}
+      className="grid h-full w-full place-items-center text-muted-foreground"
+    >
+      <Icon className="h-4 w-4" />
+    </span>
+  );
+}
+
 interface ReferenceImageRowProps {
   refs: RefImage[];
   onRemove: (id: string) => void;
   onReorder: (activeId: string, overId: string) => void;
-  onUpload: () => void;
+  onUpload?: () => void;
   onPickFromCanvas: () => void;
+  disabled?: boolean;
+  itemLabel?: (reference: RefImage) => { title: string; reorder: string; remove: string };
+  accessibility?: ComponentProps<typeof DndContext>["accessibility"];
   maxRefs?: number;
   empty?: boolean;
   limitLabel?: string;
@@ -49,6 +83,8 @@ interface ReferenceImageRowProps {
 
 interface SortableReferenceImageProps {
   reference: RefImage;
+  disabled: boolean;
+  title?: string;
   onRemove: (id: string) => void;
   reorderLabel: string;
   lockedLabel: string;
@@ -58,6 +94,8 @@ interface SortableReferenceImageProps {
 
 function SortableReferenceImage({
   reference,
+  disabled,
+  title,
   onRemove,
   reorderLabel,
   lockedLabel,
@@ -66,6 +104,7 @@ function SortableReferenceImage({
 }: SortableReferenceImageProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: reference.id,
+    disabled: disabled || (reference.mediaType !== undefined && reference.mediaType !== "image"),
   });
   const isUploading = reference.status === "uploading";
 
@@ -80,19 +119,12 @@ function SortableReferenceImage({
         {...attributes}
         {...listeners}
         aria-label={reorderLabel}
+        title={title}
         className={`h-full w-full cursor-grab overflow-hidden rounded-[7px] bg-accent outline-hidden active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-ring ${
           isDragging ? "opacity-70" : ""
         }`}
       >
-        <OptimizedCdnImage
-          src={reference.src}
-          preset="thumb"
-          alt=""
-          draggable={false}
-          className="pointer-events-none h-full w-full object-cover"
-          loading="lazy"
-          decoding="async"
-        />
+        <ReferenceThumbnail reference={reference} />
       </button>
       {isUploading ? (
         <output
@@ -110,7 +142,7 @@ function SortableReferenceImage({
         >
           <LockSimpleIcon className="h-2.5 w-2.5" weight="fill" />
         </span>
-      ) : (
+      ) : disabled ? null : (
         <button
           type="button"
           onClick={() => onRemove(reference.id)}
@@ -130,6 +162,9 @@ export function ReferenceImageRow({
   onReorder,
   onUpload,
   onPickFromCanvas,
+  disabled = false,
+  itemLabel,
+  accessibility,
   maxRefs,
   empty = false,
   limitLabel,
@@ -144,7 +179,7 @@ export function ReferenceImageRow({
   const canAdd = maxRefs === undefined || refs.length < maxRefs;
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) return;
+    if (disabled || !over || active.id === over.id) return;
     onReorder(String(active.id), String(over.id));
   };
 
@@ -157,6 +192,7 @@ export function ReferenceImageRow({
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
+            accessibility={accessibility}
             onDragEnd={handleDragEnd}
           >
             <SortableContext
@@ -167,10 +203,14 @@ export function ReferenceImageRow({
                 <SortableReferenceImage
                   key={reference.id}
                   reference={reference}
+                  disabled={disabled}
+                  title={itemLabel?.(reference).title}
                   onRemove={onRemove}
-                  reorderLabel={t("unifiedBar.reorderRef", { n: index + 1 })}
+                  reorderLabel={
+                    itemLabel?.(reference).reorder ?? t("unifiedBar.reorderRef", { n: index + 1 })
+                  }
                   lockedLabel={t("unifiedBar.lockedRef")}
-                  removeLabel={t("unifiedBar.removeRef")}
+                  removeLabel={itemLabel?.(reference).remove ?? t("unifiedBar.removeRef")}
                   uploadingLabel={t("unifiedBar.uploadingRef")}
                 />
               ))}
@@ -179,11 +219,23 @@ export function ReferenceImageRow({
         </div>
       )}
 
-      {canAdd ? (
+      {canAdd && !onUpload ? (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onPickFromCanvas}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[7px] border border-dashed border-border/80 text-muted-foreground transition-colors hover:border-border hover:bg-accent/60 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+          title={t("unifiedBar.addRef")}
+          aria-label={t("unifiedBar.addRef")}
+        >
+          <PlusIcon className="h-4 w-4" />
+        </button>
+      ) : canAdd ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
+              disabled={disabled}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[7px] border border-dashed border-border/80 text-muted-foreground transition-colors hover:border-border hover:bg-accent/60 hover:text-foreground"
               title={t("unifiedBar.addRef")}
             >

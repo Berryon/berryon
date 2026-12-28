@@ -428,7 +428,9 @@ test("Flow video controls update live, quote catalog models and keep old drafts 
       }
     />,
   );
-  const trigger = view.container.querySelector<HTMLButtonElement>("[data-video-model-trigger]");
+  const trigger = view.container.querySelector<HTMLButtonElement>(
+    '[data-model-picker="video"] button',
+  );
   assert.ok(trigger);
   assert.match(trigger.textContent ?? "", /Seedance Catalog UI/);
   fireEvent.click(trigger);
@@ -501,7 +503,7 @@ test("Flow video controls update live, quote catalog models and keep old drafts 
     />,
   );
   const oldTrigger = oldView.container.querySelector<HTMLButtonElement>(
-    "[data-video-model-trigger]",
+    '[data-model-picker="video"] button',
   );
   assert.ok(oldTrigger);
   assert.equal(changeCount, 0);

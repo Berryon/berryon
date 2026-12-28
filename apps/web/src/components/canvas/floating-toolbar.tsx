@@ -23,6 +23,7 @@ import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { useCanvasMediaPreview } from "./canvas-media-preview";
 import { getCanvasMediaTarget } from "./canvas-media-target";
 import type { CanvasQuickEditMode } from "./canvas-remix";
+import { floatingToolbarButtonClass, floatingToolbarClass } from "./floating-surface";
 import { runDecompose } from "./floating-toolbar-handlers";
 import {
   FloatingToolbarMoreMenu,
@@ -291,8 +292,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
       return m?.source === "draft" || m?.source === "generating" || m?.source === "decomposing";
     });
 
-  const toolbarButtonClassName =
-    "inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-full [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:min-w-11 bg-transparent px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const toolbarButtonClassName = floatingToolbarButtonClass;
 
   if (isMultiSelect ? allPlaceholders : isPlaceholder) {
     return null;
@@ -342,7 +342,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
         ref={setToolbarElement}
         role="toolbar"
         aria-label={t(isVideo ? "floatingToolbar.videoActions" : "floatingToolbar.imageActions")}
-        className="pointer-events-auto fixed z-50 flex w-max max-w-[calc(100vw-16px)] flex-wrap items-center justify-center gap-0.5 whitespace-nowrap rounded-full border border-border/80 bg-popover/95 px-1.5 py-1 backdrop-blur-md overscroll-contain"
+        className={floatingToolbarClass}
         style={{
           left: singlePosition.x,
           top: singlePosition.y,

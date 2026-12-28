@@ -3,14 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Shimmer } from "@/components/ui/shimmer";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api";
-import { useCostLabel } from "@/lib/billing-display";
+import { billingEnabled, useCostLabel } from "@/lib/billing-display";
 import { buildVideoEdit, quoteVideoTool } from "@/lib/node-flow-media-requests";
 import type { SubmitMediaEdit } from "./context";
-import { useNodeFlowDialogReturnFocus } from "./dialog-return-focus";
+import { MediaToolDialog, ToolChoices, ToolField, toolTextareaClass } from "./media-tool-dialog";
 
 export function VideoToolDialog({
   nodeId,
@@ -34,7 +33,6 @@ export function VideoToolDialog({
   const { t } = useTranslation("nodeFlow");
   const promptId = useId();
   const label = useCostLabel("approval");
-  const returnFocus = useNodeFlowDialogReturnFocus(true, nodeId);
   const [prompt, setPrompt] = useState("");
   const [refs, setRefs] = useState<string[]>([]);
   const [index, setIndex] = useState(tool === "extend" ? 2 : 0);
@@ -51,7 +49,6 @@ export function VideoToolDialog({
   });
   const choices = quote.data?.choices;
   const choice = choices?.[index];
-  const source = quote.data?.source;
   const images = new Map(
     nodes.flatMap((n) => (n.type === "image" && n.media ? [[n.media.url, n.title] as const] : [])),
   );
@@ -82,123 +79,128 @@ export function VideoToolDialog({
       if (!controller.signal.aborted) setBusy(false);
     }
   }
+  const quoteError =
+    quote.error instanceof ApiError && quote.error.code === "INVALID_VIDEO_PARAMETERS"
+      ? "videoTools.invalid"
+      : "videoTools.failed";
+  const unsupported = choices?.length === 0;
+  let error: string | null = null;
+  if (quote.isError) error = t(quoteError);
+  else if (unsupported) error = t(tool === "upscale" ? "videoTools.large" : "videoTools.limits");
+  else if (failed) error = t("runFailed");
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
+    <MediaToolDialog
+      nodeId={nodeId}
+      title={t(`videoTools.${tool}`)}
+      busy={busy}
+      onClose={onClose}
+      error={error}
+      errorAction={
+        quote.isError ? { label: t("retry"), onSelect: () => void quote.refetch() } : null
+      }
+      submit={
+        quote.isError || unsupported
+          ? null
+          : {
+              label: t("videoTools.create"),
+              price: billingEnabled && choice ? label(choice.approvedMicroUsd) : null,
+              disabled: !ready,
+              onSubmit: () => void submit(),
+            }
+      }
+      preview={
+        <video
+          src={videoUrl}
+          controls
+          muted
+          playsInline
+          preload="metadata"
+          className="max-h-[min(56dvh,520px)] max-w-full rounded-lg max-sm:max-h-[26dvh]"
+        >
+          <track kind="captions" />
+        </video>
+      }
     >
-      <DialogContent
-        className="max-h-[90dvh] w-[min(94vw,480px)] overflow-y-auto"
-        closeLabel={t("close")}
-        onCloseAutoFocus={returnFocus}
-      >
-        <DialogTitle>{t(`videoTools.${tool}`)}</DialogTitle>
-        <DialogDescription>{t(`videoTools.${tool}Hint`)}</DialogDescription>
-        {quote.isFetching ? (
-          <p role="status">{t("videoTools.loading")}</p>
-        ) : quote.isError ? (
-          <div role="alert" className="grid gap-3 text-sm">
-            <p>
-              {t(
-                quote.error instanceof ApiError && quote.error.code === "INVALID_VIDEO_PARAMETERS"
-                  ? "videoTools.invalid"
-                  : "videoTools.failed",
-              )}
-            </p>
-            <Button onClick={() => void quote.refetch()}>{t("retry")}</Button>
-          </div>
-        ) : null}
-        {source && (
-          <div className="rounded-lg bg-muted px-3 py-2 text-sm tabular-nums">
-            {source.inputWidth} × {source.inputHeight} · {Number(source.inputDuration.toFixed(3))} s
-            · {source.frames} f
-          </div>
-        )}
-        {choices?.length === 0 && (
-          <p role="alert" className="text-sm">
-            {t(tool === "upscale" ? "videoTools.large" : "videoTools.limits")}
-          </p>
-        )}
-        {choice && (
-          <fieldset className="grid min-w-0 gap-4 text-sm" disabled={busy || disabled}>
-            {tool !== "edit" && (
-              <div className="grid gap-2">
-                <span>{t(tool === "extend" ? "videoTools.seconds" : "videoTools.target")}</span>
-                <div className="flex flex-wrap gap-2">
-                  {choices?.map(({ input }, i) => (
-                    <Button
-                      key={input.resolution + ("seconds" in input ? input.seconds : "")}
-                      size="sm"
-                      variant={index === i ? "default" : "outline"}
-                      aria-pressed={index === i}
-                      onClick={() => setIndex(i)}
+      {quote.isFetching && (
+        <Shimmer role="status" className="text-xs">
+          {t("videoTools.loading")}
+        </Shimmer>
+      )}
+      {!quote.isError && !unsupported && (
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {t(`videoTools.${tool}Hint`)}
+        </p>
+      )}
+      {choice && (
+        <fieldset className="grid min-w-0 gap-5" disabled={busy || disabled}>
+          {tool !== "edit" && (
+            <ToolField label={t(tool === "extend" ? "videoTools.seconds" : "videoTools.target")}>
+              <ToolChoices
+                columns={tool === "extend" ? 4 : 2}
+                value={index}
+                onChange={setIndex}
+                options={(choices ?? []).map(({ input }, value) => ({
+                  value,
+                  label:
+                    input.tool === "extend"
+                      ? `${input.seconds}s`
+                      : input.tool === "upscale"
+                        ? `${input.inputWidth * input.factor} × ${input.inputHeight * input.factor}`
+                        : "",
+                }))}
+              />
+            </ToolField>
+          )}
+          {tool !== "upscale" && (
+            <ToolField label={t("aiEdit.prompt")} htmlFor={promptId}>
+              <Textarea
+                id={promptId}
+                className={toolTextareaClass}
+                placeholder={t(
+                  tool === "edit" ? "videoTools.editPrompt" : "videoTools.extendPrompt",
+                )}
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                maxLength={4000}
+              />
+            </ToolField>
+          )}
+          {tool === "edit" && images.size > 0 && (
+            <ToolField label={t("videoTools.references")} aside={`${refs.length}/5`}>
+              <div className="flex max-h-36 flex-wrap gap-2 overflow-y-auto p-0.5">
+                {[...images].map(([url, title], i) => {
+                  const selected = refs.includes(url);
+                  return (
+                    <button
+                      type="button"
+                      className="relative size-12 overflow-hidden rounded-[7px] bg-accent outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+                      key={url}
+                      aria-label={title || String(i + 1)}
+                      aria-pressed={selected}
+                      disabled={!selected && refs.length >= 5}
+                      onClick={() =>
+                        setRefs(selected ? refs.filter((v) => v !== url) : [...refs, url])
+                      }
                     >
-                      {input.tool === "extend"
-                        ? `${input.seconds} s`
-                        : input.tool === "upscale"
-                          ? `${input.inputWidth * input.factor} × ${input.inputHeight * input.factor}`
-                          : null}
-                    </Button>
-                  ))}
-                </div>
+                      <CdnImage
+                        src={url}
+                        alt=""
+                        loading="lazy"
+                        className="size-full object-cover"
+                      />
+                      {selected && (
+                        <span className="absolute inset-0 grid place-items-center bg-background/60 text-xs font-medium text-foreground">
+                          {refs.indexOf(url) + 1}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
-            )}
-            {tool !== "upscale" && (
-              <label htmlFor={promptId} className="grid gap-2">
-                {t(tool === "edit" ? "videoTools.editPrompt" : "videoTools.extendPrompt")}
-                <Textarea
-                  id={promptId}
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  maxLength={4000}
-                />
-              </label>
-            )}
-            {tool === "edit" && images.size > 0 && (
-              <div className="grid gap-2">
-                {t("videoTools.references")}
-                <div className="flex max-h-36 flex-wrap gap-2 overflow-auto p-1">
-                  {[...images].map(([url, title], i) => {
-                    const selected = refs.includes(url);
-                    return (
-                      <Button
-                        className="relative size-16 overflow-hidden p-0"
-                        key={url}
-                        variant="outline"
-                        aria-label={title || String(i + 1)}
-                        aria-pressed={selected}
-                        disabled={!selected && refs.length >= 5}
-                        onClick={() =>
-                          setRefs(selected ? refs.filter((v) => v !== url) : [...refs, url])
-                        }
-                      >
-                        <CdnImage
-                          src={url}
-                          alt=""
-                          loading="lazy"
-                          className="size-full object-cover"
-                        />
-                        {selected && (
-                          <span className="absolute inset-0 grid place-items-center bg-black/60 text-white">
-                            {refs.indexOf(url) + 1}
-                          </span>
-                        )}
-                      </Button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            {failed && <p role="alert">{t("runFailed")}</p>}
-            <Button disabled={!ready} onClick={() => void submit()}>
-              <span>{t("videoTools.create")}</span>
-              <span aria-live="polite">{label(choice.approvedMicroUsd)}</span>
-            </Button>
-          </fieldset>
-        )}
-      </DialogContent>
-    </Dialog>
+            </ToolField>
+          )}
+        </fieldset>
+      )}
+    </MediaToolDialog>
   );
 }

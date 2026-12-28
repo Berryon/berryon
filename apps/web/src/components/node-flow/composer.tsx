@@ -1,14 +1,23 @@
-import { ArrowClockwiseIcon, StopIcon } from "@phosphor-icons/react";
+import { TextTIcon } from "@phosphor-icons/react";
 import {
-  getImageModelConfig,
   getVideoModelConfig,
   type NodeFlowDocument,
   type NodeFlowNode,
   type NodeFlowVideoDraft,
 } from "@repo/shared";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  ComposerPromptWell,
+  ComposerSheen,
+  floatingComposerClass,
+} from "@/components/canvas/floating-surface";
+import { StartEndFrameRow } from "@/components/canvas/start-end-frame-row";
+import {
+  ComposerModeTabs,
+  VIDEO_INPUT_MODE_ICONS,
+} from "@/components/canvas/video-input-mode-select";
 import { Button } from "@/components/ui/button";
+import { Shimmer } from "@/components/ui/shimmer";
 import { env } from "@/env";
 import { useCostLabel } from "@/lib/billing-display";
 import {
@@ -29,30 +38,26 @@ import {
   previewNodeFlowPrompt,
 } from "@/lib/node-flow-references";
 import {
+  getNodeFlowErrorKey,
   getNodeFlowRunLifecycle,
   type NodeFlowRunLifecycleKind,
 } from "@/lib/node-flow-run-lifecycle";
 import { getNodeFlowVideoFramePlan } from "@/lib/node-flow-video-frames";
+import { clampNodeFlowVideoSettings, getNodeFlowVideoModes } from "@/lib/node-flow-video-settings";
+import { cn } from "@/lib/utils";
 import {
   changeNodeFlowBatchResultMode,
   useNodeFlowBatchResultMode,
 } from "@/pages/node-flow/use-node-flow-batch-result-mode";
+import { ComposerFooter, ComposerSubmit } from "./composer-footer";
+import { NodeFlowImageSettings } from "./composer-settings";
 import { useNodeFlowUI } from "./context";
-import { FlowIcon } from "./flow-icons";
+import { useNodeFlowImageEdit } from "./image-edit-context";
 import { NodeFlowImageModelSelector } from "./image-model-selector";
-import {
-  NodeFlowImageParameters,
-  NodeFlowImageQuantity,
-  NodeFlowNegativePrompt,
-} from "./image-parameters";
 import { getNodeFlowVideoPresentation } from "./node-flow-video-presentation";
 import { NodeFlowPromptEditor } from "./prompt-editor";
-import { NodeFlowReferenceStrip } from "./reference-strip";
+import { NodeFlowReferenceStrip, toReferenceImage } from "./reference-strip";
 import { NodeFlowVideoControls } from "./video-controls";
-import { VideoFrameStrip } from "./video-frame-strip";
-import { NodeFlowViewportClamp } from "./viewport-clamp";
-import { nodeFlowWheelGuard } from "./wheel-guard";
-import "./composer-controls.css";
 
 export function NodeFlowComposer({
   node,
@@ -63,11 +68,7 @@ export function NodeFlowComposer({
 }) {
   // Only image and video nodes generate here; text and audio have their own editors.
   if (node.type !== "image" && node.type !== "video") return null;
-  return (
-    <NodeFlowViewportClamp>
-      <MediaComposer node={node} visible={visible} />
-    </NodeFlowViewportClamp>
-  );
+  return <MediaComposer node={node} visible={visible} />;
 }
 
 // The run button keeps the primary generation label until a finished run can be retried. A
@@ -110,6 +111,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   const costLabel = useCostLabel("approval");
   const batchResultMode = useNodeFlowBatchResultMode();
   const ui = useNodeFlowUI();
+  const imageEdit = useNodeFlowImageEdit();
   const lifecycle = getNodeFlowRunLifecycle(ui.document, node.id);
   const run = getNodeFlowRun(ui.document, node.id);
   const active = isNodeFlowRunActive(run);
@@ -119,6 +121,9 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
       ? getFrozenNodeFlowReferences(ui.document, run)
       : getNodeFlowReferences(ui.document, node.id);
   const locked = ui.disabled || isNodeFlowNodeLocked(ui.document, node.id);
+  const runError = lifecycle.errorCode
+    ? t(getNodeFlowErrorKey(lifecycle.errorCode))
+    : lifecycle.error;
   const recovering = lifecycle.kind === "unknown";
   const cancelling = lifecycle.kind === "cancelling";
   const isImage = node.type === "image";
@@ -172,7 +177,6 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   const displayedDraft: NodeFlowNode["draft"] = frozenImage
     ? draftSource
     : { ...draftSource, prompt: isImage ? draftSource.prompt : video.prompt };
-  const [promptVisualEmpty, setPromptVisualEmpty] = useState(() => !displayedDraft.prompt);
   const projectedPrompt =
     active && run
       ? {
@@ -183,7 +187,6 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
       : previewNodeFlowPrompt(displayedDraft, references);
   const preview = generationPreview(ui.document, node, active);
   const imageModel = displayedDraft.image?.model ?? FLOW_IMAGE_MODEL;
-  const imageModelConfig = getImageModelConfig(imageModel);
   const imageParametersSettings = isImage
     ? (displayedDraft.image ?? getNodeFlowImageDraftSettings(node))
     : null;
@@ -209,7 +212,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   if (hasUnsupportedInput) hint = t("unsupportedInputType");
   else if (hasMissingInput) hint = t("composer.waitingForInput");
   else if (projectedPrompt.error) hint = t(projectedPrompt.error);
-  else if (preview.error) hint = t(preview.error);
+  else if (preview.error && preview.error !== "missingPrompt") hint = t(preview.error);
   else if (nodeSubmitting && !active) hint = t("runBusy");
   const unavailableQuote = isImage
     ? t("invalidImageParameters")
@@ -220,11 +223,6 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
       ? unavailableQuote
       : t("composer.estimate", { cost: costLabel(microUsd) });
   const submitLabel = estimate ? `${runLabel} · ${estimate}` : runLabel;
-  const submitIcon = recovering ? (
-    <ArrowClockwiseIcon aria-hidden />
-  ) : (
-    <FlowIcon name="run-submit" />
-  );
   if (
     (run?.request.kind === "image-edit" || run?.request.kind === "video-edit") &&
     lifecycle.kind !== "succeeded"
@@ -232,117 +230,135 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
     const cost = costLabel(run.request.approvedMicroUsd);
     return (
       <div
-        ref={nodeFlowWheelGuard}
-        className="nf-composer nodrag nopan nowheel"
-        style={{ minHeight: 0 }}
+        className={cn(floatingComposerClass, "flex flex-wrap items-center gap-3 px-3.5 py-2")}
+        data-node-composer
         data-node-id={node.id}
         data-run-status={lifecycle.kind}
       >
-        <div className="flex flex-wrap items-center gap-3 p-4 text-sm">
-          <strong>
-            {run.request.kind === "video-edit"
-              ? t(`videoTools.${run.request.input.tool}`)
-              : t(`aiEdit.${run.request.operation}`)}
-          </strong>
-          {cost && <span>{cost}</span>}
-          {lifecycle.labelKey && (
-            <span className="text-muted-foreground">{t(lifecycle.labelKey)}</span>
-          )}
-          {cancellable && (
-            <Button
-              className="ml-auto"
-              variant="outline"
-              disabled={ui.disabled}
-              onClick={() => ui.onCancel(node.id)}
-            >
-              {t("cancelRun")}
-            </Button>
-          )}
-          {lifecycle.canRetry && (
-            <Button
-              className="ml-auto"
-              disabled={ui.disabled || nodeSubmitting}
-              onClick={() => ui.onRetryImageEdit?.(node.id, run.id)}
-            >
-              {t(recovering ? "recoverSubmission" : "retry")}
-            </Button>
-          )}
-          {lifecycle.error && (
-            <span role="alert" className="w-full break-words text-destructive">
-              {lifecycle.error}
-            </span>
-          )}
-        </div>
+        <ComposerSheen />
+        <span className="relative text-xs font-medium">
+          {run.request.kind === "video-edit"
+            ? t(`videoTools.${run.request.input.tool}`)
+            : t(`aiEdit.${run.request.operation}`)}
+        </span>
+        {lifecycle.labelKey && (
+          <Shimmer active={active} className="relative text-xs text-muted-foreground">
+            {t(lifecycle.labelKey)}
+          </Shimmer>
+        )}
+        <span className="flex-1" />
+        {cost && (
+          <span className="relative text-xs text-muted-foreground tabular-nums">{cost}</span>
+        )}
+        {cancellable && (
+          <ComposerSubmit
+            kind="stop"
+            label={t("cancelRun")}
+            disabled={ui.disabled}
+            onClick={() => ui.onCancel(node.id)}
+          />
+        )}
+        {lifecycle.canRetry && (
+          <Button
+            className="h-8 rounded-full px-3 text-xs"
+            disabled={ui.disabled || nodeSubmitting}
+            onClick={() => ui.onRetryImageEdit?.(node.id, run.id)}
+          >
+            {t(recovering ? "recoverSubmission" : "retry")}
+          </Button>
+        )}
+        {runError && (
+          <p role="alert" className="w-full break-words pb-1 text-xs text-destructive">
+            {runError}
+          </p>
+        )}
       </div>
     );
   }
-  const submit = (
-    <Button
-      type="button"
-      className={isImage ? "nf-image-run-submit" : "nf-composer-run"}
-      disabled={runDisabled}
-      aria-label={submitLabel}
-      title={submitLabel}
-      onClick={() =>
-        ui.onRun(node.id, env.VITE_SELF_HOST_MODE ? undefined : (microUsd ?? undefined))
-      }
-    >
-      {isImage ? (
-        submitIcon
-      ) : (
-        <>
-          {estimate ? (
-            <>
-              <FlowIcon name="run-credits" />
-              <span>{microUsd === null ? "—" : costLabel(microUsd)}</span>
-            </>
-          ) : (
-            <span>{runLabel}</span>
-          )}
-          <span className="nf-composer-submit">{submitIcon}</span>
-        </>
-      )}
-    </Button>
-  );
+  const mode = videoSettings.mode;
+  const modes = isImage ? [] : getNodeFlowVideoModes(videoSettings.model);
+  const updateVideo = (settings: NodeFlowVideoDraft) =>
+    ui.onUpdateNode(node.id, { draft: { ...node.draft, video: settings } });
+  const pick = () => ui.onPickReference(node.id);
+  const upload =
+    imageEdit && ui.projectId
+      ? () => imageEdit.uploadReferences(ui.projectId!, node.id)
+      : undefined;
+  const images = references.filter((reference) => reference.type === "image");
+  const submit = () => {
+    if (!runDisabled)
+      ui.onRun(node.id, env.VITE_SELF_HOST_MODE ? undefined : (microUsd ?? undefined));
+  };
+  const notes = [
+    hint,
+    recovering && t("unknownRecoverHint"),
+    cancelling && t("cancelRequested"),
+    lifecycle.partial &&
+      t("partialResultHint", {
+        count: lifecycle.resultCount,
+        requested: lifecycle.requestedCount,
+      }),
+    ui.pollingError && active && t("pollFailed"),
+  ].filter((note): note is string => Boolean(note));
 
   return (
     <div
-      ref={nodeFlowWheelGuard}
-      className="nf-composer nodrag nopan nowheel"
+      className={floatingComposerClass}
+      data-node-composer
       data-node-id={node.id}
       data-run-status={lifecycle.kind}
       data-run-error-code={lifecycle.errorCode ?? undefined}
-      data-video-mode={isImage ? undefined : videoSettings.mode}
+      data-video-mode={isImage ? undefined : mode}
       data-video-audio={!isImage && videoSupportsAudio ? String(videoAudio) : undefined}
     >
-      {visible && (isImage || framePlan?.mode === "reference") && (
-        <NodeFlowReferenceStrip
-          references={references}
+      <ComposerSheen />
+      {visible && modes.length > 1 && (
+        <div className="relative flex items-center px-3.5 pt-2 pb-1">
+          <ComposerModeTabs
+            label={t("video.mode")}
+            disabled={locked}
+            value={mode}
+            options={modes.map((value) => ({
+              value,
+              label: t(`video.modes.${value}`),
+              icon: value === "text" ? TextTIcon : VIDEO_INPUT_MODE_ICONS[value],
+            }))}
+            onChange={(value) =>
+              updateVideo(
+                clampNodeFlowVideoSettings(videoSettings.model, { ...videoSettings, mode: value }),
+              )
+            }
+          />
+        </div>
+      )}
+      {visible && framePlan?.mode === "start-end" && (
+        <StartEndFrameRow
+          refs={images.slice(0, 2).map(toReferenceImage)}
           disabled={locked}
-          onAdd={() => ui.onPickReference(node.id)}
+          requireStartFirst
+          onRemove={ui.onDeleteEdge}
+          onUpload={upload ?? pick}
+          onPickFromCanvas={pick}
+          onSwap={() => {
+            const [first, second] = images;
+            if (first && second) ui.onReorderReferences(node.id, first.edgeId, second.edgeId);
+          }}
+        />
+      )}
+      {visible && (isImage || mode === "reference" || framePlan?.mode === "first-frame") && (
+        <NodeFlowReferenceStrip
+          references={mode === "first-frame" && !isImage ? images : references}
+          maxRefs={!isImage && mode === "first-frame" ? 1 : undefined}
+          disabled={locked}
+          onAdd={pick}
+          onUpload={upload}
           onRemove={ui.onDeleteEdge}
           onReorder={(activeEdgeId, overEdgeId) =>
             ui.onReorderReferences(node.id, activeEdgeId, overEdgeId)
           }
         />
       )}
-      {visible &&
-        !isImage &&
-        framePlan &&
-        (framePlan.mode === "first-frame" || framePlan.mode === "start-end") && (
-          <VideoFrameStrip
-            plan={framePlan}
-            disabled={locked}
-            onAddFirst={() => ui.onPickReference(node.id)}
-            onAddEnd={() => ui.onPickReference(node.id)}
-            onRemove={ui.onDeleteEdge}
-            onSwap={() => {
-              const [first, second] = framePlan?.slots ?? [];
-              if (first && second) ui.onReorderReferences(node.id, first.edgeId, second.edgeId);
-            }}
-          />
-        )}
-      <div className="nf-composer-prompt-wrap">
+      <ComposerPromptWell>
         <NodeFlowPromptEditor
           nodeId={node.id}
           prompt={displayedDraft.prompt}
@@ -351,74 +367,44 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
           disabled={locked}
           visible={visible}
           ariaLabel={t(isImage ? "composer.imagePrompt" : "composer.videoPrompt")}
+          placeholder={t(isImage ? "composer.imagePlaceholder" : "composer.videoPlaceholder")}
           onChange={(draft) => ui.onUpdateNode(node.id, { draft: { ...node.draft, ...draft } })}
           onUncommittedDraftChange={ui.onUncommittedDraftChange}
-          onVisualEmptyChange={setPromptVisualEmpty}
+          onSubmit={submit}
           onCreateSubject={ui.onOpenSubjectCreate}
         />
-        {promptVisualEmpty && !displayedDraft.prompt && (
-          <span
-            className="nf-composer-prompt-placeholder"
-            data-references={references.length > 0 || undefined}
-            aria-hidden
-          >
-            {references.length ? (
-              <>
-                <span>{t("p2.referencePromptStart")}</span>
-                <kbd>@</kbd>
-                <span>{t("p2.referencePromptMiddle")}</span>
-                <kbd>/</kbd>
-                <span>{t("p2.referencePromptEnd")}</span>
-              </>
-            ) : (
-              t("p1.promptPlaceholder")
-            )}
-          </span>
-        )}
-      </div>
+      </ComposerPromptWell>
+      {(notes.length > 0 || runError) && (
+        <div className="grid gap-1 px-3.5 pt-1 text-xs leading-relaxed text-muted-foreground">
+          {notes.map((note) => (
+            <p key={note} data-composer-note>
+              {note}
+            </p>
+          ))}
+          {runError && (
+            <p
+              role="alert"
+              className="break-words text-destructive"
+              data-run-error-code={lifecycle.errorCode ?? undefined}
+            >
+              {runError}
+            </p>
+          )}
+        </div>
+      )}
       {visible && (
-        <div className={`nf-composer-footer${isImage ? " nf-image-footer" : ""}`}>
-          <div className="nf-composer-footer-left">
-            {isImage ? (
-              <NodeFlowImageModelSelector
-                nodeId={node.id}
-                model={imageModel}
-                count={displayedDraft.count}
-                currentMicroUsd={microUsd}
-                referenceImageCount={projectedPrompt.referenceImages.length}
-                disabled={locked}
-              />
-            ) : (
-              <NodeFlowVideoControls
-                nodeId={node.id}
-                settings={videoSettings}
-                mediaInputs={inputs}
-                assetReferenceUrls={assetReferenceUrls}
-                inputs={{
-                  images: videoImageCount,
-                  clips: inputs.filter(
-                    (input) => input.mediaType === "video" || input.mediaType === "audio",
-                  ).length,
-                }}
-                disabled={locked}
-                onChange={(settings) =>
-                  ui.onUpdateNode(node.id, { draft: { ...node.draft, video: settings } })
-                }
-              />
-            )}
-            {isImage && <span className="nf-tool-divider" />}
-            {imageParametersSettings && (
-              <NodeFlowImageParameters
+        <ComposerFooter>
+          {isImage && imageParametersSettings ? (
+            <>
+              <NodeFlowImageSettings
                 settings={imageParametersSettings}
+                count={displayedDraft.count}
+                outputCount={preview.value?.numberOfImages ?? displayedDraft.count}
+                hasReferenceImages={projectedPrompt.referenceImages.length > 0}
                 disabled={locked}
-                onChange={(image) => ui.onUpdateImageDraft(node.id, { image })}
-              />
-            )}
-            {isImage && (
-              <NodeFlowNegativePrompt
-                value={displayedDraft.image?.negativePrompt}
-                disabled={locked}
-                onChange={(negativePrompt) => {
+                batchResultMode={batchResultMode}
+                onChange={(patch) => ui.onUpdateImageDraft(node.id, patch)}
+                onNegativePromptChange={(negativePrompt) => {
                   // Legacy nodes have no stored image draft; seed the real defaults. The own
                   // (possibly undefined) negativePrompt key tells the editor to clear the field.
                   const image = {
@@ -427,90 +413,52 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
                   };
                   ui.onUpdateImageDraft(node.id, { image });
                 }}
+                onBatchResultModeChange={changeNodeFlowBatchResultMode}
               />
-            )}
-          </div>
-          <span className="nf-composer-footer-space" />
-          <div className="nf-composer-footer-right">
-            <div className="nf-composer-run-group">
-              {isImage && (
-                <NodeFlowImageQuantity
-                  count={
-                    (preview.value?.numberOfImages ??
-                      displayedDraft.count) as NodeFlowNode["draft"]["count"]
-                  }
-                  disabled={locked}
-                  quantityDisabled={
-                    !imageModelConfig.supportsN || !!imageModelConfig.fixedOutputCount
-                  }
-                  batchResultMode={batchResultMode}
-                  onChange={(count) => ui.onUpdateImageDraft(node.id, { count })}
-                  onBatchResultModeChange={changeNodeFlowBatchResultMode}
-                />
-              )}
-              {(cancellable || cancelling) && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="nf-composer-cancel"
-                  title={t("cancelRun")}
-                  aria-label={t("cancelRun")}
-                  disabled={ui.disabled || cancelling}
-                  onClick={() => ui.onCancel(node.id)}
-                >
-                  <StopIcon aria-hidden />
-                </Button>
-              )}
-              {isImage ? (
-                <div className="nf-image-run-control">
-                  {estimate && (
-                    <span className="nf-image-run-quote" title={estimate}>
-                      <FlowIcon name="run-credits" />
-                      <span>{microUsd === null ? "—" : costLabel(microUsd)}</span>
-                    </span>
-                  )}
-                  {submit}
-                </div>
-              ) : (
-                submit
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-      {hint && <p className="nf-composer-hint">{hint}</p>}
-      {recovering && (
-        <p className="nf-composer-hint" data-recovery-hint="true">
-          {t("unknownRecoverHint")}
-        </p>
-      )}
-      {cancelling && (
-        <p className="nf-composer-hint" data-cancel-pending-hint="true">
-          {t("cancelRequested")}
-        </p>
-      )}
-      {lifecycle.partial && (
-        <p className="nf-composer-hint" data-run-partial-hint="true">
-          {t("partialResultHint", {
-            count: lifecycle.resultCount,
-            requested: lifecycle.requestedCount,
-          })}
-        </p>
-      )}
-      {lifecycle.error && (
-        <p
-          role="alert"
-          className="nf-composer-error"
-          data-run-error-code={lifecycle.errorCode ?? undefined}
-        >
-          {lifecycle.error}
-        </p>
-      )}
-      {ui.pollingError && active && (
-        <p role="alert" className="nf-composer-hint">
-          {t("pollFailed")}
-        </p>
+              <span className="flex-1" />
+              <NodeFlowImageModelSelector
+                nodeId={node.id}
+                model={imageModel}
+                count={displayedDraft.count}
+                currentMicroUsd={microUsd}
+                referenceImageCount={projectedPrompt.referenceImages.length}
+                disabled={locked}
+              />
+            </>
+          ) : (
+            <NodeFlowVideoControls
+              nodeId={node.id}
+              settings={videoSettings}
+              mediaInputs={inputs}
+              assetReferenceUrls={assetReferenceUrls}
+              inputs={{
+                images: videoImageCount,
+                clips: inputs.filter(
+                  (input) => input.mediaType === "video" || input.mediaType === "audio",
+                ).length,
+              }}
+              disabled={locked}
+              onChange={updateVideo}
+            />
+          )}
+          {(cancellable || cancelling) && !recovering ? (
+            <ComposerSubmit
+              kind="stop"
+              label={t("cancelRun")}
+              disabled={ui.disabled || cancelling}
+              onClick={() => ui.onCancel(node.id)}
+            />
+          ) : (
+            <ComposerSubmit
+              kind={recovering ? "recover" : "run"}
+              label={submitLabel}
+              price={estimate && microUsd !== null ? costLabel(microUsd) : null}
+              disabled={runDisabled}
+              busy={nodeSubmitting && !active}
+              onClick={submit}
+            />
+          )}
+        </ComposerFooter>
       )}
     </div>
   );

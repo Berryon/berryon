@@ -1,7 +1,5 @@
 import { type ReactElement, useState } from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
-import "./tooltip.css";
 
 export interface FlowTooltipProps {
   children: ReactElement;
@@ -32,7 +30,7 @@ export function FlowTooltip({
       <Tooltip delayDuration={delayDuration} open={open && !disabled} onOpenChange={setOpen}>
         <TooltipTrigger asChild>{children}</TooltipTrigger>
         <TooltipContent
-          className={cn("nf-reference-tooltip", contentClassName)}
+          className={contentClassName}
           side={side}
           sideOffset={sideOffset}
           style={{ zIndex }}

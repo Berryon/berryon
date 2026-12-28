@@ -31,70 +31,84 @@ for (const [lng, nodeFlow] of [
     const i18n = createInstance();
     await i18n.init({ lng, resources: { [lng]: { nodeFlow } } });
     const requests: FlowImageToolRequest[] = [];
-    const ui = render(
-      <I18nextProvider i18n={i18n}>
-        <FlowImageEditDialog
-          projectId={crypto.randomUUID()}
-          source={source}
-          disabled={false}
-          onClose={() => {}}
-          onSubmit={async (_, __, request) => {
-            requests.push(request);
-            return false;
-          }}
-        />
-      </I18nextProvider>,
-    );
-    const image = ui.getByAltText(source.title);
-    Object.defineProperties(image, { naturalWidth: { value: 600 }, naturalHeight: { value: 800 } });
-    fireEvent.load(image);
-    const choose = (name: string) => fireEvent.click(ui.getByText(name));
-    async function submit(size: "1K" | "2K") {
-      assert.ok(ui.getByText(size === "1K" ? /\$0\.04236/ : /\$0\.06252/));
-      const count = requests.length;
-      await act(async () => {
-        choose(t.create);
-        choose(t.create);
-      });
-      assert.equal(requests.length, count + 1);
-      const request = requests[count];
-      assert.equal(request.kind, "preset");
-      assert.equal(
-        request.approvedMicroUsd,
-        quoteImageMicroUsd({ modelId: "nano-banana-3", imageSize: size, referenceImageCount: 1 })
-          .microUsd,
+    const open = (operation: "relight" | "storyboard" | "turnaround") => {
+      cleanup();
+      const ui = render(
+        <I18nextProvider i18n={i18n}>
+          <FlowImageEditDialog
+            operation={operation}
+            projectId={crypto.randomUUID()}
+            source={source}
+            disabled={false}
+            onClose={() => {}}
+            onSubmit={async (_, __, request) => {
+              requests.push(request);
+              return false;
+            }}
+          />
+        </I18nextProvider>,
       );
-      assert.equal(request.input.imageData, source.url);
-      assert.equal(request.input.image.imageSize, size);
-      return request.input;
-    }
-    choose(t.relight);
-    choose(t.above);
-    fireEvent.change(ui.getByLabelText(t.temperature), { target: { value: "3100" } });
-    const light = await submit("1K");
+      const image = ui.getByAltText(source.title);
+      Object.defineProperties(image, {
+        naturalWidth: { value: 600 },
+        naturalHeight: { value: 800 },
+      });
+      fireEvent.load(image);
+      const create = () =>
+        ui.getByRole("button", { name: new RegExp(t.create) }) as HTMLButtonElement;
+      async function submit(size: "1K" | "2K") {
+        assert.match(create().textContent ?? "", size === "1K" ? /\$0\.04236/ : /\$0\.06252/);
+        const count = requests.length;
+        await act(async () => {
+          fireEvent.click(create());
+          fireEvent.click(create());
+        });
+        assert.equal(requests.length, count + 1);
+        const request = requests[count];
+        assert.equal(request.kind, "preset");
+        assert.equal(
+          request.approvedMicroUsd,
+          quoteImageMicroUsd({ modelId: "nano-banana-3", imageSize: size, referenceImageCount: 1 })
+            .microUsd,
+        );
+        assert.equal(request.input.imageData, source.url);
+        assert.equal(request.input.image.imageSize, size);
+        return request.input;
+      }
+      return { ui, create, submit };
+    };
+
+    const relight = open("relight");
+    fireEvent.click(relight.ui.getByText(t.above));
+    fireEvent.change(relight.ui.getByLabelText(t.temperature), { target: { value: "3100" } });
+    const light = await relight.submit("1K");
     assert.ok(light.prompt.includes(t.above));
     assert.match(light.prompt, /3100/);
-    fireEvent.change(ui.getByPlaceholderText(t.example), { target: { value: "Amber" } });
-    const custom = await submit("1K");
+    fireEvent.change(relight.ui.getByPlaceholderText(t.example), { target: { value: "Amber" } });
+    const custom = await relight.submit("1K");
     assert.match(custom.prompt, /\nAmber\n/);
     assert.doesNotMatch(custom.prompt, /3100/);
-    choose(t.storyboard);
-    const area = () => ui.getByRole("textbox") as HTMLTextAreaElement;
-    assert.equal(area().value, t.storyboardPrompt);
-    fireEvent.change(area(), { target: { value: "   " } });
-    assert.equal((ui.getByText(t.create) as HTMLButtonElement).disabled, true);
-    fireEvent.change(area(), { target: { value: "  Edited storyboard  " } });
-    choose(t.turnaround);
-    assert.equal(area().value, t.turnaroundPrompt);
-    assert.equal((await submit("2K")).image.aspectRatio, "3:2");
-    choose(t.storyboard);
-    const grid = await submit("2K");
+
+    const storyboard = open("storyboard");
+    const area = storyboard.ui.getByRole("textbox") as HTMLTextAreaElement;
+    assert.equal(area.value, t.storyboardPrompt);
+    fireEvent.change(area, { target: { value: "   " } });
+    assert.equal(storyboard.create().disabled, true);
+    fireEvent.change(area, { target: { value: "  Edited storyboard  " } });
+    const grid = await storyboard.submit("2K");
     assert.equal(grid.image.aspectRatio, "16:9");
     assert.equal(grid.prompt, "Edited storyboard");
+
+    const turnaround = open("turnaround");
+    assert.equal(
+      (turnaround.ui.getByRole("textbox") as HTMLTextAreaElement).value,
+      t.turnaroundPrompt,
+    );
+    assert.equal((await turnaround.submit("2K")).image.aspectRatio, "3:2");
   });
 }
 
-test("the direct nine-way split shares the menu's pending guard", async () => {
+test("the menu splits an image once until the first split finishes", async () => {
   const i18n = createInstance();
   await i18n.init({ lng: "en", resources: { en: { nodeFlow: en } } });
   const splits: number[] = [];
@@ -114,11 +128,18 @@ test("the direct nine-way split shares the menu's pending guard", async () => {
       />
     </I18nextProvider>,
   );
-  const button = ui.getByLabelText(en.aiEdit.splitNine);
-  fireEvent.click(button);
-  fireEvent.click(button);
+  const openMenu = () =>
+    fireEvent.keyDown(ui.getByRole("button", { name: en.selected.more }), { key: "Enter" });
+  const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  const item = (size: number) => ui.getByRole("menuitem", { name: `Split into ${size} × ${size}` });
+  openMenu();
+  fireEvent.click(item(3));
   assert.deepEqual(splits, [3]);
-  assert.equal((ui.getByLabelText(en.imageTools.moreTitle) as HTMLButtonElement).disabled, true);
+  await settle();
+  openMenu();
+  assert.equal(item(2).getAttribute("aria-disabled"), "true");
+  fireEvent.click(item(2));
+  assert.deepEqual(splits, [3]);
   await act(async () => release());
-  assert.equal((button as HTMLButtonElement).disabled, false);
+  assert.equal(item(2).getAttribute("aria-disabled"), null);
 });

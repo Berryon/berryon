@@ -1,8 +1,11 @@
 import { Fragment, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { cn } from "@/lib/utils";
 import { isComposingKey } from "./ime-keyboard";
 import { nodeFlowWheelGuard } from "./wheel-guard";
-import "./text-node.css";
+
+export const textNodeTypeClass =
+  "px-4 py-3 text-sm leading-relaxed text-foreground [overflow-wrap:anywhere] [&_p]:my-0 [&_p]:whitespace-pre-wrap [&_p+p]:mt-3";
 
 export function NodeFlowTextBody({
   text,
@@ -26,7 +29,12 @@ export function NodeFlowTextBody({
       ref={body}
       role="button"
       tabIndex={disabled ? -1 : 0}
-      className={`nf-text-body${scrollable ? " nowheel" : ""}`}
+      data-text-node-body
+      className={cn(
+        "h-full w-full cursor-default overflow-y-auto rounded-[inherit] text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        textNodeTypeClass,
+        scrollable && "nowheel",
+      )}
       aria-disabled={disabled}
       aria-label={t("p1.editText")}
       onDoubleClick={() => {
@@ -42,27 +50,24 @@ export function NodeFlowTextBody({
       }}
     >
       {text ? (
-        <div className="nf-text-content">
-          {text.split("\n\n").map((paragraph, index) => (
-            // Paragraph order is the string's structure; there are no persistent block IDs.
-            // biome-ignore lint/suspicious/noArrayIndexKey: immutable text rendering
-            <p key={index}>
-              {paragraph ? (
-                paragraph.split("\n").map((line, lineIndex) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: immutable text rendering
-                  <Fragment key={lineIndex}>
-                    {lineIndex > 0 && <br />}
-                    {line}
-                  </Fragment>
-                ))
-              ) : (
-                <br />
-              )}
-            </p>
-          ))}
-        </div>
+        text.split("\n\n").map((paragraph, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: immutable text rendering
+          <p key={index}>
+            {paragraph ? (
+              paragraph.split("\n").map((line, lineIndex) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: immutable text rendering
+                <Fragment key={lineIndex}>
+                  {lineIndex > 0 && <br />}
+                  {line}
+                </Fragment>
+              ))
+            ) : (
+              <br />
+            )}
+          </p>
+        ))
       ) : (
-        <div className="nf-text-empty">{t("p1.textPlaceholder")}</div>
+        <p className="text-muted-foreground">{t("p1.textPlaceholder")}</p>
       )}
     </div>
   );

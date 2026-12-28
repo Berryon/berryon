@@ -3,7 +3,7 @@ import {
   type NodeFlowImageEdit,
   quoteNanoBanana3InpaintMicroUsd,
 } from "@repo/shared";
-import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
+import { type PointerEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { normalizeImagePoint } from "@/components/canvas/annotation-edit-utils";
 import { DEFAULT_INPAINT_REMOVAL_PROMPT } from "@/components/canvas/floating-action-bar-utils";
@@ -26,7 +26,7 @@ import {
 } from "@/components/canvas/use-toolbar-upscale-utils";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { billingEnabled, useCostLabel } from "@/lib/billing-display";
 import { uploadInpaintMask } from "@/lib/generation-task-submissions";
 import { isComposingKey } from "@/lib/ime-keyboard";
@@ -34,20 +34,18 @@ import type { NodeFlowImageEditSource } from "@/lib/node-flow-image-edit-types";
 import type { FlowImageToolRequest } from "@/lib/node-flow-image-operation";
 import { buildImageEdit } from "@/lib/node-flow-media-requests";
 import { isEditableKeyboardTarget } from "@/lib/overlay-keyboard";
+import { cn } from "@/lib/utils";
 import type { NodeFlowUIContextValue } from "./context";
-import { useNodeFlowDialogReturnFocus } from "./dialog-return-focus";
-import { ImageRange, imagePresets, useImagePreset } from "./image-presets";
+import { type imagePresets, useImagePreset } from "./image-presets";
+import {
+  MediaToolDialog,
+  ToolChoices,
+  ToolField,
+  ToolRange,
+  toolTextareaClass,
+} from "./media-tool-dialog";
 
-type Operation = NodeFlowImageEdit["operation"] | (typeof imagePresets)[number];
-const operations: Operation[] = [
-  "remove-background",
-  "upscale",
-  "expand",
-  "repaint",
-  "erase",
-  "angle",
-  ...imagePresets,
-];
+export type FlowImageOperation = NodeFlowImageEdit["operation"] | (typeof imagePresets)[number];
 
 export function maskPoint(event: PointerEvent<HTMLCanvasElement>) {
   const rect = event.currentTarget.getBoundingClientRect();
@@ -63,18 +61,19 @@ export function FlowImageEditDialog({
   onSubmit,
   onClose,
   disabled,
+  operation = "remove-background",
 }: {
   source: NodeFlowImageEditSource;
   projectId: string;
   onSubmit: NonNullable<NodeFlowUIContextValue["onImageEdit"]>;
   onClose: () => void;
   disabled: boolean;
+  operation?: FlowImageOperation;
 }) {
   const { t } = useTranslation("nodeFlow");
   const { t: canvasText } = useTranslation("canvas");
   const costLabel = useCostLabel("approval");
-  const returnFocus = useNodeFlowDialogReturnFocus(true, source.nodeId);
-  const [operation, setOperation] = useState<Operation>("remove-background");
+  const promptId = useId();
   const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [upscale, setUpscale] = useState<UpscaleChoice>("seedvr-x2");
@@ -207,258 +206,212 @@ export function FlowImageEditDialog({
     }
   }
 
-  return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
+  const locked = busy || disabled;
+  const shown =
+    error ||
+    (loadFailed && t("aiEdit.loadFailed")) ||
+    (dimensions &&
+      (invalid || approvedMicroUsd === null) &&
+      (preset && !preset.prompt
+        ? t("missingPrompt")
+        : (option?.disabledReason ?? t("aiEdit.invalid"))));
+  const image = (
+    <CdnImage
+      src={source.url}
+      alt={source.title}
+      draggable={false}
+      className="absolute"
+      style={{
+        width: `${(dims.width * 100) / width}%`,
+        height: `${(dims.height * 100) / height}%`,
+        left: `${operation === "expand" ? (geometry.offsetX * 100) / width : 0}%`,
+        top: `${operation === "expand" ? (geometry.offsetY * 100) / height : 0}%`,
       }}
-    >
-      <DialogContent
-        className="max-h-[92dvh] w-[min(94vw,760px)] max-w-none overflow-y-auto max-sm:gap-2 max-sm:p-4"
-        closeLabel={t("close")}
-        onCloseAutoFocus={returnFocus}
-        aria-describedby={undefined}
-        onKeyDown={(event) => {
-          if (
-            masked &&
-            !busy &&
-            !event.defaultPrevented &&
-            !isEditableKeyboardTarget(event.target) &&
-            !isComposingKey(event.nativeEvent) &&
-            !event.shiftKey &&
-            (event.ctrlKey || event.metaKey) &&
-            event.key.toLowerCase() === "z"
-          ) {
-            event.preventDefault();
-            if (!event.repeat && pointer.current === null) undo();
-          }
-        }}
-      >
-        <DialogTitle>{t("aiEdit.title")}</DialogTitle>
-        <fieldset className="grid min-w-0 gap-3 text-sm" disabled={busy || disabled}>
-          <div className="flex flex-wrap gap-1">
-            {operations.map((item) => (
-              <Button
-                type="button"
-                key={item}
-                size="sm"
-                className="aria-pressed:bg-primary/15 aria-pressed:text-primary max-sm:h-8 max-sm:px-2 max-sm:text-xs"
-                variant="ghost"
-                aria-pressed={operation === item}
-                onClick={() => {
-                  setOperation(item);
-                  setError("");
-                }}
-              >
-                {t(`aiEdit.${item}`)}
-              </Button>
-            ))}
-          </div>
-          <div
-            className={settings ? "grid min-w-0 items-stretch gap-4 sm:grid-cols-2" : "contents"}
-          >
-            <div className="grid min-w-0 place-items-center rounded-xl bg-muted py-3">
-              <div
-                className="relative outline outline-dashed outline-border [--preview-height:30dvh] max-sm:[--preview-height:15dvh]"
-                style={{
-                  aspectRatio: width / height,
-                  width: `min(100%, calc(${settings ? "var(--preview-height)" : "44dvh"} * ${width / height}))`,
-                }}
-              >
-                <CdnImage
-                  src={source.url}
-                  alt={source.title}
-                  draggable={false}
-                  className="absolute"
-                  style={{
-                    width: `${(dims.width * 100) / width}%`,
-                    height: `${(dims.height * 100) / height}%`,
-                    left: `${operation === "expand" ? (geometry.offsetX * 100) / width : 0}%`,
-                    top: `${operation === "expand" ? (geometry.offsetY * 100) / height : 0}%`,
-                  }}
-                  onLoad={(e) => {
-                    setDimensions({
-                      width: e.currentTarget.naturalWidth,
-                      height: e.currentTarget.naturalHeight,
-                    });
-                    setLoadFailed(false);
-                  }}
-                  onError={() => setLoadFailed(true)}
-                />
-                {masked && (
-                  <canvas
-                    ref={canvas}
-                    {...mask.clampedDimensions}
-                    className="absolute inset-0 h-full w-full touch-none cursor-crosshair"
-                    aria-label={t("aiEdit.maskHint")}
-                    onPointerDown={(event) => {
-                      if (
-                        !dimensions ||
-                        busy ||
-                        disabled ||
-                        event.button !== 0 ||
-                        pointer.current !== null
-                      )
-                        return;
-                      event.currentTarget.setPointerCapture(event.pointerId);
-                      pointer.current = event.pointerId;
-                      const point = maskPoint(event);
-                      setStrokes((list) => [
-                        ...list,
-                        { mode: "paint", sizeNormalized: brush / 100, points: [point] },
-                      ]);
-                    }}
-                    onPointerMove={(event) => {
-                      if (pointer.current !== event.pointerId) return;
-                      const point = maskPoint(event);
-                      setStrokes((list) => {
-                        const stroke = list.at(-1);
-                        return stroke
-                          ? [...list.slice(0, -1), { ...stroke, points: [...stroke.points, point] }]
-                          : list;
-                      });
-                    }}
-                    onPointerCancel={(event) => {
-                      if (pointer.current === event.pointerId) {
-                        pointer.current = null;
-                        undo();
-                      }
-                    }}
-                    onPointerUp={(event) => {
-                      if (pointer.current === event.pointerId) pointer.current = null;
-                    }}
-                    onLostPointerCapture={(event) => {
-                      if (pointer.current === event.pointerId) {
-                        pointer.current = null;
-                        undo();
-                      }
-                    }}
-                  />
-                )}
-              </div>
-            </div>
-            {settings?.controls}
-          </div>
+      onLoad={(e) => {
+        setDimensions({
+          width: e.currentTarget.naturalWidth,
+          height: e.currentTarget.naturalHeight,
+        });
+        setLoadFailed(false);
+      }}
+      onError={() => setLoadFailed(true)}
+    />
+  );
+
+  return (
+    <MediaToolDialog
+      nodeId={source.nodeId}
+      title={t(`aiEdit.${operation}`)}
+      busy={busy}
+      onClose={onClose}
+      error={shown || null}
+      submit={{
+        label: t("aiEdit.create"),
+        price: billingEnabled && approvedMicroUsd !== null ? costLabel(approvedMicroUsd) : null,
+        disabled: !!unavailable,
+        onSubmit: () => void submit(),
+      }}
+      onKeyDown={(event) => {
+        if (
+          masked &&
+          !busy &&
+          !event.defaultPrevented &&
+          !isEditableKeyboardTarget(event.target) &&
+          !isComposingKey(event.nativeEvent) &&
+          !event.shiftKey &&
+          (event.ctrlKey || event.metaKey) &&
+          event.key.toLowerCase() === "z"
+        ) {
+          event.preventDefault();
+          if (!event.repeat && pointer.current === null) undo();
+        }
+      }}
+      preview={
+        <div
+          className={cn(
+            "relative [--preview-height:min(56dvh,520px)] max-sm:[--preview-height:26dvh]",
+            operation === "expand" && "rounded-[4px] outline-1 outline-dashed outline-border",
+          )}
+          style={{
+            aspectRatio: width / height,
+            width: `min(100%, calc(var(--preview-height) * ${width / height}))`,
+          }}
+        >
+          {image}
           {masked && (
-            <div className="flex flex-wrap items-center gap-2">
-              <ImageRange
+            <canvas
+              ref={canvas}
+              {...mask.clampedDimensions}
+              className="absolute inset-0 h-full w-full touch-none cursor-crosshair"
+              aria-label={t("aiEdit.maskHint")}
+              onPointerDown={(event) => {
+                if (!dimensions || locked || event.button !== 0 || pointer.current !== null) return;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                pointer.current = event.pointerId;
+                const point = maskPoint(event);
+                setStrokes((list) => [
+                  ...list,
+                  { mode: "paint", sizeNormalized: brush / 100, points: [point] },
+                ]);
+              }}
+              onPointerMove={(event) => {
+                if (pointer.current !== event.pointerId) return;
+                const point = maskPoint(event);
+                setStrokes((list) => {
+                  const stroke = list.at(-1);
+                  return stroke
+                    ? [...list.slice(0, -1), { ...stroke, points: [...stroke.points, point] }]
+                    : list;
+                });
+              }}
+              onPointerCancel={(event) => {
+                if (pointer.current === event.pointerId) {
+                  pointer.current = null;
+                  undo();
+                }
+              }}
+              onPointerUp={(event) => {
+                if (pointer.current === event.pointerId) pointer.current = null;
+              }}
+              onLostPointerCapture={(event) => {
+                if (pointer.current === event.pointerId) {
+                  pointer.current = null;
+                  undo();
+                }
+              }}
+            />
+          )}
+        </div>
+      }
+    >
+      {operation === "remove-background" ? null : (
+        <fieldset className="grid min-w-0 gap-5" disabled={locked}>
+          {settings?.controls}
+          {masked && (
+            <>
+              <p className="text-xs text-muted-foreground">{t("aiEdit.maskHint")}</p>
+              <ToolRange
                 label={t("aiEdit.brush")}
                 value={brush}
                 onChange={setBrush}
                 min={1}
                 max={25}
               />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={!strokes.length}
-                onClick={undo}
-              >
-                {t("undo")}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={!strokes.length}
-                onClick={() => setStrokes([])}
-              >
-                {t("aiEdit.clear")}
-              </Button>
-              {!strokes.length && (
-                <span className="text-muted-foreground">{t("aiEdit.maskHint")}</span>
-              )}
-            </div>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 flex-1 text-xs"
+                  disabled={!strokes.length}
+                  onClick={undo}
+                >
+                  {t("undo")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 flex-1 text-xs"
+                  disabled={!strokes.length}
+                  onClick={() => setStrokes([])}
+                >
+                  {t("aiEdit.clear")}
+                </Button>
+              </div>
+            </>
           )}
           {operation === "expand" && (
-            <div className="flex flex-wrap items-center gap-3">
-              <label>
-                {t("aiEdit.ratio")}{" "}
-                <select
-                  className="rounded-md bg-muted p-2"
+            <>
+              <ToolField label={t("aiEdit.ratio")} aside={`${width} × ${height}`}>
+                <ToolChoices
                   value={ratio}
-                  onChange={(e) => setRatio(e.target.value as ExpandRatioPreset)}
-                >
-                  {EXPAND_RATIO_OPTIONS.map((r) => (
-                    <option key={r} value={r}>
-                      {r === "original" ? t("aiEdit.original") : r}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {t("aiEdit.scale")}{" "}
-                <select
-                  className="rounded-md bg-muted p-2"
+                  onChange={setRatio}
+                  options={EXPAND_RATIO_OPTIONS.map((value) => ({
+                    value,
+                    label: value === "original" ? t("aiEdit.original") : value,
+                  }))}
+                />
+              </ToolField>
+              <ToolField label={t("aiEdit.scale")}>
+                <ToolChoices
+                  columns={4}
                   value={scale}
-                  onChange={(e) => setScale(e.target.value as ExpandScale)}
-                >
-                  {EXPAND_SCALE_OPTIONS.map((s) => (
-                    <option key={s} value={s}>
-                      {s}×
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <span>
-                {width} × {height}
-              </span>
-            </div>
+                  onChange={setScale}
+                  options={EXPAND_SCALE_OPTIONS.map((value) => ({ value, label: `${value}×` }))}
+                />
+              </ToolField>
+            </>
           )}
-          {operation === "upscale" && (
-            <div className="grid gap-2">
-              {sections.map((section) => (
-                <div key={section.id} className="flex flex-wrap items-center gap-2">
-                  <span>{section.label}</span>
-                  {section.options.map((item) => (
-                    <Button
-                      key={item.value}
-                      type="button"
-                      size="sm"
-                      variant={item.value === upscale ? "secondary" : "ghost"}
-                      aria-pressed={item.value === upscale}
-                      disabled={item.disabled}
-                      title={item.disabledReason ?? item.description}
-                      onClick={() => setUpscale(item.value)}
-                    >
-                      {item.label}
-                    </Button>
-                  ))}
-                </div>
-              ))}
-            </div>
-          )}
+          {sections.map((section) => (
+            <ToolField key={section.id} label={section.label}>
+              <ToolChoices
+                columns={2}
+                value={upscale}
+                onChange={setUpscale}
+                options={section.options.map((item) => ({
+                  value: item.value,
+                  label: item.label,
+                  disabled: item.disabled,
+                  title: item.disabledReason ?? item.description,
+                }))}
+              />
+            </ToolField>
+          ))}
           {(operation === "repaint" || operation === "expand") && (
-            <textarea
-              className="resize-none rounded-lg border border-border bg-muted p-3"
-              maxLength={operation === "expand" ? 2000 : MAX_NODE_FLOW_PROMPT_LENGTH}
-              aria-label={t(`aiEdit.${operation}Prompt`)}
-              placeholder={t(`aiEdit.${operation}Prompt`)}
-              value={prompts[operation]}
-              onChange={(event) => setPrompts({ ...prompts, [operation]: event.target.value })}
-            />
+            <ToolField label={t("aiEdit.prompt")} htmlFor={promptId}>
+              <Textarea
+                id={promptId}
+                className={toolTextareaClass}
+                maxLength={operation === "expand" ? 2000 : MAX_NODE_FLOW_PROMPT_LENGTH}
+                placeholder={t(`aiEdit.${operation}Prompt`)}
+                value={prompts[operation]}
+                onChange={(event) => setPrompts({ ...prompts, [operation]: event.target.value })}
+              />
+            </ToolField>
           )}
-          {preset && !preset.prompt && <span role="alert">{t("missingPrompt")}</span>}
-          {(error || loadFailed || (dimensions && (invalid || approvedMicroUsd === null))) && (
-            <div role="alert" className="text-destructive">
-              {error ||
-                (loadFailed
-                  ? t("aiEdit.loadFailed")
-                  : (option?.disabledReason ?? t("aiEdit.invalid")))}
-            </div>
-          )}
-          <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 bg-dialog py-1">
-            {billingEnabled && approvedMicroUsd !== null && (
-              <span>{t("composer.estimate", { cost: costLabel(approvedMicroUsd) })}</span>
-            )}
-            <Button type="button" disabled={!!unavailable} onClick={() => void submit()}>
-              {t(busy ? "aiEdit.loading" : "aiEdit.create")}
-            </Button>
-          </div>
         </fieldset>
-      </DialogContent>
-    </Dialog>
+      )}
+    </MediaToolDialog>
   );
 }

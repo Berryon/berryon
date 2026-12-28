@@ -2,23 +2,15 @@ export const workbenchFlowAgent = "Flow Agent";
 
 export const nodeFlowAi = {
   textAi: {
-    cloudCost: "Cloud · {{cost}} per generation",
-    providerCost: "Your model provider may charge for generation.",
-    title: "Text AI",
-    upstreamCount: "{{count}} upstream",
-    modesLabel: "Text AI mode",
-    modes: {
-      generate: "Write",
-      refine: "Rewrite",
-      expand: "Expand",
-      storyboard: "Storyboard",
-    },
     shotCount: "Shots",
+    shots_one: "{{count}} shot",
+    shots_other: "{{count}} shots",
     quickActions: {
+      write: "Write",
       expand: "Expand",
-      storyboard: "Storyboard",
-      translate_en: "Translate EN",
       rewrite: "Rewrite",
+      translate_en: "Translate",
+      storyboard: "Storyboard",
     },
     quickPrompts: {
       expand: "Expand into vivid visual beats with camera and lighting details.",
@@ -26,19 +18,15 @@ export const nodeFlowAi = {
       translate_en: "Translate and adapt this text into natural, production-ready English.",
       rewrite: "Rewrite and sharpen this text into a clear, concise prompt.",
     },
-    instructionPlaceholder: "Describe what to write or transform…",
+    instructionPlaceholder: "What should it say?",
     generate: "Generate",
     generating: "Writing…",
-    failed: "Text generation failed. Please retry.",
-    missingKeyCallout:
-      "No LLM provider key is configured. Add a provider key in Settings -> BYOK API Keys.",
-    authFailedCallout:
-      "The configured LLM API key was rejected. Check your key in Settings -> BYOK API Keys.",
+    failed: "Couldn’t write the text. Try again.",
+    missingKeyCallout: "Add a language model key in Settings to use this.",
+    authFailedCallout: "Your language model key was rejected. Check it in Settings.",
     openSettings: "Open Settings",
-    shotsHeader: "{{count}} storyboard shots",
-    spawnAll: "Create all nodes",
-    copyToText: "Copy to text",
-    spawnNode: "Create node",
+    spawnAll_one: "Add {{count}} shot to canvas",
+    spawnAll_other: "Add {{count}} shots to canvas",
   },
   flowAgent: {
     title: "Flow Agent",

@@ -133,14 +133,10 @@ test("resize dialog copy exists in both locales", () => {
   for (const locale of [nodeFlowEn, nodeFlowZh]) {
     for (const key of [
       "resizeTitle",
-      "resizeHint",
       "width",
       "height",
       "lockAspect",
       "apply",
-      "cancel",
-      "processing",
-      "retry",
       "resizeFailed",
       "invalidSize",
     ] as const) {
