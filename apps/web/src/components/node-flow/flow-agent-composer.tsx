@@ -23,6 +23,7 @@ import {
   AgentComposerShell,
   AgentSendButton,
 } from "@/components/canvas/agent-composer-shell";
+import { useAgentPanelWidth } from "@/components/canvas/agent-panel-frame";
 import {
   hasComposerContent,
   type SerializedComposerDocument,
@@ -320,8 +321,9 @@ function BudgetChip({ run }: { run: Budget }) {
   const { t } = useTranslation("nodeFlow");
   const exactLabel = useCostLabel("approval");
   const costLabel = (amount: number) =>
-    amount % 1_000_000 === 0 ? `$${amount / 1_000_000}` : exactLabel(amount);
+    amount % 1_000_000 === 0 ? `$${(amount / 1_000_000).toFixed(2)}` : exactLabel(amount);
   const [open, setOpen] = useState(false);
+  const panelWidth = useAgentPanelWidth();
   const { autoBudgetMicroUsd: budget } = run;
   const options = [null, ...AUTO_BUDGETS];
   const choose = (amount: number | null) => {
@@ -335,7 +337,7 @@ function BudgetChip({ run }: { run: Budget }) {
           icon={<HandCoinsIcon className="h-3.5 w-3.5 shrink-0" />}
           disabled={run.held}
           aria-label={t("flowAgent.budget.label")}
-          className="max-w-[180px]"
+          style={{ maxWidth: Math.min(220, panelWidth - 164) }}
         >
           {budget === null
             ? t("flowAgent.budget.askShort")
