@@ -240,7 +240,7 @@ jobs:
         run: >-
           node apps/desktop/scripts/merge-mac-update-metadata.mjs
           artifacts/berryon-desktop-macos-15-intel-x64/latest-mac.yml
-          artifacts/berryon-desktop-macos-15-arm64/latest-mac.yml
+          artifacts/berryon-desktop-macos-26-arm64/latest-mac.yml
       - name: Create draft release
         shell: bash
         env:
