@@ -79,7 +79,7 @@ function shotForNode(
   const draft = node.draft.video ?? null;
   // A compact take keeps its local edit, but upstream text now comes from the current graph.
   const prompt =
-    run && isNodeFlowSubmission(run)
+    run && isNodeFlowSubmission(run) && run.request.kind === "video"
       ? run.request.input.prompt
       : run?.promptParts
         ? previewNodeFlowPrompt(

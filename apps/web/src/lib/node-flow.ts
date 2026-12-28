@@ -11,10 +11,12 @@ import {
   type NodeFlowImageDraft,
   type NodeFlowMedia,
   type NodeFlowNode,
+  type NodeFlowRun,
   type NodeFlowRunRecord,
   type NodeFlowSubmission,
   type NodeFlowVideoDraft,
   nodeFlowDocumentSchema,
+  nodeFlowRunMediaType,
 } from "@repo/shared";
 import { resolveNodeFlowErrorMessage } from "./generation-preparation-error";
 import type { NodeFlowBatchResultMode } from "./node-flow-batch-result-preferences";
@@ -249,7 +251,7 @@ export function editIdleNodeFlow(
   return pruned;
 }
 
-function assertNodeFlowCapacity(document: NodeFlowDocument) {
+export function assertNodeFlowCapacity(document: NodeFlowDocument) {
   // The frozen submission itself can be larger than its compact terminal projection.
   if (
     document.runs.some(isNodeFlowRunActive) &&
@@ -268,7 +270,7 @@ function assertNodeFlowCapacity(document: NodeFlowDocument) {
       errorMessage: null,
       results: Array.from({ length: count }, () => ({
         mediaId: crypto.randomUUID(),
-        mediaType: run.request.kind,
+        mediaType: nodeFlowRunMediaType(run),
         // Reserve the contract's maximum URL length before accepting more paid work or edits.
         url: "https://img.berryon.ai/".padEnd(4096, "x"),
         width: 4096,
@@ -391,7 +393,7 @@ export function createNodeFlowRun(
   nodeId: string,
   projectId: string,
   id: string = crypto.randomUUID(),
-): NodeFlowSubmission {
+): NodeFlowSubmission & NodeFlowRun {
   const { node, inputs, textInputs, prompt, referenceImages, assetReferences } =
     resolveNodeFlowRunInput(document, nodeId);
   const base = {
@@ -405,7 +407,7 @@ export function createNodeFlowRun(
     results: [],
     error: null,
   };
-  let run: NodeFlowSubmission;
+  let run: NodeFlowSubmission & NodeFlowRun;
   if (node.type === "image") {
     const generation = resolveNodeFlowImageGeneration(node, referenceImages.length);
     run = {
@@ -465,7 +467,8 @@ function addResultNode(
   // references or that compiled fallback, never both.
   if (intact && frozenRun.promptParts) draft.promptParts = structuredClone(frozenRun.promptParts);
   if (!intact) delete draft.promptParts;
-  if (!textInputs.length || !draft.promptParts) draft.prompt = frozenRun.request.input.prompt;
+  if (frozenRun.request.kind !== "image-edit" && (!textInputs.length || !draft.promptParts))
+    draft.prompt = frozenRun.request.input.prompt;
   const connected = draft.promptParts ? sources : inputs;
   const { resultHistory: _history, resultPreview: _preview, ...card } = owner;
   const node: NodeFlowNode = {

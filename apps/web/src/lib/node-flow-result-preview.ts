@@ -4,6 +4,7 @@ import {
   type NodeFlowNode,
   nodeFlowDocumentSchema,
   nodeFlowNodeSchema,
+  nodeFlowRunMediaType,
 } from "@repo/shared";
 import { getNodeFlowNodeSize, isNodeFlowNodeLocked } from "./node-flow";
 
@@ -27,7 +28,9 @@ function resultMedia(
     !node.resultHistory?.some((batch) => batch.runId === runId && batch.mediaIds.includes(mediaId))
   )
     return null;
-  const run = document.runs.find((item) => item.id === runId && item.request.kind === node.type);
+  const run = document.runs.find(
+    (item) => item.id === runId && nodeFlowRunMediaType(item) === node.type,
+  );
   const result = run?.results.find(
     (item) => item.mediaId === mediaId && item.mediaType === node.type,
   );

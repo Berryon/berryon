@@ -41,3 +41,24 @@ export function quoteTtsMicroUsd(input: {
     microUsd: applyUsageMarkupMicroUsd(supplierMicroUsd),
   };
 }
+
+export const AUDIO_CLIP_RATES = {
+  music: {
+    perGeneration: 62_500,
+    source: "https://apimart.ai/model/music-api",
+    checked: "2026-12-27",
+  },
+  effect: {
+    perSecond: 2_000,
+    source: "https://fal.ai/models/fal-ai/elevenlabs/sound-effects/v2/api",
+    checked: "2026-12-27",
+  },
+} as const;
+
+export function quoteAudioClipMicroUsd(model: keyof typeof AUDIO_CLIP_RATES, seconds: number) {
+  const supplierMicroUsd =
+    model === "music"
+      ? AUDIO_CLIP_RATES.music.perGeneration
+      : AUDIO_CLIP_RATES.effect.perSecond * seconds;
+  return { supplierMicroUsd, microUsd: applyUsageMarkupMicroUsd(supplierMicroUsd) };
+}

@@ -1,7 +1,10 @@
 import { UploadSimpleIcon } from "@phosphor-icons/react";
 import {
+  AUDIO_CLIP_MODELS,
+  type AudioClipInput,
   formatCostUsd,
   type NodeFlowNode,
+  quoteAudioClipMicroUsd,
   TTS_SPEED_MAX,
   TTS_SPEED_MIN,
   type TtsModelId,
@@ -20,16 +23,19 @@ import {
   quoteNodeFlowTtsMicroUsd,
 } from "@/lib/node-flow-tts";
 import { usePricingTariffVersion } from "@/lib/pricing-tariffs-client";
+import { useOptionalNodeFlowUI } from "./context";
 import "./audio-node.css";
 
-export interface NodeFlowAudioGenerationInput {
-  approvedMicroUsd?: number;
-  model: TtsModelId;
-  text: string;
-  voiceId: string;
-  speed: number;
-  withSubtitles: boolean;
-}
+export type NodeFlowAudioGenerationInput =
+  | AudioClipInput
+  | {
+      approvedMicroUsd?: number;
+      model: TtsModelId;
+      text: string;
+      voiceId: string;
+      speed: number;
+      withSubtitles: boolean;
+    };
 
 export interface NodeFlowAudioNodePanelProps {
   node: NodeFlowNode;
@@ -250,7 +256,7 @@ export function NodeFlowAudioNodePanel({
   node,
   upstreamText = "",
   locked = false,
-  generating = false,
+  generating: localGenerating = false,
   error,
   voices,
   models,
@@ -259,6 +265,8 @@ export function NodeFlowAudioNodePanel({
   onClose,
 }: NodeFlowAudioNodePanelProps) {
   const { t } = useTranslation("nodeFlow");
+  const ui = useOptionalNodeFlowUI();
+  const generating = localGenerating || Boolean(ui?.isNodeSubmitting?.(node.id));
   usePricingTariffVersion();
   const panelRef = useRef<HTMLDivElement | null>(null);
   useAudioPanelViewportClamp(panelRef);
@@ -267,13 +275,22 @@ export function NodeFlowAudioNodePanel({
     [models],
   );
   const [model, setModel] = useState<TtsModelId>(modelOptions[0]?.id ?? "kokoro");
-  const textLimit = nodeFlowTtsTextLimit(model);
+  const pending = ui?.getRunningAudioClip?.(node.id);
+  const [choice, setMode] = useState<"voice" | "music" | "effect">("voice");
+  const mode = pending?.model ?? choice;
+  const [lengths, setDuration] = useState({ music: 30, effect: 5 });
+  const duration = pending ? { ...lengths, [pending.model]: pending.durationSeconds } : lengths;
+  const [instrumentalChoice, setInstrumental] = useState(true);
+  const instrumental = pending?.model === "music" ? pending.instrumental : instrumentalChoice;
+  const spec = mode === "voice" ? null : AUDIO_CLIP_MODELS[mode];
+  const textLimit = spec?.maxText ?? nodeFlowTtsTextLimit(model);
   const supportsSpeed = nodeFlowTtsSupportsSpeed(model);
   const voiceOptions = useMemo<NodeFlowTtsVoice[]>(
     () => voices ?? listNodeFlowTtsVoices(model),
     [voices, model],
   );
-  const [text, setText] = useState("");
+  const [drafts, setDrafts] = useState({ voice: "", music: "", effect: "" });
+  const text = pending?.text ?? drafts[mode];
   const [voiceId, setVoiceId] = useState<string>(
     voiceOptions[0]?.id ?? defaultNodeFlowTtsVoiceId(model),
   );
@@ -283,7 +300,12 @@ export function NodeFlowAudioNodePanel({
   const charCount = trimmed.length;
   const tooLong = charCount > textLimit;
   const hasMedia = Boolean(node.media?.url);
-  const quoteMicroUsd = tooLong ? null : quoteNodeFlowTtsMicroUsd(model, charCount);
+  const quoteMicroUsd =
+    tooLong || env.VITE_SELF_HOST_MODE
+      ? null
+      : mode === "voice"
+        ? quoteNodeFlowTtsMicroUsd(model, charCount)
+        : (pending?.approvedMicroUsd ?? quoteAudioClipMicroUsd(mode, duration[mode]).microUsd);
   const canGenerate =
     !locked &&
     !generating &&
@@ -293,6 +315,17 @@ export function NodeFlowAudioNodePanel({
 
   const generate = () => {
     if (!canGenerate) return;
+    if (mode !== "voice") {
+      const clip = {
+        text: trimmed,
+        durationSeconds: duration[mode],
+        approvedMicroUsd: quoteMicroUsd ?? 0,
+      };
+      onGenerate(
+        mode === "music" ? { ...clip, model: mode, instrumental } : { ...clip, model: mode },
+      );
+      return;
+    }
     onGenerate({
       ...(quoteMicroUsd !== null && { approvedMicroUsd: quoteMicroUsd }),
       model,
@@ -328,107 +361,161 @@ export function NodeFlowAudioNodePanel({
           </button>
         )}
       </header>
+      <div className="nf-audio-modes">
+        {(["voice", "music", "effect"] as const).map((value) => (
+          <button
+            type="button"
+            key={value}
+            aria-pressed={mode === value}
+            data-audio-mode={value}
+            disabled={locked || generating}
+            onClick={() => setMode(value)}
+          >
+            {t(`audioNode.mode.${value}`)}
+          </button>
+        ))}
+      </div>
       <label className="nf-audio-panel-field">
         <span className="nf-audio-panel-label">
-          {t("audioNode.text")}
+          {t(spec ? "audioNode.description" : "audioNode.text")}
           <span className="nf-audio-panel-counter" data-audio-tts-count="true">
             {t("audioNode.charCount", { count: charCount, max: textLimit })}
           </span>
         </span>
         <p className="nf-audio-panel-hint" data-audio-cost-hint="true">
-          {t(env.VITE_SELF_HOST_MODE ? "audioNode.selfHostHint" : "audioNode.hint")}
+          {spec
+            ? spec.label
+            : t(env.VITE_SELF_HOST_MODE ? "audioNode.selfHostHint" : "audioNode.hint")}
         </p>
         {quoteMicroUsd !== null && (
           <p className="nf-audio-panel-hint" data-audio-cost-estimate="true">
-            {t("audioNode.estimatedCost", { cost: formatCostUsd(quoteMicroUsd) })}
+            {t("audioNode.estimatedCost", {
+              cost:
+                mode === "effect" && quoteMicroUsd % 1000
+                  ? `$${(quoteMicroUsd / 1_000_000).toFixed(4)}`
+                  : formatCostUsd(quoteMicroUsd),
+            })}
           </p>
         )}
         <textarea
           className="nf-audio-panel-textarea"
           data-audio-tts-text="true"
-          aria-label={t("audioNode.text")}
+          aria-label={t(spec ? "audioNode.description" : "audioNode.text")}
           maxLength={textLimit}
           value={text}
-          placeholder={upstreamText}
+          placeholder={upstreamText || (spec ? t(`audioNode.${mode}Example`) : "")}
           disabled={locked || generating}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => setDrafts({ ...drafts, [mode]: event.target.value })}
         />
       </label>
-      <div className="nf-audio-panel-row">
-        <label className="nf-audio-panel-field">
-          <span className="nf-audio-panel-label">{t("audioNode.model")}</span>
-          <select
-            className="nf-audio-panel-select"
-            data-audio-tts-model="true"
-            aria-label={t("audioNode.model")}
-            value={model}
-            disabled={locked || generating}
-            onChange={(event) => {
-              const next = modelOptions.find((entry) => entry.id === event.target.value);
-              if (!next) return;
-              setModel(next.id);
-              setVoiceId(defaultNodeFlowTtsVoiceId(next.id));
-            }}
-          >
-            {modelOptions.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="nf-audio-panel-field">
-          <span className="nf-audio-panel-label">{t("audioNode.voice")}</span>
-          <select
-            className="nf-audio-panel-select"
-            data-audio-tts-voice="true"
-            aria-label={t("audioNode.voice")}
-            value={voiceId}
-            disabled={locked || generating}
-            onChange={(event) => {
-              const next = voiceOptions.find((voice) => voice.id === event.target.value);
-              if (next) setVoiceId(next.id);
-            }}
-          >
-            {voiceOptions.map((voice) => (
-              <option key={voice.id} value={voice.id}>
-                {voice.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {supportsSpeed ? (
+      {mode === "voice" ? (
+        <>
+          <div className="nf-audio-panel-row">
+            <label className="nf-audio-panel-field">
+              <span className="nf-audio-panel-label">{t("audioNode.model")}</span>
+              <select
+                className="nf-audio-panel-select"
+                data-audio-tts-model="true"
+                aria-label={t("audioNode.model")}
+                value={model}
+                disabled={locked || generating}
+                onChange={(event) => {
+                  const next = modelOptions.find((entry) => entry.id === event.target.value);
+                  if (!next) return;
+                  setModel(next.id);
+                  setVoiceId(defaultNodeFlowTtsVoiceId(next.id));
+                }}
+              >
+                {modelOptions.map((entry) => (
+                  <option key={entry.id} value={entry.id}>
+                    {entry.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="nf-audio-panel-field">
+              <span className="nf-audio-panel-label">{t("audioNode.voice")}</span>
+              <select
+                className="nf-audio-panel-select"
+                data-audio-tts-voice="true"
+                aria-label={t("audioNode.voice")}
+                value={voiceId}
+                disabled={locked || generating}
+                onChange={(event) => {
+                  const next = voiceOptions.find((voice) => voice.id === event.target.value);
+                  if (next) setVoiceId(next.id);
+                }}
+              >
+                {voiceOptions.map((voice) => (
+                  <option key={voice.id} value={voice.id}>
+                    {voice.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {supportsSpeed ? (
+              <label className="nf-audio-panel-field">
+                <span className="nf-audio-panel-label">
+                  {t("audioNode.speed")} · {clampSpeed(speed).toFixed(1)}×
+                </span>
+                <input
+                  type="range"
+                  className="nf-audio-panel-range"
+                  data-audio-tts-speed="true"
+                  aria-label={t("audioNode.speed")}
+                  aria-valuetext={`${clampSpeed(speed).toFixed(1)}×`}
+                  title={SPEED_RANGE_LABEL}
+                  min={TTS_SPEED_MIN}
+                  max={TTS_SPEED_MAX}
+                  step={0.1}
+                  value={speed}
+                  disabled={locked || generating}
+                  onChange={(event) => setSpeed(clampSpeed(Number(event.target.value)))}
+                />
+              </label>
+            ) : null}
+          </div>
+          <label className="nf-audio-panel-check">
+            <input
+              type="checkbox"
+              data-audio-subtitles="true"
+              checked={withSubtitles}
+              disabled={locked || generating}
+              onChange={(event) => setWithSubtitles(event.target.checked)}
+            />
+            {t("audioNode.subtitles")}
+          </label>
+        </>
+      ) : (
+        <div className="nf-audio-panel-row">
           <label className="nf-audio-panel-field">
             <span className="nf-audio-panel-label">
-              {t("audioNode.speed")} · {clampSpeed(speed).toFixed(1)}×
+              {t("audioNode.length")} <output>{duration[mode]}s</output>
             </span>
             <input
               type="range"
               className="nf-audio-panel-range"
-              data-audio-tts-speed="true"
-              aria-label={t("audioNode.speed")}
-              aria-valuetext={`${clampSpeed(speed).toFixed(1)}×`}
-              title={SPEED_RANGE_LABEL}
-              min={TTS_SPEED_MIN}
-              max={TTS_SPEED_MAX}
-              step={0.1}
-              value={speed}
+              aria-label={t("audioNode.length")}
+              min={spec?.minSeconds}
+              max={spec?.maxSeconds}
+              value={duration[mode]}
               disabled={locked || generating}
-              onChange={(event) => setSpeed(clampSpeed(Number(event.target.value)))}
+              onChange={(event) => setDuration({ ...duration, [mode]: event.target.valueAsNumber })}
             />
           </label>
-        ) : null}
-      </div>
-      <label className="nf-audio-panel-check">
-        <input
-          type="checkbox"
-          data-audio-subtitles="true"
-          checked={withSubtitles}
-          disabled={locked || generating}
-          onChange={(event) => setWithSubtitles(event.target.checked)}
-        />
-        {t("audioNode.subtitles")}
-      </label>
+          {mode === "music" && (
+            <label className="nf-audio-panel-check">
+              <input
+                type="checkbox"
+                checked={instrumental}
+                disabled={locked || generating}
+                onChange={(event) => setInstrumental(event.target.checked)}
+              />
+              {t("audioNode.instrumental")}
+            </label>
+          )}
+        </div>
+      )}
       <div className="nf-audio-panel-actions">
         <button
           type="button"

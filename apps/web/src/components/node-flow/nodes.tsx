@@ -1,4 +1,4 @@
-import { FrameCornersIcon } from "@phosphor-icons/react";
+import { FrameCornersIcon, SparkleIcon } from "@phosphor-icons/react";
 import type { NodeFlowMedia, NodeFlowNode, NodeFlowRunRecord } from "@repo/shared";
 import {
   Handle,
@@ -29,6 +29,7 @@ import { getNodeFlowDisplayMedia } from "@/lib/node-flow-result-preview";
 import { getNodeFlowResultCount } from "@/lib/node-flow-results";
 import { getNodeFlowErrorKey, getNodeFlowRunLifecycle } from "@/lib/node-flow-run-lifecycle";
 import { cn } from "@/lib/utils";
+import { FlowImageEditDialog } from "./ai-image-edit-dialog";
 import { NodeFlowAudioNodeCard } from "./audio-node";
 import { NodeFlowAudioNodePanel } from "./audio-node-panel";
 import { NodeFlowComposer } from "./composer";
@@ -146,6 +147,7 @@ function MediaTools({ node, onPreview }: { node: NodeFlowNode; onPreview: () => 
   const { t } = useTranslation("nodeFlow");
   const ui = useNodeFlowUI();
   const imageEdit = useNodeFlowImageEdit();
+  const [editOpen, setEditOpen] = useState(false);
   const [cropOpen, setCropOpen] = useState(false);
   const [resizeOpen, setResizeOpen] = useState(false);
   const imageSource = useMemo<NodeFlowImageEditSource | null>(() => {
@@ -169,6 +171,16 @@ function MediaTools({ node, onPreview }: { node: NodeFlowNode; onPreview: () => 
     !isNodeFlowNodeLocked(ui.document, node.id);
   return (
     <>
+      {editOpen && imageSource && ui.projectId && ui.onImageEdit && (
+        <FlowImageEditDialog
+          key={imageSource.nodeId + imageSource.url}
+          source={imageSource}
+          projectId={ui.projectId}
+          onSubmit={ui.onImageEdit}
+          onClose={() => setEditOpen(false)}
+          disabled={!canEditImage}
+        />
+      )}
       <div
         className={cn("nf-media-tools", node.type !== "image" && "nf-media-tools-compact")}
         ref={nodeFlowWheelGuard}
@@ -176,6 +188,27 @@ function MediaTools({ node, onPreview }: { node: NodeFlowNode; onPreview: () => 
         <div className="nf-media-tool-group">
           {node.type === "image" && (
             <>
+              {ui.onImageEdit && (
+                <FlowTooltip label={t("aiEdit.title")}>
+                  <span className="nf-media-tool-anchor">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="nf-media-tool"
+                      disabled={!canEditImage}
+                      aria-label={t("aiEdit.title")}
+                      aria-haspopup="dialog"
+                      onClick={(event) => {
+                        event.currentTarget.focus({ preventScroll: true });
+                        setEditOpen(true);
+                      }}
+                    >
+                      <SparkleIcon aria-hidden />
+                    </Button>
+                  </span>
+                </FlowTooltip>
+              )}
               <FlowTooltip label={t("p1.tools.crop")}>
                 <span className="nf-media-tool-anchor">
                   <Button
@@ -206,18 +239,16 @@ function MediaTools({ node, onPreview }: { node: NodeFlowNode; onPreview: () => 
                   </Button>
                 </span>
               </FlowTooltip>
-              <span className="nf-media-tool-anchor">
-                <NodeFlowImageMoreMenu
-                  source={imageSource}
-                  disabled={!canEditImage}
-                  onSplit={async (grid) => {
-                    // Return the real pipeline promise: the menu keeps its splitting state (and
-                    // blocks a second split) until the uploads and the batch insert finish.
-                    if (!imageSource) return;
-                    await imageEdit?.splitImageToGrid(imageSource, grid);
-                  }}
-                />
-              </span>
+              <NodeFlowImageMoreMenu
+                source={imageSource}
+                disabled={!canEditImage}
+                onSplit={async (grid) => {
+                  // Return the real pipeline promise: the menu keeps its splitting state (and
+                  // blocks a second split) until the uploads and the batch insert finish.
+                  if (!imageSource) return;
+                  await imageEdit?.splitImageToGrid(imageSource, grid);
+                }}
+              />
             </>
           )}
         </div>

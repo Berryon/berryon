@@ -215,3 +215,23 @@ test("the new timeline keys exist in both locales", () => {
     assert.ok(nodeFlowZh.timeline[key], `zh-CN ${key}`);
   }
 });
+
+test("an audio node can supply persisted film music without changing voiceovers", () => {
+  const { state } = mount(fixture());
+  const picker = window.document.querySelector<HTMLSelectElement>("[data-timeline-music]")!;
+  assert.deepEqual(
+    [...picker.options].map((option) => option.value).filter((value) => value.startsWith("node:")),
+    ["node:a1"],
+  );
+  fireEvent.change(picker, { target: { value: "node:a1" } });
+  const plan = buildNodeFlowTimeline(nodeFlowDocumentSchema.parse(state.current));
+  assert.equal(plan.audio.musicUrl, "https://cdn.test/a1.mp3");
+  assert.equal(plan.audio.musicName, "Narration 1");
+  assert.ok(plan.shots.every((shot) => !shot.voiceoverUrl));
+  assert.equal(picker.selectedOptions[0]?.textContent, "Narration 1");
+  fireEvent.change(picker, { target: { value: "rain-ambient" } });
+  const switched = buildNodeFlowTimeline(state.current);
+  assert.equal(switched.audio.musicUrl, null);
+  assert.equal(switched.audio.musicTrack, "rain-ambient");
+  cleanup();
+});

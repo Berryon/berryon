@@ -509,6 +509,7 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     (
       id: string,
       update: Partial<Pick<NodeFlowNode, "title" | "draft" | "media" | "text" | "size">>,
+      generatedAudio = false,
     ) => {
       return commit(
         (document) => ({
@@ -526,7 +527,7 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
             return merged;
           }),
         }),
-        `edit-${id}`,
+        generatedAudio ? `audio-result:${id}` : `edit-${id}`,
       );
     },
     [commit],
@@ -816,11 +817,16 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     selectedEdges,
     commit,
     addNode,
+    recordImageEdit(nodeId: string, before: NodeFlowDocument, after: NodeFlowDocument) {
+      history.record(before, after);
+      pendingSelection.current = new Set([nodeId]);
+    },
     addImageNodes: createNodeFlowImageNodeInserter(commit, pendingSelection),
     getNewNodeSize,
     branch,
     ...resultActions,
     updateNode,
+    setAudioPending: history.setAudioPending,
     updateImageDraft,
     selectImageModel,
     getImageModelDraft: imagePreferences.forModel,

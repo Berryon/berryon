@@ -1,4 +1,5 @@
 import type {
+  AudioClipInput,
   FlowAgentOperation,
   NodeFlowDocument,
   NodeFlowGroupColor,
@@ -11,10 +12,12 @@ import type {
   ApplyFlowAgentOperationsOptions,
   ApplyFlowAgentOperationsResult,
 } from "@/lib/node-flow-agent-plan";
+import type { FlowImageToolRequest } from "@/lib/node-flow-image-operation";
 import type { NodeFlowImagePreferencePatch } from "@/lib/node-flow-image-preferences";
 import type { NodeFlowAutoLayoutMode } from "@/lib/node-flow-layout-types";
 import type { NodeFlowResultPreviewSnapshot } from "@/lib/node-flow-result-preview";
 import type { NodeFlowStackDropFeedback } from "@/lib/node-flow-stack-drag";
+import type { NodeFlowAudioGenerationInput } from "./audio-node-panel";
 
 export interface NodeFlowUIContextValue {
   projectId?: string;
@@ -88,23 +91,21 @@ export interface NodeFlowUIContextValue {
   onPickReference: (nodeId: string) => void;
   onReorderReferences: (nodeId: string, activeEdgeId: string, overEdgeId: string) => void;
   onUncommittedDraftChange: (dirty: boolean) => void;
+  onImageEdit?: (
+    sourceId: string,
+    title: string,
+    request: FlowImageToolRequest,
+    signal: AbortSignal,
+  ) => Promise<boolean>;
+  onRetryImageEdit?: (nodeId: string, runId: string) => void;
   onRun: (nodeId: string, approvedMicroUsd?: number) => void;
   onCancel: (nodeId: string) => void;
   onCaptureFrame?: (nodeId: string, time: number) => void;
   /** D05: opens the trim/smart-cut dialog for a video node (host mounts the dialog). */
   onTrimVideo?: (nodeId: string) => void;
   /** D06: generate TTS audio for an audio node (host owns generation + subtitle node). */
-  onGenerateAudio?: (
-    nodeId: string,
-    input: {
-      approvedMicroUsd?: number;
-      model: string;
-      text: string;
-      voiceId: string;
-      speed: number;
-      withSubtitles: boolean;
-    },
-  ) => Promise<void> | void;
+  getRunningAudioClip?: (id: string) => AudioClipInput | undefined;
+  onGenerateAudio?: (nodeId: string, input: NodeFlowAudioGenerationInput) => Promise<void> | void;
   /** D06: opens the audio upload flow for an audio node. */
   onUploadAudio?: (nodeId: string) => void;
   onSaveResult: (mediaId: string) => void;

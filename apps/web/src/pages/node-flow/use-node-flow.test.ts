@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { NodeFlowDocument, NodeFlowRunRecord } from "@repo/shared";
+import fc from "fast-check";
 import {
   beginNodeFlowRun,
   createNodeFlowNode,
@@ -236,6 +237,7 @@ test("per-node submission blocks duplicate submits and protects active owner whi
   assert.equal(harness.render().document.nodes[1].draft.prompt, "Create variations");
   const active = getNodeFlowRun(harness.render().document, "image");
   assert.equal(active?.status, "running");
+  assert.equal(active.request.kind, "image");
   assert.equal(active.request.input.referenceImages?.[0], "https://img.berryon.ai/reference.png");
 });
 
@@ -997,4 +999,138 @@ test("a group reconfirmation persists and resubmits the rejected key only once",
   assert.deepEqual(harness.submittedCaps, [10, 25]);
   assert.deepEqual(harness.submittedKeys, [first.runId, first.runId]);
   assert.equal(harness.render().document.runs.length, 1);
+});
+
+function editIntent(approvedMicroUsd: number) {
+  return {
+    sourceId: "reference",
+    title: "Edit",
+    onInsert: () => {},
+    request: {
+      kind: "image-edit" as const,
+      operation: "erase" as const,
+      approvedMicroUsd,
+      input: {
+        projectId,
+        imageData: "https://img.berryon.ai/reference.png",
+        maskData: "https://img.berryon.ai/mask.png",
+        prompt: "remove",
+      },
+    },
+  };
+}
+
+test("concurrent edit clicks and recovery after lost responses preserve one paid key and frozen cap", async () => {
+  await fc.assert(
+    fc.asyncProperty(
+      fc.integer({ min: 2, max: 8 }),
+      fc.integer({ min: 0, max: 999999 }),
+      async (clicks, cap) => {
+        const imageEdit = editIntent(cap);
+        const first = setup({
+          submit: async () => {
+            throw new Error("lost response");
+          },
+        });
+        const flow = first.render();
+        await Promise.all(Array.from({ length: clicks }, () => flow.run("new", { imageEdit })));
+        const saved = first.snapshots[0];
+        const key = saved.runs[0].id;
+        assert.deepEqual(first.submittedKeys, [key]);
+        assert.equal(saved.runs[0].status, "submitting");
+        assert.deepEqual(saved.runs[0].request, imageEdit.request);
+        assert.ok(first.events.indexOf("save") < first.events.indexOf("submit"));
+        saved.nodes[0].media!.url = "https://img.berryon.ai/replaced.png";
+        const reopened = setup({ initialDocument: saved });
+        const retry = reopened.render();
+        await Promise.all(
+          Array.from({ length: clicks }, () => retry.run("new", { approvedMicroUsd: cap + 1 })),
+        );
+        assert.deepEqual(reopened.submittedKeys, [key]);
+        assert.deepEqual(reopened.submittedCaps, [cap]);
+        assert.deepEqual(reopened.submittedInputs, [imageEdit.request]);
+        const running = reopened.render().document;
+        const polled = setup({
+          initialDocument: running,
+          statusTasks: [cancelTask(running.runs[0].taskId!, "failed")],
+        });
+        await polled.poll();
+        const failed = polled.render().document.runs[0];
+        assert.equal(failed.status, "failed");
+        assert.ok(failed.error);
+        await polled.render().run("new", { imageEdit: { retryId: key } });
+        assert.deepEqual(polled.submittedInputs, [imageEdit.request]);
+        assert.notEqual(polled.submittedKeys[0], key);
+      },
+    ),
+    { numRuns: 15 },
+  );
+});
+
+test("edit quote increase requires consent before persisting the new cap or replaying", async () => {
+  for (const consent of [true, false]) {
+    let count = 0;
+    const harness = setup({
+      confirm: async () => consent,
+      submit: async () => {
+        if (count++ === 0) throw new ApiError("price", 409, "QUOTE_CHANGED", { microUsd: 222 });
+        return cancelTask(crypto.randomUUID(), "queued");
+      },
+    });
+    await harness.render().run("new", { imageEdit: editIntent(123) });
+    assert.deepEqual(harness.submittedCaps, consent ? [123, 222] : [123]);
+    assert.equal(new Set(harness.submittedKeys).size, 1);
+    const run = harness.render().document.runs[0];
+    assert.equal(run.request.kind, "image-edit");
+    assert.equal(run.request.approvedMicroUsd, consent ? 222 : 123);
+    if (consent)
+      assert.ok(
+        harness.snapshots.some(
+          (doc) =>
+            doc.runs[0].status === "submitting" &&
+            doc.runs[0].request.kind === "image-edit" &&
+            doc.runs[0].request.approvedMicroUsd === 222,
+        ),
+      );
+    else {
+      assert.equal(run.status, "failed");
+      await harness.render().run("new", { imageEdit: { retryId: run.id } });
+      assert.deepEqual(harness.submittedKeys, [run.id, run.id]);
+    }
+  }
+});
+
+test("purchase gate and a changed source both block an edit before insertion or charge", async () => {
+  for (const change of [true, false]) {
+    const gate = deferred<boolean>();
+    const harness = setup({ gate: () => gate.promise });
+    const flow = harness.render();
+    const pending = flow.run("new", { imageEdit: editIntent(123) });
+    await flush();
+    if (change)
+      flow.edit((doc) => ({
+        ...doc,
+        nodes: doc.nodes.map((node) => (node.id === "reference" ? { ...node, media: null } : node)),
+      }));
+    gate.resolve(!change);
+    assert.equal((await pending).runId, undefined);
+    assert.equal(harness.render().document.nodes.length, 2);
+    assert.deepEqual(harness.submittedKeys, []);
+  }
+});
+
+test("cancelled edit retains its source and mask for an explicit retry", async () => {
+  const harness = setup({
+    cancel: async ([id]) => ({ success: true, data: { tasks: [cancelTask(id, "cancelled")] } }),
+  });
+  const imageEdit = editIntent(123);
+  await harness.render().run("new", { imageEdit });
+  assert.equal(await harness.render().cancel("new"), "cancelled");
+  const doc = harness.render().document;
+  assert.equal(doc.runs[0].status, "cancelled");
+  assert.deepEqual(doc.runs[0].request, imageEdit.request);
+  assert.equal(doc.nodes[0].media?.url, imageEdit.request.input.imageData);
+  const reopened = setup({ initialDocument: doc });
+  await reopened.render().run("new", { imageEdit: { retryId: doc.runs[0].id } });
+  assert.deepEqual(reopened.submittedInputs, [imageEdit.request]);
 });

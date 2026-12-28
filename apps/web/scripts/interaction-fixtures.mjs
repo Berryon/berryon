@@ -102,6 +102,7 @@ export async function installFixtures(context, delays = new Map()) {
   const profile = { ...user, isAdmin: false };
   const data = {
     "/api/user/me": profile,
+    "/api/project-review/flow/link": { token: null, allowCopy: false },
     "/api/orders": { orders: [] },
     "/api/project-folders/list": [],
     "/api/projects": project(flowId),
