@@ -168,12 +168,14 @@ baseApp.use("/api/*", deviceIdentityMiddleware());
 // Strict per-IP rate limit on all auth endpoints.
 // Must be applied before auth.handler, otherwise Better Auth processes the
 // request (and may hit the DB) before we get a chance to reject it.
-baseApp.use("/api/auth/*", ipRateLimit("auth", AUTH_IP_LIMIT));
-baseApp.use("/api/signup-rewards/*", ipRateLimit("signup-rewards", AUTH_IP_LIMIT));
-baseApp.use(
-  "/api/registration-attribution/*",
-  ipRateLimit("registration-attribution", AUTH_IP_LIMIT),
-);
+if (!isDesktopMode()) {
+  baseApp.use("/api/auth/*", ipRateLimit("auth", AUTH_IP_LIMIT));
+  baseApp.use("/api/signup-rewards/*", ipRateLimit("signup-rewards", AUTH_IP_LIMIT));
+  baseApp.use(
+    "/api/registration-attribution/*",
+    ipRateLimit("registration-attribution", AUTH_IP_LIMIT),
+  );
+}
 baseApp.use("/api/*", requestIntegrityMiddleware());
 
 // Mount Better Auth routes (doesn't need RPC type inference)

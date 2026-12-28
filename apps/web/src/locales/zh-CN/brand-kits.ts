@@ -9,6 +9,7 @@ export const brandKits = {
     retry: "重试",
     emptyTitle: "创建第一套品牌套件",
     emptyDescription: "上传已有品牌手册，或从简单表单开始。",
+    emptyFormDescription: "从简单表单开始。",
   },
   example: {
     badge: "完整示例",
@@ -57,6 +58,7 @@ export const brandKits = {
     createTitle: "创建品牌套件",
     editTitle: "编辑“{{name}}”",
     createDescription: "上传品牌手册，或直接填写同一套结构化字段。",
+    createFormDescription: "填写一次品牌信息，之后随时复用。",
     exampleEyebrow: "示例品牌套件",
     exampleTitle: "{{name}} 品牌套件",
     exampleDescription:

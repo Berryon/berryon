@@ -2,6 +2,7 @@ import { prepareImage } from "./image-processing";
 import { appLogger } from "./logger";
 import { assertMediaResourceAccess, mediaResourceKey } from "./media-resource-access";
 import { readR2Bytes } from "./r2";
+import { isSelfHostLocalMediaUrl } from "./resolve-upstream-media-url";
 
 const MAX_AGENT_IMAGE_SOURCE_BYTES = 50 * 1024 * 1024;
 const MAX_AGENT_INLINE_IMAGE_BYTES = 32 * 1024 * 1024;
@@ -98,7 +99,12 @@ export async function resolveAgentImageDataUrl(
     sourceBytes = bytes.length;
     signal?.throwIfAborted();
     stage = advanceStage("prepare");
-    const image = await prepareImage(bytes, { resizeMaxDimension: 2560 });
+    const image = await prepareImage(
+      bytes,
+      isSelfHostLocalMediaUrl(url)
+        ? { format: "jpeg-or-png", resizeMaxDimension: 2048, maxBytes: 3 * 1024 * 1024 }
+        : { resizeMaxDimension: 2560 },
+    );
     preparedBytes = image.data.length;
     signal?.throwIfAborted();
     if (preparedBytes > MAX_AGENT_INLINE_IMAGE_BYTES) {

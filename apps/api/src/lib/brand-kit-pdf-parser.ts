@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { Model, PaddleOCRClient } from "@paddleocr/api-sdk";
 import { generateText, jsonSchema, tool } from "ai";
 import { env } from "../env";
+import type { LlmByokCredentials } from "./agent-model/llm-provider";
 import {
   createMastraModel,
   DEFAULT_AGENT_V2_MODEL,
@@ -171,6 +172,7 @@ export async function extractBrandKitFromPages(
   pages: RecognizedPage[],
   locale: OutputLocale,
   onModelUsage?: BrandManualUsageListener,
+  byok?: LlmByokCredentials,
 ): Promise<BrandKitParseResult> {
   const extractionInput = prepareExtractionInput(pages);
   const recognizedChars = extractionInput.evidenceBlocks.reduce(
@@ -181,7 +183,7 @@ export async function extractBrandKitFromPages(
   if (recognizedChars > MAX_RECOGNIZED_CHARS) throw new Error("Recognized document is too large");
 
   // Same provider routing as the Agent: DeepSeek on Cloud; self-host follows its configured key.
-  const { model, identity } = createMastraModel(DEFAULT_AGENT_V2_MODEL, env);
+  const { model, identity } = createMastraModel(DEFAULT_AGENT_V2_MODEL, env, { byok });
   const result = await generateText({
     model,
     system: "You are a deterministic extraction engine. Use only supplied IDs and call the tool.",
@@ -213,6 +215,7 @@ export async function parseBrandManualBytes(
   bytes: Uint8Array,
   locale: OutputLocale,
   onModelUsage?: BrandManualUsageListener,
+  byok?: LlmByokCredentials,
 ): Promise<BrandKitParseResult> {
   assertBrandManualPdf(bytes);
   const tempDir = await mkdtemp(join(tmpdir(), "berryon-brand-manual-"));
@@ -223,6 +226,7 @@ export async function parseBrandManualBytes(
       await recognizeBrandManual(pdfPath),
       locale,
       onModelUsage,
+      byok,
     );
   } finally {
     await rm(tempDir, { recursive: true, force: true });

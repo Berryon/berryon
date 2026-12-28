@@ -36,6 +36,7 @@ import {
   useValue,
 } from "tldraw";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { env } from "@/env";
 import { activateCanvasTextTool } from "@/lib/canvas-layer-actions";
 import { createSketchBoard } from "@/lib/sketch-board";
 import { cn } from "@/lib/utils";
@@ -347,6 +348,11 @@ function CommentModePill({ onAllComments }: { onAllComments: () => void }) {
  * Bottom-center creation bar: pointer modes, comment marking, sketch primitives and media
  * generation. It centers on the canvas area left between the docked side panels.
  */
+const RAIL_CENTER =
+  "calc((100% + var(--agent-dock-inset, 0px) + var(--left-resource-inset, 0px) - var(--right-drawer-inset, 0px) - var(--agent-right-dock-inset, 0px)) / 2)";
+const RAIL_HALF_WIDTH = "160px";
+const RAIL_CLEAR_OF_ZOOM = `clamp(var(--agent-dock-inset, 0px) + var(--left-resource-inset, 0px) + ${RAIL_HALF_WIDTH}, ${RAIL_CENTER}, 100% - var(--right-drawer-inset, 0px) - var(--agent-right-dock-inset, 0px) - var(--rail-zoom) - ${RAIL_HALF_WIDTH})`;
+
 export function CanvasRailToolbar() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
@@ -522,11 +528,11 @@ export function CanvasRailToolbar() {
       <nav
         aria-label={t("workspaceDrawers.toolbar.label")}
         className={cn(
-          "pointer-events-none absolute bottom-3 z-200 flex -translate-x-1/2 flex-col items-center gap-2 transition-[left] duration-200 ease-out max-sm:bottom-16",
+          "pointer-events-none absolute bottom-3 z-200 flex -translate-x-1/2 flex-col items-center gap-2 transition-[left] duration-200 ease-out [--rail-zoom:272px] max-sm:bottom-16 max-sm:[--rail-zoom:0px]",
           isAgentPanelOpen && "max-md:hidden",
         )}
         style={{
-          left: "calc((100% + var(--agent-dock-inset, 0px) + var(--left-resource-inset, 0px) - var(--right-drawer-inset, 0px) - var(--agent-right-dock-inset, 0px)) / 2)",
+          left: env.VITE_SELF_HOST_MODE ? RAIL_CLEAR_OF_ZOOM : RAIL_CENTER,
         }}
       >
         {commentToolActive ? (

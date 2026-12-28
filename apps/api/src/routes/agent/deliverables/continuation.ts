@@ -13,6 +13,7 @@ import type { Attempt, Pack } from "../../../db/schema-deliverables";
 import { env } from "../../../env";
 import { designEvalModelFetch } from "../../../lib/agent-model/design-eval-limits";
 import { AgentRunUsageMeter } from "../../../lib/agent-model/usage-meter";
+import { getByokOverridesForUser } from "../../../lib/byok-store";
 import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
@@ -158,6 +159,7 @@ async function nativeTurn(
   // A deliverable is an Agent run, so its slot turns bill to that run.
   const config = new AgentRunUsageMeter(pack.id).model(
     createMastraModel(DEFAULT_AGENT_V2_MODEL, env, {
+      byok: await getByokOverridesForUser(pack.userId),
       fetchModel: designEvalModelFetch(pack.userId),
     }),
     "deliverable_turn",

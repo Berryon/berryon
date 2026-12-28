@@ -29,6 +29,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { env } from "@/env";
 import { useBrandKits, useDeleteBrandKit } from "@/hooks/use-brand-brief";
 import { formatDate } from "@/i18n/format";
 import { withOccurrenceKeys } from "@/lib/list-keys";
@@ -256,7 +257,7 @@ export function BrandKitsPage() {
                 </span>
                 <p className="mt-4 text-sm font-medium text-foreground">{t("page.emptyTitle")}</p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  {t("page.emptyDescription")}
+                  {t(env.VITE_DESKTOP_MODE ? "page.emptyFormDescription" : "page.emptyDescription")}
                 </p>
                 <Button asChild size="sm" className="mt-4 h-9 rounded-full px-4">
                   <Link to={ROUTES.BRAND_KIT_NEW}>

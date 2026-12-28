@@ -19,6 +19,7 @@ const unitTests = [
   "agent-model/anthropic-adapter-required-tool",
   "agent-model/anthropic-tools",
   "agent-model/factory",
+  "agent-model/local-image-inline",
   "agent-model/openai-responses-adapter",
   "agent-model/request",
   "agent-model/self-host-model-failure",

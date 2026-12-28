@@ -59,31 +59,33 @@ export function AgentMessageErrorCard({
       <p className="mt-2 wrap-break-word text-xs leading-5 text-muted-foreground">
         {keyCopy?.message ?? error.message}
       </p>
-      {keyCopy ? <AddApiKeyButton className="mt-3 mr-2" /> : null}
-      {billingEnabled && isPaywallError(error.code) ? (
-        <button
-          type="button"
-          onClick={() => openRechargeDialog("insufficient_balance")}
-          className="mt-3 mr-2 inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
-        >
-          <WalletIcon className="h-3.5 w-3.5" />
-          {t("chat.actionFailure.recharge")}
-        </button>
-      ) : null}
-      {error.retryable && onRetry ? (
-        <button
-          type="button"
-          disabled={isWorking}
-          onClick={onRetry}
-          className={cn(
-            "mt-3 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50",
-            keyCopy ? "border border-border text-foreground" : "bg-foreground text-background",
-          )}
-        >
-          <ArrowClockwiseIcon className="h-3.5 w-3.5" />
-          {t("chat.agentError.retry")}
-        </button>
-      ) : null}
+      <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
+        {keyCopy ? <AddApiKeyButton /> : null}
+        {billingEnabled && isPaywallError(error.code) ? (
+          <button
+            type="button"
+            onClick={() => openRechargeDialog("insufficient_balance")}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            <WalletIcon className="h-3.5 w-3.5" />
+            {t("chat.actionFailure.recharge")}
+          </button>
+        ) : null}
+        {error.retryable && onRetry ? (
+          <button
+            type="button"
+            disabled={isWorking}
+            onClick={onRetry}
+            className={cn(
+              "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50",
+              keyCopy ? "border border-border text-foreground" : "bg-foreground text-background",
+            )}
+          >
+            <ArrowClockwiseIcon className="h-3.5 w-3.5" />
+            {t("chat.agentError.retry")}
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
