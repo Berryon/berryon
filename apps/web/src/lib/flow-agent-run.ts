@@ -4,6 +4,7 @@ import type {
   NodeFlowDocument,
   RequestFlowRunAction,
 } from "@repo/shared";
+import { flowRegenerationBaselines } from "@repo/shared";
 import { getNodeFlowRun } from "./node-flow";
 import { findChangedFlowAgentNodes } from "./node-flow-agent-graph";
 import {
@@ -14,6 +15,7 @@ import {
 import type { NodeFlowGroupExecutionStepOutcome } from "./node-flow-group-execution-runner";
 
 export interface FlowAgentRunRequest extends NodeFlowExecutionTarget {
+  proposal?: RequestFlowRunAction;
   followUp?: string;
   automaticRedo?: boolean;
 }
@@ -68,9 +70,7 @@ export function prepareFlowAgentRun(
     ...(action.followUp && { followUp: action.followUp }),
     ...(action.automaticRedo && { automaticRedo: true }),
     ...(action.regenerate && {
-      regenerate: Object.fromEntries(
-        action.nodeIds.map((id) => [id, getNodeFlowRun(document, id)?.id ?? null]),
-      ),
+      regenerate: flowRegenerationBaselines(document, action.nodeIds),
     }),
   };
   const plan = planNodeFlowGroupExecution(document, request, options);

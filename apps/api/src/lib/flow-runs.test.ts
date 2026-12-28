@@ -3,15 +3,21 @@ import {
   createNodeFlowDocument,
   type FlowApproval,
   flowPlanDigest,
+  flowProposalKey,
   flowRunCaps,
+  getFlowAgentNodeRevision,
   nodeFlowDocumentSchema,
   planNodeFlowGroupExecution,
+  type RequestFlowRunAction,
 } from "@repo/shared";
 import { eq, sql } from "drizzle-orm";
 import fc from "fast-check";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { db } from "../db";
 import {
+  agentEvents,
+  agentMessages,
+  agentRuns,
   balanceLedger,
   flowRunSteps,
   flowRuns,
@@ -51,7 +57,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function fixture(count: 1 | 2 = 1) {
+async function fixture(count: 1 | 2 = 1, agent = false) {
   const { id: owner } = await createTestUser({ balanceMicroUsd: 50_000_000 });
   const { id: projectId } = await createTestProject(owner);
   const doc = createNodeFlowDocument();
@@ -88,7 +94,30 @@ async function fixture(count: 1 | 2 = 1) {
     caps: flowRunCaps(plan),
     total: plan.totalMicroUsd!,
   };
-  const id = await approveFlowRun(owner, input);
+  if (agent) {
+    const runId = randomUUID();
+    const proposal: RequestFlowRunAction = {
+      _type: "request_flow_run",
+      runId,
+      projectId,
+      toolCallId: "nodes",
+      nodeIds: ["v", "b", "a"],
+      regenerate: true,
+      automaticRedo: true,
+      followUp: "Check the shot",
+      expectedRevisions: Object.fromEntries(
+        doc.nodes.map((n) => [n.id, getFlowAgentNodeRevision(n)]),
+      ),
+    };
+    await db.insert(agentRuns).values({ id: runId, userId: owner, projectId, status: "completed" });
+    await db
+      .insert(agentEvents)
+      .values({ runId, userId: owner, projectId, type: "flow_proposal", payload: proposal });
+    input.groupId = flowProposalKey(proposal);
+    input.proposal = proposal;
+    input.baselines = { v: null, b: null, a: null };
+  }
+  const id = agent ? "" : await approveFlowRun(owner, input);
   return {
     id,
     owner,
@@ -372,4 +401,82 @@ it("retains one Workflow outbox row when dispatch loses its response", async () 
   } finally {
     env.GENERATION_EXECUTION_ENGINE = previous;
   }
+});
+
+it.each(["prepared", "admission", "admitted", "projected", "finished"] as const)(
+  "persists one Agent report without a tab after a crash at %s",
+  async (point) => {
+    const f = await fixture(1, true);
+    const ids = await Promise.all(
+      [f.input, { ...f.input, approvalId: randomUUID() }].map((input) =>
+        approveFlowRun(f.owner, input),
+      ),
+    );
+    expect(ids[0]).toBe(ids[1]);
+    await drain(f.projectId, point);
+    expect(await approveFlowRun(f.owner, f.input)).toBe(ids[0]);
+    expect((await f.read()).status).toBe("completed");
+    const reports = await db.select().from(agentMessages);
+    expect(reports).toHaveLength(1);
+    expect(reports[0]).toMatchObject({
+      id: ids[0],
+      role: "user",
+      content: [
+        {
+          type: "flow_run",
+          automaticRedo: true,
+          followUp: "Check the shot",
+          nodes: ["a", "b", "v"].map((nodeId) => ({ nodeId, title: nodeId, result: "succeeded" })),
+        },
+      ],
+    });
+    expect(await db.select().from(agentRuns)).toHaveLength(1);
+    expect(await db.select().from(generationTasks)).toHaveLength(3);
+  },
+);
+it("rejects forged proposals, stale baselines and node revisions, and a different owner", async () => {
+  const f = await fixture(1, true);
+  const other = await createTestUser();
+  await expect(approveFlowRun(other.id, f.input)).rejects.toMatchObject({ status: 404 });
+  await expect(listFlowRuns(other.id, f.projectId)).rejects.toMatchObject({ status: 404 });
+  for (const change of [
+    { automaticRedo: false },
+    { followUp: "other" },
+    { regenerate: false },
+    { nodeIds: ["a"] },
+    { expectedRevisions: {} },
+    { runId: randomUUID() },
+  ]) {
+    const proposal = { ...f.input.proposal!, ...change };
+    await expect(
+      approveFlowRun(f.owner, { ...f.input, proposal, groupId: flowProposalKey(proposal) }),
+    ).rejects.toMatchObject({ code: "FLOW_CHANGED" });
+  }
+  await expect(
+    approveFlowRun(f.owner, { ...f.input, baselines: { a: "old" } }),
+  ).rejects.toMatchObject({ code: "FLOW_CHANGED" });
+  f.doc.nodes[0].title = "new";
+  await db.update(projects).set({ canvasData: f.doc }).where(eq(projects.id, f.projectId));
+  await expect(approveFlowRun(f.owner, f.input)).rejects.toMatchObject({ code: "FLOW_CHANGED" });
+  expect(await db.select().from(flowRuns)).toHaveLength(0);
+});
+it("reports real failures and blocked descendants even if nodes disappear", async () => {
+  const f = await fixture(1, true);
+  await approveFlowRun(f.owner, f.input);
+  await advanceFlowRun();
+  await settle(f.projectId, true);
+  await db
+    .update(projects)
+    .set({ canvasData: createNodeFlowDocument() })
+    .where(eq(projects.id, f.projectId));
+  await drain(f.projectId);
+  expect((await db.select().from(agentMessages))[0]?.content).toMatchObject([
+    {
+      nodes: [
+        { title: "a", result: "failed", error: "TEST_FAILURE" },
+        { title: "b", result: "not_started" },
+        { title: "v", result: "not_started" },
+      ],
+    },
+  ]);
 });

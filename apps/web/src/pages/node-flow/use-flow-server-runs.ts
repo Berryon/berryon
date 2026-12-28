@@ -76,6 +76,32 @@ export function useFlowRunFeed(projectId: string, ownerId: string | undefined) {
     owned,
     active,
     refresh: query.refetch,
+    approve: async (command: FlowApproval, unchanged: () => boolean, purchaseChecked = false) => {
+      if (
+        !ownerId ||
+        (!purchaseChecked && command.total > 0 && (await promptFirstPurchase(ownerId)))
+      )
+        return false;
+      await submitGenerationCommand((headers) => {
+        if (getCurrentUserId() !== ownerId || !unchanged())
+          throw new ApiError("Flow changed", "FLOW_CHANGED", undefined, 409);
+        return unwrap(
+          quietApi.api["flow-runs"].$post(
+            { json: command },
+            { headers: { ...accountRequest(ownerId).headers, ...headers } },
+          ),
+        );
+      }, command.approvalId);
+      return true;
+    },
+    stop: async (id: string) => {
+      await unwrap(
+        quietApi.api["flow-runs"][":projectId"][":id"].stop.$post(
+          { param: { projectId, id } },
+          accountRequest(ownerId),
+        ),
+      );
+    },
     projectId,
     ownerId,
     read: async () => {
@@ -137,7 +163,7 @@ export function useServerGroupExecution(
   const pending = useRef(false);
   const uncertain = useRef<FlowApproval | null>(null);
   const { list, ownerId, projectId, refresh } = feed;
-  const serverRun = list?.runs.find((r) => r.groupId === groupId);
+  const serverRun = list?.runs.find((r) => !r.agent && r.groupId === groupId);
   const active = serverRun && flowRunActive(serverRun);
   const server = !!(active || list?.enabled) && browser.view.phase !== "running";
   const { plan } = browser;
@@ -190,17 +216,8 @@ export function useServerGroupExecution(
           ? old.approvalId
           : crypto.randomUUID();
       const command = { ...input, approvalId };
-      await submitGenerationCommand((headers) => {
-        if (getCurrentUserId() !== ownerId || flow.readDocument() !== saved)
-          throw new Error("Flow changed");
-        uncertain.current = command;
-        return unwrap(
-          quietApi.api["flow-runs"].$post(
-            { json: command },
-            { headers: { ...accountRequest(ownerId).headers, ...headers } },
-          ),
-        );
-      }, approvalId);
+      uncertain.current = command;
+      if (!(await feed.approve(command, () => flow.readDocument() === saved, true))) return;
       uncertain.current = null;
       toast.success(t("groupExecution.accepted"));
     } catch (error) {
@@ -222,12 +239,7 @@ export function useServerGroupExecution(
   };
   const stop = async (id: string) => {
     try {
-      await unwrap(
-        quietApi.api["flow-runs"][":projectId"][":id"].stop.$post(
-          { param: { projectId, id } },
-          accountRequest(ownerId),
-        ),
-      );
+      await feed.stop(id);
     } catch {
       toast.error(t("groupExecution.stopFailed"));
     }
@@ -235,6 +247,7 @@ export function useServerGroupExecution(
   };
   const runningProgress = { ...browser.runningProgress };
   for (const r of feed.active) {
+    if (r.agent) continue;
     const v = flowRunView(r);
     runningProgress[r.groupId] = { done: v.completedCount, total: v.totalCount };
   }

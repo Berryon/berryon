@@ -212,7 +212,12 @@ export function NodeFlowAgentDrawer({
             </div>
           );
         })}
-        <FlowAgentRunCard run={run} disabled={locked} />
+        <FlowAgentRunCard
+          run={run}
+          disabled={locked}
+          working={chat.working}
+          onContinue={chat.continueRun}
+        />
         {chat.error && (
           <div role="alert" className="nf-flow-agent-alert" data-kind={chat.error.kind}>
             <span>
@@ -271,6 +276,7 @@ export function NodeFlowAgentDrawer({
         {run.billingEnabled ? (
           <div className="nf-flow-agent-budget">
             <Select
+              disabled={run.held}
               value={run.autoBudgetMicroUsd === null ? "ask" : "auto"}
               onValueChange={(value) =>
                 run.setAutoBudgetMicroUsd(value === "ask" ? null : Number(value))

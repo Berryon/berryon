@@ -15,7 +15,8 @@ let reports: unknown[] = [];
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
   if (url.pathname.endsWith("/flow/chat")) {
-    reports.push(JSON.parse(String(init?.body)).runReport);
+    const { runReport, continueRunId } = JSON.parse(String(init?.body));
+    reports.push(runReport ?? continueRunId);
     return Response.json({ success: true, data: { runId: "run", duplicate: true } });
   }
   historyRequests.push(url.searchParams.get("projectId") ?? "");
@@ -51,7 +52,11 @@ const report: FlowAgentRunReport = {
   nodes: [{ nodeId: "a", title: "Shot 1", result: "failed", error: "Blocked" }],
 };
 
-function renderChat(open: boolean, pending: FlowAgentRunReport | null = null) {
+function renderChat(
+  open: boolean,
+  pending: FlowAgentRunReport | null = null,
+  server: () => object = () => ({}),
+) {
   let taken = false;
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return renderHook(
@@ -73,6 +78,7 @@ function renderChat(open: boolean, pending: FlowAgentRunReport | null = null) {
           takeReport: () => {
             taken = true;
           },
+          ...server(),
         },
       }),
     {
@@ -108,4 +114,36 @@ test("a finished run is reported to the Agent once", async () => {
   await waitFor(() => assert.equal(reports.length, 1));
   await new Promise((resolve) => setTimeout(resolve, 20));
   assert.deepEqual(reports, [report]);
+});
+
+test("a server run started here carries on once with its planned next step", async () => {
+  const run = (id: string, fields: object = {}) => ({
+    id,
+    groupId: `key-${id}`,
+    status: "completed",
+    agent: { titles: {}, followUp: "Make the videos", continued: false },
+    ...fields,
+  });
+  let server = {
+    waiting: true,
+    startedHere: (key: string) => key !== "key-elsewhere",
+    serverRuns: [
+      run("elsewhere"),
+      run("running", { status: "active" }),
+      run("stopped", { status: "stopped" }),
+      run("used", { agent: { titles: {}, followUp: "x", continued: true } }),
+      run("clean", { agent: { titles: {}, continued: false } }),
+      run("mine"),
+    ],
+  };
+  const { rerender } = renderChat(true, null, () => server);
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+  await settle();
+  assert.deepEqual(reports, []);
+  server = { ...server, waiting: false };
+  rerender({ projectId: "one", open: true });
+  await waitFor(() => assert.deepEqual(reports, ["mine"]));
+  rerender({ projectId: "one", open: true });
+  await settle();
+  assert.deepEqual(reports, ["mine"]);
 });

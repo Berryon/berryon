@@ -4,20 +4,33 @@ import {
   buildNodeFlowSubmission,
   canonicalFlowValue,
   compactNodeFlowRun,
+  type FlowAgentRunReport,
   type FlowApproval,
   type FlowRunList,
   type FlowRunStatus,
   type FlowStepPhase,
   flowPlanDigest,
+  flowProposalKey,
+  flowRegenerationBaselines,
   flowRunCaps,
   flowStepMatches,
+  getFlowAgentNodeRevision,
   type NodeFlowDocument,
   nodeFlowDocumentSchema,
   planNodeFlowGroupExecution,
+  requestFlowRunActionSchema,
 } from "@repo/shared";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "../db";
-import { flowRuns, generationTasks, projects, flowRunSteps as steps } from "../db/schema";
+import {
+  agentEvents,
+  agentMessages,
+  agentRuns,
+  flowRuns,
+  generationTasks,
+  projects,
+  flowRunSteps as steps,
+} from "../db/schema";
 import { env } from "../env";
 import { getDefaultAIService } from "../middleware/services";
 import { prepareFlowImageGeneration } from "../routes/ai-images/generate";
@@ -111,9 +124,66 @@ export async function approveFlowRun(userId: string, input: FlowApproval) {
       if (prior.hash !== hash) reject("IDEMPOTENCY_KEY_REUSED");
       return prior.id;
     }
+    const { proposal, baselines } = input;
+    if (proposal) {
+      if (proposal.projectId !== projectId || groupId !== flowProposalKey(proposal))
+        reject("FLOW_CHANGED");
+      const [previous] = await tx
+        .select({ id: flowRuns.id, agent: flowRuns.agent })
+        .from(flowRuns)
+        .where(
+          and(
+            eq(flowRuns.projectId, projectId),
+            eq(flowRuns.userId, userId),
+            eq(flowRuns.groupId, groupId),
+            isNotNull(flowRuns.agent),
+          ),
+        );
+      if (previous) {
+        if (canonicalFlowValue(previous.agent?.proposal) !== canonicalFlowValue(proposal))
+          reject("FLOW_CHANGED");
+        return previous.id;
+      }
+      const [event] = await tx
+        .select({ payload: agentEvents.payload })
+        .from(agentEvents)
+        .where(
+          and(
+            eq(agentEvents.runId, proposal.runId),
+            eq(agentEvents.projectId, projectId),
+            eq(agentEvents.userId, userId),
+            eq(agentEvents.type, "flow_proposal"),
+            sql`${agentEvents.payload}->>'toolCallId' = ${proposal.toolCallId}`,
+          ),
+        )
+        .orderBy(asc(agentEvents.sequence))
+        .limit(1);
+      const recorded = requestFlowRunActionSchema.safeParse(event?.payload);
+      if (!recorded.success || canonicalFlowValue(recorded.data) !== canonicalFlowValue(proposal))
+        reject("FLOW_CHANGED");
+      for (const id of proposal.nodeIds) {
+        const node = doc.nodes.find((n) => n.id === id);
+        if (
+          !node ||
+          (node.type !== "image" && node.type !== "video") ||
+          proposal.expectedRevisions[id] !== getFlowAgentNodeRevision(node)
+        )
+          reject("FLOW_CHANGED");
+      }
+    }
+    const expected = proposal?.regenerate
+      ? flowRegenerationBaselines(doc, proposal.nodeIds)
+      : undefined;
+    if (canonicalFlowValue(baselines) !== canonicalFlowValue(expected)) reject("FLOW_CHANGED");
     if (env.FLOW_SERVER_RUNS !== "true") reject("FLOW_DISABLED");
     if (doc.revision !== input.revision) reject("FLOW_CHANGED");
-    const plan = planNodeFlowGroupExecution(doc, groupId, { billingEnabled: !isSelfHostMode() });
+    const plan = planNodeFlowGroupExecution(
+      doc,
+      proposal
+        ? { id: groupId, title: "", nodeIds: proposal.nodeIds, regenerate: expected }
+        : groupId,
+      { billingEnabled: !isSelfHostMode() },
+    );
     if (!plan?.canRun || (await flowPlanDigest(plan)) !== input.digest) reject("FLOW_CHANGED");
     if (
       plan.totalMicroUsd !== input.total ||
@@ -137,6 +207,12 @@ export async function approveFlowRun(userId: string, input: FlowApproval) {
         projectId,
         groupId,
         approvalId,
+        agent: proposal
+          ? {
+              proposal,
+              titles: Object.fromEntries(plan.steps.map((s) => [s.nodeId, s.title.slice(0, 255)])),
+            }
+          : null,
         commandHash: hash,
         approvedMicroUsd: input.total,
         snapshot: storeMediaKeys(doc),
@@ -158,6 +234,43 @@ export async function approveFlowRun(userId: string, input: FlowApproval) {
 
 const RECENT_RUNS = 20;
 
+async function pendingProposal(tx: Tx, userId: string, projectId: string) {
+  const latest = tx
+    .select({ id: agentRuns.id })
+    .from(agentRuns)
+    .where(and(eq(agentRuns.userId, userId), eq(agentRuns.projectId, projectId)))
+    .orderBy(desc(agentRuns.createdAt))
+    .limit(1);
+  const [event] = await tx
+    .select({ payload: agentEvents.payload })
+    .from(agentEvents)
+    .where(
+      and(
+        eq(agentEvents.userId, userId),
+        eq(agentEvents.projectId, projectId),
+        inArray(agentEvents.runId, latest),
+        eq(agentEvents.type, "flow_proposal"),
+        sql`exists (select 1 from agent_events ack where ack.run_id=${agentEvents.runId} and ack.sequence>${agentEvents.sequence} and ack.type='tool_status' and ack.payload->>'status'='success' and ack.payload->>'toolCallId'=${agentEvents.payload}->>'toolCallId')`,
+      ),
+    )
+    .orderBy(desc(agentEvents.sequence))
+    .limit(1);
+  if (!event) return;
+  const parsed = requestFlowRunActionSchema.safeParse(event.payload);
+  if (!parsed.success) return;
+  const [accepted] = await tx
+    .select({ id: flowRuns.id })
+    .from(flowRuns)
+    .where(
+      and(
+        eq(flowRuns.projectId, projectId),
+        isNotNull(flowRuns.agent),
+        eq(flowRuns.groupId, flowProposalKey(parsed.data)),
+      ),
+    );
+  if (!accepted) return parsed.data;
+}
+
 export async function listFlowRuns(userId: string, projectId: string): Promise<FlowRunList> {
   return db.transaction(
     async (tx) => {
@@ -170,6 +283,8 @@ export async function listFlowRuns(userId: string, projectId: string): Promise<F
         .select({
           id: flowRuns.id,
           groupId: flowRuns.groupId,
+          agent: flowRuns.agent,
+          continued: flowRuns.continued,
           approvalId: flowRuns.approvalId,
           sequence: flowRuns.sequence,
           status: flowRuns.status,
@@ -215,8 +330,13 @@ export async function listFlowRuns(userId: string, projectId: string): Promise<F
         : [];
       return {
         enabled: env.FLOW_SERVER_RUNS === "true",
+        proposal:
+          env.FLOW_SERVER_RUNS === "true"
+            ? await pendingProposal(tx, userId, projectId)
+            : undefined,
         revision: p.revision,
-        runs: runs.map((run) => ({
+        runs: runs.map(({ agent, continued, ...run }) => ({
+          agent: agent && { titles: agent.titles, followUp: agent.proposal.followUp, continued },
           ...run,
           steps: items
             .filter((s) => s.runId === run.id)
@@ -295,7 +415,7 @@ function compatible(run: Run, doc: NodeFlowDocument, step: Step) {
   const group = (graph: NodeFlowDocument) =>
     graph.groups?.find((g) => g.id === run.groupId)?.nodeIds;
   return (
-    canonicalFlowValue(group(base)) === canonicalFlowValue(group(doc)) &&
+    (run.agent !== null || canonicalFlowValue(group(base)) === canonicalFlowValue(group(doc))) &&
     flowStepMatches(base, doc, step.nodeId)
   );
 }
@@ -336,6 +456,32 @@ async function finish(
       .where(projectWhere(run.userId, run.projectId))
       .returning({ revision: projects.reviewRevision });
     reviewRevision = saved.revision;
+  }
+  if (doc && run.agent) {
+    const { titles, proposal } = run.agent;
+    const report: FlowAgentRunReport = {
+      type: "flow_run",
+      followUp: proposal.followUp,
+      automaticRedo: proposal.automaticRedo,
+      nodes: all.map((s) => {
+        const node = { nodeId: s.nodeId, title: titles[s.nodeId] ?? "" };
+        if (satisfied.includes(s.phase)) return { ...node, result: "succeeded" };
+        if (s.phase === "blocked" || (s.phase === "cancelled" && !s.receipt))
+          return { ...node, result: "not_started" };
+        return {
+          ...node,
+          result: "failed",
+          error: s.errorCode?.slice(0, 500) ?? "GENERATION_FAILED",
+        };
+      }),
+    };
+    await tx.insert(agentMessages).values({
+      id: run.id,
+      userId: run.userId,
+      projectId: run.projectId,
+      role: "user",
+      content: [report],
+    });
   }
   await checkpoint?.("projected", run.id);
   const status: FlowRunStatus =

@@ -1,4 +1,4 @@
-import type { FlowAgentRunReport, NodeFlowDocument } from "@repo/shared";
+import { type FlowAgentRunReport, flowRunCanContinue, type NodeFlowDocument } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -33,7 +33,8 @@ export function useFlowAgentChat({
   ownerId: string;
   editor: Pick<NodeFlowEditor, "commit" | "graph" | "selectedIds" | "getNewNodeDraft">;
   readDocument: () => NodeFlowDocument;
-  run: Pick<FlowAgentRunController, "submit" | "report" | "takeReport" | "awaitingNodeIds">;
+  run: Pick<FlowAgentRunController, "submit" | "report" | "takeReport" | "awaitingNodeIds"> &
+    Partial<Pick<FlowAgentRunController, "serverRuns" | "startedHere" | "waiting" | "refresh">>;
   open: boolean;
 }) {
   const { t } = useTranslation("nodeFlow");
@@ -65,6 +66,14 @@ export function useFlowAgentChat({
       useAgentStore.getState().hydrateMessages(projectId, history.data.messages, ownerId);
   }, [history.data, owned, ownerId, projectId]);
 
+  const finished = run.serverRuns
+    ?.filter((r) => r.status !== "active" && r.status !== "stopping")
+    .map((r) => `${r.id}:${r.agent?.continued}`)
+    .join(",");
+  useEffect(() => {
+    if (open && finished && !working)
+      void queryClient.invalidateQueries({ queryKey: agentMessageKeys.detail(projectId) });
+  }, [finished, open, working, queryClient, projectId]);
   const host: FlowAgentHost = {
     projectId,
     execute: (action) => {
@@ -102,7 +111,9 @@ export function useFlowAgentChat({
     },
   };
 
-  const deliver = async (message: string | FlowAgentRunReport): Promise<boolean> => {
+  const deliver = async (
+    message: string | FlowAgentRunReport | { continueRunId: string },
+  ): Promise<boolean> => {
     setError(null);
     try {
       const outcome = await sendFlowAgentMessage({
@@ -136,11 +147,36 @@ export function useFlowAgentChat({
     void deliverReport.current(report);
   }, [owned, report, takeReport, working]);
 
+  const continueRun = async (continueRunId: string) => {
+    if (!owned || useAgentStore.getState().isWorking) return;
+    await deliver({ continueRunId });
+    await run.refresh?.();
+  };
+  const continueHere = useRef(continueRun);
+  continueHere.current = continueRun;
+  const continued = useRef(new Set<string>());
+  const next = run.waiting
+    ? undefined
+    : run.serverRuns?.find(
+        ({ id, groupId, agent, status }) =>
+          run.startedHere?.(groupId) &&
+          !agent?.continued &&
+          !continued.current.has(id) &&
+          flowRunCanContinue(status, agent?.followUp),
+      )?.id;
+  useEffect(() => {
+    if (!next || !owned || working || automaticTurns.current >= MAX_AUTOMATIC_TURNS) return;
+    continued.current.add(next);
+    automaticTurns.current += 1;
+    void continueHere.current(next);
+  }, [next, owned, working]);
+
   return {
     messages: owned ? messages : [],
     working: owned && working,
     loadingHistory: history.isPending && opened,
     error,
+    continueRun,
     send: (message: string) => {
       automaticTurns.current = 0;
       return deliver(message);

@@ -27,7 +27,7 @@ export class FlowAgentRequestError extends Error {
 
 export interface SendFlowAgentMessageInput {
   userId: string;
-  message: string | FlowAgentRunReport;
+  message: string | FlowAgentRunReport | { continueRunId: string };
   graph: FlowAgentChatRequest["graph"];
   host: FlowAgentHost;
 }
@@ -40,6 +40,7 @@ export async function sendFlowAgentMessage({
 }: SendFlowAgentMessageInput): Promise<"finished" | "duplicate"> {
   const { projectId } = host;
   const store = useAgentStore.getState();
+  const continuation = typeof message !== "string" && "continueRunId" in message;
   const isReport = typeof message !== "string";
   const fingerprint = isReport
     ? JSON.stringify(message)
@@ -47,9 +48,9 @@ export async function sendFlowAgentMessage({
   const requestId = crypto.randomUUID();
   const controller = new AbortController();
   store.beginRequest(projectId, requestId, controller);
-  const userMessageId = store.addMessageSegments("user", [
-    isReport ? message : { type: "text", content: message },
-  ]);
+  const userMessageId = continuation
+    ? null
+    : store.addMessageSegments("user", [isReport ? message : { type: "text", content: message }]);
   const assistantMessageId = store.addMessage("assistant", "");
   let accepted = false;
   const isActive = () => store.isActiveRequest(projectId, requestId);
@@ -57,7 +58,7 @@ export async function sendFlowAgentMessage({
     const body: FlowAgentChatRequest = {
       projectId,
       clientSubmissionId: getAgentSubmissionId(projectId, fingerprint),
-      ...(isReport ? { runReport: message } : { message }),
+      ...(continuation ? message : isReport ? { runReport: message } : { message }),
       graph,
       uiLocale: i18n.resolvedLanguage ?? i18n.language,
     };
@@ -88,7 +89,7 @@ export async function sendFlowAgentMessage({
     if (response.headers.get("Content-Type")?.includes("application/json")) {
       clearAgentSubmission(projectId);
       if (isActive()) {
-        store.removeMessage(userMessageId);
+        if (userMessageId) store.removeMessage(userMessageId);
         store.removeMessage(assistantMessageId);
       }
       return "duplicate";
@@ -110,7 +111,7 @@ export async function sendFlowAgentMessage({
     controller.abort();
     if (accepted) return "finished";
     if (isActive()) {
-      store.removeMessage(userMessageId);
+      if (userMessageId) store.removeMessage(userMessageId);
       store.removeMessage(assistantMessageId);
     }
     throw error;

@@ -72,6 +72,14 @@ export const nodeFlowAi = {
       },
     },
     run: {
+      continue: "继续",
+      starting: "正在确认是否已开始…",
+      serverHint: "服务端确认后即可关闭页面。费用不超过所示金额，修改输入会暂停后续步骤。",
+      changed: "输入已变化，生成已暂停。请重新请求生成。",
+      balance: "余额不足，请充值后重新请求生成。",
+      notStarted: "未开始",
+      partial: "部分完成",
+
       title: "生成这些节点",
       approve: "生成 {{cost}}",
       dismiss: "暂不生成",

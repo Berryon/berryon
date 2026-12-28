@@ -2,17 +2,45 @@ import { z } from "zod";
 import {
   MAX_NODE_FLOW_RESULT_BATCHES,
   type NodeFlowDocument,
+  type NodeFlowNode,
   type NodeFlowRunRecord,
   nodeFlowDocumentSchema,
 } from "../schemas/node-flow";
+import { type RequestFlowRunAction, requestFlowRunActionSchema } from "../schemas/node-flow-agent";
 import type { NodeFlowGroupExecutionPlan } from "./node-flow-group-execution";
 import { getNodeFlowRun, isNodeFlowRunActive } from "./node-flow-input";
+
+function hash(value: string): string {
+  let high = 0xdeadbeef;
+  let low = 0x41c6ce57;
+  for (let index = 0; index < value.length; index++) {
+    const code = value.charCodeAt(index);
+    high = Math.imul(high ^ code, 2654435761);
+    low = Math.imul(low ^ code, 1597334677);
+  }
+  high = Math.imul(high ^ (high >>> 16), 2246822507) ^ Math.imul(low ^ (low >>> 13), 3266489909);
+  low = Math.imul(low ^ (low >>> 16), 2246822507) ^ Math.imul(high ^ (high >>> 13), 3266489909);
+  return (4294967296 * (2097151 & low) + (high >>> 0)).toString(36);
+}
+
+export function getFlowAgentNodeRevision(node: NodeFlowNode): string {
+  return hash(canonicalFlowValue([node.type, node.title, node.text, node.draft]));
+}
+
+export function flowProposalKey(action: Pick<RequestFlowRunAction, "runId" | "toolCallId">) {
+  return `flow-agent:${action.runId}:${action.toolCallId}`;
+}
+export function flowRegenerationBaselines(doc: NodeFlowDocument, ids: readonly string[]) {
+  return Object.fromEntries(ids.map((id) => [id, getNodeFlowRun(doc, id)?.id ?? null]));
+}
 
 const money = z.number().int().nonnegative();
 export const approveFlowRunSchema = z.strictObject({
   projectId: z.uuid(),
   approvalId: z.uuid(),
-  groupId: z.string().min(1).max(128),
+  groupId: z.string().min(1).max(1024),
+  proposal: requestFlowRunActionSchema.optional(),
+  baselines: z.record(z.string(), z.string().nullable()).optional(),
   revision: z.number().int().nonnegative(),
   seen: z.number().int().nonnegative(),
   digest: z.string().regex(/^[a-f0-9]{64}$/),
@@ -43,6 +71,7 @@ export type FlowStepPhase =
   | "partial";
 export interface FlowRunView {
   id: string;
+  agent?: { titles: Record<string, string>; followUp?: string; continued: boolean } | null;
   sequence: number;
   approvalId: string;
   groupId: string;
@@ -62,9 +91,14 @@ export interface FlowRunView {
   }[];
 }
 export interface FlowRunList {
+  proposal?: RequestFlowRunAction;
   enabled: boolean;
   revision: number;
   runs: FlowRunView[];
+}
+
+export function flowRunCanContinue(status: FlowRunStatus, followUp?: string) {
+  return status === "failed" || status === "partial" || (status === "completed" && !!followUp);
 }
 
 export function flowRunActive(run: Pick<FlowRunView, "status">) {

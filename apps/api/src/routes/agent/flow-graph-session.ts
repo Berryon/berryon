@@ -4,6 +4,7 @@ import type {
   FlowAgentNodeSnapshot,
   FlowAgentOperation,
   FlowAgentRunReport,
+  RequestFlowRunAction,
 } from "@repo/shared";
 
 const INDEX_TEXT_LIMIT = 240;
@@ -25,6 +26,7 @@ export class FlowGraphSession {
   constructor(
     private graph: FlowAgentGraph,
     private readonly report?: FlowAgentRunReport,
+    readonly recordProposal?: (proposal: RequestFlowRunAction) => Promise<void>,
   ) {
     this.assignAliases();
   }

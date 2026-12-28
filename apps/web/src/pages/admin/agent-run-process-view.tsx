@@ -92,6 +92,12 @@ function eventSummary(
         detail: event.payload.question.question.prompt,
         status: questionStatusLabel(event.payload.question.status),
       };
+    case "flow_proposal":
+      return {
+        title: labels.flow_proposal,
+        detail: event.payload.nodeIds.join(", "),
+        status: null,
+      };
     case "suggestion":
       return { title: labels.suggestion, detail: event.payload.text, status: null };
     case "steering_applied":
@@ -130,6 +136,7 @@ export function AgentRunProcessView({
     media_result: t("agentConversations.detail.process.mediaResult"),
     error: t("agentConversations.detail.process.error"),
     question: t("agentConversations.detail.question.title"),
+    flow_proposal: t("agentConversations.detail.process.suggestion"),
     suggestion: t("agentConversations.detail.process.suggestion"),
     steering_applied: t("agentConversations.detail.process.steeringApplied"),
   };
