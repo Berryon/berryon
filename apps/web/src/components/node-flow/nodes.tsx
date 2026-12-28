@@ -38,10 +38,11 @@ import { cn } from "@/lib/utils";
 import { NodeFlowAudioNodeCard } from "./audio-node";
 import { useNodeFlowUI } from "./context";
 import { NodeFlowMediaPreview } from "./media-preview";
-import { NodeFlowRunStatus } from "./node-flow-run-status";
+import { isNodeFlowActivityBusy, NodeFlowRunStatus } from "./node-flow-run-status";
 import { NodeFlowNodeTitle } from "./node-title";
 import { NodeFlowMediaContent } from "./nodes-media";
 import { NodeFlowPort } from "./nodes-port";
+import { NodeFlowPreviewedNode } from "./nodes-preview";
 import { useNodeFlowZoomVariables } from "./nodes-zoom";
 import { NodeFlowPlaylistNodeCard } from "./playlist-node";
 import { NodeFlowReferencePickTarget } from "./reference-picking";
@@ -108,8 +109,12 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
   if (!node) return null;
   const onlySelected = !exiting && selected && selectedNodesCount === 1;
   const isMedia = node.type === "image" || node.type === "video";
-  const displayMedia = getNodeFlowDisplayMedia(ui.document, node);
-  const saved = getNodeFlowNodeSize(node);
+  const shownDocument = ui.previewDocument ?? ui.document;
+  const shownNode = shownDocument.nodes.find((item) => item.id === id) ?? node;
+  const displayMedia = getNodeFlowDisplayMedia(shownDocument, shownNode);
+  const previewing =
+    !!displayMedia && displayMedia.id !== getNodeFlowDisplayMedia(ui.document, node)?.id;
+  const saved = getNodeFlowNodeSize(shownNode);
   const size = { width: width ?? saved.width, height: height ?? saved.height };
   const resultsOpen = !exiting && isMedia && ui.openResultsNodeId === id;
   const resultCount = isMedia ? getNodeFlowResultCount(ui.document, id) : 0;
@@ -144,10 +149,9 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
         : { source: id, target: connection.fromNodeId },
     );
   const connectionUnavailable = connecting && connection.fromNodeId !== id && !connectionCandidate;
-  const activity =
-    ui.nodeActivity?.(id) ??
-    (!active && !displayMedia && ui.isNodeSubmitting?.(id) ? "running" : null);
-  const busy = active || activity !== null;
+  const submitting = !active && !displayMedia && ui.isNodeSubmitting?.(id) ? "running" : null;
+  const activity = ui.nodeActivity ? ui.nodeActivity(id) : submitting;
+  const busy = active || isNodeFlowActivityBusy(activity);
   const editable = onlySelected && !picking && !resultsOpen;
   const dimensions =
     displayMedia?.width && displayMedia.height
@@ -204,7 +208,7 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
             </span>
           )}
         </header>
-        {isMedia && node.media && resultCount > 1 && (
+        {isMedia && node.media && !previewing && resultCount > 1 && (
           <NodeFlowResultsGallery
             node={node}
             selected={onlySelected && !active && !picking}
@@ -242,15 +246,16 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
             size={size}
             active={editable && !busy}
             onPreview={onPreview}
-            onCaptureFrame={onCaptureFrame}
+            onCaptureFrame={previewing ? undefined : onCaptureFrame}
           />
         )}
         {(node.type === "image" || node.type === "video") && (
           <NodeFlowRunStatus
-            lifecycle={getNodeFlowRunLifecycle(ui.document, id)}
+            lifecycle={getNodeFlowRunLifecycle(shownDocument, id)}
             activity={activity}
             mediaType={node.type}
             empty={!displayMedia}
+            startedAt={ui.stepStartedAt?.(id)}
           />
         )}
         {pickTarget && <NodeFlowReferencePickTarget />}
@@ -258,7 +263,7 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
       <NodeFlowPort id={id} direction="input" locked={locked || picking || resultsOpen} />
       <NodeFlowPort id={id} direction="output" locked={locked || picking || resultsOpen} />
       <NodeResizer
-        isVisible={editable && !locked}
+        isVisible={editable && !locked && !previewing}
         minWidth={120}
         minHeight={node.type === "audio" ? 90 : 120}
         keepAspectRatio={Boolean(getNodeFlowNodeRatio(node))}
@@ -272,7 +277,10 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
           )
         }
       />
-      {editable && (
+      {editable && previewing && (
+        <NodeFlowPreviewedNode node={node} media={displayMedia} onPreview={onPreview} />
+      )}
+      {editable && !previewing && (
         <NodeFlowSelectedNode
           node={node}
           onPreview={onPreview}
@@ -296,7 +304,7 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
       )}
       {isMedia && (
         <NodeFlowMediaPreview
-          node={node}
+          node={shownNode}
           open={!exiting && previewOpen}
           onOpenChange={setPreviewOpen}
         />

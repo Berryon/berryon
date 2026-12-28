@@ -476,6 +476,8 @@ export const nodeFlow = {
     cancelled: "Cancelled",
     partial: "Partially complete",
     emptyResult: "No result returned",
+    notStarted: "Not started",
+    editAfterRun: "You can edit this when the run ends",
   },
   errors: {
     contentPolicy:

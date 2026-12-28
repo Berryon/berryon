@@ -35,6 +35,8 @@ export interface NodeFlowUIContextValue {
   busy: boolean;
   isNodeSubmitting?: (nodeId: string) => boolean;
   nodeActivity?: (nodeId: string) => NodeFlowActivity | null;
+  previewDocument?: NodeFlowDocument;
+  stepStartedAt?: (nodeId: string) => string | null;
   pollingError: string | null;
   imageDisplayZoom: number;
   onImageLoad: (

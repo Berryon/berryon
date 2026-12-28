@@ -74,6 +74,7 @@ import {
   nodeFlowUploadType,
 } from "./node-flow-upload-batch";
 import { useFlowAgentRun } from "./use-flow-agent-run";
+import { useFlowPreviewImages, useFlowRunPreview } from "./use-flow-run-preview";
 import { useFlowRunFeed, useServerGroupExecution } from "./use-flow-server-runs";
 import { useNodeFlow } from "./use-node-flow";
 import { useNodeFlowAgentPanel } from "./use-node-flow-agent-panel";
@@ -146,7 +147,9 @@ function NodeFlowEditor({
     !paused && ownerId && ownerId === account?.id ? ownerId : undefined,
   );
   const flow = useNodeFlow(projectId, initial, name, { billingEnabled, paused, server: feed });
-  const editor = useNodeFlowEditor(flow, paused);
+  const preview = useFlowRunPreview(flow.document, feed);
+  const editor = useNodeFlowEditor(flow, paused, preview.document.nodes);
+  const loadImage = useFlowPreviewImages(preview, flow.document, editor.loadImage);
   const videoTrim = useNodeFlowVideoTrim(flow.document, editor);
   const hasSavedViewport =
     initial.viewportInitialized ??
@@ -289,7 +292,7 @@ function NodeFlowEditor({
   const referencePick = useNodeFlowReferencePicking(flow.document, locked, editor);
   const picking = referencePick.targetId !== null;
   const chrome = useNodeFlowChrome({
-    nodes: flow.document.nodes,
+    nodes: preview.document.nodes,
     disabled: locked || picking,
     onSelectNode: (nodeId) => selectNodeFlowNodes(editor, [nodeId]),
   });
@@ -544,10 +547,13 @@ function NodeFlowEditor({
             uploadingNodeId: isUploading ? uploadBatch.current()?.target?.id : undefined,
             submittingNodeIds: [...flow.submittingNodeIds, ...audioNode.generating.keys()],
             serverRuns: feed.active,
+            changedNodeIds: preview.changedNodeIds,
           }),
+        previewDocument: preview.document,
+        stepStartedAt: preview.stepStartedAt,
         pollingError: flow.pollingError,
         imageDisplayZoom,
-        onImageLoad: editor.loadImage,
+        onImageLoad: loadImage,
         onUpdateNode: editor.updateNode,
         onUpdateImageDraft: editor.updateImageDraft,
         onSelectImageModel: editor.selectImageModel,
