@@ -23,6 +23,7 @@ export interface NodeFlowWorkbenchProps {
   agentWorking: boolean;
   onOpenAgent: () => void;
   assetsOpen: boolean;
+  panelDocked: boolean;
   assetsDisabled: boolean;
   onToggleAssets: () => void;
   tasks: ReactNode;
@@ -35,7 +36,7 @@ export interface NodeFlowWorkbenchProps {
 
 export function NodeFlowWorkbench(props: NodeFlowWorkbenchProps) {
   const { t } = useTranslation("nodeFlow");
-  const hiddenOnPhone = props.agentOpen;
+  const hiddenOnPhone = props.agentOpen || props.panelDocked;
   const embedded = props.agentOpen && props.agentSide === "left";
   return (
     <>
@@ -76,11 +77,13 @@ export function NodeFlowWorkbench(props: NodeFlowWorkbenchProps) {
       {props.picking ? null : <NodeFlowToolbar {...props.toolbar} hiddenOnPhone={hiddenOnPhone} />}
       <NodeFlowZoom {...props.zoom} hiddenOnPhone={hiddenOnPhone} />
       {props.agentOpen ? null : (
-        <NodeFlowAgentLauncher
-          side={props.agentSide}
-          working={props.agentWorking}
-          onOpen={props.onOpenAgent}
-        />
+        <div className={hiddenOnPhone ? "contents max-md:hidden" : "contents"}>
+          <NodeFlowAgentLauncher
+            side={props.agentSide}
+            working={props.agentWorking}
+            onOpen={props.onOpenAgent}
+          />
+        </div>
       )}
     </>
   );

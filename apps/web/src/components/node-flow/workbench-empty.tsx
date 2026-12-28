@@ -26,7 +26,7 @@ export function NodeFlowEmptyState({
       </p>
     );
   return (
-    <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center overflow-y-auto px-6 pt-20 pb-28">
+    <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center overflow-y-auto px-6 pt-20 pb-28 max-md:pb-48">
       <div className="pointer-events-auto my-auto w-full max-w-3xl">
         <h2 className="text-center text-2xl font-semibold tracking-tight text-foreground">
           {t("emptyCanvas.title")}

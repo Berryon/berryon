@@ -21,6 +21,7 @@ import { useCanvasBackgroundTheme } from "@/components/canvas/canvas-background-
 import { FlowShowcasePublishDialog } from "@/components/flow-showcase/flow-showcase-publish-dialog";
 import { NODE_FLOW_NODE_TYPES, NodeFlowUIProvider } from "@/components/node-flow";
 import { NODE_FLOW_FIT_PADDING, shouldRefitSavedView } from "@/components/node-flow/chrome-insets";
+import { isNodeFlowDockedPanel } from "@/components/node-flow/chrome-state";
 import type { SubmitMediaEdit } from "@/components/node-flow/context";
 import { NODE_FLOW_EDGE_TYPES } from "@/components/node-flow/edges";
 import { hasFinishedNodeFlowVideo, NodeFlowFilmEditorSlot } from "@/components/node-flow/film-slot";
@@ -876,6 +877,7 @@ function NodeFlowEditor({
           agentWorking={agentWorking || agentRun.running}
           onOpenAgent={() => chrome.dispatch({ type: "open-agent" })}
           assetsOpen={libraryOpen}
+          panelDocked={isNodeFlowDockedPanel(left)}
           assetsDisabled={locked || !ownerId}
           onToggleAssets={toggleAssets}
           picking={picking}
