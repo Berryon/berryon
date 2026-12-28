@@ -46,7 +46,7 @@ export function snapshotFlowAgentGraph(
           node,
           countFlowAgentInputs(document.nodes, document.edges, node.id).images,
         ),
-        ...(node.media && { hasMedia: true }),
+        ...(node.media && { mediaUrl: node.media.url.split(/[?#]/)[0] }),
         ...(isNodeFlowNodeLocked(document, node.id) && { running: true }),
         ...(awaitingApproval.has(node.id) && { awaitingApproval: true }),
         revision: getFlowAgentNodeRevision(node),

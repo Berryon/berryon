@@ -11,6 +11,7 @@ import { createTestProject, createTestUser } from "../../test/setup";
 import actionsRoute from "./actions";
 import { createScriptedModel, type ModelResponder } from "./agent-question-journey.test-helpers";
 import { createFlowChatRoute } from "./flow-chat";
+import type { renderFlowMedia } from "./flow-media-render";
 import type { MastraAgentLanguageModel } from "./mastra-model";
 
 const owner = "flow-agent-owner";
@@ -42,13 +43,14 @@ describe("POST /flow/chat", () => {
     await db.update(projects).set({ editorType: "flow" }).where(eq(projects.id, projectId));
   });
 
-  function createApp(respond: ModelResponder) {
+  function createApp(respond: ModelResponder, renderMedia?: typeof renderFlowMedia) {
     const model = createScriptedModel(respond);
     const app = new Hono()
       .use("*", servicesMiddleware())
       .route(
         "/chat",
         createFlowChatRoute({
+          renderMedia,
           createModel: () => ({
             model: model as unknown as MastraAgentLanguageModel,
             identity: { provider: "mock", protocol: "openai-chat-completions", model: "mock" },
@@ -297,6 +299,44 @@ describe("POST /flow/chat", () => {
       .orderBy(asc(agentMessages.createdAt));
     expect(stored?.content).toEqual([runReport]);
     expect((await post("/chat", { ...rest, message: "Both", runReport })).status).toBe(400);
+  });
+
+  it("shows the model the picture it asked for without storing it", async () => {
+    const picture = Buffer.from("picture-bytes");
+    const { model, post } = createApp(
+      (step) =>
+        step < 2
+          ? {
+              id: `look-${step}`,
+              name: step === 0 ? "inspect_media" : "read_flow",
+              input: { nodeIds: ["n1"] },
+            }
+          : "<message>Shot 2 shows a red coat.</message>",
+      async () => picture,
+    );
+    const seen = {
+      ...graph,
+      nodes: [{ ...graph.nodes[0]!, mediaUrl: "https://img.berryon.ai/a.png" }, graph.nodes[1]!],
+    };
+    await drive(post, await post("/chat", { ...body("What is in shot 2?"), graph: seen }), () => ({
+      success: true,
+    }));
+    const files = model.doStreamCalls.map(({ prompt }) =>
+      prompt.flatMap((message) =>
+        typeof message.content === "string"
+          ? []
+          : message.content.filter((part) => part.type === "file"),
+      ),
+    );
+    expect(files.map((parts) => parts.length)).toEqual([0, 1, 1]);
+    expect(JSON.stringify(model.doStreamCalls[1]?.prompt)).toContain("n1 (image)");
+    const stored = JSON.stringify([
+      await db.select().from(agentMessages),
+      await db.select().from(agentEvents),
+      await db.select().from(agentRuns),
+    ]);
+    expect(stored).not.toContain(picture.toString("base64"));
+    expect(stored).toContain("red coat");
   });
 
   it("runs one submission once", async () => {

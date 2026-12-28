@@ -87,6 +87,8 @@ const unitTests = [
 
 unitTests.push(
   "src/db/dev-preflight.test.ts",
+  "src/lib/internal-media/video-storyboard.test.ts",
+  "src/routes/agent/flow-media-views.test.ts",
   "src/middleware/cors.test.ts",
   "src/middleware/request-integrity.test.ts",
   "src/middleware/turnstile.test.ts",

@@ -3,6 +3,7 @@ import type {
   FlowAgentGraph,
   FlowAgentNodeSnapshot,
   FlowAgentOperation,
+  FlowAgentRunReport,
 } from "@repo/shared";
 
 const INDEX_TEXT_LIMIT = 240;
@@ -21,7 +22,10 @@ export class FlowGraphSession {
   private readonly idByAlias = new Map<string, string>();
   private readonly addedInRun = new Set<string>();
 
-  constructor(private graph: FlowAgentGraph) {
+  constructor(
+    private graph: FlowAgentGraph,
+    private readonly report?: FlowAgentRunReport,
+  ) {
     this.assignAliases();
   }
 
@@ -75,6 +79,13 @@ export class FlowGraphSession {
     };
   }
 
+  findMedia(aliases: readonly string[]): { alias: string; node?: FlowAgentNodeSnapshot }[] {
+    return [...new Set(aliases.map((alias) => alias.trim()))].map((alias) => ({
+      alias,
+      node: this.find(alias),
+    }));
+  }
+
   resolve(operations: readonly FlowAgentOperation[]): ResolvedEdit {
     const refs = new Set<string>();
     const errors: string[] = [];
@@ -121,7 +132,10 @@ export class FlowGraphSession {
 
   resolveRun(
     aliases: readonly string[],
-  ): { nodeIds: string[]; expectedRevisions: Record<string, string> } | { error: string } {
+    regenerate: boolean,
+  ):
+    | { nodeIds: string[]; expectedRevisions: Record<string, string>; automaticRedo?: true }
+    | { error: string } {
     const errors: string[] = [];
     const nodes = [...new Set(aliases)].flatMap((alias) => {
       const node = this.find(alias);
@@ -131,8 +145,15 @@ export class FlowGraphSession {
       else if (node.running) errors.push(`"${alias}" is already running.`);
       return node ? [node] : [];
     });
+    const automaticRedo = regenerate && this.report !== undefined;
+    const redone = this.report?.automaticRedo ? this.report.nodes : [];
+    if (automaticRedo && redone.some(({ nodeId }) => nodes.some((node) => node.id === nodeId)))
+      errors.push(
+        "These nodes were already redone once after a check. Tell the user what is still wrong and let them decide.",
+      );
     if (errors.length > 0) return { error: errors.join(" ") };
     return {
+      ...(automaticRedo && { automaticRedo }),
       nodeIds: nodes.map((node) => node.id),
       expectedRevisions: Object.fromEntries(nodes.map((node) => [node.id, node.revision])),
     };
@@ -168,7 +189,7 @@ export class FlowGraphSession {
       text: field(node.text),
       prompt: field(node.prompt),
       settings: node.settings,
-      hasMedia: node.hasMedia,
+      hasMedia: node.mediaUrl ? true : undefined,
       running: node.running,
       awaitingApproval: node.awaitingApproval,
     };

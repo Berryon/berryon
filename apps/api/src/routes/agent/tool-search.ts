@@ -11,6 +11,7 @@ export const CORE_EAGER_TOOL_NAMES = new Set([
   "inspect_image",
   "read_canvas",
   "read_flow",
+  "inspect_media",
   "list_models",
   "edit_flow",
   "run_nodes",

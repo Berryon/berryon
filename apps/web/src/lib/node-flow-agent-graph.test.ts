@@ -147,12 +147,12 @@ test("references survive a rewrite and cannot be dropped, repeated or invented",
   ]);
 });
 
-test("the snapshot reports media by presence and drops stale selection", () => {
+test("the snapshot leaves out link signatures and drops stale selection", () => {
   const document = storyboard();
   document.nodes[0]!.media = { id: "media", url: "https://img.berryon.ai/a.png?signature=secret" };
   const snapshot = snapshotFlowAgentGraph(document, ["shot-2", "deleted"]);
   assert.equal(flowAgentGraphSchema.safeParse(snapshot).success, true);
-  assert.equal(snapshot.nodes[0]?.hasMedia, true);
+  assert.equal(snapshot.nodes[0]?.mediaUrl, "https://img.berryon.ai/a.png");
   assert.deepEqual(snapshot.selectedNodeIds, ["shot-2"]);
   assert.equal(JSON.stringify(snapshot).includes("secret"), false);
 });

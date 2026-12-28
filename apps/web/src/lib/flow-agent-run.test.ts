@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createNodeFlowDocument, type FlowAgentOperation } from "@repo/shared";
 import fc from "fast-check";
-import { prepareFlowAgentRun } from "./flow-agent-run";
+import { buildFlowAgentRunReport, prepareFlowAgentRun } from "./flow-agent-run";
 import { createNodeFlowNode, createNodeFlowRun } from "./node-flow";
 import { getFlowAgentNodeRevision } from "./node-flow-agent-graph";
 import { applyFlowAgentOperationsToDocument } from "./node-flow-agent-plan";
@@ -118,4 +118,16 @@ test("finished nodes are skipped unless new results are requested", () => {
     results: [{ mediaId: "m2", mediaType: "image", url }],
   } as never);
   assert.equal(planNodeFlowGroupExecution(document, again.request)?.canRun, false);
+});
+
+test("a redo the Agent started itself is still marked as one in its report", () => {
+  const { document, ids } = agentFilm(1);
+  for (const automaticRedo of [true, undefined]) {
+    const prepared = prepareFlowAgentRun(document, action([ids.hero!], { automaticRedo }), options);
+    assert.ok("request" in prepared);
+    const report = buildFlowAgentRunReport(document, prepared.request, [
+      { nodeId: ids.hero!, result: "succeeded" } as never,
+    ]);
+    assert.equal(report?.automaticRedo, automaticRedo);
+  }
 });

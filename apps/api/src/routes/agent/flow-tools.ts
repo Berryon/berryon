@@ -85,6 +85,23 @@ export const flowToolDefinitions: AgentToolDefinition[] = [
     renderHint: { labelKey: "canvas.agent.tools.readFlow", icon: "eye", resultCard: "none" },
   }),
   defineAgentTool({
+    name: "inspect_media",
+    description:
+      "Look at the pictures on image nodes and at frames of video nodes. Use it when the answer depends on what a node looks like, to compare nodes, or to check generated results. The pictures arrive right after this call. It shows no sound and only sampled frames of a video.",
+    inputSchema: z.object({
+      nodeIds: z
+        .array(z.string().min(1).max(64))
+        .min(1)
+        .max(6)
+        .describe("Image and video node ids such as n3 that have media."),
+    }),
+    execution: "server",
+    mutatesCanvas: false,
+    costsCredits: false,
+    parallelSafe: true,
+    renderHint: { labelKey: "canvas.agent.tools.inspectMedia", icon: "eye", resultCard: "none" },
+  }),
+  defineAgentTool({
     name: "list_models",
     description:
       "List the image or video models this canvas offers, with ids, aspect ratios, resolutions, durations, reference limits and the lowest price. Use it before setting a model, or when the user asks what is available or cheaper.",
@@ -150,6 +167,39 @@ export const handleReadFlow: AgentToolHandler = async (tool, _stream, ctx) => {
     : { status: "error", error: "Node not found", errorCode: "MODEL_FLOW_NODE_NOT_FOUND" };
 };
 
+const MEDIA_RESULTS = {
+  shown: "shown below",
+  already_shown: "already shown earlier in this turn",
+  limit_reached: "not shown, this turn has reached its picture limit",
+  unavailable: "could not be opened",
+};
+
+export const handleInspectMedia: AgentToolHandler = async (tool, _stream, ctx) => {
+  const targets = ctx.flowGraph?.findMedia(z.array(z.string()).parse(tool.input.nodeIds)) ?? [];
+  const lines = await Promise.all(
+    targets.map(async ({ alias, node }) => {
+      if (!node) return { alias, text: "no such node" };
+      if (node.type !== "image" && node.type !== "video")
+        return { alias, text: `is not visual (${node.type}), only images and videos can be seen` };
+      if (!node.mediaUrl) return { alias, text: "has no media yet" };
+      const result = (await ctx.flowMedia?.show(node, alias, ctx.abortSignal)) ?? "unavailable";
+      return {
+        alias,
+        text: MEDIA_RESULTS[result],
+        seen: result === "shown" || result === "already_shown",
+      };
+    }),
+  );
+  const seen = lines.some((line) => line.seen);
+  ctx.toolResultTexts.push({
+    toolCallId: tool.toolUseId,
+    text: `[inspect_media]${seen ? "" : " Error: Nothing could be shown."} ${lines.map(({ alias, text }) => `${alias}: ${text}.`).join(" ")}`,
+  });
+  return seen
+    ? { status: "success" }
+    : { status: "error", error: "No media to show", errorCode: "MODEL_FLOW_MEDIA_UNAVAILABLE" };
+};
+
 export const handleListModels: AgentToolHandler = async (tool, _stream, ctx) => {
   const type = tool.input.type === "video" ? "video" : "image";
   ctx.toolResultTexts.push({
@@ -183,9 +233,11 @@ export const handleEditFlow: AgentToolHandler = async (tool, stream, ctx) => {
 };
 
 export const handleRunNodes: AgentToolHandler = async (tool, stream, ctx) => {
-  const run = ctx.flowGraph?.resolveRun(z.array(z.string()).parse(tool.input.nodeIds)) ?? {
-    error: "This project has no node canvas.",
-  };
+  const regenerate = tool.input.regenerate === true;
+  const run = ctx.flowGraph?.resolveRun(
+    z.array(z.string()).parse(tool.input.nodeIds),
+    regenerate,
+  ) ?? { error: "This project has no node canvas." };
   if ("error" in run) {
     ctx.toolResultTexts.push({
       toolCallId: tool.toolUseId,
@@ -199,7 +251,7 @@ export const handleRunNodes: AgentToolHandler = async (tool, stream, ctx) => {
     {
       _type: "request_flow_run",
       ...run,
-      regenerate: tool.input.regenerate === true,
+      regenerate,
       ...(followUp && { followUp }),
     },
     ctx,
