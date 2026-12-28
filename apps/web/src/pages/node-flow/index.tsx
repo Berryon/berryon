@@ -503,6 +503,19 @@ function NodeFlowEditor({
             reorderNodeFlowReferences(document, nodeId, activeEdgeId, overEdgeId),
           ),
         onUncommittedDraftChange: flow.onUncommittedDraftChange,
+        onImageEdit: async (sourceId, title, request, signal) => {
+          const nodeId = crypto.randomUUID();
+          const outcome = await flow.run(nodeId, {
+            imageEdit: {
+              sourceId, title, request, signal,
+              onInsert: (before, after) => editor.recordImageEdit(nodeId, before, after),
+            },
+          });
+          return Boolean(outcome.runId);
+        },
+        onRetryImageEdit: (nodeId, retryId) => {
+          void flow.run(nodeId, { imageEdit: { retryId } });
+        },
         onRun: (nodeId, approvedMicroUsd) => {
           void flow.run(nodeId, { approvedMicroUsd });
         },

@@ -21,6 +21,7 @@ import {
 } from "../../lib/node-flow.ts";
 import { readNodeFlowBatchResultMode } from "../../lib/node-flow-batch-result-preferences.ts";
 import { interpretNodeFlowCancelTasks } from "../../lib/node-flow-cancel.ts";
+import { prepareNodeFlowImageEdit } from "../../lib/node-flow-image-operation";
 import { quoteNodeFlowRequest } from "../../lib/node-flow-quote";
 import { markNodeFlowRunCancelRequested } from "../../lib/node-flow-run-lifecycle.ts";
 import {
@@ -249,6 +250,8 @@ export function setup({
     useCostLabel: () => String,
     quoteNodeFlowRequest,
     compactNodeFlowRun,
+    prepareNodeFlowImageEdit,
+    submitNodeFlowImageEdit: submitTask,
     submitImageTask: submitTask,
     submitVideoTask: submitTask,
     toast: {

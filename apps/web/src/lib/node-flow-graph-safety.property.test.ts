@@ -7,6 +7,7 @@ import {
   type NodeFlowNode,
   type NodeFlowRunRecord,
   nodeFlowDocumentSchema,
+  nodeFlowRunMediaType,
 } from "@repo/shared";
 import fc from "fast-check";
 import {
@@ -249,7 +250,7 @@ function task(run: NodeFlowRunRecord, status: "succeeded" | "failed" | "running"
     projectId: PROJECT_ID,
     status,
     errorMessage: null,
-    results: status === "succeeded" ? results(run.request.kind, count) : [],
+    results: status === "succeeded" ? results(nodeFlowRunMediaType(run), count) : [],
   } as never;
 }
 
