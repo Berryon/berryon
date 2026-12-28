@@ -150,6 +150,11 @@ export function createNodeFlowHistory() {
   };
 
   return {
+    reset() {
+      past.length = 0;
+      future.length = 0;
+      group = undefined;
+    },
     setAudioPending(id: string, active: boolean) {
       if (active) pendingAudio.add(id);
       else pendingAudio.delete(id);

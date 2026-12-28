@@ -27,9 +27,10 @@ import { markNodeFlowRunCancelRequested } from "../../lib/node-flow-run-lifecycl
 import {
   createNodeFlowSaveRetry,
   equalNodeFlowSaveSnapshot,
+  rebaseFlowResults,
 } from "../../lib/node-flow-save-retry.ts";
 import { CanvasSaveTimeoutError, runWithSaveTimeout } from "../../lib/save-timeout.ts";
-import type { useNodeFlow } from "./use-node-flow";
+import type { UseNodeFlowOptions, useNodeFlow } from "./use-node-flow";
 
 const source = readFileSync(new URL("./use-node-flow.ts", import.meta.url), "utf8");
 const hookSource = transformSync(
@@ -72,6 +73,7 @@ export function setup({
   gate = async () => false,
   confirm = async () => false,
   initialDocument,
+  server,
   initialTitle = "Test canvas",
   statusTasks = [],
   autosave = false,
@@ -86,6 +88,7 @@ export function setup({
   gate?: () => Promise<boolean>;
   confirm?: () => Promise<boolean>;
   initialDocument?: NodeFlowDocument;
+  server?: UseNodeFlowOptions["server"];
   initialTitle?: string;
   statusTasks?: unknown[];
   autosave?: boolean;
@@ -295,6 +298,7 @@ export function setup({
     createCanvasSaveQueue,
     createNodeFlowSaveRetry,
     equalNodeFlowSaveSnapshot,
+    rebaseFlowResults,
     saveBeforeCanvasDeparture,
     applyNodeFlowTask,
     beginNodeFlowRun,
@@ -309,7 +313,7 @@ export function setup({
   const hook = runInNewContext(`${hookSource}; useNodeFlow`, globals) as typeof useNodeFlow;
   const render = (paused = false) => {
     cursor = 0;
-    return hook(projectId, initial, initialTitle, { billingEnabled, paused });
+    return hook(projectId, initial, initialTitle, { billingEnabled, paused, server });
   };
   render();
   return {

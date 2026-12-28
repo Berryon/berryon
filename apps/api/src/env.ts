@@ -60,6 +60,7 @@ const envSchema = z
       .string()
       .transform((v) => v === "true" || v === "1")
       .prefault("false"),
+    FLOW_SERVER_RUNS: z.enum(["true", "false"]).default("false"),
     GENERATION_PAUSED_MODELS: z.string().optional(),
     // fal.ai API key (for SeedDream, Flux, etc.)
     FAL_KEY: z.string().optional(),

@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildNodeFlowSubmission,
   createNodeFlowDocument,
   type NodeFlowDocument,
   type NodeFlowGroup,
   type NodeFlowNode,
   type NodeFlowRunRecord,
+  previewNodeFlowRequest,
+  quoteNodeFlowRequest,
 } from "@repo/shared";
 import fc from "fast-check";
 import {
@@ -434,4 +437,38 @@ test("an acyclic valid group with failed or unknown steps is always recoverable 
     ),
     { seed: SEED + 5, numRuns: 400 },
   );
+});
+
+test("preview prices and resolved web and server requests agree across generated DAGs", () => {
+  let checked = 0;
+  fc.assert(
+    fc.property(graphArb, ({ specs, edges }) => {
+      const { document } = buildGraph(
+        specs.map((spec) => ({ ...spec, state: "idle" as const })),
+        edges,
+      );
+      const preview = plan(document);
+      if (!preview.canRun) return;
+      let total = 0;
+      for (const step of preview.steps) {
+        const id = crypto.randomUUID();
+        const server = buildNodeFlowSubmission(document, step.nodeId, PROJECT_ID, id);
+        const owner = nodeOf(document, step.nodeId);
+        assert.deepEqual(server, createNodeFlowRun(document, step.nodeId, PROJECT_ID, id));
+        const resolved = previewNodeFlowRequest(document, owner);
+        assert.equal(resolved.microUsd, quoteNodeFlowRequest(server.request));
+        assert.equal(step.microUsd, resolved.microUsd);
+        total += resolved.microUsd;
+        checked++;
+        owner.media = {
+          id,
+          url: `https://img.berryon.ai/${id}.${owner.type === "image" ? "png" : "mp4"}`,
+          ...(server.request.kind === "video" && { duration: server.request.input.duration }),
+        };
+      }
+      assert.equal(total, preview.totalMicroUsd);
+    }),
+    { seed: SEED, numRuns: 225 },
+  );
+  assert.ok(checked > 100);
 });

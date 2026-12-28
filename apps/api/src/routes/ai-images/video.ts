@@ -1,3 +1,4 @@
+import type { GenerateVideo, MoodboardContext } from "@repo/shared";
 /**
  * AI Video Generation Route
  * POST /ai-images/video
@@ -22,6 +23,81 @@ import { checkAIRateLimit, generationApprovalSchema, getGenerationIdempotencyKey
 
 const requestSchema = generateVideoSchema.and(generationApprovalSchema);
 
+export function prepareFlowVideoGeneration(data: GenerateVideo) {
+  const {
+    projectId,
+    prompt,
+    aspectRatio,
+    model,
+    duration,
+    referenceImages,
+    referenceVideos,
+    referenceAudios,
+    referenceVideoSeconds,
+    referenceAudioSeconds,
+    resolution,
+    videoInputMode,
+    generateAudio,
+    startImage,
+    endImage,
+    audio,
+  } = data;
+  const modelConfig = resolveApiVideoModelConfig(model);
+  if (!modelConfig) {
+    throw new GenerationTaskSubmissionError(
+      `Video model ${model} is not available`,
+      400,
+      "INVALID_VIDEO_PARAMETERS",
+      { model, field: "model" },
+    );
+  }
+  // VI05: reject an explicit audio switch for models that cannot express it
+  // instead of silently dropping it on the way to the provider.
+  const audioFlag = generateAudio ?? audio;
+  if (audioFlag !== undefined && !modelConfig.supportsAudio) {
+    throw new GenerationTaskSubmissionError(
+      `Model ${modelConfig.name} does not support audio generation`,
+      400,
+      "INVALID_VIDEO_PARAMETERS",
+      { model, field: "audio" },
+    );
+  }
+
+  const usesFrames = videoInputMode === "start-end" || Boolean(startImage || endImage);
+  assertVideoGenerationParameters(data, undefined, { skipPauseCheck: true });
+  return (moodboardContext: MoodboardContext | null) => {
+    const compiled = compileGenerationContext({
+      prompt,
+      referenceImages,
+      moodboardContext,
+      referenceLimit: modelConfig.maxReferenceImages ?? 1,
+      applyMoodboardReferences: !usesFrames,
+    });
+    return {
+      type: "video_generate" as const,
+      projectId,
+      request: {
+        projectId,
+        prompt: compiled.prompt,
+        aspectRatio,
+        model,
+        duration,
+        referenceImages: compiled.referenceImages,
+        ...(referenceVideos ? { referenceVideos } : {}),
+        ...(referenceAudios ? { referenceAudios } : {}),
+        ...(referenceVideoSeconds ? { referenceVideoSeconds } : {}),
+        ...(referenceAudioSeconds ? { referenceAudioSeconds } : {}),
+        videoInputMode,
+        startImage,
+        endImage,
+        resolution,
+        ...(generateAudio === undefined ? {} : { generateAudio }),
+        ...(audio === undefined ? {} : { audio }),
+      },
+      metadata: compiled.metadata,
+    };
+  };
+}
 const videoRoute = new Hono().post(
   "/",
   preloadPricingTariffsForCatalog,
@@ -45,103 +121,21 @@ const videoRoute = new Hono().post(
     const aiService = c.var.aiService;
 
     const data = c.req.valid("json");
-    const {
-      projectId,
-      prompt,
-      aspectRatio,
-      model,
-      duration,
-      referenceImages,
-      referenceVideos,
-      referenceAudios,
-      referenceVideoSeconds,
-      referenceAudioSeconds,
-      resolution,
-      videoInputMode,
-      generateAudio,
-      startImage,
-      endImage,
-      audio,
-    } = data;
-    const modelConfig = resolveApiVideoModelConfig(model);
-    if (!modelConfig) {
-      return err(
-        c,
-        400,
-        `Video model ${model} is not available`,
-        "INVALID_VIDEO_PARAMETERS",
-        undefined,
-        { model, field: "model" },
-      );
-    }
-    // VI05: reject an explicit audio switch for models that cannot express it
-    // instead of silently dropping it on the way to the provider.
-    const audioFlag = generateAudio ?? audio;
-    if (audioFlag !== undefined && !modelConfig.supportsAudio) {
-      return err(
-        c,
-        400,
-        `Model ${modelConfig.name} does not support audio generation`,
-        "INVALID_VIDEO_PARAMETERS",
-        undefined,
-        { model, field: "audio" },
-      );
-    }
-
-    const usesFrames = videoInputMode === "start-end" || Boolean(startImage || endImage);
     try {
-      assertVideoGenerationParameters(data, undefined, { skipPauseCheck: true });
-    } catch (error) {
-      if (!(error instanceof GenerationTaskSubmissionError)) throw error;
-      return err(c, error.status, error.message, error.code, undefined, error.details);
-    }
+      const prepare = prepareFlowVideoGeneration(data);
+      // Rate limiting
+      const rateLimitError = checkAIRateLimit(c, session.user.id);
+      if (rateLimitError) return rateLimitError;
 
-    // Rate limiting
-    const rateLimitError = checkAIRateLimit(c, session.user.id);
-    if (rateLimitError) return rateLimitError;
+      const moodboardContext = data.moodboardId
+        ? await loadMoodboardContext(session.user.id, data.moodboardId)
+        : null;
+      if (data.moodboardId && !moodboardContext) {
+        return errors.notFound(c, "Moodboard not found");
+      }
 
-    const moodboardContext = data.moodboardId
-      ? await loadMoodboardContext(session.user.id, data.moodboardId)
-      : null;
-    if (data.moodboardId && !moodboardContext) {
-      return errors.notFound(c, "Moodboard not found");
-    }
-
-    const compiled = compileGenerationContext({
-      prompt,
-      referenceImages,
-      moodboardContext,
-      referenceLimit: modelConfig.maxReferenceImages ?? 1,
-      applyMoodboardReferences: !usesFrames,
-    });
-
-    try {
       const task = await submitGenerationTask(
-        {
-          type: "video_generate",
-          userId: session.user.id,
-          projectId,
-          aiService,
-          request: {
-            projectId,
-            prompt: compiled.prompt,
-            aspectRatio,
-            model,
-            duration,
-            referenceImages: compiled.referenceImages,
-            ...(referenceVideos ? { referenceVideos } : {}),
-            ...(referenceAudios ? { referenceAudios } : {}),
-            ...(referenceVideoSeconds ? { referenceVideoSeconds } : {}),
-            ...(referenceAudioSeconds ? { referenceAudioSeconds } : {}),
-            videoInputMode,
-            startImage,
-            endImage,
-            resolution,
-            ...(generateAudio === undefined ? {} : { generateAudio }),
-            ...(audio === undefined ? {} : { audio }),
-          },
-          metadata: compiled.metadata,
-        },
+        { ...prepare(moodboardContext), userId: session.user.id, aiService },
         {
           idempotencyKey: getGenerationIdempotencyKey(c),
           approvedMicroUsd: data.approvedMicroUsd,

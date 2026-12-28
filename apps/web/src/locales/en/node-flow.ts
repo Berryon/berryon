@@ -689,6 +689,16 @@ export const nodeFlow = {
     retry: "Retry",
   },
   groupExecution: {
+    serverHint:
+      "You can close this tab once the run starts. Editing an input pauses the remaining steps.",
+    recoverMember: "Open the unconfirmed node and recover its existing request first.",
+    serverRunning: "Running on the server. You can close this tab.",
+    accepted: "Group started. You can close this tab.",
+    unconfirmed: "Start not confirmed. Check progress before trying again.",
+    stopFailed: "Could not stop the run. Check progress and try again.",
+    stopping: "Stopping. Tasks already submitted may still finish.",
+    inHistory: "Some results are in History because the canvas changed or is full.",
+    partial: "Some outputs were not delivered. Completed results are saved.",
     work: "Pending output · Images {{images}} · Videos {{videos}} ({{seconds}}s total)",
     providerHint: "Completed steps are skipped. Your provider may charge for each new request.",
     inputsChanged: "The group paused because its inputs changed. Review and confirm again.",
