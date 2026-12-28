@@ -229,7 +229,7 @@ export const settings = {
       openai: {
         name: "OpenAI-compatible",
         description:
-          "OpenAI, DeepSeek, OpenRouter or Ollama. For DeepSeek use https://api.deepseek.com and deepseek-chat.",
+          "OpenAI, DeepSeek, OpenRouter or Ollama. For DeepSeek use https://api.deepseek.com and deepseek-flash.",
       },
       apimart: {
         name: "APIMart",

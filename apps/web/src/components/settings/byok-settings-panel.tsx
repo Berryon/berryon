@@ -75,7 +75,7 @@ const PROVIDER_CAPABILITIES: Record<ByokProviderId, ProviderCapabilities> = {
     supportsBaseUrl: true,
     supportsModel: true,
     baseUrlPlaceholder: "https://api.deepseek.com",
-    modelPlaceholder: "deepseek-chat",
+    modelPlaceholder: "deepseek-flash",
   },
   anthropic: {
     supportsBaseUrl: true,

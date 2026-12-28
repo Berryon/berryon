@@ -223,7 +223,7 @@ export const settings = {
       openai: {
         name: "OpenAI 兼容协议",
         description:
-          "OpenAI、DeepSeek、OpenRouter 或 Ollama。DeepSeek 请填 https://api.deepseek.com 和 deepseek-chat。",
+          "OpenAI、DeepSeek、OpenRouter 或 Ollama。DeepSeek 请填 https://api.deepseek.com 和 deepseek-flash。",
       },
       apimart: {
         name: "APIMart",
