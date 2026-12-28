@@ -154,6 +154,7 @@ export function ProjectMenuFrame({
   saveStatus,
   onMenuOpen,
   variant,
+  balanceInMenuOnPhone = false,
   trailing,
   children,
 }: {
@@ -170,6 +171,7 @@ export function ProjectMenuFrame({
   saveStatus: ProjectSaveStatus;
   onMenuOpen?: () => void;
   variant: ProjectMenuVariant;
+  balanceInMenuOnPhone?: boolean;
   trailing?: ReactNode;
   children: ReactNode;
 }) {
@@ -234,12 +236,14 @@ export function ProjectMenuFrame({
         </DropdownMenu>
       )}
       <SaveStatusText isSaving={isSaving} saveStatus={saveStatus} onSave={onSave} />
-      <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-border" />
-      {env.VITE_SELF_HOST_MODE ? (
-        <ByokKeysTrigger />
-      ) : (
-        <BalanceReadout balanceMicroUsd={user?.balanceMicroUsd} />
-      )}
+      <span className={balanceInMenuOnPhone ? "contents max-sm:hidden" : "contents"}>
+        <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-border" />
+        {env.VITE_SELF_HOST_MODE ? (
+          <ByokKeysTrigger />
+        ) : (
+          <BalanceReadout balanceMicroUsd={user?.balanceMicroUsd} />
+        )}
+      </span>
       {trailing}
     </div>
   );

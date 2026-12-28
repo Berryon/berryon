@@ -1,5 +1,3 @@
-export const workbenchFlowAgent = "Flow Agent";
-
 export const nodeFlowAi = {
   textAi: {
     cloudCost: "Cloud · {{cost}} per generation",

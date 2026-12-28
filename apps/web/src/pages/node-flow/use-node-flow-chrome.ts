@@ -1,11 +1,12 @@
 import type { NodeFlowNode } from "@repo/shared";
 import { useReactFlow } from "@xyflow/react";
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  computeNodeFlowChromeLayout,
-  type NodeFlowChromeLayout,
-  nodeFlowChromeStyle,
-} from "@/components/node-flow/chrome-layout";
+  getNodeFlowInsets,
+  isNodeFlowChromeTight,
+  NODE_FLOW_DOCK_MIN_WIDTH,
+  nodeFlowInsetStyle,
+} from "@/components/node-flow/chrome-insets";
 import {
   INITIAL_NODE_FLOW_CHROME_STATE,
   type NodeFlowChromeEvent,
@@ -13,53 +14,62 @@ import {
   reduceNodeFlowChrome,
 } from "@/components/node-flow/chrome-state";
 import { getNodeFlowNodeSize } from "@/lib/node-flow";
+import { useAgentStore } from "@/stores/use-agent-store";
 
-function useElementSize(ref: RefObject<HTMLElement | null>) {
-  const [size, setSize] = useState({ width: 1440, height: 900 });
+const SLIDE_MS = 200;
+
+export function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function useViewportWidth() {
+  const [width, setWidth] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const resize = () => setWidth(window.innerWidth);
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+  return width;
+}
+
+/** Glides the canvas to its new left edge when a panel docks. Dragging the divider stays direct. */
+function useStageSlide(left: number) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const previous = useRef(left);
   useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const read = () => {
-      const rect = element.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0)
-        setSize((current) =>
-          current.width === rect.width && current.height === rect.height
-            ? current
-            : { width: rect.width, height: rect.height },
-        );
-    };
-    read();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(read);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [ref]);
-  return size;
+    const distance = previous.current - left;
+    previous.current = left;
+    if (Math.abs(distance) < 100 || prefersReducedMotion()) return;
+    stageRef.current?.animate?.(
+      [{ transform: `translateX(${distance}px)` }, { transform: "none" }],
+      { duration: SLIDE_MS, easing: "ease-out" },
+    );
+  }, [left]);
+  return stageRef;
 }
 
 export interface UseNodeFlowChromeOptions {
   nodes: readonly NodeFlowNode[];
   /** Locked canvas or reference picking. */
   disabled: boolean;
-  minimap: boolean;
   onSelectNode: (nodeId: string) => void;
 }
 
-/**
- * Owns the canvas chrome panels: one left panel, the film drawer and its tab, one top-right
- * popover, and the Flow Agent drawer, plus the layout variables that keep them apart. The
- * reducer in chrome-state.ts holds every rule; this hook only adds React state, focus return and
- * node locating.
- */
-export function useNodeFlowChrome({
-  nodes,
-  disabled,
-  minimap,
-  onSelectNode,
-}: UseNodeFlowChromeOptions) {
+/** React state, dock insets, focus return and node locating around the chrome reducer. */
+export function useNodeFlowChrome({ nodes, disabled, onSelectNode }: UseNodeFlowChromeOptions) {
   const graph = useReactFlow();
+  const viewportWidth = useViewportWidth();
+  const agentWidth = useAgentStore((state) => state.agentPanelWidth);
+  const agentMaximized = useAgentStore((state) => state.isMaximized);
+  const agentSide = useAgentStore((state) => state.agentPanelSide);
+  const size = { viewportWidth, agentWidth, agentMaximized };
+  const tight = isNodeFlowChromeTight(size);
   const rootRef = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<NodeFlowChromeState>(INITIAL_NODE_FLOW_CHROME_STATE);
+  const [state, setState] = useState<NodeFlowChromeState>(() => ({
+    ...INITIAL_NODE_FLOW_CHROME_STATE,
+    agentOpen: viewportWidth >= NODE_FLOW_DOCK_MIN_WIDTH,
+    tight,
+  }));
   const stateRef = useRef(state);
   /** Applies an event now and returns the next state, so callers can act on the outcome. */
   const dispatch = useCallback((event: NodeFlowChromeEvent) => {
@@ -73,9 +83,11 @@ export function useNodeFlowChrome({
   useEffect(() => {
     dispatch({ type: "set-disabled", disabled });
   }, [disabled, dispatch]);
+  useLayoutEffect(() => {
+    dispatch({ type: "set-tight", tight });
+  }, [dispatch, tight]);
 
-  // A panel that closes while it held focus (Escape, its close button) hands focus back to the
-  // rail button that opened it instead of dropping it on <body>.
+  // A panel that closes while it held focus hands it back to its opener instead of <body>.
   const previousLeft = useRef(state);
   useEffect(() => {
     const previous = previousLeft.current;
@@ -87,18 +99,18 @@ export function useNodeFlowChrome({
       ?.querySelector<HTMLElement>(
         previous.playlistId
           ? `[data-playlist-open="${CSS.escape(previous.playlistId)}"]`
-          : `[data-rail-panel="${previous.left}"]`,
+          : "[data-canvas-top-bar] [aria-pressed]",
       )
       ?.focus({ preventScroll: true });
   }, [state]);
 
-  const size = useElementSize(rootRef);
-  const layout: NodeFlowChromeLayout = computeNodeFlowChromeLayout({
-    width: size.width,
-    height: size.height,
-    filmOpen: state.filmOpen,
-    minimap,
+  const insets = getNodeFlowInsets({
+    ...size,
+    agentSide,
+    agentOpen: state.agentOpen,
+    left: state.left,
   });
+  const stageRef = useStageSlide(insets.agentLeft + insets.resource);
 
   const nodesRef = useRef(nodes);
   nodesRef.current = nodes;
@@ -106,28 +118,26 @@ export function useNodeFlowChrome({
     (nodeId: string) => {
       const node = nodesRef.current.find((item) => item.id === nodeId);
       if (!node) return;
-      const size = getNodeFlowNodeSize(node);
-      const zoom = graph.getZoom();
-      const offset = stateRef.current.filmOpen ? layout.filmHeight / (2 * zoom) : 0;
+      const nodeSize = getNodeFlowNodeSize(node);
       onSelectNode(nodeId);
       void graph.setCenter(
-        node.position.x + size.width / 2,
-        node.position.y + size.height / 2 + offset,
-        {
-          zoom,
-          duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 250,
-        },
+        node.position.x + nodeSize.width / 2,
+        node.position.y + nodeSize.height / 2,
+        { zoom: graph.getZoom(), duration: prefersReducedMotion() ? 0 : 250 },
       );
     },
-    [graph, onSelectNode, layout.filmHeight],
+    [graph, onSelectNode],
   );
 
   return {
     state,
     dispatch,
-    layout,
     rootRef,
-    rootStyle: nodeFlowChromeStyle(layout),
+    stageRef,
+    rootStyle: nodeFlowInsetStyle(insets),
+    stacked: insets.stacked,
+    stageWidth: insets.stage,
+    agentSide,
     locate,
   };
 }

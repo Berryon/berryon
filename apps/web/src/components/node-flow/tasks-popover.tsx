@@ -1,6 +1,6 @@
 import * as Popover from "@radix-ui/react-popover";
 import type { NodeFlowDocument, NodeFlowNode } from "@repo/shared";
-import { useId, useLayoutEffect, useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { guardCompositionEscape } from "@/lib/ime-keyboard";
 import { getNodeFlowRunLifecycle, type NodeFlowRunLifecycle } from "@/lib/node-flow-run-lifecycle";
@@ -44,15 +44,11 @@ export interface NodeFlowTasksPopoverProps {
   disabled?: boolean;
   onLocate: (nodeId: string) => void;
   onCancel: (nodeId: string) => void;
-  /** Receives the element the batch queue renders into while its section is expanded. */
-  onBatchHost: (element: HTMLElement | null) => void;
-  batchOpen: boolean;
-  onBatchOpenChange: (open: boolean) => void;
 }
 
 /**
  * Top-right "Tasks": a count of running and queued generations in this canvas, and a popover that
- * lists them with their status and a cancel button, followed by the batch generation queue.
+ * lists them with their status and a cancel button.
  */
 export function NodeFlowTasksPopover({
   document,
@@ -62,33 +58,24 @@ export function NodeFlowTasksPopover({
   disabled = false,
   onLocate,
   onCancel,
-  onBatchHost,
-  batchOpen,
-  onBatchOpenChange,
 }: NodeFlowTasksPopoverProps) {
   const { t } = useTranslation("nodeFlow");
-  const batchId = useId();
   const [content, setContent] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => nodeFlowWheelGuard(content), [content]);
   const tasks = useMemo(() => getNodeFlowActiveTasks(document), [document]);
   const queued = tasks.filter(({ lifecycle }) => lifecycle.kind === "queued").length;
   const running = tasks.length - queued;
   const label = t("tasks.title");
+  if (tasks.length === 0 && !open) return null;
   return (
     <Popover.Root open={open} onOpenChange={onOpenChange}>
       <Popover.Trigger
-        className="nf-workbench-action"
+        className="flex size-10 items-center justify-center rounded-full border border-border/80 bg-popover/75 text-foreground backdrop-blur-md hover:bg-accent [&_svg]:size-4"
         data-tasks-trigger="true"
         aria-label={tasks.length > 0 ? t("tasks.triggerLabel", { count: tasks.length }) : label}
         disabled={disabled}
       >
         <FlowIcon name="tasks" />
-        <span>{label}</span>
-        {tasks.length > 0 && (
-          <span className="nf-workbench-action-badge" data-tasks-count={tasks.length}>
-            {tasks.length}
-          </span>
-        )}
       </Popover.Trigger>
       {portalContainer && (
         <Popover.Portal container={portalContainer}>
@@ -103,10 +90,6 @@ export function NodeFlowTasksPopover({
             style={{ zIndex: 80 }}
             onEscapeKeyDown={guardCompositionEscape((event) => {
               if (event.repeat) return event.preventDefault();
-              if (!batchOpen) return;
-              event.preventDefault();
-              onBatchOpenChange(false);
-              content?.querySelector<HTMLButtonElement>("[data-batch-toggle]")?.focus();
             })}
             aria-label={label}
           >
@@ -160,29 +143,6 @@ export function NodeFlowTasksPopover({
                 })}
               </ul>
             )}
-            <div className="nf-tasks-batch">
-              <button
-                type="button"
-                className="nf-tasks-batch-toggle"
-                data-batch-toggle="true"
-                aria-expanded={batchOpen}
-                aria-controls={batchId}
-                onClick={() => onBatchOpenChange(!batchOpen)}
-              >
-                <FlowIcon name="batch" />
-                <span className="nf-tasks-text">
-                  <span className="nf-tasks-title">{t("batch.title")}</span>
-                  <span className="nf-tasks-status">{t("tasks.batchHint")}</span>
-                </span>
-                <FlowIcon name={batchOpen ? "chevron-down" : "chevron-right"} />
-              </button>
-              <div
-                id={batchId}
-                ref={onBatchHost}
-                className="nf-tasks-batch-body"
-                hidden={!batchOpen}
-              />
-            </div>
           </Popover.Content>
         </Popover.Portal>
       )}

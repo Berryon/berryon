@@ -12,7 +12,6 @@ import { useTranslation } from "react-i18next";
 import { useBlocker } from "react-router";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/common/dialogs";
-import type { WorkbenchTitleSaveOutcome } from "@/components/node-flow/workbench-title-draft";
 import { useUpdateProject } from "@/hooks/use-projects";
 import { ApiError, quietApi } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
@@ -75,6 +74,13 @@ export interface UseNodeFlowOptions {
   paused?: boolean;
 }
 
+interface TitleSaveOutcome {
+  sequence: number;
+  value: string;
+  saved: boolean;
+  confirmedTitle: string;
+}
+
 export function useNodeFlow(
   projectId: string,
   initial: NodeFlowDocument,
@@ -126,7 +132,7 @@ export function useNodeFlow(
   const [titleUnconfirmed, setTitleUnconfirmed] = useState(false);
   const [titleSaving, setTitleSaving] = useState(false);
   const titleSaveSequence = useRef(0);
-  const [titleSaveOutcome, setTitleSaveOutcome] = useState<WorkbenchTitleSaveOutcome | null>(null);
+  const [titleSaveOutcome, setTitleSaveOutcome] = useState<TitleSaveOutcome | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const conflictRef = useRef(false);

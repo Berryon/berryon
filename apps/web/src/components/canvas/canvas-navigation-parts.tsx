@@ -1,4 +1,4 @@
-import { MinusIcon, PlusIcon } from "@phosphor-icons/react";
+import { CheckIcon, MinusIcon, PlusIcon } from "@phosphor-icons/react";
 import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isComposingKey } from "@/lib/ime-keyboard";
@@ -160,14 +160,25 @@ export function ZoomMenuDivider() {
   return <div className="my-1 h-px bg-border/80" />;
 }
 
-export function ZoomMenuItem({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+export function ZoomMenuItem({
+  onClick,
+  checked,
+  children,
+}: {
+  onClick: () => void;
+  checked?: boolean;
+  children: ReactNode;
+}) {
+  const toggle = checked === undefined ? {} : { role: "menuitemcheckbox", "aria-checked": checked };
   return (
     <button
       type="button"
+      {...toggle}
       onClick={onClick}
       className="flex h-7 w-full items-center rounded-[7px] px-2 text-left text-[12px] text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
     >
       {children}
+      {checked ? <CheckIcon size={14} className="ml-auto text-foreground" aria-hidden /> : null}
     </button>
   );
 }

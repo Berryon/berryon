@@ -87,7 +87,7 @@ export type CreateMenu = {
   sourceIds: string[];
   nodeId?: string;
   kind?: "add" | "node" | "pane";
-  variant?: "rail" | "canvas" | "output" | "input";
+  variant?: "canvas" | "output" | "input";
   direction?: "input" | "output";
 };
 

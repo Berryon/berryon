@@ -22,9 +22,11 @@ export function FlowShareDialog({ projectId }: { projectId: string }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger className="nf-workbench-action" aria-label={t("sharing.share")}>
-        <ShareNetworkIcon />
-        <span className="hidden lg:inline">{t("sharing.share")}</span>
+      <DialogTrigger asChild>
+        <Button size="sm" className="h-10 rounded-full px-3" aria-label={t("sharing.share")}>
+          <ShareNetworkIcon />
+          <span className="hidden lg:inline">{t("sharing.share")}</span>
+        </Button>
       </DialogTrigger>
       <DialogContent className="w-[calc(100%-2rem)] max-w-md" closeLabel={t("sharing.close")}>
         <DialogTitle>{t("sharing.title")}</DialogTitle>

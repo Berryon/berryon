@@ -14,7 +14,6 @@ import {
 } from "@repo/shared";
 import fc from "fast-check";
 import { createNodeFlowNode, createNodeFlowRun, getNodeFlowInputs } from "./node-flow";
-import { createNodeFlowBatchQueue, nodeFlowBatchTotal } from "./node-flow-batch-queue";
 import { checkNodeFlowGroupStep, planNodeFlowGroupExecution } from "./node-flow-group-execution";
 import { videoModelQuote } from "./node-flow-model-quote";
 import { previewNodeFlowRequest, quoteNodeFlowRequest } from "./node-flow-quote";
@@ -42,9 +41,6 @@ function checkQuote(doc: NodeFlowDocument, shot: NodeFlowNode) {
   assert.ok(expected > 0);
   assert.equal(preview.microUsd, expected);
   assert.equal(quoteNodeFlowRequest(request), expected);
-  if (request.kind === "video") {
-    assert.equal(nodeFlowBatchTotal(createNodeFlowBatchQueue(doc, [shot.id], 0).entries), expected);
-  }
   const plan = planNodeFlowGroupExecution(doc, "g");
   assert.equal(plan?.totalMicroUsd, expected);
   const step = plan.steps[0];
@@ -202,11 +198,8 @@ test("displayed video quotes match server pricing on the submitted input, includ
   );
 });
 
-test("missing Cloud prices do not block self-host runs, group validation or batch restore", async (t) => {
+test("missing Cloud prices do not block self-host runs or group validation", async (t) => {
   const { env } = await import("@/env");
-  const { parseNodeFlowBatchQueueState, checkNodeFlowBatchWork } = await import(
-    "./node-flow-batch-queue"
-  );
   const original = env.VITE_SELF_HOST_MODE;
   const image = IMAGE_MODEL_PRICING_MAP["nano-banana-2.1"];
   const video = VIDEO_MODEL_PRICING_MAP.happywan;
@@ -254,19 +247,12 @@ test("missing Cloud prices do not block self-host runs, group validation or batc
   const plan = planNodeFlowGroupExecution(doc, "g", { billingEnabled: false });
   assert.equal(plan?.canRun, true);
   assert.deepEqual(plan.work, { images: 1, videos: 1, seconds: 4 });
-  const queue = createNodeFlowBatchQueue(doc, ["video"], 0);
-  assert.equal(queue.entries.length, 1);
-  const restored = parseNodeFlowBatchQueueState(JSON.parse(JSON.stringify(queue)));
-  assert.ok(restored);
-  assert.equal(checkNodeFlowBatchWork(doc, restored.entries[0]), null);
   env.VITE_SELF_HOST_MODE = false;
-  assert.equal(parseNodeFlowBatchQueueState(queue), null);
   assert.equal(planNodeFlowGroupExecution(doc, "g")?.canRun, false);
-  assert.equal(createNodeFlowBatchQueue(doc, ["video"], 0).entries.length, 0);
   for (const node of doc.nodes) assert.throws(() => previewNodeFlowRequest(doc, node));
 });
 
-test("Muse picker, preview, batch, group and submission count fractional video inputs and exclude audio", () => {
+test("Muse picker, preview, group and submission count fractional video inputs and exclude audio", () => {
   const doc = createNodeFlowDocument();
   const video = {
     model: "muse-video-2",
@@ -292,18 +278,15 @@ test("Muse picker, preview, batch, group and submission count fractional video i
   const step = checkQuote(doc, shot);
   assert.equal(step.microUsd, 14.375 * 18_000);
   assert.equal(videoModelQuote(video, getNodeFlowInputs(doc, shot.id), []), step.microUsd);
-  const queue = createNodeFlowBatchQueue(doc, [shot.id], 0);
   const requotes = new Map([
     [shot.id, { signature: step.signature!, microUsd: 300_000, localMicroUsd: step.microUsd! }],
   ]);
   assert.equal(planNodeFlowGroupExecution(doc, "g", { requotes })?.totalMicroUsd, 300_000);
   doc.nodes[0].media!.duration = 5.125;
   assert.equal(checkNodeFlowGroupStep(doc, step), "changed");
-  assert.equal(nodeFlowBatchTotal(queue.entries), 14.375 * 18_000);
   assert.equal(planNodeFlowGroupExecution(doc, "g", { requotes })?.totalMicroUsd, 15.375 * 18_000);
   assert.equal(videoModelQuote(video, getNodeFlowInputs(doc, shot.id), []), 15.375 * 18_000);
   doc.nodes[0].media!.duration = 3.99;
   assert.equal(videoModelQuote(video, getNodeFlowInputs(doc, shot.id), []), null);
   assert.throws(() => previewNodeFlowRequest(doc, shot), /museInvalidVideoDuration/);
-  assert.equal(createNodeFlowBatchQueue(doc, [shot.id], 0).entries.length, 0);
 });

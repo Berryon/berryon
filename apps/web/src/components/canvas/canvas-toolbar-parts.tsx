@@ -115,11 +115,13 @@ export function MenuRow({
 export function CanvasToolbarNav({
   label,
   hiddenOnPhone,
+  raised,
   above,
   children,
 }: {
   label: string;
   hiddenOnPhone: boolean;
+  raised?: boolean;
   above?: ReactNode;
   children: ReactNode;
 }) {
@@ -128,6 +130,7 @@ export function CanvasToolbarNav({
       aria-label={label}
       className={cn(
         "pointer-events-none absolute bottom-3 z-200 flex -translate-x-1/2 flex-col items-center gap-2 transition-[left] duration-200 ease-out max-sm:bottom-16",
+        raised && "bottom-16",
         hiddenOnPhone && "max-md:hidden",
       )}
       style={{

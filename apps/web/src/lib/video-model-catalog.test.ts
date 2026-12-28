@@ -19,7 +19,6 @@ import { clampVideoParamsForModel } from "@/lib/generation-params";
 import { getModelDisplayName } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
 import { beginNodeFlowRun, createNodeFlowNode, createNodeFlowRun } from "@/lib/node-flow";
-import { createNodeFlowBatchQueue } from "@/lib/node-flow-batch-queue";
 import { planNodeFlowGroupExecution } from "@/lib/node-flow-group-execution";
 import { videoModelQuote } from "@/lib/node-flow-model-quote";
 import { previewNodeFlowRequest } from "@/lib/node-flow-quote";
@@ -247,9 +246,6 @@ test("delisted catalog models keep old Flow docs readable/savable and block paym
   assert.equal(previewNodeFlowRequest(doc, shot).microUsd, expected);
   assert.equal(planNodeFlowGroupExecution(doc, "g")?.totalMicroUsd, expected);
   assert.equal(planNodeFlowGroupExecution(doc, "g")?.canRun, true);
-  const queue = createNodeFlowBatchQueue(doc, ["shot"], 0);
-  assert.equal(queue.entries.length, 1);
-  assert.equal(queue.entries[0]?.approvedMicroUsd, expected);
 
   const run = createNodeFlowRun(doc, shot.id, PROJECT_ID);
   const docWithRun = beginNodeFlowRun(doc, run);
@@ -280,7 +276,6 @@ test("delisted catalog models keep old Flow docs readable/savable and block paym
   assert.equal(blocked?.canRun, false);
   assert.ok(blocked?.reasons.includes("unknownCost"));
   assert.equal(blocked?.steps[0]?.microUsd, null);
-  assert.equal(createNodeFlowBatchQueue(doc, ["shot"], 0).entries.length, 0);
 
   const source = createNodeFlowNode(
     "video",
@@ -317,10 +312,6 @@ test("delisted catalog models keep old Flow docs readable/savable and block paym
   assert.equal(previewNodeFlowRequest(doc, shot).microUsd, relistedQuote);
   assert.equal(planNodeFlowGroupExecution(doc, "g")?.canRun, true);
   assert.equal(planNodeFlowGroupExecution(doc, "g")?.totalMicroUsd, relistedQuote);
-  assert.equal(
-    createNodeFlowBatchQueue(doc, ["shot"], 0).entries[0]?.approvedMicroUsd,
-    relistedQuote,
-  );
   assert.equal(refreshVideoModelConfig(oldConfig).name, "Seedance Catalog Relisted");
 });
 

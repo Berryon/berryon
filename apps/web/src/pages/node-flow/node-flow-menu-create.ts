@@ -87,7 +87,7 @@ function revealCreatedNode(
 
 export function createNodeFlowStarterNode(
   editor: Pick<MenuEditor, "addNode" | "graph">,
-  type: "image" | "video",
+  type: NodeFlowNode["type"],
 ) {
   revealCreatedNode(editor.graph, editor.addNode(type));
 }
@@ -99,7 +99,6 @@ export function createNodeFlowMenuNode(
 ) {
   const { graph, menu, snapToGrid } = editor;
   if (!menu) return;
-  if (menu.variant === "rail") return editor.addNode(type);
   const anchor = snapNodeFlowPoint(
     menu.worldAnchor ?? graph.screenToFlowPosition(menu.point),
     snapToGrid,
