@@ -33,6 +33,7 @@ const unitTests = [
   "cloud-security-loader",
   "deepseek-prompt-moderation",
   "email-risk",
+  "fal-ai.angle",
   "fal-ai-utils",
   "fal-ai-video-utils",
   "fal-expand-image",
@@ -46,6 +47,7 @@ const unitTests = [
   "generation-output-moderation",
   "generation-prompt-policy",
   "generation-runtime-dispatch",
+  "generation-task-pricing.angle",
   "generation-task-result-compat",
   "generation-video-validation",
   "media-provider-coverage.property",
@@ -86,6 +88,7 @@ const unitTests = [
 ].map((name) => `src/lib/${name}.test.ts`);
 
 unitTests.push(
+  "src/routes/ai-images/angle.test.ts",
   "src/db/dev-preflight.test.ts",
   "src/lib/internal-media/video-storyboard.test.ts",
   "src/routes/agent/flow-media-views.test.ts",

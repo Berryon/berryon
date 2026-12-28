@@ -4,6 +4,7 @@ import { videoToolSchema } from "./edit-video";
 export { MAX_NODE_FLOW_PROMPT_LENGTH } from "./node-flow-base";
 
 import {
+  angleImageSchema,
   expandImageSchema,
   generateImageSchema,
   inpaintImageSchema,
@@ -295,6 +296,11 @@ export const nodeFlowImageEditSchema = z.discriminatedUnion("operation", [
     ...editFields,
     operation: z.literal("upscale"),
     input: upscaleImageSchema.strict(),
+  }),
+  z.strictObject({
+    ...editFields,
+    operation: z.literal("angle"),
+    input: angleImageSchema.strict(),
   }),
   z.strictObject({
     ...editFields,

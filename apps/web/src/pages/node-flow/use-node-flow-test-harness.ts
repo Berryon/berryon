@@ -12,7 +12,7 @@ import {
   applyNodeFlowTask,
   beginNodeFlowRun,
   createNodeFlowNode,
-  createNodeFlowRun,
+  createNodeFlowSubmission,
   editIdleNodeFlow,
   failNodeFlowSubmission,
   getNodeFlowRun,
@@ -78,7 +78,7 @@ export function setup({
   statusTasks = [],
   autosave = false,
   readProject,
-  createRun = createNodeFlowRun,
+  createRun = createNodeFlowSubmission,
   cancel = async () => ({ success: true, data: { tasks: [] } }),
   saveTimeoutMs,
 }: {
@@ -93,7 +93,7 @@ export function setup({
   statusTasks?: unknown[];
   autosave?: boolean;
   readProject?: () => Promise<{ name: string; canvasData: unknown }>;
-  createRun?: typeof createNodeFlowRun;
+  createRun?: typeof createNodeFlowSubmission;
   cancel?: (
     taskIds: string[],
   ) => Promise<
@@ -304,7 +304,7 @@ export function setup({
     beginNodeFlowRun,
     createNodeFlowNode,
     getNodeFlowRun,
-    createNodeFlowRun: createRun,
+    createNodeFlowSubmission: createRun,
     editIdleNodeFlow,
     failNodeFlowSubmission,
     isNodeFlowRunActive,

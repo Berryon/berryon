@@ -47,6 +47,7 @@ export const taskDetail = {
   errorEmpty: "无错误信息",
   labels: {
     upscale: "图片高清修复 {{factor}}",
+    angle: "多角度",
     bgRemove: "移除背景",
     vectorize: "转矢量",
     expand: "扩图",

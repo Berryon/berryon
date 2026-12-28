@@ -1,8 +1,10 @@
 import {
+  ANGLE_MODEL_ID,
   MAX_NODE_FLOW_PROMPT_LENGTH,
   NANO_BANANA_3_MODEL_ID,
   type NodeFlowImageDraft,
   type NodeFlowImageEdit,
+  TOOL_MODEL_REGISTRY,
 } from "@repo/shared";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,7 +13,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 const presets = {
-  angle: { aspectRatio: "auto", imageSize: "1K" },
   relight: { aspectRatio: "auto", imageSize: "1K" },
   storyboard: { aspectRatio: "16:9", imageSize: "2K" },
   turnaround: { aspectRatio: "3:2", imageSize: "2K" },
@@ -25,7 +26,7 @@ const angles = {
   right: [90, 0],
   back: [180, 0],
   high: [0, 60],
-  low: [0, -45],
+  low: [0, -30],
 } as const;
 const directions = ["topLeft", "above", "topRight", "left", "front", "right", "back"] as const;
 
@@ -33,18 +34,12 @@ export function buildImagePreset(
   id: Preset,
   t: import("i18next").TFunction<"nodeFlow">,
   {
-    horizontal = 45,
-    vertical = 0,
-    distance = 100,
     direction = "topLeft",
     temperature = 4500,
     strength = 70,
     description = "",
     draft,
   }: {
-    horizontal?: number;
-    vertical?: number;
-    distance?: number;
     direction?: (typeof directions)[number];
     temperature?: number;
     strength?: number;
@@ -53,29 +48,19 @@ export function buildImagePreset(
   },
 ) {
   const image = { model: NANO_BANANA_3_MODEL_ID, ...presets[id] };
-  const view = (Object.keys(angles) as (keyof typeof angles)[]).find(
-    (key) => angles[key][0] === horizontal && angles[key][1] === vertical,
-  );
   const prompt =
-    id === "angle"
-      ? t("aiEdit.anglePrompt", {
-          view: view ? t(`aiEdit.${view}`) : t("aiEdit.custom"),
-          horizontal,
-          vertical,
-          distance,
+    id === "relight"
+      ? t("aiEdit.relightPrompt", {
+          lighting:
+            description.trim() ||
+            t("aiEdit.lighting", {
+              direction: t(`aiEdit.${direction}`),
+              temperature,
+              strength,
+            }),
         })
-      : id === "relight"
-        ? t("aiEdit.relightPrompt", {
-            lighting:
-              description.trim() ||
-              t("aiEdit.lighting", {
-                direction: t(`aiEdit.${direction}`),
-                temperature,
-                strength,
-              }),
-          })
-        : (draft ?? t(`aiEdit.${id}Prompt`));
-  return { image, prompt, view };
+      : (draft ?? t(`aiEdit.${id}Prompt`));
+  return { image, prompt };
 }
 
 export function ImageRange({
@@ -128,26 +113,18 @@ export function useImagePreset(operation: NodeFlowImageEdit["operation"] | Prese
   const [strength, setStrength] = useState(70);
   const [description, setDescription] = useState("");
   const [drafts, setDrafts] = useState<Partial<Record<Preset, string>>>({});
-  if (!Object.hasOwn(presets, operation)) return null;
-  const id = operation as Preset;
-  const { image, prompt, view } = buildImagePreset(id, t, {
-    horizontal,
-    vertical,
-    distance,
-    direction,
-    temperature,
-    strength,
-    description,
-    draft: drafts[id],
-  });
-  const controls = (
-    <div className="grid min-w-0 content-center gap-3">
-      <div className="text-xs text-muted-foreground">
-        Nano Banana 3 · {image.imageSize} ·{" "}
-        {image.aspectRatio === "auto" ? t("aiEdit.auto") : image.aspectRatio}
-      </div>
-      {id === "angle" ? (
-        <>
+  if (operation === "angle") {
+    const view = (Object.keys(angles) as (keyof typeof angles)[]).find(
+      (key) => angles[key][0] === horizontal && angles[key][1] === vertical,
+    );
+    return {
+      angle: { horizontal, vertical, distance },
+      controls: (
+        <div className="grid min-w-0 content-center gap-3">
+          <div className="text-xs text-muted-foreground">
+            {TOOL_MODEL_REGISTRY[ANGLE_MODEL_ID].displayName}
+          </div>
+
           <div className="grid grid-cols-3 gap-1">
             {(Object.keys(angles) as (keyof typeof angles)[]).map((key) => (
               <Button
@@ -178,7 +155,7 @@ export function useImagePreset(operation: NodeFlowImageEdit["operation"] | Prese
             label={t("aiEdit.vertical")}
             value={vertical}
             onChange={setVertical}
-            min={-90}
+            min={-30}
             max={90}
             step={5}
             unit="°"
@@ -192,8 +169,26 @@ export function useImagePreset(operation: NodeFlowImageEdit["operation"] | Prese
             step={5}
           />
           <span className="text-xs text-muted-foreground">{t("aiEdit.angleHint")}</span>
-        </>
-      ) : id === "relight" ? (
+        </div>
+      ),
+    };
+  }
+  if (!Object.hasOwn(presets, operation)) return null;
+  const id = operation as Preset;
+  const { image, prompt } = buildImagePreset(id, t, {
+    direction,
+    temperature,
+    strength,
+    description,
+    draft: drafts[id],
+  });
+  const controls = (
+    <div className="grid min-w-0 content-center gap-3">
+      <div className="text-xs text-muted-foreground">
+        Nano Banana 3 · {image.imageSize} ·{" "}
+        {image.aspectRatio === "auto" ? t("aiEdit.auto") : image.aspectRatio}
+      </div>
+      {id === "relight" ? (
         <>
           <fieldset
             className="grid min-w-0 gap-3 disabled:opacity-50"

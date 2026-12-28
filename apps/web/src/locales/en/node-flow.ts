@@ -862,11 +862,7 @@ export const nodeFlow = {
     horizontal: "Horizontal",
     vertical: "Vertical",
     distance: "Distance",
-    custom: "Custom",
-    angleHint:
-      "Positive angles move right or up. 100% keeps the original distance. The model estimates the viewpoint.",
-    anglePrompt:
-      "Create one new camera view of the reference subject ({{view}}). Orbit the camera around the stationary subject. Azimuth {{horizontal}}° from the front (positive to the right, negative to the left, ±180° behind). Elevation {{vertical}}° from eye level (positive above looking down, negative below looking up). Camera distance {{distance}}% of the original, same focal length. Keep identity, anatomy, pose, clothing, materials, lighting and scene fixed. Reconstruct unseen surfaces and background with consistent perspective. Single frame, no labels.",
+    angleHint: "Positive angles move the camera right or up. Below 100% moves it closer.",
     direction: "Light direction",
     topLeft: "Upper left",
     above: "Overhead",

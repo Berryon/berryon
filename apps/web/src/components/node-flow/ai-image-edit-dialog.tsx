@@ -45,6 +45,7 @@ const operations: Operation[] = [
   "expand",
   "repaint",
   "erase",
+  "angle",
   ...imagePresets,
 ];
 
@@ -89,7 +90,8 @@ export function FlowImageEditDialog({
   const [error, setError] = useState("");
   useLayoutEffect(() => () => pending.current?.abort(), []);
 
-  const preset = useImagePreset(operation);
+  const settings = useImagePreset(operation);
+  const preset = settings?.image ? settings : null;
   const masked = operation === "repaint" || operation === "erase";
   const dims = dimensions ?? source;
   const mask = getStudioMaskCapability(dims.width, dims.height);
@@ -115,6 +117,7 @@ export function FlowImageEditDialog({
           prompt: prompts.expand,
           option,
           preset,
+          angle: settings?.angle,
           billingEnabled,
         })
       : null;
@@ -252,13 +255,15 @@ export function FlowImageEditDialog({
               </Button>
             ))}
           </div>
-          <div className={preset ? "grid min-w-0 items-stretch gap-4 sm:grid-cols-2" : "contents"}>
+          <div
+            className={settings ? "grid min-w-0 items-stretch gap-4 sm:grid-cols-2" : "contents"}
+          >
             <div className="grid min-w-0 place-items-center rounded-xl bg-muted py-3">
               <div
                 className="relative outline outline-dashed outline-border [--preview-height:30dvh] max-sm:[--preview-height:15dvh]"
                 style={{
                   aspectRatio: width / height,
-                  width: `min(100%, calc(${preset ? "var(--preview-height)" : "44dvh"} * ${width / height}))`,
+                  width: `min(100%, calc(${settings ? "var(--preview-height)" : "44dvh"} * ${width / height}))`,
                 }}
               >
                 <CdnImage
@@ -333,7 +338,7 @@ export function FlowImageEditDialog({
                 )}
               </div>
             </div>
-            {preset?.controls}
+            {settings?.controls}
           </div>
           {masked && (
             <div className="flex flex-wrap items-center gap-2">

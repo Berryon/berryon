@@ -67,6 +67,7 @@ function getOperationLabel(
   if (type === "video_generate") return "text-to-video";
   if (!tagged) return "text-to-image";
   if (tagged.operation === "upscale") return "upscale";
+  if (tagged.operation === "angle") return "angle";
   if (tagged.operation === "bg_remove") return "remove-background";
   if (tagged.operation === "vectorize") return "vectorize";
   if (tagged.operation === "decompose") return "decompose";
@@ -105,6 +106,8 @@ function getAiImageLabels(
       model: providerModel,
     };
   }
+  if (tagged.operation === "angle")
+    return { prompt: "Multi-angle", negativePrompt: null, model: providerModel };
   if (tagged.operation === "expand" || tagged.operation === "inpaint") {
     return {
       prompt: tagged.payload.prompt || "Expand image",

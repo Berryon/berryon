@@ -47,6 +47,7 @@ export function getGenerationTaskProvider(params: ProviderRoutingParams): {
   const registeredProvider = isCatalogVideoModelId(params.providerModel)
     ? "apimart"
     : (params.taskType === "image_upscale" && params.providerModel !== "nano-banana-3") ||
+        params.taskType === "image_angle" ||
         params.taskType === "image_background_remove" ||
         params.taskType === "image_vectorize" ||
         params.taskType === "image_expand"

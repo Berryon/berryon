@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildNodeFlowSubmission,
   createNodeFlowDocument,
   type FlowMediaEdit,
+  flowMediaEditSchema,
   flowMediaOperations,
   nodeFlowDocumentSchema,
   nodeFlowImageEditSchema,
   nodeFlowVideoEditSchema,
+  planNodeFlowGroupExecution,
+  previewNodeFlowRequest,
   type RequestFlowMediaAction,
   VIDEO_UPSCALE_MODEL,
 } from "@repo/shared";
@@ -17,6 +21,7 @@ import { prepareFlowMedia } from "./flow-agent-media";
 import { beginNodeFlowRun, createNodeFlowNode } from "./node-flow";
 import { getFlowAgentNodeRevision } from "./node-flow-agent-graph";
 import { prepareNodeFlowImageEdit } from "./node-flow-image-operation";
+import { distanceToZoom } from "./node-flow-media-requests";
 
 const i18n = createInstance();
 await i18n.init({ lng: "en", resources: { en: { nodeFlow } } });
@@ -136,4 +141,68 @@ test("an interrupted image probe cannot produce a late budget approval", async (
   );
   controller.abort();
   assert.ok("error" in (await pending));
+});
+
+test("camera distance maps near, normal and far to the fal zoom range", () => {
+  assert.deepEqual([50, 75, 100, 150, 200].map(distanceToZoom), [10, 7.5, 5, 2.5, 0]);
+});
+test("an approved camera edit round-trips through the shared server planner", async () => {
+  const edit = { operation: "angle", nodeId: "image", horizontal: -45, vertical: 30 } as const;
+  for (const vertical of [-31, 91]) {
+    assert.equal(flowMediaEditSchema.safeParse({ ...edit, vertical }).success, false);
+    assert.ok(
+      "error" in (await prepareFlowMedia(document, action({ ...edit, vertical }), options)),
+    );
+  }
+  const proposal = await prepareFlowMedia(document, action(edit), options);
+  assert.ok("items" in proposal);
+  const { request, title } = proposal.items[0];
+  assert.deepEqual(request, {
+    kind: "image-edit",
+    operation: "angle",
+    approvedMicroUsd: 42000,
+    input: {
+      projectId,
+      imageData: document.nodes[0].media?.url,
+      horizontal: -45,
+      vertical: 30,
+      zoom: 5,
+    },
+  });
+  const { graph, run } = prepareNodeFlowImageEdit(
+    { ...document, nodes: document.nodes.slice(0, 1) },
+    "angle",
+    projectId,
+    {
+      sourceId: "image",
+      title,
+      request,
+      onInsert: () => {},
+    },
+  );
+  const doc = nodeFlowDocumentSchema.parse(beginNodeFlowRun(graph, run));
+  doc.runs[0].status = "failed";
+  const target = doc.nodes.find((n) => n.id === "angle")!;
+  const plan = planNodeFlowGroupExecution(doc, { id: "rerun", title: "Angle", nodeIds: ["angle"] });
+  assert.ok(plan);
+  assert.equal(plan.canRun, true, JSON.stringify(plan.reasons));
+  assert.equal(plan.totalMicroUsd, 42000);
+  assert.equal(previewNodeFlowRequest(doc, target).microUsd, 42000);
+  assert.deepEqual(
+    buildNodeFlowSubmission(doc, "angle", projectId, crypto.randomUUID()).request,
+    request,
+  );
+  assert.deepEqual(
+    buildNodeFlowSubmission(doc, "angle", projectId, crypto.randomUUID(), false).request,
+    { ...request, approvedMicroUsd: 0 },
+  );
+  assert.deepEqual(
+    prepareNodeFlowImageEdit(doc, "angle", projectId, { retryId: run.id }).run.request,
+    request,
+  );
+  doc.edges = [];
+  assert.throws(
+    () => buildNodeFlowSubmission(doc, "angle", projectId, crypto.randomUUID()),
+    /missingReference/,
+  );
 });

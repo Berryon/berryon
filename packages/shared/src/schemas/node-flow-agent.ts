@@ -133,9 +133,16 @@ export const flowMediaEditSchema = z.object({
     .describe("Extend by 2, 3, 5, 8, 10, 15, 20, 30 or 45 seconds. Default 5."),
   horizontal: z
     .number()
+    .min(-180)
+    .max(180)
     .nullish()
     .describe("Angle: degrees from -180 to 180, left -90, right 90, back 180."),
-  vertical: z.number().nullish().describe("Angle: degrees from -90 to 90, high 60, low -45."),
+  vertical: z
+    .number()
+    .min(-30)
+    .max(90)
+    .nullish()
+    .describe("Angle: degrees from -30 to 90, high 60, low -30."),
 });
 export type FlowMediaEdit = z.infer<typeof flowMediaEditSchema>;
 

@@ -120,6 +120,7 @@ interface CreateTaskRunnerOptions {
     | "inpaintImage"
     | "decomposeImage"
   > & {
+    angleImage?: IAIService["angleImage"];
     vectorizeImage?: IAIService["vectorizeImage"];
   };
   r2Service: Pick<
@@ -494,6 +495,17 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                   task.providerModel === "gpt-image-2-official"
                     ? "gpt-image-2-official"
                     : "nano-banana-3",
+                onProviderRequestId: providerRequest.record,
+              });
+              return { images: [result], totalDurationMs: result.durationMs };
+            }
+
+            if (tagged.operation === "angle") {
+              if (!options.aiService.angleImage)
+                throw new Error("Multi-angle service is not configured");
+              await authorizeDispatch();
+              const result = await options.aiService.angleImage({
+                ...tagged.payload,
                 onProviderRequestId: providerRequest.record,
               });
               return { images: [result], totalDurationMs: result.durationMs };

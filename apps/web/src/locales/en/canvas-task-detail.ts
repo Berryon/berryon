@@ -47,6 +47,7 @@ export const taskDetail = {
   errorEmpty: "No error details available",
   labels: {
     upscale: "HD Restore {{factor}}",
+    angle: "Multi-angle",
     bgRemove: "Remove background",
     vectorize: "Vectorize",
     expand: "Expand image",

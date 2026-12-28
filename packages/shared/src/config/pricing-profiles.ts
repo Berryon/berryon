@@ -59,6 +59,7 @@ export type PricingProfileId =
   | "image-edit"
   | "image-layerize"
   | "image-bria-delayer"
+  | "image-angle"
   | "image-expand"
   | "video-upscale"
   | "image-upscale"
@@ -570,6 +571,7 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     id: "image-layerize",
     baseMicroUsd: listUsd(0.03375 * 17),
   },
+  "image-angle": { id: "image-angle", baseMicroUsd: listUsd(0.035) },
   // Expand uses Flux 2 Pro Outpaint. The real quote is output-MP based in
   // quoteExpandMicroUsd(); this flat value is the 1MP price.
   "image-expand": {

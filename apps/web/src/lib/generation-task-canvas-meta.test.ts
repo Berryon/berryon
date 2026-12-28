@@ -305,6 +305,25 @@ test("functional tool tasks emit capability labels instead of underlying vendor 
   );
   assert.equal(bgRemove.modelName, "Remove background");
 
+  const angle = buildPlaceholderOptionsFromTask(
+    makeTask({
+      providerModel: "fal-ai/qwen-image-edit-2511-multiple-angles",
+      requestPayload: {
+        operation: "angle",
+        payload: {
+          projectId: PROJECT_ID,
+          imageData: "https://img.berryon.ai/orig.png",
+          horizontal: -45,
+          vertical: 30,
+          zoom: 5,
+          outputSize: { width: 1312, height: 752 },
+        },
+      },
+    }),
+    0,
+  );
+  assert.equal(angle.modelName, "Qwen Image Edit 2511 Multiple Angles");
+  assert.equal(angle.prompt, "Multi-angle");
   const expand = buildPlaceholderOptionsFromTask(
     makeTask({
       providerModel: "fal-ai/flux-2-pro/outpaint",

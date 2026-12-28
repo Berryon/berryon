@@ -52,6 +52,7 @@ export function TaskPreviewDialog({
   const title = task
     ? getGenerationTaskTitle(task, {
         upscale: (factor) => t("rail.taskDetail.labels.upscale", { factor }),
+        angle: t("rail.taskDetail.labels.angle"),
         bgRemove: t("rail.taskDetail.labels.bgRemove"),
         vectorize: t("rail.taskDetail.labels.vectorize"),
         expand: t("rail.taskDetail.labels.expand"),

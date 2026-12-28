@@ -1020,6 +1020,34 @@ function editIntent(approvedMicroUsd: number) {
   };
 }
 
+test("an approved angle card freezes its cap and a new group attempt uses the group's ceiling", async () => {
+  const imageEdit = {
+    ...editIntent(42000),
+    request: {
+      kind: "image-edit" as const,
+      operation: "angle" as const,
+      approvedMicroUsd: 42000,
+      input: {
+        projectId,
+        imageData: "https://img.berryon.ai/reference.png",
+        horizontal: -90,
+        vertical: -30,
+        zoom: 5,
+      },
+    },
+  };
+  const first = setup();
+  await first.render().run("angle", { imageEdit, approvedMicroUsd: 42000, check: () => null });
+  assert.deepEqual(first.submittedInputs, [imageEdit.request]);
+  assert.deepEqual(first.submittedCaps, [42000]);
+  const doc = first.snapshots[0];
+  doc.runs[0].status = "failed";
+  const next = setup({ initialDocument: doc });
+  await next.render().run("angle", { approvedMicroUsd: 40000, check: () => null });
+  assert.deepEqual(next.submittedCaps, [40000]);
+  assert.deepEqual(next.submittedInputs, [{ ...imageEdit.request, approvedMicroUsd: 40000 }]);
+});
+
 test("concurrent edit clicks and recovery after lost responses preserve one paid key and frozen cap", async () => {
   await fc.assert(
     fc.asyncProperty(

@@ -27,7 +27,7 @@ import {
 import {
   applyNodeFlowTask,
   beginNodeFlowRun,
-  createNodeFlowRun,
+  createNodeFlowSubmission,
   editIdleNodeFlow,
   failNodeFlowSubmission,
   getNodeFlowRun,
@@ -697,7 +697,16 @@ export function useNodeFlow(
             let builtAttempt: NodeFlowSubmission;
             let graph = value;
             const build = (latest: NodeFlowDocument, id?: string) => {
-              if (!approval.imageEdit) return createNodeFlowRun(latest, nodeId, projectId, id);
+              if (!approval.imageEdit) {
+                const run = createNodeFlowSubmission(latest, nodeId, projectId, id);
+                if (
+                  run.request.kind === "image-edit" &&
+                  run.request.operation === "angle" &&
+                  approval.approvedMicroUsd !== undefined
+                )
+                  run.request.approvedMicroUsd = approval.approvedMicroUsd;
+                return run;
+              }
               const prepared = prepareNodeFlowImageEdit(
                 latest,
                 nodeId,

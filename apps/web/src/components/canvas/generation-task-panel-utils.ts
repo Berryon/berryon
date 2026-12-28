@@ -81,6 +81,7 @@ export function getGenerationTaskTitle(
   task: Pick<GenerationTaskSummary, "type" | "requestPayload">,
   copy: {
     upscale: (factor: string) => string;
+    angle: string;
     bgRemove: string;
     vectorize?: string;
     expand: string;
@@ -93,6 +94,7 @@ export function getGenerationTaskTitle(
   try {
     const tagged = extractImageTaskPayload(task.requestPayload);
     if (tagged.operation === "upscale") return copy.upscale(tagged.payload.upscaleFactor);
+    if (tagged.operation === "angle") return copy.angle;
     if (tagged.operation === "bg_remove") return copy.bgRemove;
     if (tagged.operation === "vectorize") return copy.vectorize ?? "Vectorize";
     if (tagged.operation === "expand") return tagged.payload.prompt || copy.expand;

@@ -38,7 +38,7 @@ const supported = {
   "remove-background": "No parameters.",
   upscale: "factor: image 2 or 4, video 2, 3 or 4 within output size limits.",
   expand: `factor: ${EXPAND_SCALE_OPTIONS.join(", ")}. aspectRatio: ${EXPAND_RATIO_OPTIONS.join(", ")}. Optional prompt up to 2000 characters.`,
-  angle: "horizontal: -180 to 180, vertical: -90 to 90.",
+  angle: "horizontal: -180 to 180, vertical: -30 to 90.",
   relight: "Optional prompt up to 300 characters.",
   storyboard: "Nine shots. No parameters.",
   turnaround: "Three views. No parameters.",
@@ -154,7 +154,8 @@ async function priceEdit(
       !scale ||
       !ratio ||
       Math.abs(horizontal ?? 0) > 180 ||
-      Math.abs(vertical ?? 0) > 90 ||
+      (vertical ?? 0) < -30 ||
+      (vertical ?? 0) > 90 ||
       (operation === "relight" && prompt.length > 300)
     )
       return invalid();
@@ -170,11 +171,12 @@ async function priceEdit(
         : [];
     const option = choices.find((o) => o.value === `seedvr-x${factor ?? 2}`);
     const preset =
-      operation === "upscale" || operation === "remove-background" || operation === "expand"
+      operation === "upscale" ||
+      operation === "remove-background" ||
+      operation === "expand" ||
+      operation === "angle"
         ? null
         : buildImagePreset(operation, t, {
-            horizontal: horizontal ?? undefined,
-            vertical: vertical ?? undefined,
             description: prompt,
           });
     const request = buildImageEdit({
@@ -184,6 +186,10 @@ async function priceEdit(
       prompt,
       option,
       preset,
+      angle:
+        operation === "angle"
+          ? { horizontal: horizontal ?? 45, vertical: vertical ?? 0, distance: 100 }
+          : undefined,
       billingEnabled,
     });
     if (

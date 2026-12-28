@@ -51,6 +51,7 @@ export type FixedOperationPricingId =
   | "image-edit"
   | "image-layerize"
   | "image-bria-delayer"
+  | "image-angle"
   | "image-expand"
   | "image-upscale"
   | "image-vectorize"

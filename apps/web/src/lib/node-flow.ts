@@ -220,8 +220,20 @@ export function createNodeFlowRun(
   document: NodeFlowDocument,
   nodeId: string,
   projectId: string,
-  id: string = crypto.randomUUID(),
+  id?: string,
 ): NodeFlowSubmission & NodeFlowRun {
+  const run = createNodeFlowSubmission(document, nodeId, projectId, id);
+  if (run.request.kind !== "image" && run.request.kind !== "video")
+    throw new Error("unsupportedNodeType");
+  return { ...run, request: run.request };
+}
+
+export function createNodeFlowSubmission(
+  document: NodeFlowDocument,
+  nodeId: string,
+  projectId: string,
+  id: string = crypto.randomUUID(),
+): NodeFlowSubmission {
   const run = buildNodeFlowSubmission(document, nodeId, projectId, id, !env.VITE_SELF_HOST_MODE);
   assertNodeFlowCapacity(beginNodeFlowRun(document, run));
   return run;
