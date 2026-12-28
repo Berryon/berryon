@@ -8,6 +8,7 @@ import {
   agentSteeringAppliedSchema,
   type EditFlowAction,
   type FlowAgentEditResult,
+  type RequestFlowMediaAction,
   type RequestFlowRunAction,
 } from "@repo/shared";
 import { toast } from "sonner";
@@ -48,13 +49,17 @@ export interface CanvasActionAck {
   flowResult?: FlowAgentEditResult;
 }
 
+interface FlowResponse {
+  success: boolean;
+  error?: string;
+  result: FlowAgentEditResult;
+}
 export interface FlowAgentHost {
   projectId: string;
-  execute: (action: EditFlowAction | RequestFlowRunAction) => {
-    success: boolean;
-    error?: string;
-    result: FlowAgentEditResult;
-  };
+  execute: (
+    action: EditFlowAction | RequestFlowRunAction | RequestFlowMediaAction,
+    isActive?: () => boolean,
+  ) => FlowResponse | Promise<FlowResponse>;
 }
 
 export interface AgentStreamRequest {
@@ -190,11 +195,18 @@ export async function processSSEEvent(
       const parsed = agentActionSchema.safeParse(readOptionalData(data));
       if (!parsed.success || parsed.data._type === "message") break;
       const action = parsed.data;
-      if (action._type === "edit_flow" || action._type === "request_flow_run") {
+      if (
+        action._type === "edit_flow" ||
+        action._type === "request_flow_run" ||
+        action._type === "request_flow_media"
+      ) {
         const { runId, projectId, toolCallId } = action;
         if (!options.flow || options.flow.projectId !== projectId)
           return { runId, projectId, toolCallId, success: false, error: "Canvas is not open" };
-        const { success, error, result } = options.flow.execute(action);
+        const { success, error, result } = await options.flow.execute(
+          action,
+          () => !options.request || store.isActiveRequest(projectId, options.request.requestId),
+        );
         return { runId, projectId, toolCallId, success, error, flowResult: result };
       }
       if (!editor) break;

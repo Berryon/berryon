@@ -583,8 +583,14 @@ export function formatFlowRunReport(
   report: FlowAgentRunReport,
   nameNode: (nodeId: string) => string = () => "",
 ): string {
-  const nodes = report.nodes.map(({ nodeId, title, result, error }) =>
-    [nameNode(nodeId), JSON.stringify(title), result, error && `error=${JSON.stringify(error)}`]
+  const nodes = report.nodes.map(({ nodeId, title, result, error, operation }) =>
+    [
+      nameNode(nodeId),
+      operation && `media edit ${operation}`,
+      JSON.stringify(title),
+      result,
+      error && `error=${JSON.stringify(error)}`,
+    ]
       .filter(Boolean)
       .join(" "),
   );

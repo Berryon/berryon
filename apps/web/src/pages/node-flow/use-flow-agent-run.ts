@@ -19,14 +19,17 @@ import {
 } from "@/lib/flow-agent-run";
 import { findChangedFlowAgentNodes } from "@/lib/node-flow-agent-graph";
 import type { NodeFlowGroupExecutionRunnerResult } from "@/lib/node-flow-group-execution-runner";
+import { useFlowAgentMedia } from "./use-flow-agent-media";
 import type { useFlowRunFeed } from "./use-flow-server-runs";
 import type { useNodeFlow } from "./use-node-flow";
+import type { NodeFlowEditor } from "./use-node-flow-editor";
 import {
   type NodeFlowGroupExecutionArgs,
   useNodeFlowGroupExecution,
 } from "./use-node-flow-group-execution";
 
 export function useFlowAgentRun({
+  recordImageEdit,
   flow,
   feed,
   availableMicroUsd,
@@ -34,6 +37,7 @@ export function useFlowAgentRun({
 }: Pick<NodeFlowGroupExecutionArgs, "availableMicroUsd" | "billingEnabled"> & {
   flow: ReturnType<typeof useNodeFlow>;
   feed?: ReturnType<typeof useFlowRunFeed>;
+  recordImageEdit?: NodeFlowEditor["recordImageEdit"];
 }) {
   const { t } = useTranslation("nodeFlow");
   const [request, setRequest] = useState<FlowAgentRunRequest | null>(null);
@@ -95,6 +99,19 @@ export function useFlowAgentRun({
     budget.current = value;
     setAutoBudget(value);
   };
+
+  const media = useFlowAgentMedia({
+    flow,
+    recordImageEdit,
+    billingEnabled,
+    availableMicroUsd,
+    onReport: setReport,
+    reserve: (total) => {
+      if (hold.current || budget.current === null || total > budget.current) return false;
+      setAutoBudgetMicroUsd(budget.current - total);
+      return true;
+    },
+  });
 
   const submit = (action: RequestFlowRunAction) => {
     if (live.current.running || hold.current || (feed && !feed.list))
@@ -211,6 +228,7 @@ export function useFlowAgentRun({
   }, [autoStart, plan, request, start, resolveStart]);
 
   return {
+    media,
     request: accepted ? null : request,
     server,
     serverRuns,

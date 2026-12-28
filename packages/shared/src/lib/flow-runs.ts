@@ -24,7 +24,16 @@ function hash(value: string): string {
 }
 
 export function getFlowAgentNodeRevision(node: NodeFlowNode): string {
-  return hash(canonicalFlowValue([node.type, node.title, node.text, node.draft]));
+  return hash(
+    canonicalFlowValue([
+      node.type,
+      node.title,
+      node.text,
+      node.draft,
+      node.media?.id,
+      node.media?.url,
+    ]),
+  );
 }
 
 export function flowProposalKey(action: Pick<RequestFlowRunAction, "runId" | "toolCallId">) {

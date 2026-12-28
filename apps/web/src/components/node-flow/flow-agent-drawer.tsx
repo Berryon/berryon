@@ -17,6 +17,7 @@ import { useCostLabel } from "@/lib/billing-display";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import type { FlowAgentRunController } from "@/pages/node-flow/use-flow-agent-run";
 import type { NodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
+import { FlowAgentMediaCard } from "./flow-agent-media-card";
 import { FlowAgentRunCard } from "./flow-agent-run-card";
 import { flowAgentUndoGroup, useFlowAgentChat } from "./use-flow-agent-chat";
 import { nodeFlowWheelGuard } from "./wheel-guard";
@@ -61,7 +62,7 @@ export function NodeFlowAgentDrawer({
   // biome-ignore lint/correctness/useExhaustiveDependencies: new content is the scroll trigger
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight });
-  }, [open, lastMessage?.id, lastMessage?.segments, chat.error, run.request]);
+  }, [open, lastMessage?.id, lastMessage?.segments, chat.error, run.request, run.media?.batch]);
 
   if (!open) return null;
 
@@ -109,6 +110,7 @@ export function NodeFlowAgentDrawer({
       type !== "edit_flow" &&
       type !== "read_flow" &&
       type !== "list_models" &&
+      type !== "edit_media" &&
       type !== "run_nodes"
     )
       return null;
@@ -214,10 +216,11 @@ export function NodeFlowAgentDrawer({
         })}
         <FlowAgentRunCard
           run={run}
-          disabled={locked}
+          disabled={locked || run.media?.busy}
           working={chat.working}
           onContinue={chat.continueRun}
         />
+        {run.media && <FlowAgentMediaCard media={run.media} disabled={locked || run.running} />}
         {chat.error && (
           <div role="alert" className="nf-flow-agent-alert" data-kind={chat.error.kind}>
             <span>

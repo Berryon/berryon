@@ -430,3 +430,30 @@ it("checks likely language drift on plain replies and silent questions without r
   ).toBe("RESPONSE_LANGUAGE_MISMATCH");
   expect(review).toHaveBeenCalledTimes(2);
 });
+
+it("requires the matching media result, never the approval proposal, for completion", async () => {
+  const evidence = actionEvidence([
+    {
+      type: "action",
+      action: { type: "edit_media", status: "success", toolCallId: "proposal", label: "Edit" },
+    },
+    {
+      type: "flow_run",
+      nodes: [
+        { nodeId: "a", title: "Shot 1", operation: "angle", result: "succeeded" },
+        { nodeId: "b", title: "Shot 2", operation: "angle", result: "failed", error: "Busy" },
+      ],
+    },
+  ]);
+  expect(evidence.map((item) => item.id)).toEqual(["media:0", "media:1"]);
+  for (const evidenceId of ["media:0", "media:1", "tool:proposal"]) {
+    const result = await reviewStep(
+      { ...empty, evidence, reply: "Changed the camera angle." },
+      async () => ({
+        ...verdict,
+        claims: [{ kind: "completion" as const, action: "edit_media", evidenceId }],
+      }),
+    );
+    expect(result).toBe(evidenceId === "media:0" ? null : "COMPLETION_CLAIM_WITHOUT_TOOL");
+  }
+});

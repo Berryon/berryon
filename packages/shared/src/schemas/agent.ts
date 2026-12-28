@@ -15,6 +15,7 @@ import {
   editFlowActionSchema,
   flowAgentEditResultSchema,
   flowAgentRunReportSchema,
+  requestFlowMediaActionSchema,
   requestFlowRunActionSchema,
 } from "./node-flow-agent";
 
@@ -256,6 +257,7 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
   updateScriptActionSchema,
   editFlowActionSchema,
   requestFlowRunActionSchema,
+  requestFlowMediaActionSchema,
 ]);
 
 // --- Action status schema (SSE action_status events) ---

@@ -70,6 +70,7 @@ const TOOL_ONLY_COMPLETION_MESSAGES: Record<string, string> = {
   select_shape: "The element is selected.",
   update_script: "The script is updated.",
   edit_flow: "The canvas is updated.",
+  edit_media: "Media edit prepared.",
   run_nodes: "The generation request is on the card.",
 };
 const TOOL_ONLY_COMPLETION_MESSAGES_ZH: Record<string, string> = {
@@ -80,6 +81,7 @@ const TOOL_ONLY_COMPLETION_MESSAGES_ZH: Record<string, string> = {
   select_shape: "元素已选中。",
   update_script: "文字卡片已更新。",
   edit_flow: "画布已更新。",
+  edit_media: "已准备好素材编辑请求。",
   run_nodes: "生成请求已放到确认卡上。",
 };
 

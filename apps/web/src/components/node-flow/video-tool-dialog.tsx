@@ -6,9 +6,9 @@ import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { ApiError, quietApi, unwrap } from "@/lib/api";
+import { ApiError } from "@/lib/api";
 import { useCostLabel } from "@/lib/billing-display";
-import { submitGenerationCommand } from "@/lib/generation-command-headers";
+import { buildVideoEdit, quoteVideoTool } from "@/lib/node-flow-media-requests";
 import type { SubmitMediaEdit } from "./context";
 import { useNodeFlowDialogReturnFocus } from "./dialog-return-focus";
 
@@ -44,15 +44,7 @@ export function VideoToolDialog({
   useLayoutEffect(() => () => pending.current?.abort(), []);
   const quote = useQuery({
     queryKey: ["video-tool-quote", projectId, videoUrl, tool],
-    queryFn: ({ signal }) =>
-      submitGenerationCommand((headers) =>
-        unwrap(
-          quietApi.api["ai-images"]["edit-video"].quote.$post(
-            { json: { projectId, videoUrl, tool } },
-            { headers, init: { signal } },
-          ),
-        ),
-      ),
+    queryFn: ({ signal }) => quoteVideoTool(projectId, videoUrl, tool, signal),
     retry: false,
     refetchOnWindowFocus: false,
     gcTime: 0,
@@ -76,20 +68,10 @@ export function VideoToolDialog({
     setBusy(true);
     setFailed(false);
     try {
-      const input = choice.input;
       const inserted = await onSubmit(
         nodeId,
         t(`videoTools.${tool}`),
-        {
-          kind: "video-edit",
-          approvedMicroUsd: choice.approvedMicroUsd,
-          input:
-            input.tool === "edit"
-              ? { ...input, prompt: prompt.trim(), referenceImages: refs }
-              : input.tool === "extend"
-                ? { ...input, prompt: prompt.trim() || input.prompt }
-                : input,
-        },
+        buildVideoEdit(choice, prompt, refs),
         controller.signal,
       );
       if (inserted && !controller.signal.aborted) onClose();

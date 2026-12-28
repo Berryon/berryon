@@ -7,7 +7,7 @@ import type {
   RequestFlowRunAction,
 } from "@repo/shared";
 import { flowProposalKey } from "@repo/shared";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
@@ -259,6 +259,59 @@ describe("POST /flow/chat", () => {
     ]);
   });
 
+  it("ends a scripted media edit on a single approval without generating", async () => {
+    const { model, post } = createApp(() => ({
+      id: "media",
+      name: "edit_media",
+      input: {
+        edits: [
+          { nodeId: "n1", operation: "remove-background", seconds: null },
+          { nodeId: "n2", operation: "turnaround", factor: null },
+        ],
+        followUp: null,
+      },
+    }));
+    const mediaGraph = {
+      ...graph,
+      nodes: graph.nodes.map((node) => ({
+        ...node,
+        mediaUrl: "https://img.berryon.ai/source.png",
+      })),
+    };
+    const { actions } = await drive(
+      post,
+      await post("/chat", {
+        ...body("Cut out shot 2 and make a three-view for shot 3"),
+        graph: mediaGraph,
+      }),
+      () => ({
+        success: true,
+        flowResult: {
+          created: {},
+          graph: mediaGraph,
+          run: { state: "awaiting_approval", nodeIds: ["node-2", "node-3"], totalMicroUsd: 100000 },
+        },
+      }),
+    );
+    expect(actions).toMatchObject([
+      {
+        _type: "request_flow_media",
+        edits: [
+          { nodeId: "node-2", operation: "remove-background" },
+          { nodeId: "node-3", operation: "turnaround" },
+        ],
+      },
+    ]);
+    expect(model.doStreamCalls).toHaveLength(1);
+    const stored = await db
+      .select()
+      .from(agentMessages)
+      .where(eq(agentMessages.projectId, projectId));
+    expect(JSON.stringify(stored.map((message) => message.content))).toContain(
+      "Approve the edits to Shot 2, Shot 3",
+    );
+  });
+
   it("ends the turn with a server-written notice once a run is requested", async () => {
     const { model, post } = createApp(() => ({
       id: "run",
@@ -413,6 +466,28 @@ describe("POST /flow/chat", () => {
         .update(agentMessages)
         .set({ content: message.content })
         .where(eq(agentMessages.id, id));
+      const editReport = {
+        type: "flow_run",
+        nodes: [
+          {
+            nodeId: "node-3",
+            title: "Upscale",
+            operation: "upscale",
+            result: "failed",
+            error: "x",
+          },
+        ],
+      };
+      const edited = await post("/chat", {
+        projectId,
+        graph,
+        clientSubmissionId: randomUUID(),
+        runReport: editReport,
+      });
+      expect(edited.status).toBe(200);
+      await edited.text();
+      model.doStreamCalls.pop();
+      await db.delete(agentMessages).where(sql`content->0->'nodes'->0->>'operation' is not null`);
       const responses = await Promise.all([send(), send()]);
       const bodies = await Promise.all(responses.map((r) => r.text()));
       expect(bodies.filter((b) => b.includes('"duplicate":true'))).toHaveLength(1);

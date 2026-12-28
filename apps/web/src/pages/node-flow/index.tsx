@@ -194,6 +194,7 @@ function NodeFlowEditor({
   );
   const agentRun = useFlowAgentRun({
     feed,
+    recordImageEdit: editor.recordImageEdit,
     flow,
     availableMicroUsd: billingEnabled ? account?.balanceMicroUsd : undefined,
     billingEnabled,

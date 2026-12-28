@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BERRYON_ACCOUNT_LIMITS } from "../config/plans";
 
 const MAX_FLOW_AGENT_TEXT = 12_000;
 const nodeRefSchema = z.string().trim().min(1).max(128);
@@ -94,6 +95,58 @@ export const requestFlowRunActionSchema = z.object({
 });
 export type RequestFlowRunAction = z.infer<typeof requestFlowRunActionSchema>;
 
+export const MAX_FLOW_MEDIA_EDITS = BERRYON_ACCOUNT_LIMITS.maxActiveGenerationTasks;
+export const flowMediaOperations = [
+  "remove-background",
+  "upscale",
+  "expand",
+  "angle",
+  "relight",
+  "storyboard",
+  "turnaround",
+  "extend",
+  "edit",
+] as const;
+
+export const flowMediaEditSchema = z.object({
+  nodeId: nodeRefSchema,
+  operation: z.enum(flowMediaOperations),
+  prompt: z
+    .string()
+    .trim()
+    .max(4000)
+    .nullish()
+    .describe(
+      "Required instruction for video edit. Optional continuation, expansion or lighting description.",
+    ),
+  factor: z
+    .number()
+    .nullish()
+    .describe("Upscale: image 2 or 4, video 2, 3 or 4. Expand: 1, 1.25, 1.5 or 2."),
+  aspectRatio: z
+    .string()
+    .nullish()
+    .describe("Expand: original, 1:1, 3:4, 2:3, 9:16, 4:3, 3:2, 16:9, 4:5 or 5:4."),
+  seconds: z
+    .number()
+    .nullish()
+    .describe("Extend by 2, 3, 5, 8, 10, 15, 20, 30 or 45 seconds. Default 5."),
+  horizontal: z
+    .number()
+    .nullish()
+    .describe("Angle: degrees from -180 to 180, left -90, right 90, back 180."),
+  vertical: z.number().nullish().describe("Angle: degrees from -90 to 90, high 60, low -45."),
+});
+export type FlowMediaEdit = z.infer<typeof flowMediaEditSchema>;
+
+export const requestFlowMediaActionSchema = requestFlowRunActionSchema
+  .omit({ nodeIds: true, regenerate: true, automaticRedo: true })
+  .extend({
+    _type: z.literal("request_flow_media"),
+    edits: z.array(flowMediaEditSchema).min(1).max(MAX_FLOW_MEDIA_EDITS),
+  });
+export type RequestFlowMediaAction = z.infer<typeof requestFlowMediaActionSchema>;
+
 export const flowAgentRunReceiptSchema = z.object({
   state: z.enum(["awaiting_approval", "started"]),
   nodeIds: z.array(nodeRefSchema).min(1).max(50),
@@ -113,6 +166,7 @@ export const flowAgentRunReportSchema = z.object({
         nodeId: nodeRefSchema,
         title: z.string().max(255),
         result: z.enum(FLOW_AGENT_RUN_RESULTS),
+        operation: z.enum(flowMediaOperations).optional(),
         error: z.string().max(500).optional(),
       }),
     )

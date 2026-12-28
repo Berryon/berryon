@@ -25,7 +25,7 @@ export class FlowGraphSession {
 
   constructor(
     private graph: FlowAgentGraph,
-    private readonly report?: FlowAgentRunReport,
+    readonly report?: FlowAgentRunReport,
     readonly recordProposal?: (proposal: RequestFlowRunAction) => Promise<void>,
   ) {
     this.assignAliases();
