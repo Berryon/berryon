@@ -75,7 +75,7 @@ export interface AgentStreamRequest {
 }
 
 interface ProcessSSEEventOptions {
-  onAccepted?: (runId: string) => void;
+  onAccepted?: (runId: string, userMessageId?: string) => void;
   executeCanvasAction?: ExecuteCanvasAction;
   request?: AgentStreamRequest;
   requestGenerationClearance?: () => Promise<void>;
@@ -165,7 +165,12 @@ export async function processSSEEvent(
       if (!parsed || typeof parsed !== "object" || !("runId" in parsed)) break;
       if (options.request?.runId && parsed.runId !== options.request.runId) break;
       if (typeof parsed.runId !== "string" || !parsed.runId.trim()) break;
-      options.onAccepted?.(parsed.runId);
+      options.onAccepted?.(
+        parsed.runId,
+        "userMessageId" in parsed && typeof parsed.userMessageId === "string"
+          ? parsed.userMessageId
+          : undefined,
+      );
       store.setActiveRunId(parsed.runId);
       break;
     }

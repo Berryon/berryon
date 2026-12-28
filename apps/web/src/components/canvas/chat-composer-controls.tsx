@@ -8,13 +8,11 @@ import {
   ImagesIcon,
   PlusIcon,
   PuzzlePieceIcon,
-  SquareIcon,
   TextAaIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BerryOrbit } from "@/components/common/berryon-loader";
 import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
 import {
   DropdownMenu,
@@ -26,6 +24,7 @@ import {
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
+import { AgentComposerControls, AgentSendButton } from "./agent-composer-shell";
 import { ChatModeSwitch } from "./chat-mode-switch";
 import { ChatModelPreferences } from "./chat-model-preferences";
 import { DirectGenerationSettings } from "./direct-generation-settings";
@@ -105,128 +104,120 @@ export function ComposerControlRow({
   }
 
   return (
-    <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-1">
-      <div className="flex min-w-0 items-center gap-1">
-        <ChatModeSwitch disabled={isWorking || isSubmitting} />
-        <div className="relative flex items-center">
-          <DropdownMenu modal={false} handoffScope={projectId}>
-            <DropdownMenuTrigger asChild>
-              <button
-                ref={plusRef}
-                type="button"
-                disabled={isSubmitting}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted/70 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
-                aria-label={t("shortcutsMenus.plusMenuLabel")}
-                title={t("shortcutsMenus.plusMenuLabel")}
+    <AgentComposerControls
+      start={
+        <>
+          <ChatModeSwitch disabled={isWorking || isSubmitting} />
+          <div className="relative flex items-center">
+            <DropdownMenu modal={false} handoffScope={projectId}>
+              <DropdownMenuTrigger asChild>
+                <button
+                  ref={plusRef}
+                  type="button"
+                  disabled={isSubmitting}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted/70 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
+                  aria-label={t("shortcutsMenus.plusMenuLabel")}
+                  title={t("shortcutsMenus.plusMenuLabel")}
+                >
+                  <PlusIcon className="h-4 w-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                side="top"
+                sideOffset={8}
+                style={{ zIndex: 320 }}
+                className="w-56"
               >
-                <PlusIcon className="h-4 w-4" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="start"
-              side="top"
-              sideOffset={8}
-              style={{ zIndex: 320 }}
-              className="w-56"
-            >
-              <DropdownMenuItem disabled={referenceDisabled} onSelect={onUploadReference}>
-                <UploadSimpleIcon className="h-4 w-4" />
-                {t("chat.uploadReference")}
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled={referenceDisabled} onSelect={onPickReferenceFromCanvas}>
-                <CursorClickIcon className="h-4 w-4" />
-                {t("chat.pickCanvasReference")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={referenceDisabled || !canUseSelectedCanvasImages}
-                onSelect={onUseSelectedCanvasReferences}
-              >
-                <ImagesIcon className="h-4 w-4" />
-                {t("chat.useSelectedCanvasReferences")}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                disabled={skillsDisabled}
-                onSelectAfterClose={() => onOpenSkills(plusRef.current)}
-              >
-                <PuzzlePieceIcon className="h-4 w-4" />
-                {t("shortcutsMenus.skillsMenuItem")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={!projectId}
-                onSelectAfterClose={() => setActivePicker("moodboard")}
-              >
-                <GridFourIcon className="h-4 w-4" weight={activeMoodboardId ? "fill" : "regular"} />
-                <span className="flex-1">{t("shortcutsMenus.moodboardMenuItem")}</span>
-                {activeMoodboardId ? (
-                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-foreground" />
-                ) : null}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelectAfterClose={() => setActivePicker("promptLibrary")}>
-                <TextAaIcon className="h-4 w-4" />
-                {t("shortcutsMenus.promptLibraryMenuItem")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          {skillPickerSlot}
-          <MoodboardPicker projectId={projectId} menuControl={pickerControl("moodboard")} />
-          <PromptLibraryPopover
-            menuControl={pickerControl("promptLibrary")}
-            currentPrompt={currentPrompt}
-            onInsertPrompt={onInsertPrompt}
-          />
-        </div>
-        <button
-          type="button"
-          disabled={referenceDisabled}
-          onClick={onInsertMentionTrigger}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted/70 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
-          aria-label={t("chat.mentionReference")}
-          title={t("chat.mentionReference")}
-        >
-          <AtIcon className="h-4 w-4" weight="bold" />
-        </button>
-      </div>
-      <div className="ml-auto flex shrink-0 items-center justify-end gap-1.5">
-        {isDirectMode && !isWorking ? (
-          <DirectGenerationSettings
-            quoteMicroUsd={quoteMicroUsd}
-            approvedMicroUsd={approvedMicroUsd}
-            mediaMode={chatComposerMode === "generate-video" ? "video" : "image"}
-            hasReferenceImages={hasReferenceImages}
-            referenceCount={referenceCount}
-          />
-        ) : null}
-        {isAgentMode ? <ChatModelPreferences /> : null}
-        {isWorking ? (
+                <DropdownMenuItem disabled={referenceDisabled} onSelect={onUploadReference}>
+                  <UploadSimpleIcon className="h-4 w-4" />
+                  {t("chat.uploadReference")}
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={referenceDisabled} onSelect={onPickReferenceFromCanvas}>
+                  <CursorClickIcon className="h-4 w-4" />
+                  {t("chat.pickCanvasReference")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={referenceDisabled || !canUseSelectedCanvasImages}
+                  onSelect={onUseSelectedCanvasReferences}
+                >
+                  <ImagesIcon className="h-4 w-4" />
+                  {t("chat.useSelectedCanvasReferences")}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  disabled={skillsDisabled}
+                  onSelectAfterClose={() => onOpenSkills(plusRef.current)}
+                >
+                  <PuzzlePieceIcon className="h-4 w-4" />
+                  {t("shortcutsMenus.skillsMenuItem")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={!projectId}
+                  onSelectAfterClose={() => setActivePicker("moodboard")}
+                >
+                  <GridFourIcon
+                    className="h-4 w-4"
+                    weight={activeMoodboardId ? "fill" : "regular"}
+                  />
+                  <span className="flex-1">{t("shortcutsMenus.moodboardMenuItem")}</span>
+                  {activeMoodboardId ? (
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-foreground" />
+                  ) : null}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelectAfterClose={() => setActivePicker("promptLibrary")}>
+                  <TextAaIcon className="h-4 w-4" />
+                  {t("shortcutsMenus.promptLibraryMenuItem")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {skillPickerSlot}
+            <MoodboardPicker projectId={projectId} menuControl={pickerControl("moodboard")} />
+            <PromptLibraryPopover
+              menuControl={pickerControl("promptLibrary")}
+              currentPrompt={currentPrompt}
+              onInsertPrompt={onInsertPrompt}
+            />
+          </div>
           <button
             type="button"
-            onClick={onInterrupt}
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
-            aria-label={t("chat.stopGeneration")}
+            disabled={referenceDisabled}
+            onClick={onInsertMentionTrigger}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted/70 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
+            aria-label={t("chat.mentionReference")}
+            title={t("chat.mentionReference")}
           >
-            <SquareIcon className="h-4 w-4" weight="fill" />
+            <AtIcon className="h-4 w-4" weight="bold" />
           </button>
-        ) : (
-          <button
-            type="button"
-            onClick={onSend}
+        </>
+      }
+      end={
+        <>
+          {isDirectMode && !isWorking ? (
+            <DirectGenerationSettings
+              quoteMicroUsd={quoteMicroUsd}
+              approvedMicroUsd={approvedMicroUsd}
+              mediaMode={chatComposerMode === "generate-video" ? "video" : "image"}
+              hasReferenceImages={hasReferenceImages}
+              referenceCount={referenceCount}
+            />
+          ) : null}
+          {isAgentMode ? <ChatModelPreferences /> : null}
+          <AgentSendButton
+            working={isWorking}
+            submitting={isSubmitting}
             disabled={!canSend}
-            aria-busy={isSubmitting || undefined}
-            className="relative grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
-            aria-label={t("chat.sendMessage")}
-          >
-            {isSubmitting ? (
-              <BerryOrbit className="relative z-1 size-5" />
-            ) : (
+            icon={
               <SendIcon
                 className="relative z-1 h-5 w-5"
                 weight={isAgentMode ? "regular" : "bold"}
               />
-            )}
-          </button>
-        )}
-      </div>
-    </div>
+            }
+            onSend={onSend}
+            onStop={onInterrupt}
+          />
+        </>
+      }
+    />
   );
 }
