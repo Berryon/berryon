@@ -8,9 +8,10 @@ import {
 } from "@repo/shared";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 import { createNodeFlowNode } from "@/lib/node-flow";
+import type { NodeFlowUIContextValue } from "./context";
 
 const dom = installDomTestGlobals();
-const { cleanup, render } = await import("@testing-library/react");
+const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { ReactFlowProvider } = await import("@xyflow/react");
 const i18next = await import("i18next");
 const { I18nextProvider } = await import("react-i18next");
@@ -57,6 +58,81 @@ afterEach(cleanup);
 after(() => {
   dom.restore();
 });
+
+function renderNode(node: NodeFlowNode, ui: Partial<NodeFlowUIContextValue> = {}, selected = true) {
+  const doc = createNodeFlowDocument();
+  doc.nodes = [node];
+  const NodeComponent = NODE_FLOW_NODE_TYPES[node.type];
+  return render(
+    <I18nextProvider i18n={i18n}>
+      <ReactFlowProvider
+        initialNodes={[
+          {
+            id: node.id,
+            type: node.type,
+            position: { x: 0, y: 0 },
+            selected,
+            data: { displayNode: node },
+          },
+        ]}
+      >
+        <NodeFlowUIProvider
+          value={{
+            document: doc,
+            disabled: false,
+            busy: false,
+            pollingError: null,
+            imageDisplayZoom: 1,
+            onImageLoad: () => false,
+            onUpdateNode: () => false,
+            onUpdateImageDraft: () => {},
+            onSelectImageModel: () => {},
+            getImageModelDraft: () => null,
+            onBranch: () => {},
+            onOpenCreateMenu: () => {},
+            onUploadMedia: () => {},
+            onResizeNode: () => {},
+            onLayoutNodes: () => false,
+            onChooseAsset: () => {},
+            onDuplicate: () => {},
+            onDelete: () => {},
+            onDeleteEdge: () => {},
+            referencePickTarget: null,
+            onPickReference: () => {},
+            onReorderReferences: () => {},
+            onUncommittedDraftChange: () => {},
+            onRun: () => {},
+            onCancel: () => {},
+            onSaveResult: () => {},
+            onSaveNodes: () => {},
+            openResultsNodeId: null,
+            onOpenResults: () => {},
+            onSelectResult: () => false,
+            onApplyResult: () => false,
+            onPreviewResult: () => false,
+            onRestoreResultPreview: () => false,
+            ...ui,
+          }}
+        >
+          <NodeComponent
+            id={node.id}
+            type={node.type}
+            data={{ displayNode: node }}
+            selected={selected}
+            dragging={false}
+            zIndex={0}
+            selectable
+            deletable
+            draggable
+            isConnectable
+            positionAbsoluteX={0}
+            positionAbsoluteY={0}
+          />
+        </NodeFlowUIProvider>
+      </ReactFlowProvider>
+    </I18nextProvider>,
+  );
+}
 
 test("resolveAudioNodeError returns undefined unless run failed", () => {
   const t = (key: string) => i18n.t(key);
@@ -130,80 +206,6 @@ test("image-title icon renders the image glyph instead of the text glyph", () =>
 });
 
 test("uploaded video and image nodes render distinct replace labels across locales", async () => {
-  const renderUploadedNode = (node: NodeFlowNode) => {
-    const doc = createNodeFlowDocument();
-    doc.nodes = [node];
-    const NodeComponent = NODE_FLOW_NODE_TYPES[node.type];
-    return render(
-      <I18nextProvider i18n={i18n}>
-        <ReactFlowProvider
-          initialNodes={[
-            {
-              id: node.id,
-              type: node.type,
-              position: { x: 0, y: 0 },
-              selected: true,
-              data: { displayNode: node },
-            },
-          ]}
-        >
-          <NodeFlowUIProvider
-            value={{
-              document: doc,
-              disabled: false,
-              busy: false,
-              pollingError: null,
-              imageDisplayZoom: 1,
-              onImageLoad: () => false,
-              onUpdateNode: () => false,
-              onUpdateImageDraft: () => {},
-              onSelectImageModel: () => {},
-              getImageModelDraft: () => null,
-              onBranch: () => {},
-              onOpenCreateMenu: () => {},
-              onUploadMedia: () => {},
-              onResizeNode: () => {},
-              onLayoutNodes: () => false,
-              onChooseAsset: () => {},
-              onDuplicate: () => {},
-              onDelete: () => {},
-              onDeleteEdge: () => {},
-              referencePickTarget: null,
-              onPickReference: () => {},
-              onReorderReferences: () => {},
-              onUncommittedDraftChange: () => {},
-              onRun: () => {},
-              onCancel: () => {},
-              onSaveResult: () => {},
-              onSaveNodes: () => {},
-              openResultsNodeId: null,
-              onOpenResults: () => {},
-              onSelectResult: () => false,
-              onApplyResult: () => false,
-              onPreviewResult: () => false,
-              onRestoreResultPreview: () => false,
-            }}
-          >
-            <NodeComponent
-              id={node.id}
-              type={node.type}
-              data={{ displayNode: node }}
-              selected
-              dragging={false}
-              zIndex={0}
-              selectable
-              deletable
-              draggable
-              isConnectable
-              positionAbsoluteX={0}
-              positionAbsoluteY={0}
-            />
-          </NodeFlowUIProvider>
-        </ReactFlowProvider>
-      </I18nextProvider>,
-    );
-  };
-
   const uploadedImage = createNodeFlowNode(
     "image",
     { x: 0, y: 0 },
@@ -224,33 +226,85 @@ test("uploaded video and image nodes render distinct replace labels across local
   );
 
   await i18n.changeLanguage("en");
-  const enImage = renderUploadedNode(uploadedImage);
-  assert.equal(
-    enImage.container.querySelector(".nf-replace")?.textContent?.trim(),
-    nodeFlowEn.composer.replace,
-  );
+  const enImage = renderNode(uploadedImage);
+  assert.equal(enImage.getAllByRole("button", { name: nodeFlowEn.composer.replace }).length, 1);
   cleanup();
 
-  const enVideo = renderUploadedNode(uploadedVideo);
+  const enVideo = renderNode(uploadedVideo);
   assert.equal(
-    enVideo.container.querySelector(".nf-replace")?.textContent?.trim(),
-    nodeFlowEn.composer.replaceVideo,
+    enVideo.getAllByRole("button", { name: nodeFlowEn.composer.replaceVideo }).length,
+    1,
   );
   cleanup();
 
   await i18n.changeLanguage("zh-CN");
-  const zhImage = renderUploadedNode(uploadedImage);
-  assert.equal(
-    zhImage.container.querySelector(".nf-replace")?.textContent?.trim(),
-    nodeFlowZh.composer.replace,
-  );
+  const zhImage = renderNode(uploadedImage);
+  assert.equal(zhImage.getAllByRole("button", { name: nodeFlowZh.composer.replace }).length, 1);
   cleanup();
 
-  const zhVideo = renderUploadedNode(uploadedVideo);
+  const zhVideo = renderNode(uploadedVideo);
   assert.equal(
-    zhVideo.container.querySelector(".nf-replace")?.textContent?.trim(),
-    nodeFlowZh.composer.replaceVideo,
+    zhVideo.getAllByRole("button", { name: nodeFlowZh.composer.replaceVideo }).length,
+    1,
   );
   cleanup();
   await i18n.changeLanguage("en");
+});
+
+test("a running clip keeps its own shape and shows its status in words", () => {
+  const clip = createNodeFlowNode(
+    "video",
+    { x: 0, y: 0 },
+    {
+      id: "clip",
+      title: "Shot 1",
+      video: { model: "muse-video-2", mode: "text", duration: 5, aspectRatio: "9:16" },
+    },
+  );
+  const view = renderNode(clip, { nodeActivity: () => "queued" });
+  const frame = view.getByRole("region", { name: "Shot 1" });
+  assert.equal(frame.style.width, "250px");
+  assert.equal(frame.style.height, "444px");
+  assert.equal(
+    view
+      .getByText(nodeFlowEn.status.queued)
+      .closest("[data-run-status]")
+      ?.getAttribute("data-run-status"),
+    "queued",
+  );
+  assert.equal(view.queryByRole("button", { name: nodeFlowEn.p1.upload }), null);
+});
+
+test("an empty frame shows the prompt it was planned with", () => {
+  const planned = createNodeFlowNode(
+    "image",
+    { x: 0, y: 0 },
+    { id: "plan", title: "Shot 2", prompt: "A cup of coffee at dawn" },
+  );
+  assert.ok(renderNode(planned, {}, false).getByText("A cup of coffee at dawn"));
+});
+
+test("Enter on a node title renames it and Escape keeps the old name", () => {
+  const titles: unknown[] = [];
+  const node = createNodeFlowNode(
+    "text",
+    { x: 0, y: 0 },
+    { id: "note", title: "Brief", text: "Hi" },
+  );
+  const view = renderNode(node, {
+    onUpdateNode: (_id, update) => {
+      titles.push(update.title);
+      return true;
+    },
+  });
+  const rename = (value: string, key: string) => {
+    fireEvent.click(view.getByRole("button", { name: "Brief" }), { detail: 0 });
+    const input = view.getByRole("textbox", { name: nodeFlowEn.media.rename });
+    fireEvent.change(input, { target: { value } });
+    fireEvent.keyDown(input, { key });
+  };
+  rename("Ignored", "Escape");
+  assert.deepEqual(titles, []);
+  rename("Script", "Enter");
+  assert.deepEqual(titles, ["Script"]);
 });

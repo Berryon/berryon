@@ -5,6 +5,8 @@ import {
   getNodeFlowNodeSize,
   isNodeFlowNodeLocked,
 } from "./node-flow";
+import { getNodeFlowRatioSize } from "./node-flow-node-size";
+import { placeBesideNodeFlowNode } from "./node-flow-placement";
 import { getNodeFlowResultBatches, restoreNodeFlowAppliedResultDraft } from "./node-flow-results";
 
 export function prepareNodeFlowResultApplication(
@@ -21,18 +23,13 @@ export function prepareNodeFlowResultApplication(
   if (!node || !batch || !media) return null;
   const draft = restoreNodeFlowAppliedResultDraft(document, node, batch.run);
   if (!draft) return null;
+  const size = getNodeFlowRatioSize(media) ?? getNodeFlowNodeSize(node);
   const emptyNode = createNodeFlowNode(
     node.type,
-    { x: node.position.x + 1000, y: node.position.y },
-    { title },
+    placeBesideNodeFlowNode(document.nodes, node, size),
+    { title, size },
   );
-  const populatedNode = {
-    ...emptyNode,
-    media,
-    origin: { runId, mediaId },
-    draft,
-    size: getNodeFlowNodeSize(node),
-  };
+  const populatedNode = { ...emptyNode, media, origin: { runId, mediaId }, draft };
   const empty = { ...document, nodes: [...document.nodes, emptyNode] };
   const populated = { ...document, nodes: [...document.nodes, populatedNode] };
   // Preflight the final payload before recording the reference's two separate undo steps.

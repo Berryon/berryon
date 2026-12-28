@@ -40,6 +40,11 @@ import {
   isNodeFlowImageGenerationValid,
 } from "../../lib/node-flow-image-settings.ts";
 import { NODE_FLOW_LAYOUT_DEFAULT_GAP } from "../../lib/node-flow-layout-types.ts";
+import {
+  findFreeNodeFlowPosition,
+  placeBesideNodeFlowNode,
+  settleNodeFlowLayout,
+} from "../../lib/node-flow-placement.ts";
 import { addNodeFlowPlaylistClips } from "../../lib/node-flow-playlist.ts";
 import { prepareNodeFlowResultApplication } from "../../lib/node-flow-result-apply.ts";
 import {
@@ -47,12 +52,12 @@ import {
   getNodeFlowDisplayMedia,
 } from "../../lib/node-flow-result-preview.ts";
 import { selectNodeFlowResult } from "../../lib/node-flow-results.ts";
+import { tidyNodeFlowDocument } from "../../lib/node-flow-tidy.ts";
 import { syncNodeFlowVideoEdges } from "../../lib/node-flow-video-settings.ts";
 import { SELF_HOST_IMAGE_MODEL, selfHostVideoDraft } from "../../lib/video-starters.ts";
 import {
   createNodeFlowPasteSequence,
   getNodeFlowDuplicatePosition,
-  getNodeFlowMainAddPosition,
   parseNodeFlowClipboard,
   serializeNodeFlowClipboard,
   snapNodeFlowPoint,
@@ -231,7 +236,10 @@ function setup(count: number, initial?: NodeFlowDocument, selfHost = false) {
     isNodeFlowImageGenerationValid,
     computeNodeFlowLayout,
     createNodeFlowPreviewEdges,
-    getNodeFlowMainAddPosition,
+    findFreeNodeFlowPosition,
+    placeBesideNodeFlowNode,
+    settleNodeFlowLayout,
+    tidyNodeFlowDocument,
     snapNodeFlowPoint,
     getNodeFlowNodeSize,
     isNodeFlowNodeLocked,
@@ -449,7 +457,7 @@ test("applying a result preserves owner selection, runs and edges with two nativ
   assert.equal(harness.flow.document.runs, before.runs);
   assert.equal(harness.flow.document.edges, before.edges);
   assert.equal(harness.flow.document.nodes[0], before.nodes[0]);
-  assert.deepEqual(applied.position, { x: 2020, y: 340 });
+  assert.deepEqual(applied.position, { x: 1582, y: 340 });
   assert.equal(applied.media?.id, fixture.results[1].mediaId);
   assert.equal(applied.resultHistory, undefined);
   assert.deepEqual(getNodeFlowNodeSize(applied), { width: 442, height: 250 });
@@ -655,7 +663,7 @@ test("automatic primary image loads persist without creating an undo step or cha
   const dimensions = { width: 640, height: 360 };
   assert.equal(harness.render().loadImage("source", media, dimensions), true);
   const loaded = harness.flow.document;
-  assert.deepEqual(loaded.nodes[0].size, { width: 444, height: 250 });
+  assert.deepEqual(loaded.nodes[0].size, { width: 442, height: 250 });
   assert.deepEqual(loaded.nodes[0].imageDisplayMetadata, { url: media.url, ...dimensions });
   assert.equal(loaded.nodes[0].position, before.nodes[0].position);
   assert.equal(loaded.nodes[0].media, media);

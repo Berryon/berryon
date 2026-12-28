@@ -1,17 +1,3 @@
-export const videoPlayer = {
-  play: "播放",
-  pause: "暂停",
-  mute: "静音",
-  unmute: "取消静音",
-  fullscreen: "全屏预览",
-  seek: "进度",
-  volume: "音量",
-  nativeFullscreen: "原生全屏",
-  exitNativeFullscreen: "退出原生全屏",
-  progress: "{{current}} / {{total}}",
-  keyboardHint: "空格播放/暂停 · ←/→ 快进快退 · M 静音 · Shift+↑/↓ 音量",
-};
-
 export const videoTrim = {
   tabSmart: "智能",
   tabTrim: "剪辑",

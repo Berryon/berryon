@@ -8,7 +8,7 @@ import { getNodeFlowStackFrames, type NodeFlowStackBounds } from "./node-flow-st
  * between collapsed stacks connect their cards, and expansion restores the real edges.
  */
 
-/** Collapsed stack card size. Keep in sync with `.nf-stack-card` in stack-cards.css. */
+/** Collapsed stack card size, drawn by stack-cards.tsx. */
 export const NODE_FLOW_STACK_CARD_WIDTH = 272;
 export const NODE_FLOW_STACK_CARD_HEIGHT = 113;
 
