@@ -27,6 +27,7 @@ const maskData = "https://img.berryon.ai/mask.png";
 const base = { projectId, imageData };
 const common = { kind: "image-edit" as const, approvedMicroUsd: 100 };
 const requests: NodeFlowImageEdit[] = [
+  { ...common, operation: "angle", input: { ...base, horizontal: -45, vertical: 30, zoom: 5 } },
   { ...common, operation: "remove-background", input: base },
   { ...common, operation: "upscale", input: { ...base, upscaleFactor: "x2" } },
   {

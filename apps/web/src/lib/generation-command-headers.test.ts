@@ -182,6 +182,7 @@ test("editing commands preserve their keys and carry the approved ceiling only f
     ["submitBackgroundRemovalTask", "remove-background"],
     ["submitVectorizeTask", "vectorize"],
     ["submitDecomposeTask", "decompose"],
+    ["submitAngleTask", "angle"],
     ["submitExpandTask", "expand"],
     ["submitInpaintTask", "inpaint"],
   ] as const;

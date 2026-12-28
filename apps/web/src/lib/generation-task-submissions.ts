@@ -1,4 +1,5 @@
 import type {
+  AngleImage,
   ApiFailure,
   ApiSuccess,
   DecomposeImageRequest,
@@ -186,6 +187,24 @@ export async function submitDecomposeTask(
   );
 }
 
+export async function submitAngleTask(
+  input: AngleImage,
+  idempotencyKey?: string,
+  approvedMicroUsd?: number,
+  beforePost?: () => void,
+) {
+  return readTask(
+    await submitGenerationCommand((headers) => {
+      beforePost?.();
+      return api.api["ai-images"].angle.$post(
+        { json: toolCommand(input, approvedMicroUsd) },
+        { headers },
+      );
+    }, idempotencyKey),
+    i18n.t("nodeFlow:runFailed"),
+  );
+}
+
 export async function submitExpandTask(
   input: ExpandImage,
   idempotencyKey?: string,
@@ -234,6 +253,8 @@ export function submitNodeFlowImageEdit(
       return submitBackgroundRemovalTask(request.input, ...args);
     case "upscale":
       return submitUpscaleTask(request.input, ...args);
+    case "angle":
+      return submitAngleTask(request.input, ...args);
     case "expand":
       return submitExpandTask(request.input, ...args);
     case "erase":

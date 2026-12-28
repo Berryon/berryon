@@ -92,3 +92,57 @@ test("outpaint freezes original pixels and the displayed approval once, preservi
   assert.equal(input.value, "  more sky  ");
   assert.equal((create as HTMLButtonElement).disabled, false);
 });
+
+test("multi-angle submits the selected low camera and distance with the displayed price", async () => {
+  const i18n = createInstance();
+  await i18n.init({ lng: "en", resources: { en: { nodeFlow } } });
+  const projectId = crypto.randomUUID();
+  const source = {
+    nodeId: "source",
+    title: "Scene",
+    url: "https://img.berryon.ai/source.png",
+    width: 640,
+    height: 400,
+  };
+  const submitted: unknown[] = [];
+  const ui = render(
+    <I18nextProvider i18n={i18n}>
+      <FlowImageEditDialog
+        source={source}
+        projectId={projectId}
+        disabled={false}
+        onClose={() => {}}
+        onSubmit={async (_id, _title, request) => {
+          submitted.push(request);
+          return false;
+        }}
+      />
+    </I18nextProvider>,
+  );
+  const image = ui.getByAltText("Scene");
+  Object.defineProperties(image, { naturalWidth: { value: 640 }, naturalHeight: { value: 400 } });
+  fireEvent.load(image);
+  fireEvent.click(ui.getByText(nodeFlow.aiEdit.angle));
+  assert.ok(ui.getByText("Qwen Image Edit 2511 Multiple Angles"));
+  assert.ok(ui.getByText(/\$0\.042/));
+  fireEvent.click(ui.getByText(nodeFlow.aiEdit.low));
+  const vertical = ui.getByRole("slider", { name: nodeFlow.aiEdit.vertical }) as HTMLInputElement;
+  assert.deepEqual([vertical.min, vertical.max, vertical.value], ["-30", "90", "-30"]);
+  fireEvent.change(ui.getByRole("slider", { name: nodeFlow.aiEdit.horizontal }), {
+    target: { value: "-90" },
+  });
+  fireEvent.change(ui.getByRole("slider", { name: nodeFlow.aiEdit.distance }), {
+    target: { value: "50" },
+  });
+  await act(async () => {
+    fireEvent.click(ui.getByText(nodeFlow.aiEdit.create));
+  });
+  assert.deepEqual(submitted, [
+    {
+      kind: "image-edit",
+      operation: "angle",
+      approvedMicroUsd: 42000,
+      input: { projectId, imageData: source.url, horizontal: -90, vertical: -30, zoom: 10 },
+    },
+  ]);
+});

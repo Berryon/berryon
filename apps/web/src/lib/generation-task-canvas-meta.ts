@@ -170,6 +170,23 @@ function getTaskCanvasDetails(task: GenerationTaskSummary): TaskCanvasDetails {
     };
   }
 
+  if (tagged.operation === "angle") {
+    const { outputSize } = tagged.payload;
+    return {
+      mediaType: "image",
+      modelId: task.providerModel,
+      modelName: getModelName(task.providerModel),
+      prompt: "Multi-angle",
+      aspectRatio: outputSize
+        ? normalizeAspectRatio(`${outputSize.width}:${outputSize.height}`)
+        : "1:1",
+      imageSize: "1K",
+      requestedWidth: outputSize?.width,
+      requestedHeight: outputSize?.height,
+      outputCount: 1,
+    };
+  }
+
   if (tagged.operation === "bg_remove") {
     const modelId = task.providerModel;
     return {

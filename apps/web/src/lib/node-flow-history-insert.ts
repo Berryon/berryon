@@ -1,10 +1,12 @@
 import {
+  ANGLE_MODEL_ID,
   type GenerationTaskResult,
   type GenerationTaskStatus,
   type GenerationTaskSummary,
   mediaReferenceSchema,
   type NodeFlowMedia,
   type NodeFlowNode,
+  TOOL_MODEL_REGISTRY,
 } from "@repo/shared";
 
 /** Mirrors the browseGenerationTasksSchema page-size ceiling. */
@@ -148,6 +150,7 @@ export function getGenerationTaskPrompt(payload: unknown, maxDepth = 4): string 
 }
 
 export function getHistoryTaskTitle(untitledTitle: string, task: GenerationTaskSummary): string {
+  if (task.providerModel === ANGLE_MODEL_ID) return TOOL_MODEL_REGISTRY[ANGLE_MODEL_ID].displayName;
   const prompt = getGenerationTaskPrompt(task.requestPayload).replace(/\s+/g, " ").trim();
   if (!prompt) return untitledTitle;
   if (prompt.length <= HISTORY_TASK_TITLE_MAX) return prompt;

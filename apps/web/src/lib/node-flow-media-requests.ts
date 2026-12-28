@@ -1,4 +1,6 @@
 import {
+  angleImageSchema,
+  angleOutputSize,
   expandImageSchema,
   type NodeFlowImageDraft,
   type NodeFlowVideoEdit,
@@ -49,7 +51,12 @@ export function buildVideoEdit(
   };
 }
 
+export function distanceToZoom(distance: number) {
+  return distance <= 100 ? (150 - distance) / 10 : (200 - distance) / 20;
+}
+
 export function buildImageEdit({
+  angle,
   operation,
   base,
   geometry,
@@ -70,10 +77,30 @@ export function buildImageEdit({
   geometry: ExpandGeometry;
   prompt: string;
   option?: UpscaleDropdownSection["options"][number];
+  angle?: { horizontal: number; vertical: number; distance: number };
   preset?: { image: NodeFlowImageDraft; prompt: string } | null;
   billingEnabled: boolean;
 }): FlowImageToolRequest | null {
   try {
+    if (operation === "angle") {
+      if (
+        !angle ||
+        !angleOutputSize({ width: geometry.sourceWidth, height: geometry.sourceHeight })
+      )
+        return null;
+      const input = angleImageSchema.parse({
+        ...base,
+        horizontal: angle.horizontal,
+        vertical: angle.vertical,
+        zoom: distanceToZoom(angle.distance),
+      });
+      return {
+        kind: "image-edit",
+        operation,
+        input,
+        approvedMicroUsd: billingEnabled ? quoteFixedOperationMicroUsd("image-angle").microUsd : 0,
+      };
+    }
     if (preset) {
       const { image, prompt } = preset;
       if (!prompt) return null;
