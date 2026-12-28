@@ -1,5 +1,6 @@
 import { mergeAttributes, Node as TiptapNode } from "@tiptap/core";
 import { type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
+import { createContext, type ReactNode, useContext } from "react";
 import { type ComposerReferenceAttrs, ComposerReferenceChipView } from "./composer-reference-chip";
 import { useSketchReferencePreview } from "./use-sketch-reference-preview";
 
@@ -12,10 +13,23 @@ function referenceText(attrs: ComposerReferenceAttrs) {
   return `@${attrs.label}`;
 }
 
+export interface ComposerReferenceDisplay {
+  icon?: ReactNode;
+  src?: string | null;
+  missing?: boolean;
+  onRetry?: () => void;
+}
+
+export const ComposerReferenceDisplays = createContext<
+  ((id: string) => ComposerReferenceDisplay | undefined) | null
+>(null);
+
 function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
+  const attrs = node.attrs as ComposerReferenceAttrs;
+  const display = useContext(ComposerReferenceDisplays)?.(attrs.id);
   return (
     <NodeViewWrapper as="span" contentEditable={false}>
-      <ComposerReferenceChip attrs={node.attrs as ComposerReferenceAttrs} onRemove={deleteNode} />
+      <ComposerReferenceChip attrs={attrs} onRemove={deleteNode} display={display} />
     </NodeViewWrapper>
   );
 }
@@ -23,15 +37,20 @@ function ComposerReferenceNodeView({ node, deleteNode }: NodeViewProps) {
 export function ComposerReferenceChip({
   attrs,
   onRemove,
+  display,
 }: {
   attrs: ComposerReferenceAttrs;
   onRemove: () => void;
+  display?: ComposerReferenceDisplay;
 }) {
   const sketchPreview = useSketchReferencePreview(attrs.id);
   return (
     <ComposerReferenceChipView
       attrs={attrs}
-      src={sketchPreview || attrs.uploadedUrl || attrs.url}
+      src={display?.src || sketchPreview || attrs.uploadedUrl || attrs.url}
+      fallback={display?.icon}
+      missing={display?.missing}
+      onRetry={display?.onRetry}
       onRemove={onRemove}
     />
   );

@@ -100,6 +100,13 @@ export function FlowAgentCard({
 }
 
 export function FlowAgentThumbnail({ item }: { item: FlowAgentItem }) {
+  const { t } = useTranslation("nodeFlow");
+  if (item.state === "skipped")
+    return (
+      <span className="grid aspect-square w-full place-items-center rounded-[10px] border border-border border-dashed px-1 text-center text-[11px] leading-4 text-muted-foreground transition-colors group-enabled:group-hover:border-foreground/40">
+        {t("flowAgent.item.missing")}
+      </span>
+    );
   const TypeIcon = item.state === "failed" ? WarningIcon : TYPE_ICONS[item.type ?? "image"];
   const image = item.type === "video" ? item.reference : (item.result ?? item.reference);
   const settled = item.result !== null && item.state !== "active";
@@ -128,7 +135,6 @@ export function FlowAgentThumbnail({ item }: { item: FlowAgentItem }) {
             "relative h-4 w-4",
             item.state === "active" && "animate-pulse text-foreground motion-reduce:animate-none",
             item.state === "failed" && "text-destructive",
-            item.state === "skipped" && "opacity-50",
           )}
         />
       )}

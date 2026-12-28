@@ -18,6 +18,8 @@ export type MentionCategory = "reference" | "project" | "assets";
 export interface CategorizedMentionItem extends MentionItem {
   category?: MentionCategory;
   sourceUrl?: string;
+  kindLabel?: string;
+  kindIcon?: ReactNode;
 }
 
 export interface MentionListRef {
@@ -63,7 +65,15 @@ export const mentionListRowClass = (selected: boolean) =>
     selected ? "bg-accent/60 text-foreground" : "text-foreground hover:bg-accent/40"
   }`;
 
-export function MentionListThumbnail({ src, alt = "" }: { src?: string | null; alt?: string }) {
+export function MentionListThumbnail({
+  src,
+  alt = "",
+  icon = <Image className="h-4 w-4 text-muted-foreground" />,
+}: {
+  src?: string | null;
+  alt?: string;
+  icon?: ReactNode;
+}) {
   if (src)
     return (
       <OptimizedCdnImage
@@ -76,9 +86,7 @@ export function MentionListThumbnail({ src, alt = "" }: { src?: string | null; a
       />
     );
   return (
-    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-muted">
-      <Image className="h-4 w-4 text-muted-foreground" />
-    </div>
+    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-muted">{icon}</div>
   );
 }
 
@@ -207,8 +215,17 @@ export const MentionList = forwardRef<MentionListRef, MentionListProps>(
                       onClick={() => selectItem(itemIndex)}
                       onMouseEnter={() => setSelectedIndex(itemIndex)}
                     >
-                      <MentionListThumbnail src={item.thumbnailUrl} alt={item.name} />
+                      <MentionListThumbnail
+                        src={item.thumbnailUrl}
+                        alt={item.name}
+                        icon={item.kindIcon}
+                      />
                       <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                      {item.kindLabel ? (
+                        <span className="shrink-0 text-[11px] text-muted-foreground">
+                          {item.kindLabel}
+                        </span>
+                      ) : null}
                     </button>
                   );
                 })}

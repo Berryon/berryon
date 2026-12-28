@@ -1,5 +1,5 @@
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
-import type { AgentMessageSegment } from "@repo/shared";
+import type { AgentMessageSegment, NodeFlowDocument } from "@repo/shared";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentBalanceBlock, isBalanceBlockedRun } from "@/components/canvas/agent-balance-block";
@@ -10,6 +10,7 @@ import { AgentProcessTrace, buildAgentProcessTrace } from "@/components/canvas/a
 import { Shimmer } from "@/components/ui/shimmer";
 import { keyedMessageSegments } from "@/lib/list-keys";
 import type { ChatMessage } from "@/stores/use-agent-store";
+import { FlowAgentUserText } from "./flow-agent-mention";
 
 const isText = (
   segment: AgentMessageSegment,
@@ -25,11 +26,15 @@ export function flowAgentMessageText(message: ChatMessage) {
 
 export const FlowAgentMessage = memo(function FlowAgentMessage({
   message,
+  document,
+  onLocate,
   working,
   onRetry,
   onUndo,
 }: {
   message: ChatMessage;
+  document?: NodeFlowDocument;
+  onLocate: (nodeId: string) => void;
   working: boolean;
   onRetry?: () => void;
   onUndo?: () => void;
@@ -38,10 +43,10 @@ export const FlowAgentMessage = memo(function FlowAgentMessage({
   const { t: flow } = useTranslation("nodeFlow");
   if (message.role === "user") {
     const text = flowAgentMessageText(message);
-    if (!text) return null;
+    if (!text || !document) return null;
     return (
       <UserMessageBubble mode="agent">
-        <span className="whitespace-pre-wrap wrap-break-word">{text}</span>
+        <FlowAgentUserText text={text} document={document} onLocate={onLocate} />
       </UserMessageBubble>
     );
   }

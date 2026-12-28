@@ -1,4 +1,4 @@
-import { PencilSimpleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, PencilSimpleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { BerryOrbit } from "@/components/common/berryon-loader";
@@ -24,6 +24,8 @@ export function ComposerReferenceChipView({
   selected = false,
   disabled = false,
   fallback = <PencilSimpleIcon className="h-3.5 w-3.5" />,
+  missing = false,
+  onRetry,
   ...props
 }: {
   attrs: ComposerReferenceAttrs;
@@ -32,6 +34,8 @@ export function ComposerReferenceChipView({
   selected?: boolean;
   disabled?: boolean;
   fallback?: ReactNode;
+  missing?: boolean;
+  onRetry?: () => void;
 } & Record<`data-${string}`, string | undefined>) {
   const { t } = useTranslation("canvas");
   const isUploading = attrs.uploadState === "uploading";
@@ -49,6 +53,7 @@ export function ComposerReferenceChipView({
           ? "border-border/50 bg-muted/35 text-muted-foreground opacity-55"
           : "border-border/80 bg-background/90 text-foreground",
         isFailed && "border-destructive/55 text-destructive opacity-100",
+        missing && "border-dashed text-muted-foreground opacity-60",
         selected && "ring-1 ring-ring",
       )}
     >
@@ -109,6 +114,17 @@ export function ComposerReferenceChipView({
           ) : null}
         </Tooltip>
       </TooltipProvider>
+      {isFailed && onRetry ? (
+        <button
+          type="button"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={onRetry}
+          className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-foreground hover:bg-accent"
+          aria-label={t("chat.retryAction")}
+        >
+          <ArrowClockwiseIcon className="h-3.5 w-3.5" />
+        </button>
+      ) : null}
       {!disabled && (
         <button
           type="button"

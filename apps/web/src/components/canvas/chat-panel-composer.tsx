@@ -1,4 +1,3 @@
-import { UploadSimpleIcon } from "@phosphor-icons/react";
 import { isAgentEffectSkillId, MUSE_VIDEO_2_MODEL_ID, styleSkillInputs } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -44,7 +43,7 @@ import {
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
 import { useAgentVideoModelCatalogSync } from "@/stores/video-model-catalog-sync";
 import { AgentAppendQueueDock } from "./agent-append-queue-dock";
-import { AgentComposerShell } from "./agent-composer-shell";
+import { AgentComposerDropOverlay, AgentComposerShell } from "./agent-composer-shell";
 import type { AppendInspiration } from "./agent-inspiration";
 import { useHomeGenerationDraft } from "./auto-generate-on-mount";
 import { ComposerControlRow } from "./chat-composer-controls";
@@ -898,13 +897,7 @@ export function ChatPanelComposer({
           onInterrupt={appendCoordinator.stop}
         />
         {isReferenceDragActive ? (
-          <div
-            data-agent-reference-drop-overlay
-            className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-[24px] border border-dashed border-ring bg-background/95 text-xs font-medium text-foreground shadow-xs backdrop-blur-xs"
-          >
-            <UploadSimpleIcon className="h-5 w-5 text-muted-foreground" />
-            <span>{t("chat.dropReferenceImages")}</span>
-          </div>
+          <AgentComposerDropOverlay label={t("chat.dropReferenceImages")} />
         ) : null}
       </AgentComposerShell>
     </div>

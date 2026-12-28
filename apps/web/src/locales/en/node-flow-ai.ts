@@ -55,6 +55,16 @@ export const nodeFlowAi = {
           "Build a short product reel for a handmade ceramic coffee dripper: a clean studio hero image, a macro detail of the ridges, and a pour-over moment, each with a slow 5-second camera move.",
       },
     },
+    removeSelection: "Leave the selection out of this message",
+    attach: "Add image or video",
+    drop: "Drop images or videos to add them to the canvas",
+    tooLong: "This message is too long. Shorten it and try again.",
+    queueWaiting: "Waiting for you to confirm the generation",
+    placeholderWorking: "Add a follow-up. It is sent when this turn ends…",
+    mention: {
+      insert: "Mention something on the canvas",
+      deleted: "No longer on the canvas",
+    },
     groups: {
       reference: "Characters and references",
       keyframe: "Keyframes",
@@ -62,13 +72,14 @@ export const nodeFlowAi = {
       video: "Videos",
     },
     item: {
+      missing: "Not generated",
       locate: "{{title}}, {{state}}. Find on canvas",
       pending: "not generated yet",
       queued: "waiting",
       active: "generating",
       done: "ready",
       failed: "failed",
-      skipped: "not started",
+      skipped: "not generated",
     },
     media: {
       changed: "The request or price changed. Review and approve again.",
@@ -108,7 +119,7 @@ export const nodeFlowAi = {
     budget: {
       label: "Before generating",
       ask: "Ask every time",
-      askShort: "Ask first",
+      askShort: "Ask before generating",
       auto: "Auto up to {{cost}}",
       left: "Auto · {{cost}} left",
     },
@@ -116,7 +127,7 @@ export const nodeFlowAi = {
       cancelled: "Stopped",
     },
     undo: "Undo these changes",
-    placeholder: "Describe a film, a shot or a change…",
+    placeholder: "Describe a film, a shot or a change, or @ something on the canvas…",
     placeholderSelected: "Tell the Agent what to do with the selection…",
     failed: "The Agent could not respond. Please try again.",
     missingKeyCallout:

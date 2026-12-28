@@ -27,6 +27,37 @@ const PHASE_STATES: Record<FlowRunView["steps"][number]["phase"], FlowAgentItemS
   cancelled: "skipped",
 };
 
+export function flowAgentPicture(document: NodeFlowDocument, nodeId: string): string | null {
+  const node = document.nodes.find((item) => item.id === nodeId);
+  if (node?.type === "image" && node.media) return node.media.url;
+  if (node?.type !== "video") return null;
+  const sources = new Set(
+    document.edges.filter((edge) => edge.target === nodeId).map((edge) => edge.source),
+  );
+  const frame = document.nodes.find(
+    (item) => sources.has(item.id) && item.type === "image" && item.media,
+  );
+  return frame?.media?.url ?? null;
+}
+
+export function flowAgentFocus(
+  node: { x: number; y: number; width: number; height: number },
+  view: { width: number; height: number; zoom: number },
+  covered: { left: number; right: number; top: number; bottom: number },
+) {
+  const free = {
+    width: Math.max(120, view.width - covered.left - covered.right),
+    height: Math.max(120, view.height - covered.top - covered.bottom),
+  };
+  const fit = Math.min((free.width * 0.9) / node.width, (free.height * 0.9) / node.height, 1);
+  const zoom = Math.min(Math.max(view.zoom, 0.5), fit);
+  return {
+    x: node.x + node.width / 2 - (covered.left - covered.right) / 2 / zoom,
+    y: node.y + node.height / 2 - (covered.top - covered.bottom) / 2 / zoom,
+    zoom,
+  };
+}
+
 export function flowAgentItem(
   document: NodeFlowDocument,
   nodeId: string,
@@ -34,19 +65,14 @@ export function flowAgentItem(
   options: { title?: string; result?: string | null } = {},
 ): FlowAgentItem {
   const node = document.nodes.find((item) => item.id === nodeId);
-  const sources = new Set(
-    document.edges.filter((edge) => edge.target === nodeId).map((edge) => edge.source),
-  );
-  const reference = document.nodes.find(
-    (item) => sources.has(item.id) && item.type === "image" && item.media,
-  );
+  const result = state === "done" ? (options.result ?? node?.media?.url ?? null) : null;
   return {
     nodeId,
     title: node?.title || options.title || "",
     type: node?.type ?? null,
-    state,
-    result: state === "done" ? (options.result ?? node?.media?.url ?? null) : null,
-    reference: reference?.media?.url ?? null,
+    state: state === "done" && !result ? "skipped" : state,
+    result,
+    reference: node?.type === "video" ? flowAgentPicture(document, nodeId) : null,
   };
 }
 
