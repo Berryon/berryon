@@ -11,6 +11,7 @@ import {
   requiresDesignReview,
 } from "./definition-tool-guard";
 import { isInventoryReply } from "./deliverables/progress";
+import { flowToolDefinitions } from "./flow-tools";
 import type { AgentProtocolViolation } from "./protocol-guard";
 import { type AgentResponseLanguage, likelyLanguageMismatch } from "./response-language";
 import { agentToolDefinitions, agentV2ToolDefinitions } from "./tool-definitions";
@@ -159,6 +160,16 @@ function reviewFailureReason(error: unknown) {
   return "request_failed";
 }
 
+const GENERATION_CLAIM = /generat|render|^run|video_edit|decompose|create_character/i;
+
+function hasFlowEdit(evidence: readonly ActionEvidence[]): boolean {
+  return evidence.some((item) => item.action === "edit_flow" && item.status === "success");
+}
+
+function describesFlowEdit(action: string, evidence: readonly ActionEvidence[]): boolean {
+  return !GENERATION_CLAIM.test(action) && hasFlowEdit(evidence);
+}
+
 export async function reviewStep(
   input: Omit<ReviewInput, "documents">,
   review: ReviewOutput,
@@ -226,6 +237,7 @@ export async function reviewStep(
           return "UNVERIFIED_TASK_STATE";
       } else if (claim.kind === "promise") {
         if (
+          !hasFlowEdit(input.evidence) &&
           !input.calls.some(
             (call) => call.toolCallId === claim.evidenceId && call.toolName === claim.action,
           )
@@ -236,7 +248,8 @@ export async function reviewStep(
           return "COMPLETION_CLAIM_WITHOUT_TOOL";
       } else {
         const succeeded =
-          result && result.status === (result.source === "task" ? "succeeded" : "success");
+          (result && result.status === (result.source === "task" ? "succeeded" : "success")) ||
+          (claim.kind === "completion" && describesFlowEdit(claim.action, input.evidence));
         if (claim.kind === "completion" && !succeeded) {
           const [call] = input.calls;
           if (
@@ -289,7 +302,7 @@ export async function reviewStep(
 export type ToolReviewScope = "read" | "state";
 
 const stateChangingTools = new Set([
-  ...[...agentToolDefinitions, ...agentV2ToolDefinitions]
+  ...[...agentToolDefinitions, ...agentV2ToolDefinitions, ...flowToolDefinitions]
     .filter((tool) => tool.mutatesCanvas || tool.costsCredits)
     .map((tool) => tool.name),
   "create_character",

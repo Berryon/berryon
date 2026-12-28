@@ -1,6 +1,7 @@
 import type { AgentToolDefinition } from "@repo/shared";
 import { zodSchema } from "ai";
 import type { AgentModelTool, AgentModelToolInputSchema } from "../../lib/agent-model/types";
+import { flowToolDefinitions } from "./flow-tools";
 import { agentToolDefinitions, agentV2ToolDefinitions } from "./tool-definitions";
 
 export async function buildAgentTools(
@@ -13,18 +14,27 @@ export async function buildAgentTools(
   const definitions = options.includeV2CanvasTools
     ? [...agentToolDefinitions, ...agentV2ToolDefinitions]
     : agentToolDefinitions;
-  return Promise.all(
+  return toModelTools(
     definitions
       .filter((tool) => options.allowPaidTools !== false || !tool.costsCredits)
       .filter(
         (tool) => !["web_search", "web_fetch"].includes(tool.name) || options.includeWebResearch,
-      )
-      .map(async (tool) => ({
-        name: tool.name,
-        description: tool.description,
-        inputSchema: await buildInputSchema(tool.name, tool.inputSchema),
-        parallelSafe: tool.parallelSafe,
-      })),
+      ),
+  );
+}
+
+export function buildFlowAgentTools(): Promise<AgentModelTool[]> {
+  return toModelTools(flowToolDefinitions);
+}
+
+function toModelTools(definitions: readonly AgentToolDefinition[]): Promise<AgentModelTool[]> {
+  return Promise.all(
+    definitions.map(async (tool) => ({
+      name: tool.name,
+      description: tool.description,
+      inputSchema: await buildInputSchema(tool.name, tool.inputSchema),
+      parallelSafe: tool.parallelSafe,
+    })),
   );
 }
 

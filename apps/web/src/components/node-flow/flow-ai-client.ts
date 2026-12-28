@@ -1,8 +1,6 @@
 import type {
   ApiFailure,
   ApiSuccess,
-  FlowAgentPlanRequest,
-  FlowAgentPlanResponse,
   FlowTextGenerateRequest,
   FlowTextGenerateResponse,
 } from "@repo/shared";
@@ -52,22 +50,6 @@ export async function requestFlowTextGenerate(
   if (!json.success) {
     throw new ApiError(
       json.error?.message || "Flow text generation failed",
-      json.error?.code,
-      json.error?.details,
-      response.status,
-    );
-  }
-  return json.data;
-}
-
-export async function requestFlowAgentPlan(
-  input: FlowAgentPlanRequest,
-): Promise<FlowAgentPlanResponse> {
-  const response = await quietApi.api.agent.flow.plan.$post({ json: input });
-  const json = (await response.json()) as ApiSuccess<FlowAgentPlanResponse> | ApiFailure;
-  if (!json.success) {
-    throw new ApiError(
-      json.error?.message || "Flow agent planning failed",
       json.error?.code,
       json.error?.details,
       response.status,

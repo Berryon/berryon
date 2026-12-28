@@ -370,6 +370,10 @@ export function buildMastraTools(input: {
                 if (acknowledgement.status === "error") {
                   toolSucceeded = false;
                   resultText = `[${toolSpec.name}] Error: ${acknowledgement.error || "Canvas action failed"}`;
+                  if (acknowledgement.flowResult && input.emitCtx.flowGraph) {
+                    input.emitCtx.flowGraph.update(acknowledgement.flowResult);
+                    resultText += `\nCurrent canvas: ${input.emitCtx.flowGraph.describe()}`;
+                  }
                   status = {
                     ...status,
                     status: "error",
@@ -378,7 +382,11 @@ export function buildMastraTools(input: {
                 } else {
                   status = { ...status, status: "success" };
                   resultText = `[${toolSpec.name}] Canvas action succeeded`;
-                  if (acknowledgement.canvasContext) {
+                  if (acknowledgement.flowResult && input.emitCtx.flowGraph) {
+                    const { flowGraph } = input.emitCtx;
+                    flowGraph.update(acknowledgement.flowResult);
+                    resultText = `[${toolSpec.name}] Applied. New node ids: ${flowGraph.describeCreated(acknowledgement.flowResult.created)}. Current canvas: ${flowGraph.describe()}`;
+                  } else if (acknowledgement.canvasContext) {
                     const canvasContext = selectLatestCanvasContext(
                       input.emitCtx.canvasContext,
                       acknowledgement.canvasContext,
