@@ -8,8 +8,10 @@ import {
 } from "@repo/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
 import { Button } from "@/components/ui/button";
 import { env } from "@/env";
+import { getApiKeyNeed } from "@/lib/api-keys";
 import { useCostLabel } from "@/lib/billing-display";
 import {
   FLOW_IMAGE_MODEL,
@@ -272,6 +274,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
               {lifecycle.error}
             </span>
           )}
+          {getApiKeyNeed(lifecycle.errorCode) ? <AddApiKeyButton className="h-7" /> : null}
         </div>
       </div>
     );
@@ -507,6 +510,9 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
           {lifecycle.error}
         </p>
       )}
+      {getApiKeyNeed(lifecycle.errorCode) ? (
+        <AddApiKeyButton className="mx-3 my-2 h-7 self-start" />
+      ) : null}
       {ui.pollingError && active && (
         <p role="alert" className="nf-composer-hint">
           {t("pollFailed")}

@@ -278,3 +278,13 @@ export const byokSettingsResponseSchema = z.object({
   providers: z.array(byokProviderStatusSchema),
 });
 export type ByokSettingsResponse = z.infer<typeof byokSettingsResponseSchema>;
+
+export const LLM_KEY_REQUIRED_MESSAGE =
+  "Add a chat model API key in Settings > API Keys to use Agent.";
+
+export function mediaKeyRequiredMessage(provider?: "apimart" | "fal"): string {
+  if (provider === "fal") return "This needs a fal API key. Add one in Settings > API Keys.";
+  if (provider === "apimart")
+    return "This needs an APIMart API key. Add one in Settings > API Keys.";
+  return "Add an APIMart or fal API key in Settings > API Keys to make images and video.";
+}

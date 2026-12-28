@@ -1,6 +1,7 @@
 import { EditorContent, useEditor as useTiptapEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useRef } from "react";
+import { env } from "@/env";
 import type { MentionItem } from "@/hooks/use-mention-items";
 import { createMentionExtension, type SuggestionState } from "./mention-extension";
 
@@ -26,6 +27,8 @@ export function PromptEditor({
   focusRequestKey,
 }: PromptEditorProps) {
   const isInternalUpdate = useRef(false);
+  const valueRef = useRef(value);
+  valueRef.current = value;
   const onSubmitRef = useRef(onSubmit);
   onSubmitRef.current = onSubmit;
   const onChangeRef = useRef(onChange);
@@ -93,9 +96,10 @@ export function PromptEditor({
       },
     },
     onUpdate: ({ editor: ed }) => {
-      isInternalUpdate.current = true;
       // getText() outputs mention nodes via renderText (label only)
-      onChangeRef.current(ed.getText());
+      const text = ed.getText();
+      isInternalUpdate.current = !env.VITE_SELF_HOST_MODE || text !== valueRef.current;
+      onChangeRef.current(text);
     },
   });
 

@@ -604,6 +604,7 @@ export const nodeFlow = {
       "This model can't process part of the request. Adjust the prompt or settings and try again.",
     insufficientBalance: "Not enough balance to start this generation.",
     activeLimit: "You have reached your active generation task limit.",
+    keyRequired: "Add your own API key to run this node.",
     failed: "Generation failed. Please try again later.",
   },
   assets: {

@@ -26,7 +26,12 @@ function Location() {
   );
 }
 
-async function openMenu(isAdmin: boolean, selfHostMode: boolean, mobile = false) {
+async function openMenu(
+  isAdmin: boolean,
+  selfHostMode: boolean,
+  mobile = false,
+  desktopMode = false,
+) {
   let closed = 0;
   let feedbackOpened = 0;
   const view = render(
@@ -38,6 +43,7 @@ async function openMenu(isAdmin: boolean, selfHostMode: boolean, mobile = false)
           userName="Sam"
           isAdmin={isAdmin}
           selfHostMode={selfHostMode}
+          desktopMode={desktopMode}
           featureGuideUrl={selfHostMode ? undefined : getFeatureGuideUrl("sidebar")}
           mobile={mobile}
           navigationState={mobile ? { restoreMobileMenuFocus: true } : undefined}
@@ -109,4 +115,13 @@ test("self-hosted feedback opens a GitHub issue in a new tab", async () => {
   fireEvent.click(feedback);
   assert.equal(closed(), 1);
   assert.equal(feedbackOpened(), 0);
+});
+
+test("the desktop app opens release notes in the browser", async () => {
+  const { item } = await openMenu(false, true, false, true);
+  assert.equal(
+    item("What's new").getAttribute("href"),
+    "https://github.com/Berryon/berryon/releases",
+  );
+  assert.equal(item("What's new").getAttribute("target"), "_blank");
 });

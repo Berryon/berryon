@@ -588,6 +588,7 @@ export const nodeFlow = {
     invalidRequest: "该模型无法处理请求中的部分内容，请调整提示词或参数后重试。",
     insufficientBalance: "余额不足，无法开始本次生成。",
     activeLimit: "当前进行中的生成任务已达上限。",
+    keyRequired: "请添加你自己的 API 密钥以运行此节点。",
     failed: "生成失败，请稍后重试。",
   },
   assets: {

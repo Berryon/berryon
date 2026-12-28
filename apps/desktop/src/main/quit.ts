@@ -65,3 +65,33 @@ export function createCloseGuard(retry: () => void, discard: () => boolean) {
     reset,
   };
 }
+
+export function createLeaveGuard(close: () => void, discard: (leaving: boolean) => boolean) {
+  let leaving: (() => void) | undefined;
+  const guard = createCloseGuard(
+    () => (leaving ? leaving() : close()),
+    () => {
+      const accepted = discard(Boolean(leaving));
+      if (!accepted) leaving = undefined;
+      return accepted;
+    },
+  );
+  function reset() {
+    leaving = undefined;
+    guard.reset();
+  }
+  return {
+    leave(action: () => void) {
+      reset();
+      leaving = action;
+      guard.closing();
+      action();
+    },
+    closing() {
+      if (leaving) reset();
+      return guard.closing();
+    },
+    blocked: guard.blocked,
+    reset,
+  };
+}

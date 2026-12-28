@@ -202,11 +202,13 @@ it.each([
     });
   }
 });
-it("rejects a model without a compatible provider", async () => {
+it("names the provider a tool still needs", async () => {
   await updateByokSettingsForUser(userId, { apimartApiKey: "personal-apimart" });
   const res = await submit("/remove-background", { imageData });
-  expect(res.status).toBe(503);
-  expect(await res.json()).toMatchObject({ error: { code: "MODEL_PROVIDER_UNAVAILABLE" } });
+  expect(res.status).toBe(422);
+  expect(await res.json()).toMatchObject({
+    error: { code: "MEDIA_KEY_REQUIRED", details: { provider: "fal" } },
+  });
 });
 it("does not fall back to a configured server key on decrypt failure", async () => {
   vi.stubEnv("FAL_KEY", "server-key");
@@ -265,8 +267,8 @@ it("selects a personal fal key over a server-only APIMart key for a shared model
 });
 
 it.each([
-  ["/inpaint", { imageData, maskData: imageData }, 503],
-  ["/upscale", { imageData, engine: "nano-banana-3", targetResolution: "4K" }, 503],
+  ["/inpaint", { imageData, maskData: imageData }, 422],
+  ["/upscale", { imageData, engine: "nano-banana-3", targetResolution: "4K" }, 422],
   ["/video", { model: "minimax-h3", aspectRatio: "16:9", duration: 4 }, 400],
   [
     "/video",
@@ -306,4 +308,21 @@ it("selects a compatible provider before queuing a Seedream 4.5 text batch", asy
   expect(await db.select().from(generationTasks)).toMatchObject([
     { provider: "fal", reservedMicroUsd: 0 },
   ]);
+});
+
+it("asks for a media key before queuing anything", async () => {
+  const response = await submit("/generate", { model: "nano-banana-2", aspectRatio: "1:1" });
+  expect(response.status).toBe(422);
+  expect(await response.json()).toMatchObject({ error: { code: "MEDIA_KEY_REQUIRED" } });
+  expect(await db.select().from(generationTasks)).toHaveLength(0);
+});
+
+it("keeps the hosted provider error", async () => {
+  vi.stubEnv("SELF_HOST_MODE", "false");
+  const response = await submit("/generate", {
+    model: "nano-banana-2",
+    aspectRatio: "1:1",
+    approvedMicroUsd: 1_000_000,
+  });
+  expect(await response.json()).not.toMatchObject({ error: { code: "MEDIA_KEY_REQUIRED" } });
 });

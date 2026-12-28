@@ -5,6 +5,7 @@ import { appLogger } from "../logger";
 import {
   LLM_NOT_CONFIGURED_MESSAGE,
   type LlmByokCredentials,
+  LlmNotConfiguredError,
   type LlmProviderChoice,
   resolveLlmProvider,
 } from "./llm-provider";
@@ -101,7 +102,7 @@ export function createMastraModel(
   options: MastraModelOptions = {},
 ): MastraModelConfig {
   const choice = resolveLlmProvider(env, options.byok);
-  if (!choice) throw new Error(`[Agent V2] ${LLM_NOT_CONFIGURED_MESSAGE}`);
+  if (!choice) throw new LlmNotConfiguredError(`[Agent V2] ${LLM_NOT_CONFIGURED_MESSAGE}`);
   if (choice.vendor === "anthropic") return createAnthropicCompatibleModel(choice, options);
   if (choice.vendor === "openai") return createOpenAICompatibleModel(choice, options);
   return createDeepSeekModel(choice, env, options);

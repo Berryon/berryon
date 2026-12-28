@@ -1,7 +1,10 @@
-import { ArrowClockwiseIcon, WalletIcon, WarningIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, KeyIcon, WalletIcon, WarningIcon } from "@phosphor-icons/react";
 import { type AgentMessageErrorSegment, isPaywallError } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
+import { getApiKeyCopy, getApiKeyNeed } from "@/lib/api-keys";
 import { billingEnabled } from "@/lib/billing-display";
+import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
 
@@ -27,22 +30,36 @@ export function AgentMessageErrorCard({
   const { t } = useTranslation("canvas");
   const isWorking = useAgentStore((state) => state.isWorking);
   const kind = ERROR_KIND_KEYS[error.code ?? ""] ?? "runtime";
+  const keyNeed = getApiKeyNeed(error.code);
+  const keyCopy = keyNeed ? getApiKeyCopy(keyNeed) : null;
 
   return (
     <div
       data-agent-error-card
-      className="w-full rounded-[12px] border border-destructive/25 bg-destructive/6 p-3 text-sm"
+      className={cn(
+        "w-full rounded-[12px] border p-3 text-sm",
+        keyCopy ? "border-border bg-muted/42" : "border-destructive/25 bg-destructive/6",
+      )}
     >
       <div className="flex items-center gap-2">
-        <WarningIcon className="h-4 w-4 shrink-0 text-destructive" />
-        <span className="font-medium text-foreground">{t("chat.agentError.title")}</span>
-        <span className="ml-auto rounded-full bg-background/70 px-2 py-1 text-[10px] text-muted-foreground">
-          {t(`chat.agentError.kind.${kind}`)}
+        {keyCopy ? (
+          <KeyIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+        ) : (
+          <WarningIcon className="h-4 w-4 shrink-0 text-destructive" />
+        )}
+        <span className="font-medium text-foreground">
+          {keyCopy?.title ?? t("chat.agentError.title")}
         </span>
+        {keyCopy ? null : (
+          <span className="ml-auto rounded-full bg-background/70 px-2 py-1 text-[10px] text-muted-foreground">
+            {t(`chat.agentError.kind.${kind}`)}
+          </span>
+        )}
       </div>
       <p className="mt-2 wrap-break-word text-xs leading-5 text-muted-foreground">
-        {error.message}
+        {keyCopy?.message ?? error.message}
       </p>
+      {keyCopy ? <AddApiKeyButton className="mt-3 mr-2" /> : null}
       {billingEnabled && isPaywallError(error.code) ? (
         <button
           type="button"
@@ -58,7 +75,10 @@ export function AgentMessageErrorCard({
           type="button"
           disabled={isWorking}
           onClick={onRetry}
-          className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-foreground px-3 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          className={cn(
+            "mt-3 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50",
+            keyCopy ? "border border-border text-foreground" : "bg-foreground text-background",
+          )}
         >
           <ArrowClockwiseIcon className="h-3.5 w-3.5" />
           {t("chat.agentError.retry")}

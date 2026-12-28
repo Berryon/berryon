@@ -21,6 +21,7 @@ const unitTests = [
   "agent-model/factory",
   "agent-model/openai-responses-adapter",
   "agent-model/request",
+  "agent-model/self-host-model-failure",
   "allowed-origins",
   "apimart-image-adapter",
   "apimart-image-model-configs",

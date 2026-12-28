@@ -27,7 +27,7 @@ import {
   saveDesktopConfig,
 } from "./config";
 import { installDesktopMenu } from "./menu";
-import { createCloseGuard, createQuitController } from "./quit";
+import { createLeaveGuard, createQuitController } from "./quit";
 import { unlockSecrets } from "./secrets";
 import {
   allowedNavigation,
@@ -100,6 +100,17 @@ function isWindowBoundsVisible(bounds: NonNullable<DesktopConfig["windowBounds"]
 }
 
 const windows = new Map<number, "app" | "preview">();
+const leaveGuards = new WeakMap<BrowserWindow, (action: () => void) => void>();
+
+function leavePage(win: BrowserWindow, action: () => unknown) {
+  if (win.isDestroyed()) return;
+  const run = () => {
+    if (!win.isDestroyed()) void Promise.resolve(action()).catch(() => undefined);
+  };
+  const leave = leaveGuards.get(win);
+  if (leave) leave(run);
+  else run();
+}
 
 app.on("web-contents-created", (_event, contents) => {
   const id = contents.id;
@@ -141,16 +152,18 @@ function createMainWindow(origin: string, configDir: string): BrowserWindow {
     win.show();
   });
 
-  const guard = createCloseGuard(
+  const guard = createLeaveGuard(
     () => {
       if (!win.isDestroyed()) win.close();
     },
-    () => {
+    (leaving) => {
+      let discardLabel = quit.pending ? "Quit Without Saving" : "Close Without Saving";
+      if (leaving) discardLabel = "Leave Without Saving";
       const discard =
         dialog.showMessageBoxSync(win, {
           type: "warning",
           message: "Some changes have not been saved.",
-          buttons: ["Keep Open", quit.pending ? "Quit Without Saving" : "Close Without Saving"],
+          buttons: ["Keep Open", discardLabel],
           defaultId: 0,
           cancelId: 0,
         }) === 1;
@@ -158,6 +171,8 @@ function createMainWindow(origin: string, configDir: string): BrowserWindow {
       return discard;
     },
   );
+  leaveGuards.set(win, guard.leave);
+  win.webContents.on("did-navigate", () => guard.reset());
   win.webContents.on("will-prevent-unload", (event) => {
     if (guard.blocked()) event.preventDefault();
   });
@@ -435,8 +450,18 @@ async function boot() {
       if (!backend || quit.pending) return;
       if (!mainWindow || mainWindow.isDestroyed()) {
         mainWindow = createMainWindow(backend.origin, configDir);
+        void mainWindow.loadURL(`${backend.origin}/app`);
+        return;
       }
-      void mainWindow.loadURL(`${backend.origin}/app`);
+      const win = mainWindow;
+      const home = `${backend.origin}/app`;
+      leavePage(win, () => win.loadURL(home));
+    },
+    reload: (focused, ignoreCache) => {
+      if (quit.pending || !(focused instanceof BrowserWindow)) return;
+      leavePage(focused, () =>
+        ignoreCache ? focused.webContents.reloadIgnoringCache() : focused.webContents.reload(),
+      );
     },
     openDataDir: () => {
       void shell.openPath(dataDir);

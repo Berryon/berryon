@@ -19,7 +19,9 @@ import { toast } from "sonner";
 import type { Editor, TLShape } from "tldraw";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
+import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
 import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
+import { getApiKeyCopy, getApiKeyNeed } from "@/lib/api-keys";
 import { readGenerationBinding } from "@/lib/generation-binding";
 import { resolveGenerationErrorMessage } from "@/lib/generation-preparation-error";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -136,7 +138,10 @@ function ToolStatusCard({
 }) {
   const { t } = useTranslation("canvas");
   const tool = getToolLabel(event.payload.toolName, event.payload.labelKey, t);
-  const resolvedError = resolveToolStatusErrorMessage(event.payload, t);
+  const keyNeed = getApiKeyNeed(event.payload.errorCode);
+  const resolvedError = keyNeed
+    ? getApiKeyCopy(keyNeed, event.payload.errorDetails).message
+    : resolveToolStatusErrorMessage(event.payload, t);
   if (isActiveGenerationLimitError(event.payload.errorCode)) {
     return (
       <EventCard
@@ -171,6 +176,7 @@ function ToolStatusCard({
             {resolvedError}
           </span>
         ) : null}
+        {keyNeed ? <AddApiKeyButton className="ml-auto h-7" /> : null}
         {event.payload.status === "error" && onRetry ? (
           <button
             type="button"

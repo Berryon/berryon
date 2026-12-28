@@ -17,6 +17,7 @@ import { ensureGenerationTurnstileClearance } from "@/components/auth/turnstile-
 import { trimComposerContent } from "@/components/canvas/chat-composer-document";
 import { env } from "@/env";
 import { i18n } from "@/i18n";
+import { getApiKeyCopy, getApiKeyNeed } from "@/lib/api-keys";
 import { getCurrentUserId } from "@/lib/auth-client";
 import { ensureAppGenerationClearance } from "@/lib/generation-command-headers";
 import { trackPaywallShown } from "@/lib/product-analytics";
@@ -57,6 +58,7 @@ export interface AgentSendResult {
   accepted: boolean;
   status: AgentRunState["status"] | "interrupted" | null;
   runId?: string;
+  needsApiKey?: boolean;
 }
 
 class AgentRequestError extends Error {
@@ -236,6 +238,8 @@ export async function sendAgentMessageDetailed({
       } catch {
         // Use default error message
       }
+      const keyNeed = getApiKeyNeed(errorCode);
+      if (keyNeed) errorMessage = getApiKeyCopy(keyNeed).message;
       if (isPaywallError(errorCode)) {
         trackPaywallShown("insufficient_balance", { error_code: errorCode });
         openRechargeDialog("insufficient_balance");
@@ -330,17 +334,22 @@ export async function sendAgentMessageDetailed({
     store.updateRequestRun(requestId, { status: responseStarted ? "interrupted" : "failed" });
 
     const errorMessage = err instanceof Error ? err.message : "Unknown error";
+    const requestCode = err instanceof AgentRequestError ? err.code : undefined;
+    const needsApiKey = getApiKeyNeed(requestCode) !== null;
 
     store.addErrorToLastAssistant({
       type: "error",
       message: errorMessage,
       code:
-        err instanceof AgentRequestError && isPaywallError(err.code)
-          ? err.code
+        requestCode && (needsApiKey || isPaywallError(requestCode))
+          ? requestCode
           : "AGENT_REQUEST_FAILED",
       retryable: true,
     });
-    return result(responseStarted ? "interrupted" : "failed");
+    return {
+      ...result(responseStarted ? "interrupted" : "failed"),
+      ...(needsApiKey && { needsApiKey }),
+    };
   } finally {
     inFlightSubmissions.delete(inFlightKey);
     if (accepted && !settled)

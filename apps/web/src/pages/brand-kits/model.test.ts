@@ -3,6 +3,7 @@ import test from "node:test";
 import type { BrandKitDetail } from "@repo/shared";
 import {
   BRAND_KIT_EDITOR_PROJECT_ID,
+  brandKitExampleAsset,
   createBrandKitEditorBrief,
   createBrandKitExampleBrief,
   prepareBrandKitContent,
@@ -63,4 +64,15 @@ test("brand kit example is a complete editable draft without creating stored dat
   assert.equal(draft.references.length, 2);
   assert.equal(draft.references[0]?.url.startsWith("https://app.berryon.example/"), true);
   assert.equal(prepareBrandKitContent(draft)?.status, "ready");
+});
+
+test("self-host loads the example artwork from the published copy", () => {
+  assert.equal(
+    brandKitExampleAsset("brand-world-hero.webp", false),
+    "/release-campaign/2026-08-brand-kits-agent-chat/brand-world-hero.webp",
+  );
+  assert.match(
+    brandKitExampleAsset("brand-world-hero.webp", true),
+    /^https:\/\/img\.berryon\.ai\/.+\/brand-world-hero\.webp$/,
+  );
 });

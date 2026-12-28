@@ -291,6 +291,10 @@ export function useAgentAppendCoordinator(options: {
         },
       }).catch(() => ({ accepted: false, status: "interrupted" as const, runId: undefined }));
       if (!currentOwner(expected)) return false;
+      if ("needsApiKey" in result && result.needsApiKey) {
+        updateAppendQueue(expected, (value) => ({ ...value, activeSubmission: null }));
+        return false;
+      }
       if (!result.accepted) {
         updateAppendQueue(expected, (value) => ({
           ...value,

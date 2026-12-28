@@ -500,6 +500,7 @@ function ChatPanelExpanded({
   return (
     <OverlayLayer.Provider value={200}>
       <aside
+        data-agent-panel={isRightSide ? "right" : "left"}
         onWheelCapture={preventHorizontalSwipe}
         onPointerDownCapture={releaseCanvasFocus}
         onFocusCapture={releaseCanvasFocus}

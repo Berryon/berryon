@@ -34,3 +34,7 @@ test("other failures replay the turn", () => {
   });
   assert.deepEqual(getAgentActionFailureCta(undefined), { kind: "retry" });
 });
+
+test("a missing key offers to add one", () => {
+  assert.deepEqual(getAgentActionFailureCta(ERROR_CODES.MEDIA_KEY_REQUIRED), { kind: "add-key" });
+});
