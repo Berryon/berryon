@@ -1,7 +1,16 @@
 import type { NodeFlowDocument } from "@repo/shared";
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { uploadReferenceImageFile } from "@/components/canvas/reference-image-upload";
 import type { NormalizedCropRect } from "@/lib/image-crop-utils";
 import { createNodeFlowNode, getNodeFlowNodeSize } from "@/lib/node-flow";
 import {
@@ -27,6 +36,7 @@ import {
 } from "@/lib/node-flow-image-grid";
 import { getNodeFlowRatioSize } from "@/lib/node-flow-node-size";
 import { findFreeNodeFlowPosition, placeBesideNodeFlowNode } from "@/lib/node-flow-placement";
+import { insertNodeFlowReferenceImages } from "@/lib/node-flow-reference-insert";
 import { getNodeFlowResultGeometry } from "@/lib/node-flow-result-preview";
 
 /**
@@ -59,6 +69,7 @@ export interface NodeFlowImageEditEditor {
       title: string;
     }[],
   ) => { id: string }[] | null;
+  commit: (update: (document: NodeFlowDocument) => NodeFlowDocument) => boolean;
 }
 
 export interface NodeFlowImageEditProviderProps {
@@ -71,6 +82,7 @@ export interface NodeFlowImageEditActions {
   cropImage: (source: NodeFlowImageEditSource, rect: NormalizedCropRect) => Promise<void>;
   resizeImage: (source: NodeFlowImageEditSource, size: NodeFlowImageEditSize) => Promise<void>;
   splitImageToGrid: (source: NodeFlowImageEditSource, grid: NodeFlowImageGridSize) => Promise<void>;
+  uploadReferences: (projectId: string, nodeId: string) => void;
 }
 
 const NodeFlowImageEditContext = createContext<NodeFlowImageEditActions | null>(null);
@@ -93,6 +105,58 @@ export function NodeFlowImageEditProvider({
     (entries: Parameters<NodeFlowImageEditEditor["addImageNodes"]>[0]) =>
       addImageNodesRef.current(entries),
     [],
+  );
+
+  const commitRef = useRef(editor.commit);
+  commitRef.current = editor.commit;
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const uploadReferences = useCallback(
+    (projectId: string, nodeId: string) => {
+      const input = window.document.createElement("input");
+      input.type = "file";
+      input.accept = "image/*";
+      input.multiple = true;
+      input.onchange = async () => {
+        const files = [...(input.files ?? [])];
+        if (!files.length) return;
+        const progress = toast.loading(t("assets.uploading"));
+        try {
+          const images = await Promise.all(
+            files.map(async (file) => {
+              const uploaded = await uploadReferenceImageFile({ projectId, file });
+              return {
+                title: file.name.replace(/\.[^.]+$/, ""),
+                media: {
+                  id: uploaded.id,
+                  url: uploaded.r2Url,
+                  width: uploaded.width,
+                  height: uploaded.height,
+                },
+              };
+            }),
+          );
+          if (!mountedRef.current) return;
+          const accepted = commitRef.current((current) =>
+            insertNodeFlowReferenceImages(current, nodeId, images),
+          );
+          if (!accepted) toast.error(t("assets.uploadNotApplied"));
+        } catch (error) {
+          if (mountedRef.current)
+            toast.error(error instanceof Error ? error.message : t("assets.uploadFailed"));
+        } finally {
+          toast.dismiss(progress);
+        }
+      };
+      input.click();
+    },
+    [t],
   );
 
   const insertDerivative = useCallback(
@@ -208,8 +272,8 @@ export function NodeFlowImageEditProvider({
   );
 
   const actions = useMemo(
-    () => ({ cropImage, resizeImage, splitImageToGrid }),
-    [cropImage, resizeImage, splitImageToGrid],
+    () => ({ cropImage, resizeImage, splitImageToGrid, uploadReferences }),
+    [cropImage, resizeImage, splitImageToGrid, uploadReferences],
   );
 
   return (

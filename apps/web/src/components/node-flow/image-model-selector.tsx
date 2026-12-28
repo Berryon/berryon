@@ -39,7 +39,6 @@ export function NodeFlowImageModelSelector({
       current={current}
       models={models}
       disabled={disabled}
-      label={t("modelMenu.label")}
       quoteMicroUsd={(option) => {
         if (option.id === model) return currentMicroUsd;
         const candidate = ui.getImageModelDraft(option.id, count);

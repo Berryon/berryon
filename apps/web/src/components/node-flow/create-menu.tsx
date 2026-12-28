@@ -21,16 +21,12 @@ export type { NodeFlowMenuNodeType } from "./create-menu-items";
 
 export interface NodeFlowAddMenuProps {
   point: { x: number; y: number };
-  variant: "rail" | "canvas" | "output" | "input";
+  variant: "canvas" | "output" | "input";
   contextNodeType?: NodeFlowMenuNodeType;
   open?: boolean;
-  recoverOnHover?: boolean;
-  onExitComplete?: () => void;
   onClose: () => void;
   onCreate: (type: NodeFlowMenuNodeType) => void;
   onUpload: () => void;
-  onMouseEnter?: () => void;
-  onMouseLeave?: () => void;
 }
 
 type AddMenuLocation = Pick<NodeFlowAddMenuProps, "point"> & {
@@ -54,8 +50,6 @@ export function NodeFlowAddMenu({
   onClose,
   onCreate,
   onUpload,
-  onMouseEnter,
-  onMouseLeave,
 }: NodeFlowAddMenuProps) {
   const { t } = useTranslation("nodeFlow");
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
@@ -89,8 +83,6 @@ export function NodeFlowAddMenu({
         style={{ zIndex: 300 }}
         data-variant={variant}
         className="nodrag nopan nowheel max-h-[var(--radix-dropdown-menu-content-available-height)] w-52 overflow-y-auto motion-reduce:animate-none!"
-        onMouseEnter={onMouseEnter}
-        onMouseLeave={onMouseLeave}
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
         {port && (

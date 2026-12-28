@@ -105,11 +105,15 @@ test("quick actions show the full text price and wait for explicit submission wi
   const updates: Array<{ nodeId: string; text?: string }> = [];
   const { container } = renderPanel({ document: doc, textNode, requests, updates });
 
-  assert.match(container.textContent, /\$0\.0036/);
-  const quickActionChip = container.querySelector<HTMLButtonElement>(".nf-text-ai-chip")!;
-  fireEvent.click(quickActionChip);
+  const choose = (action: string) =>
+    fireEvent.click(container.querySelector(`[data-text-action="${action}"]`)!);
+  const submit = () =>
+    container.querySelector("[data-composer-price]")!.parentElement!.querySelector("button")!;
+  assert.equal(container.querySelector("[data-text-ai-composer]"), null);
+  choose("expand");
   assert.equal(requests.length, 0);
-  fireEvent.click(container.querySelector<HTMLButtonElement>('button[type="submit"]')!);
+  assert.equal(container.querySelector("[data-composer-price]")?.textContent, "$0.0036");
+  fireEvent.click(submit());
 
   await waitFor(() => {
     assert.equal(requests.length, 1);
@@ -117,12 +121,18 @@ test("quick actions show the full text price and wait for explicit submission wi
   assert.deepEqual(requests[0]?.upstreamImages, ["https://img.berryon.ai/hero.png"]);
   assert.equal(requests[0]?.approvedMicroUsd, 3600);
   assert.equal(requests[0]?.mode, "expand");
-  assert.deepEqual(updates, [{ nodeId: "txt-1", text: "Generated caption from image" }]);
+  await waitFor(() =>
+    assert.deepEqual(updates, [{ nodeId: "txt-1", text: "Generated caption from image" }]),
+  );
 
-  // Manual form submission also forwards upstreamImages
+  choose("write");
   const textarea = container.querySelector("textarea")!;
+  assert.equal(textarea.value, "");
+  assert.equal(submit().disabled, true);
   fireEvent.change(textarea, { target: { value: "Describe camera and lighting" } });
-  fireEvent.submit(container.querySelector("form")!);
+  fireEvent.keyDown(textarea, { key: "Enter" });
+  assert.equal(requests.length, 1);
+  fireEvent.keyDown(textarea, { key: "Enter", metaKey: true });
 
   await waitFor(() => {
     assert.equal(requests.length, 2);
@@ -148,10 +158,10 @@ test("self-host text generation omits Cloud pricing and accepts text without ima
   });
 
   assert.doesNotMatch(container.textContent ?? "", /\$/);
-  const quickActionChip = container.querySelector<HTMLButtonElement>(".nf-text-ai-chip")!;
-  fireEvent.click(quickActionChip);
+  fireEvent.click(container.querySelector('[data-text-action="rewrite"]')!);
   assert.equal(requests.length, 0);
-  fireEvent.submit(container.querySelector("form")!);
+  assert.equal(container.querySelector("[data-composer-price]"), null);
+  fireEvent.keyDown(container.querySelector("textarea")!, { key: "Enter", ctrlKey: true });
   await waitFor(() => assert.equal(updates.length, 1));
   assert.deepEqual(requests[0].upstreamImages, []);
   assert.equal("approvedMicroUsd" in requests[0], false);

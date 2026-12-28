@@ -2,7 +2,6 @@ import {
   ImageIcon,
   PlaylistIcon,
   TextTIcon,
-  UploadSimpleIcon,
   VideoCameraIcon,
   WaveformIcon,
 } from "@phosphor-icons/react";
@@ -10,9 +9,7 @@ import type { NodeFlowNode, NodeFlowRunRecord } from "@repo/shared";
 import {
   type NodeProps,
   NodeResizer,
-  NodeToolbar,
   type NodeTypes,
-  Position,
   useConnection,
   useStore,
 } from "@xyflow/react";
@@ -23,7 +20,6 @@ import {
   mediaLabelColor,
   zoomStable,
 } from "@/components/canvas/media-label-view";
-import { Button } from "@/components/ui/button";
 import { downloadFileWithFallback } from "@/lib/download-utils";
 import {
   canConnectNodeFlow,
@@ -34,29 +30,25 @@ import {
 } from "@/lib/node-flow";
 import { getNodeFlowNodeRatio } from "@/lib/node-flow-node-size";
 import { getNodeFlowPin } from "@/lib/node-flow-pins";
-import { getNodeFlowReferences, getNodeFlowUpstreamText } from "@/lib/node-flow-references";
+import { getNodeFlowUpstreamText } from "@/lib/node-flow-references";
 import { getNodeFlowDisplayMedia } from "@/lib/node-flow-result-preview";
 import { getNodeFlowResultCount } from "@/lib/node-flow-results";
 import { getNodeFlowErrorKey, getNodeFlowRunLifecycle } from "@/lib/node-flow-run-lifecycle";
 import { cn } from "@/lib/utils";
 import { NodeFlowAudioNodeCard } from "./audio-node";
-import { NodeFlowAudioNodePanel } from "./audio-node-panel";
-import { NodeFlowComposer } from "./composer";
 import { useNodeFlowUI } from "./context";
 import { NodeFlowMediaPreview } from "./media-preview";
 import { NodeFlowRunStatus } from "./node-flow-run-status";
 import { NodeFlowNodeTitle } from "./node-title";
-import { NODE_CORNER_BUTTON, NodeFlowMediaContent } from "./nodes-media";
-import { NodeFlowMediaTools } from "./nodes-media-tools";
+import { NodeFlowMediaContent } from "./nodes-media";
 import { NodeFlowPort } from "./nodes-port";
 import { useNodeFlowZoomVariables } from "./nodes-zoom";
 import { NodeFlowPlaylistNodeCard } from "./playlist-node";
 import { NodeFlowReferencePickTarget } from "./reference-picking";
 import { NodeFlowResultsGallery } from "./results-gallery";
-import { NodeFlowTextAiPanel } from "./text-ai-panel";
+import { NodeFlowSelectedNode } from "./selected-node";
 import { NodeFlowTextEditor } from "./text-editor";
 import { NodeFlowTextBody } from "./text-node";
-import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./nodes.css";
 import "./pin-badge.css";
 
@@ -75,24 +67,6 @@ const RESIZE_HANDLE = {
   border: "1.5px solid hsl(var(--foreground))",
   background: "hsl(var(--background))",
 };
-
-function ComposerToolbar({ node, zoom }: { node: NodeFlowNode; zoom: number }) {
-  return (
-    <NodeToolbar
-      nodeId={node.id}
-      isVisible
-      position={Position.Bottom}
-      offset={Math.round(8 * zoom + 8)}
-      className="nodrag nopan nowheel"
-    >
-      {node.type === "text" ? (
-        <NodeFlowTextAiPanel node={node} visible />
-      ) : (
-        <NodeFlowComposer node={node} visible />
-      )}
-    </NodeToolbar>
-  );
-}
 
 export function resolveAudioNodeError(
   run: NodeFlowRunRecord | undefined,
@@ -118,7 +92,6 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
   const selectedNodesCount = useStore(
     (state) => state.nodes.filter((item) => item.selected).length,
   );
-  const zoom = useStore((state) => (selected ? state.transform[2] : 1));
   const roomForDimensions = useStore((state) => (width ?? 0) * state.transform[2] >= 200);
   const connection = useConnection((state) => ({
     fromNodeId: state.fromNode?.id ?? null,
@@ -171,11 +144,6 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
         : { source: id, target: connection.fromNodeId },
     );
   const connectionUnavailable = connecting && connection.fromNodeId !== id && !connectionCandidate;
-  const hasImageReference =
-    node.type === "image" &&
-    getNodeFlowReferences(ui.document, id).some(
-      (reference) => reference.type === "image" && reference.media,
-    );
   const activity =
     ui.nodeActivity?.(id) ??
     (!active && !displayMedia && ui.isNodeSubmitting?.(id) ? "running" : null);
@@ -197,11 +165,10 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
           !selected && isMedia && "outline-transparent hover:outline-foreground/35",
           !selected && !isMedia && "outline-border hover:outline-foreground/35",
           !isMedia && "bg-card",
-          (pickCandidate || connectionCandidate) && "nf-reference-pick-candidate",
-          connectionCandidate && "nf-connection-candidate",
-          connectionCandidate && connection.fromHandleType === "target" && "nf-connection-reverse",
+          pickCandidate && "cursor-pointer",
+          (pickCandidate || connectionCandidate) && "hover:outline-foreground",
           ((picking && !pickTarget && !pickCandidate) || connectionUnavailable) &&
-            "nf-reference-pick-unavailable",
+            "cursor-not-allowed opacity-35",
         )}
         style={{ ...size, outlineWidth: zoomStable(selected ? 2 : 1) }}
       >
@@ -286,43 +253,6 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
             empty={!displayMedia}
           />
         )}
-        {node.type === "audio" && onlySelected && (
-          <NodeFlowAudioNodePanel
-            upstreamText={getNodeFlowUpstreamText(ui.document, id)}
-            node={node}
-            locked={locked}
-            generating={audioGenerating || active}
-            error={resolveAudioNodeError(run, t, (key) => i18n.exists(`nodeFlow:${key}`))}
-            onGenerate={(input) => {
-              if (audioGenerating) return;
-              setAudioGenerating(true);
-              const result = ui.onGenerateAudio?.(id, input);
-              void Promise.resolve(result).finally(() => setAudioGenerating(false));
-            }}
-            onUpload={() => {
-              if (ui.onUploadAudio) ui.onUploadAudio(id);
-              else ui.onUploadMedia(id);
-            }}
-          />
-        )}
-        {editable && isMedia && node.media && !node.origin && !busy && resultCount <= 1 && (
-          <Button
-            type="button"
-            variant="ghost"
-            className={`${NODE_CORNER_BUTTON} top-2 right-2`}
-            style={{ transform: "scale(var(--canvas-inv-zoom, 1))", transformOrigin: "top right" }}
-            ref={nodeFlowWheelGuard}
-            disabled={locked}
-            onPointerDown={(event) => event.stopPropagation()}
-            onClick={(event) => {
-              event.stopPropagation();
-              ui.onUploadMedia(id);
-            }}
-          >
-            <UploadSimpleIcon aria-hidden />
-            {t(node.type === "video" ? "composer.replaceVideo" : "composer.replace")}
-          </Button>
-        )}
         {pickTarget && <NodeFlowReferencePickTarget />}
       </section>
       <NodeFlowPort id={id} direction="input" locked={locked || picking || resultsOpen} />
@@ -342,40 +272,27 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
           )
         }
       />
-      {editable && isMedia && !node.media && !hasImageReference && !busy && (
-        <NodeToolbar
-          nodeId={id}
-          isVisible
-          position={Position.Top}
-          offset={34}
-          className="nodrag nopan nowheel"
-        >
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-8 rounded-full border border-border/80 bg-popover/95 px-3 text-xs backdrop-blur-md [&_svg]:size-4"
-            disabled={locked}
-            onClick={() => ui.onUploadMedia(id)}
-          >
-            <UploadSimpleIcon aria-hidden />
-            {t("p1.upload")}
-          </Button>
-        </NodeToolbar>
-      )}
-      {editable && isMedia && node.media && (
-        <NodeToolbar
-          nodeId={id}
-          isVisible
-          position={Position.Top}
-          offset={34}
-          className="nodrag nopan nowheel"
-        >
-          <NodeFlowMediaTools node={node} onPreview={onPreview} />
-        </NodeToolbar>
-      )}
-      {/* D06 owns the audio node's only editable TTS surface: no second, disabled composer. */}
-      {onlySelected && (isMedia || node.type === "text") && !resultsOpen && (
-        <ComposerToolbar node={node} zoom={zoom} />
+      {editable && (
+        <NodeFlowSelectedNode
+          node={node}
+          onPreview={onPreview}
+          onEditText={() => setEditorOpen(true)}
+          audio={{
+            upstreamText: getNodeFlowUpstreamText(ui.document, id),
+            generating: audioGenerating || active,
+            error: resolveAudioNodeError(run, t, (key) => i18n.exists(`nodeFlow:${key}`)),
+            onGenerate: (input) => {
+              if (audioGenerating) return;
+              setAudioGenerating(true);
+              const result = ui.onGenerateAudio?.(id, input);
+              void Promise.resolve(result).finally(() => setAudioGenerating(false));
+            },
+            onUpload: () => {
+              if (ui.onUploadAudio) ui.onUploadAudio(id);
+              else ui.onUploadMedia(id);
+            },
+          }}
+        />
       )}
       {isMedia && (
         <NodeFlowMediaPreview

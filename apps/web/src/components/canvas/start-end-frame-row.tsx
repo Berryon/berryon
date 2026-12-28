@@ -7,14 +7,13 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
-import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { RefImage } from "./reference-image-row";
+import { ReferenceThumbnail, type RefImage } from "./reference-image-row";
 
 interface StartEndFrameRowProps {
   refs: RefImage[];
@@ -22,6 +21,8 @@ interface StartEndFrameRowProps {
   onUpload: (slotIndex: number) => void;
   onPickFromCanvas: (slotIndex: number) => void;
   onSwap: () => void;
+  disabled?: boolean;
+  requireStartFirst?: boolean;
 }
 
 export function StartEndFrameRow({
@@ -30,15 +31,18 @@ export function StartEndFrameRow({
   onUpload,
   onPickFromCanvas,
   onSwap,
+  disabled = false,
+  requireStartFirst = false,
 }: StartEndFrameRowProps) {
   const { t } = useTranslation("canvas");
-  const canSwap = refs.length >= 2;
+  const canSwap = !disabled && refs.length >= 2;
 
   return (
     <div className="relative flex items-center gap-2 px-3.5 py-1.5">
       <FrameSlot
         slotIndex={0}
         label={t("actionBar.startFrame")}
+        disabled={disabled}
         refImage={refs[0]}
         onRemove={onRemove}
         onUpload={onUpload}
@@ -56,6 +60,7 @@ export function StartEndFrameRow({
       <FrameSlot
         slotIndex={1}
         label={t("actionBar.endFrame")}
+        disabled={disabled || (requireStartFirst && refs.length === 0)}
         refImage={refs[1]}
         onRemove={onRemove}
         onUpload={onUpload}
@@ -66,6 +71,7 @@ export function StartEndFrameRow({
 }
 
 interface FrameSlotProps {
+  disabled: boolean;
   slotIndex: number;
   label: string;
   refImage: RefImage | undefined;
@@ -75,6 +81,7 @@ interface FrameSlotProps {
 }
 
 function FrameSlot({
+  disabled,
   slotIndex,
   label,
   refImage,
@@ -90,15 +97,7 @@ function FrameSlot({
       {refImage ? (
         <div className="group relative h-10 w-10">
           <div className="h-full w-full overflow-hidden rounded-[7px] bg-accent">
-            <OptimizedCdnImage
-              src={refImage.src}
-              preset="thumb"
-              alt=""
-              draggable={false}
-              className="h-full w-full object-cover"
-              loading="lazy"
-              decoding="async"
-            />
+            <ReferenceThumbnail reference={refImage} />
           </div>
           {refImage.locked ? (
             <span
@@ -107,7 +106,7 @@ function FrameSlot({
             >
               <LockSimpleIcon className="h-2.5 w-2.5" weight="fill" />
             </span>
-          ) : (
+          ) : disabled ? null : (
             <button
               type="button"
               onClick={() => onRemove(refImage.id)}
@@ -123,7 +122,8 @@ function FrameSlot({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="flex h-10 w-10 items-center justify-center rounded-[7px] border border-dashed border-border/80 text-muted-foreground transition-colors hover:border-border hover:bg-accent/60 hover:text-foreground"
+              disabled={disabled}
+              className="flex h-10 w-10 items-center justify-center rounded-[7px] border border-dashed border-border/80 text-muted-foreground transition-colors hover:border-border hover:bg-accent/60 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
               title={t("unifiedBar.addRef")}
             >
               <PlusIcon className="h-4 w-4" />

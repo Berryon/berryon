@@ -307,9 +307,9 @@ describe("POST /flow/chat", () => {
       .select()
       .from(agentMessages)
       .where(eq(agentMessages.projectId, projectId));
-    expect(JSON.stringify(stored.map((message) => message.content))).toContain(
-      "Approve the edits to Shot 2, Shot 3",
-    );
+    const reply = JSON.stringify(stored.map((message) => message.content));
+    expect(reply).toContain("Editing starts once you approve");
+    expect(reply).not.toContain("Shot 2, Shot 3");
   });
 
   it("ends the turn with a server-written notice once a run is requested", async () => {
@@ -335,7 +335,8 @@ describe("POST /flow/chat", () => {
       .where(eq(agentMessages.projectId, projectId))
       .orderBy(asc(agentMessages.createdAt));
     const reply = JSON.stringify(stored[1]?.content);
-    expect(reply).toContain("Nothing starts until you do");
+    expect(reply).toContain("Generation starts once you approve");
+    expect(reply).not.toContain("$");
     expect(reply).toContain("Removed the");
     expect(reply).not.toContain("<b>");
   });

@@ -3,6 +3,7 @@ import test, { after, afterEach, beforeEach } from "node:test";
 import {
   createNodeFlowDocument,
   type FlowAgentChatRequest,
+  flowNodeToken,
   type NodeFlowDocument,
 } from "@repo/shared";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
@@ -113,6 +114,11 @@ function setup(controller: () => FlowAgentRunController = () => run) {
             undoGroup: history.currentGroup(),
             canUndo: history.canUndo(),
             selectedIds: ["shot"],
+            selectedEdges: [],
+            nodes: [],
+            addNode: () => undefined,
+            onNodesChange: () => {},
+            onEdgesChange: () => {},
             getNewNodeDraft: () => ({}),
             graph: { fitView: async () => true } as never,
           }}
@@ -125,9 +131,13 @@ function setup(controller: () => FlowAgentRunController = () => run) {
 }
 
 const type = async (container: HTMLElement, value: string) => {
-  const input = container.querySelector("textarea")!;
-  await waitFor(() => assert.equal(input.disabled, false));
-  fireEvent.change(input, { target: { value } });
+  const input = await waitFor(() => {
+    const element = container.querySelector<HTMLElement>("[data-agent-composer-input]");
+    assert.equal(element?.getAttribute("contenteditable"), "true");
+    return element!;
+  });
+  act(() => useAgentStore.getState().setComposerDraft(value));
+  await waitFor(() => assert.equal(input.textContent, value));
   fireEvent.keyDown(input, { key: "Enter" });
   return input;
 };
@@ -189,7 +199,7 @@ test("a rejected request gives the draft back and explains why", async () => {
   const { container, findByRole } = setup();
   const input = await type(container, "Build a storyboard");
   assert.match((await findByRole("alert")).textContent ?? "", /Too many requests/);
-  assert.equal(input.value, "Build a storyboard");
+  assert.equal(input.textContent, "Build a storyboard");
   assert.equal(container.querySelectorAll("[data-chat-message-role]").length, 0);
 });
 
@@ -244,7 +254,7 @@ test("the approval appears only after the Agent finished, and can be pressed at 
         approve: () => approvals++,
       }) as unknown as FlowAgentRunController,
   );
-  await waitFor(() => assert.equal(container.querySelector("textarea")!.disabled, false));
+  await waitFor(() => assert.ok(container.querySelector('[contenteditable="true"]')));
   act(() => {
     useAgentStore.getState().beginRequest(projectId, "turn", new AbortController());
     useAgentStore.getState().addMessage("assistant", "");
@@ -264,23 +274,120 @@ test("a starting idea fills the composer without sending it", async () => {
   respond = () => assert.fail("nothing may be sent");
   const { container, findByRole } = setup();
   fireEvent.click(await findByRole("button", { name: /Food ad/ }));
-  const input = container.querySelector("textarea")!;
-  assert.equal(input.value, nodeFlowAi.flowAgent.starters.foodAd.prompt);
+  await waitFor(() =>
+    assert.equal(
+      container.querySelector("[data-agent-composer-input]")?.textContent,
+      nodeFlowAi.flowAgent.starters.foodAd.prompt,
+    ),
+  );
   assert.equal(
     calls.some(({ path }) => path === "/api/agent/flow/chat"),
     false,
   );
 });
 
-test("an open panel publishes its dock width like the design canvas", async () => {
-  const { unmount, getByRole } = setup();
-  const inset = (name: string) => document.documentElement.style.getPropertyValue(name);
-  const width = `${useAgentStore.getState().agentPanelWidth}px`;
-  assert.equal(inset("--agent-dock-inset"), width);
-  fireEvent.click(getByRole("button", { name: canvas.shortcutsMenus.dockRight }));
-  assert.equal(inset("--agent-dock-inset"), "0px");
-  assert.equal(inset("--agent-right-dock-inset"), width);
-  fireEvent.click(getByRole("button", { name: canvas.shortcutsMenus.dockLeft }));
-  unmount();
-  assert.equal(inset("--agent-dock-inset"), "");
+test("a message queued during a turn waits for the approval, then sends once", async () => {
+  let request: { id: string; nodeIds: string[] } | null = null;
+  const { refresh, findByText, getByRole, container } = setup(
+    () =>
+      ({
+        ...run,
+        request,
+        running: false,
+        plan: {
+          canRun: true,
+          totalMicroUsd: 1,
+          steps: [{ nodeId: "shot", title: "Shot 1", microUsd: 1, runStatus: "idle" }],
+        },
+        view: { phase: "idle", activeNodeIds: [], failedNodeIds: [], blockedNodeIds: [] },
+      }) as unknown as FlowAgentRunController,
+  );
+  respond = () =>
+    sse(
+      ["run_started", { runId }],
+      ["message_delta", { text: "Slower now." }],
+      ["done", { runId, status: "completed" }],
+    );
+  const sent = () => calls.filter(({ path }) => path === "/api/agent/flow/chat");
+  await waitFor(() => assert.ok(container.querySelector('[contenteditable="true"]')));
+  act(() => {
+    useAgentStore.getState().beginRequest(projectId, "turn", new AbortController());
+    useAgentStore.getState().addMessage("assistant", "");
+    useAgentStore.getState().updateRequestRun("turn", { runId: "turn", status: "completed" });
+  });
+  await type(container, "Then slow it down");
+  assert.equal(sent().length, 0);
+  request = { id: "new", nodeIds: ["shot"] };
+  refresh();
+  act(() => useAgentStore.getState().finishRequest("turn"));
+  await findByText(nodeFlowAi.flowAgent.queueWaiting);
+  assert.equal(sent().length, 0);
+  fireEvent.click(getByRole("button", { name: canvas.chat.append.resume }));
+  await findByText("Slower now.");
+  assert.deepEqual(
+    sent().map(({ body }) => (body as FlowAgentChatRequest).message),
+    ["Then slow it down"],
+  );
+});
+
+test("a removed selection is left out of that message only", async () => {
+  respond = () => sse(["run_started", { runId }], ["done", { runId, status: "completed" }]);
+  const { container, getByRole } = setup();
+  await waitFor(() => assert.ok(container.querySelector('[contenteditable="true"]')));
+  fireEvent.click(getByRole("button", { name: nodeFlowAi.flowAgent.removeSelection }));
+  const selections = () =>
+    calls
+      .filter(({ path }) => path === "/api/agent/flow/chat")
+      .map(({ body }) => (body as FlowAgentChatRequest).graph.selectedNodeIds);
+  await type(container, "First");
+  await waitFor(() => assert.deepEqual(selections(), [[]]));
+  await waitFor(() => assert.equal(useAgentStore.getState().isWorking, false));
+  await type(container, "Second");
+  await waitFor(() => assert.deepEqual(selections(), [[], ["shot"]]));
+});
+
+test("history shows a referenced node as a chip and a deleted one as muted", async () => {
+  const { container } = setup();
+  await waitFor(() => assert.ok(container.querySelector('[contenteditable="true"]')));
+  act(() => {
+    useAgentStore
+      .getState()
+      .addMessage(
+        "user",
+        `Darken ${flowNodeToken("shot", "Old")} like ${flowNodeToken("gone", "Lost shot")}`,
+      );
+  });
+  const chips = [...container.querySelectorAll("[data-flow-agent-mention]")];
+  assert.deepEqual(
+    chips.map((chip) => [chip.getAttribute("data-flow-agent-mention"), chip.textContent]),
+    [
+      ["node", "Shot 1"],
+      ["deleted", "Lost shot"],
+    ],
+  );
+  assert.doesNotMatch(container.textContent ?? "", /node:/);
+});
+
+test("an unsent draft with a reference comes back after a reload", async () => {
+  const draft = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "Darken " },
+          { type: "composerReference", attrs: { id: "shot", label: "Shot 1" } },
+        ],
+      },
+    ],
+  };
+  localStorage.setItem(`berryon-chat-draft:${projectId}`, JSON.stringify(draft));
+  const { container } = setup();
+  await waitFor(() =>
+    assert.equal(
+      container.querySelector("[data-composer-reference]")?.getAttribute("data-composer-reference"),
+      "shot",
+    ),
+  );
+  assert.ok(localStorage.getItem(`berryon-chat-draft:${projectId}`));
 });

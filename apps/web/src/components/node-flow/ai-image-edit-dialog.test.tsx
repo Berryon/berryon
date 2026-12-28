@@ -46,6 +46,7 @@ test("outpaint freezes original pixels and the displayed approval once, preservi
   const ui = render(
     <I18nextProvider i18n={i18n}>
       <FlowImageEditDialog
+        operation="expand"
         source={source}
         projectId={projectId}
         disabled={false}
@@ -63,10 +64,9 @@ test("outpaint freezes original pixels and the displayed approval once, preservi
   const image = ui.getByAltText("Test");
   Object.defineProperties(image, { naturalWidth: { value: 640 }, naturalHeight: { value: 400 } });
   fireEvent.load(image);
-  fireEvent.click(ui.getByText(nodeFlow.aiEdit.expand));
   const input = ui.getByRole("textbox") as HTMLTextAreaElement;
   fireEvent.change(input, { target: { value: "  more sky  " } });
-  const create = ui.getByText(nodeFlow.aiEdit.create);
+  const create = ui.getByRole("button", { name: new RegExp(nodeFlow.aiEdit.create) });
   fireEvent.click(create);
   fireEvent.click(create);
   assert.deepEqual(submitted, [
@@ -108,6 +108,7 @@ test("multi-angle submits the selected low camera and distance with the displaye
   const ui = render(
     <I18nextProvider i18n={i18n}>
       <FlowImageEditDialog
+        operation="angle"
         source={source}
         projectId={projectId}
         disabled={false}
@@ -122,9 +123,8 @@ test("multi-angle submits the selected low camera and distance with the displaye
   const image = ui.getByAltText("Scene");
   Object.defineProperties(image, { naturalWidth: { value: 640 }, naturalHeight: { value: 400 } });
   fireEvent.load(image);
-  fireEvent.click(ui.getByText(nodeFlow.aiEdit.angle));
-  assert.ok(ui.getByText("Qwen Image Edit 2511 Multiple Angles"));
-  assert.ok(ui.getByText(/\$0\.042/));
+  const create = ui.getByRole("button", { name: new RegExp(nodeFlow.aiEdit.create) });
+  assert.match(create.textContent ?? "", /\$0\.042/);
   fireEvent.click(ui.getByText(nodeFlow.aiEdit.low));
   const vertical = ui.getByRole("slider", { name: nodeFlow.aiEdit.vertical }) as HTMLInputElement;
   assert.deepEqual([vertical.min, vertical.max, vertical.value], ["-30", "90", "-30"]);
@@ -135,7 +135,7 @@ test("multi-angle submits the selected low camera and distance with the displaye
     target: { value: "50" },
   });
   await act(async () => {
-    fireEvent.click(ui.getByText(nodeFlow.aiEdit.create));
+    fireEvent.click(create);
   });
   assert.deepEqual(submitted, [
     {

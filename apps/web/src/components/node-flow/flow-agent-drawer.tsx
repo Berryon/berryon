@@ -1,30 +1,43 @@
-import { type FlowAgentRunReport, flowRunActive, type NodeFlowDocument } from "@repo/shared";
-import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import {
+  type FlowAgentRunReport,
+  flowNodeToken,
+  flowRunActive,
+  type NodeFlowDocument,
+} from "@repo/shared";
+import { type ReactNode, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import {
   AgentEmptyState,
   AgentStarterCard,
   ScrollToBottomButton,
 } from "@/components/canvas/agent-chat-parts";
 import { AgentMessageErrorCard } from "@/components/canvas/agent-message-error-card";
-import { AgentPanelFrame, useAgentPanelWidth } from "@/components/canvas/agent-panel-frame";
+import { AgentPanelFrame } from "@/components/canvas/agent-panel-frame";
 import { CHAT_MODE_CONTENT } from "@/components/canvas/chat-mode-content";
 import { isChatAtBottom, useChatFollow } from "@/components/canvas/use-chat-follow";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { openSettingsModal } from "@/components/settings/settings-context";
 import { env } from "@/env";
-import { flowAgentDockPadding } from "@/lib/flow-agent-steps";
+import { flowAgentFocus } from "@/lib/flow-agent-steps";
+import { getNodeFlowNodeSize } from "@/lib/node-flow";
+import { selectNodeFlowNodes } from "@/pages/node-flow/node-flow-selection";
 import type { FlowAgentRunController } from "@/pages/node-flow/use-flow-agent-run";
 import type { NodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
 import { type AgentPanelSide, type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { FlowAgentComposer } from "./flow-agent-composer";
 import { FlowAgentMediaCard } from "./flow-agent-media-card";
+import { flowAgentDraftText } from "./flow-agent-mention";
 import { FlowAgentMessage, flowAgentMessageText } from "./flow-agent-message";
 import { FlowAgentReport } from "./flow-agent-report";
 import { FlowAgentRunCard, FlowAgentServerReport, flowAgentRunFailed } from "./flow-agent-run-card";
 import { FlowAgentCardButton } from "./flow-agent-steps-card";
 import { flowAgentUndoGroup, useFlowAgentChat } from "./use-flow-agent-chat";
+import { type FlowAgentDraft, useFlowAgentQueue } from "./use-flow-agent-queue";
+import { useFlowAgentUploads } from "./use-flow-agent-uploads";
 import { nodeFlowWheelGuard } from "./wheel-guard";
+
+const MAX_MESSAGE_LENGTH = 10_000;
 
 const STARTERS = [
   {
@@ -50,7 +63,18 @@ export interface NodeFlowAgentDrawerProps {
   nodeCount: number;
   editor: Pick<
     NodeFlowEditor,
-    "commit" | "getNewNodeDraft" | "graph" | "selectedIds" | "undo" | "undoGroup" | "canUndo"
+    | "commit"
+    | "getNewNodeDraft"
+    | "graph"
+    | "selectedIds"
+    | "undo"
+    | "undoGroup"
+    | "canUndo"
+    | "addNode"
+    | "nodes"
+    | "selectedEdges"
+    | "onNodesChange"
+    | "onEdgesChange"
   >;
   readDocument: () => NodeFlowDocument;
   run: FlowAgentRunController;
@@ -60,7 +84,6 @@ export interface NodeFlowAgentDrawerProps {
   header?: ReactNode;
   side?: AgentPanelSide;
   onToggleSide?: () => void;
-  onLocate?: (nodeId: string) => void;
 }
 
 function reportOf(message: ChatMessage): FlowAgentRunReport | undefined {
@@ -76,19 +99,50 @@ export function NodeFlowAgentDrawer(props: NodeFlowAgentDrawerProps) {
   const storedSide = useAgentStore((state) => state.agentPanelSide);
   const side = props.side ?? storedSide;
   const chat = useFlowAgentChat({ projectId, ownerId, editor, readDocument, run, open, side });
-  const width = useAgentPanelWidth();
+  const { t } = useTranslation(["canvas", "nodeFlow"]);
+  const uploads = useFlowAgentUploads({
+    scope: props.locked ? null : `${ownerId}:${projectId}`,
+    addNode: editor.addNode,
+  });
+  const sendDraft = ({ document: draft, withoutSelection }: FlowAgentDraft) => {
+    const message = flowAgentDraftText(draft, flowNodeToken);
+    if (message.length > MAX_MESSAGE_LENGTH) {
+      toast.error(t("nodeFlow:flowAgent.tooLong"));
+      return false;
+    }
+    useAgentStore.getState().requestChatScrollToBottom();
+    return chat.send(message, { withoutSelection });
+  };
+  const mediaPhase = run.media?.batch?.phase;
+  const queue = useFlowAgentQueue({
+    scope: projectId,
+    working: chat.working,
+    lastStatus: chat.messages.at(-1)?.run?.status,
+    automatic: chat.automatic,
+    approvalWaiting:
+      (!!run.request && !run.running && !flowAgentRunFailed(run)) ||
+      mediaPhase === "pending" ||
+      mediaPhase === "changed" ||
+      mediaPhase === "checking",
+    send: async (draft) => sendDraft(draft),
+  });
+  const submit = (draft: FlowAgentDraft) => {
+    if (!chat.working) return sendDraft(draft);
+    if (queue.enqueue(draft)) return true;
+    toast.info(t("canvas:chat.append.full"));
+    return false;
+  };
 
-  useLayoutEffect(() => {
-    const { style } = document.documentElement;
-    style.setProperty("--agent-dock-inset", `${open && side === "left" ? width : 0}px`);
-    style.setProperty("--agent-right-dock-inset", `${open && side === "right" ? width : 0}px`);
-    return () => {
-      style.removeProperty("--agent-dock-inset");
-      style.removeProperty("--agent-right-dock-inset");
-    };
-  }, [open, side, width]);
-
-  return open ? <OpenDrawer {...props} side={side} chat={chat} /> : null;
+  return open ? (
+    <OpenDrawer
+      {...props}
+      side={side}
+      chat={chat}
+      uploads={uploads}
+      queue={queue}
+      onSend={submit}
+    />
+  ) : null;
 }
 
 function OpenDrawer({
@@ -101,11 +155,16 @@ function OpenDrawer({
   header,
   side,
   onToggleSide,
-  onLocate,
   chat,
+  uploads,
+  queue,
+  onSend,
 }: NodeFlowAgentDrawerProps & {
   side: AgentPanelSide;
   chat: ReturnType<typeof useFlowAgentChat>;
+  uploads: ReturnType<typeof useFlowAgentUploads>;
+  queue: ReturnType<typeof useFlowAgentQueue>;
+  onSend: (draft: FlowAgentDraft) => boolean | Promise<boolean>;
 }) {
   const { t } = useTranslation("nodeFlow");
   const { t: canvas } = useTranslation("canvas");
@@ -129,24 +188,26 @@ function OpenDrawer({
     if (!loadingHistory) requestScroll();
   }, [loadingHistory, requestScroll]);
 
-  const submit = async (message: string) => {
-    if (!message.trim() || working || locked || loadingHistory) return;
-    setDraft("");
-    requestScroll();
-    const sent = await chat.send(message.trim());
-    const store = useAgentStore.getState();
-    if (!sent && store.activeProjectId === projectId && !store.composerDraft.trim())
-      setDraft(message);
-  };
-
   const locate = (nodeId: string) => {
-    const panel = document.querySelector("[data-flow-agent-drawer]")?.getBoundingClientRect();
-    if (panel && panel.width >= window.innerWidth) onClose();
-    if (onLocate) return onLocate(nodeId);
-    void editor.graph.fitView({
-      nodes: [{ id: nodeId }],
-      padding: flowAgentDockPadding(side, panel?.width ?? 0, window.innerWidth),
-      maxZoom: 1,
+    const node = flow.nodes.find((item) => item.id === nodeId);
+    const area = document.querySelector(".react-flow")?.getBoundingClientRect();
+    const panel = document.querySelector("[data-flow-agent-drawer]");
+    if (!node || !area || !panel) return;
+    selectNodeFlowNodes(editor, [nodeId]);
+    const width = panel.getBoundingClientRect().width;
+    if (width >= window.innerWidth) onClose();
+    const target = flowAgentFocus(
+      { ...node.position, ...getNodeFlowNodeSize(node) },
+      { width: area.width, height: area.height, zoom: editor.graph.getZoom() },
+      {
+        left: 0,
+        right: 0,
+        top: 64,
+        bottom: 72,
+      },
+    );
+    void editor.graph.setCenter(target.x, target.y, {
+      zoom: target.zoom,
       duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300,
     });
   };
@@ -171,9 +232,7 @@ function OpenDrawer({
   const pickStarter = (prompt: string) => {
     setDraft(prompt);
     requestAnimationFrame(() => {
-      const input = document.querySelector<HTMLTextAreaElement>("[data-agent-composer-input]");
-      input?.focus();
-      input?.setSelectionRange(prompt.length, prompt.length);
+      document.querySelector<HTMLElement>("[data-agent-composer-input]")?.focus();
     });
   };
 
@@ -257,10 +316,12 @@ function OpenDrawer({
                 <FlowAgentMessage
                   key={message.id}
                   message={message}
+                  document={message.role === "user" ? flow : undefined}
+                  onLocate={locate}
                   working={working && index === messages.length - 1 && message.role === "assistant"}
                   onRetry={
                     request && !locked
-                      ? () => void submit(flowAgentMessageText(request))
+                      ? () => void chat.send(flowAgentMessageText(request))
                       : undefined
                   }
                   onUndo={undoable ? editor.undo : undefined}
@@ -345,7 +406,11 @@ function OpenDrawer({
           selectedIds={editor.selectedIds}
           working={working}
           disabled={locked || loadingHistory}
-          onSend={(message) => void submit(message)}
+          projectId={projectId}
+          uploads={uploads}
+          queue={queue.controller}
+          queueNote={queue.waitingForApproval ? t("flowAgent.queueWaiting") : undefined}
+          onSend={onSend}
           onStop={chat.stop}
         />
       }

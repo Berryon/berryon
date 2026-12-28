@@ -60,6 +60,9 @@ export function useFlowAgentChat({
   const live = useRef({ editor, readDocument, run, side, t });
   live.current = { editor, readDocument, run, side, t };
   const automaticTurns = useRef(0);
+  const withoutSelection = useRef(false);
+  const [continuing, setContinuing] = useState(false);
+  const selection = () => (withoutSelection.current ? [] : live.current.editor.selectedIds);
 
   const owned = useAgentStore(
     (state) => state.activeProjectId === projectId && state.activeUserId === ownerId,
@@ -92,8 +95,7 @@ export function useFlowAgentChat({
   const host: FlowAgentHost = {
     projectId,
     execute: async (action, isActive) => {
-      const graph = () =>
-        snapshotFlowAgentGraph(live.current.readDocument(), live.current.editor.selectedIds);
+      const graph = () => snapshotFlowAgentGraph(live.current.readDocument(), selection());
       if (action._type === "request_flow_run" || action._type === "request_flow_media") {
         const { run } = live.current;
         const outcome =
@@ -148,7 +150,7 @@ export function useFlowAgentChat({
         message,
         graph: snapshotFlowAgentGraph(
           readDocument(),
-          editor.selectedIds,
+          selection(),
           new Set([...run.awaitingNodeIds(), ...(run.media?.awaitingNodeIds ?? [])]),
         ),
         host,
@@ -175,6 +177,7 @@ export function useFlowAgentChat({
     takeReport();
     if (automaticTurns.current >= MAX_AUTOMATIC_TURNS) return;
     automaticTurns.current += 1;
+    withoutSelection.current = false;
     void deliverReport.current(report);
   }, [owned, report, takeReport, working]);
 
@@ -187,7 +190,10 @@ export function useFlowAgentChat({
 
   const continueRun = async (continueRunId: string) => {
     if (!owned || useAgentStore.getState().isWorking) return;
+    withoutSelection.current = false;
+    setContinuing(true);
     const { data } = await history.refetch();
+    setContinuing(false);
     const store = useAgentStore.getState();
     if (store.isWorking || store.activeProjectId !== projectId) return;
     if (data) store.hydrateMessages(projectId, data.messages, ownerId);
@@ -219,8 +225,13 @@ export function useFlowAgentChat({
     loadingHistory: history.isPending && opened,
     error,
     continueRun,
-    send: (message: string) => {
+    automatic:
+      continuing ||
+      !!report ||
+      (!!next && !continued.current.has(next) && automaticTurns.current < MAX_AUTOMATIC_TURNS),
+    send: (message: string, options: { withoutSelection?: boolean } = {}) => {
       automaticTurns.current = 0;
+      withoutSelection.current = options.withoutSelection ?? false;
       return deliver(message);
     },
     stop: () => useAgentStore.getState().interrupt(),

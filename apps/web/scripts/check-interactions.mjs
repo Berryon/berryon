@@ -447,46 +447,53 @@ try {
       }
     }
     await page.goto(`${origin}/flows/${dialogFlowId}`);
-    await node("notes").locator(".nf-text-body").dblclick();
-    await dialog.waitFor();
+    await node("notes").locator("[data-text-node-body]").dblclick();
+    const textEditor = node("notes").locator("[data-text-node-editor]");
+    const textInput = textEditor.locator("[contenteditable]");
+    await textEditor.waitFor();
     await page.keyboard.type(" more");
-    assert.equal(await page.locator(".nf-text-editor-input").innerText(), "Opening line more");
-    assert.ok(
-      await page.evaluate(() => {
-        const selection = getSelection();
-        return (
-          !!selection?.isCollapsed &&
-          !!selection.anchorNode?.parentElement?.closest(".nf-text-editor-input")
-        );
-      }),
-      "Text editor caret is in the editor",
-    );
-    await assertFullscreen("Text editor");
+    assert.equal(await textInput.innerText(), "Opening line more");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Delete");
+    assert.equal(await textInput.innerText(), "Opening line mor");
+    await page.keyboard.type("e");
     await page.keyboard.press("Escape");
-    await dialog.waitFor({ state: "detached" });
-    // Radix restores focus on a timer after the dialog unmounts.
-    await page.waitForFunction(
-      (id) => document.activeElement?.closest(".react-flow__node")?.getAttribute("data-id") === id,
-      "notes",
-    );
+    await textEditor.waitFor({ state: "detached" });
+    const focusedNode = (id) =>
+      page.waitForFunction(
+        (id) =>
+          document.activeElement?.closest(".react-flow__node")?.getAttribute("data-id") === id,
+        id,
+      );
+    await focusedNode("notes");
     await node("notes").getByText("Opening line more").waitFor();
     await node("picture").click();
-    const preview = button("Preview");
-    await preview.click();
+    const toolbar = page.getByRole("toolbar", { name: "Image actions" });
+    await toolbar.getByRole("button", { name: "More", exact: true }).click();
+    await menuItem("Preview").click();
     await dialog.waitFor();
     await assertFullscreen("Media preview");
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });
-    await page.waitForFunction(
-      (el) => el === document.activeElement,
-      await preview.elementHandle(),
+    await focusedNode("picture");
+    console.log("PASS Flow in-place text editor and media preview");
+    const nodeComposer = page.locator("[data-composer-side]");
+    const [composerBox, pictureBox, toolbarBox] = await Promise.all(
+      [nodeComposer, node("picture"), toolbar].map((target) => target.boundingBox()),
     );
-    console.log("PASS Flow fullscreen text editor and media preview");
-    const editImage = button("AI image editing");
+    for (const other of [pictureBox, toolbarBox])
+      assert.ok(
+        composerBox.x + composerBox.width <= other.x ||
+          other.x + other.width <= composerBox.x ||
+          composerBox.y + composerBox.height <= other.y ||
+          other.y + other.height <= composerBox.y,
+        "Composer does not cover its node or toolbar",
+      );
+    console.log("PASS Flow composer stays clear of its node");
+    const editImage = toolbar.getByRole("button", { name: "Repaint", exact: true });
     await editImage.click();
-    await dialog.getByRole("button", { name: "Repaint", exact: true }).click();
     const mask = dialog.locator("canvas");
-    const createImage = dialog.getByRole("button", { name: "Create image node" });
+    const createImage = dialog.getByRole("button", { name: /^Create image/ });
     const instruction = dialog.getByRole("textbox");
     await instruction.fill("flowers");
     await page.keyboard.press("Backspace");

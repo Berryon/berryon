@@ -918,7 +918,6 @@ function NodeFlowEditor({
             header={<NodeFlowProjectMenu {...menu} variant="embedded" />}
             side={chrome.agentSide}
             onToggleSide={toggleAgentSide}
-            onLocate={chrome.locate}
           />
         )}
         <NodeFlowFilmEditor

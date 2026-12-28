@@ -67,7 +67,6 @@ export interface NodeFlowUIContextValue {
     position?: { x: number; y: number },
   ) => void;
   onLayoutNodes: (nodeIds: string[], mode: NodeFlowAutoLayoutMode, gap: number) => boolean;
-  onCreatePlaylist?: (ids: string[]) => string | null;
   openPlaylistId?: string | null;
   onOpenPlaylist?: (playlistId: string) => void;
   onGroupSelection?: (ids: string[]) => boolean;

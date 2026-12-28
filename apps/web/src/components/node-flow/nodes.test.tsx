@@ -205,52 +205,6 @@ test("image-title icon renders the image glyph instead of the text glyph", () =>
   assert.notEqual(imageTitle.innerHTML, nodeText.innerHTML);
 });
 
-test("uploaded video and image nodes render distinct replace labels across locales", async () => {
-  const uploadedImage = createNodeFlowNode(
-    "image",
-    { x: 0, y: 0 },
-    {
-      id: "img-upload",
-      title: "Uploaded Photo",
-      media: { id: "m-img", url: "https://img.berryon.ai/photo.png" },
-    },
-  );
-  const uploadedVideo = createNodeFlowNode(
-    "video",
-    { x: 0, y: 0 },
-    {
-      id: "vid-upload",
-      title: "Uploaded Clip",
-      media: { id: "m-vid", url: "https://img.berryon.ai/clip.mp4", duration: 5 },
-    },
-  );
-
-  await i18n.changeLanguage("en");
-  const enImage = renderNode(uploadedImage);
-  assert.equal(enImage.getAllByRole("button", { name: nodeFlowEn.composer.replace }).length, 1);
-  cleanup();
-
-  const enVideo = renderNode(uploadedVideo);
-  assert.equal(
-    enVideo.getAllByRole("button", { name: nodeFlowEn.composer.replaceVideo }).length,
-    1,
-  );
-  cleanup();
-
-  await i18n.changeLanguage("zh-CN");
-  const zhImage = renderNode(uploadedImage);
-  assert.equal(zhImage.getAllByRole("button", { name: nodeFlowZh.composer.replace }).length, 1);
-  cleanup();
-
-  const zhVideo = renderNode(uploadedVideo);
-  assert.equal(
-    zhVideo.getAllByRole("button", { name: nodeFlowZh.composer.replaceVideo }).length,
-    1,
-  );
-  cleanup();
-  await i18n.changeLanguage("en");
-});
-
 test("a running clip keeps its own shape and shows its status in words", () => {
   const clip = createNodeFlowNode(
     "video",

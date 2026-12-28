@@ -37,6 +37,7 @@ import { runFlattenShapes } from "@/lib/flatten-shapes-handler";
 import type { ImageMeta } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
 import { AddToMoodboardDropdown } from "./add-to-moodboard-dropdown";
+import { multiSelectToolbarButtonClass, multiSelectToolbarClass } from "./floating-surface";
 import { PendingActionLabel } from "./pending-action-label";
 import { SelectionLayerMenu } from "./selection-layer-menu";
 
@@ -82,8 +83,7 @@ export function MultiSelectToolbar({
   const [isDownloading, setIsDownloading] = useState(false);
   const [isMerging, setIsMerging] = useState(false);
 
-  const toolbarButtonClassName =
-    "inline-flex h-9 items-center justify-center gap-1.5 rounded-[6px] bg-transparent px-3.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground";
+  const toolbarButtonClassName = multiSelectToolbarButtonClass;
 
   // Merge only makes sense when all selected shapes are images and there are
   // at least two. Videos or uploading placeholders block the action.
@@ -194,7 +194,7 @@ export function MultiSelectToolbar({
     <div
       role="toolbar"
       aria-label={t("floatingToolbar.selectedCount", { count: shapes.length })}
-      className="pointer-events-auto fixed z-50 flex w-max max-w-full flex-wrap items-center gap-1 whitespace-nowrap rounded-[10px] border border-border/80 bg-popover/75 px-2 py-2 backdrop-blur-md"
+      className={multiSelectToolbarClass}
       onWheel={(e) => {
         if (e.deltaX) e.preventDefault();
         e.stopPropagation();

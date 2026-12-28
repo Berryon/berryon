@@ -1,25 +1,15 @@
-import { WarningCircle } from "@phosphor-icons/react";
-import { type FormEvent, type ReactElement, useId, useRef, useState } from "react";
+import { type ReactElement, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { CdnImage } from "@/components/common/cdn-image";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import {
   applyAspectRatio,
-  formatImageSize,
   getAspectLockedSize,
   parseImageSizeField,
   validateImageSize,
 } from "@/lib/image-resize-utils";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import {
   NODE_FLOW_IMAGE_EDIT_MAX_SIZE,
   NODE_FLOW_IMAGE_EDIT_MIN_SIZE,
@@ -27,6 +17,7 @@ import {
   type NodeFlowImageEditSource,
   type NodeFlowResizeDialogProps,
 } from "@/lib/node-flow-image-edit-types";
+import { MediaToolDialog, ToolField } from "./media-tool-dialog";
 
 /**
  * Local resize dialog for /flows image nodes. It only owns width/height input state:
@@ -58,12 +49,11 @@ function ResizeDialogBody({
   const widthId = `${baseId}-width`;
   const heightId = `${baseId}-height`;
   const lockId = `${baseId}-lock`;
-  const validationId = `${baseId}-validation`;
   const [widthInput, setWidthInput] = useState(() => String(source.width));
   const [heightInput, setHeightInput] = useState(() => String(source.height));
   const [locked, setLocked] = useState(true);
   const [pending, setPending] = useState(false);
-  const [failedSize, setFailedSize] = useState<NodeFlowImageEditSize | null>(null);
+  const [failed, setFailed] = useState(false);
   const pendingRef = useRef(false);
   const validation = validateImageSize(widthInput, heightInput);
   const widthIssue = validation.ok ? null : (validation.issues.width ?? null);
@@ -100,21 +90,19 @@ function ResizeDialogBody({
     if (pendingRef.current) return;
     pendingRef.current = true;
     setPending(true);
-    setFailedSize(null);
+    setFailed(false);
     try {
       await onConfirm(size);
     } catch {
-      setFailedSize({ ...size });
+      setFailed(true);
     } finally {
       pendingRef.current = false;
       setPending(false);
     }
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (pendingRef.current || !validation.ok) return;
-    void submitSize(validation.size);
+  const submit = () => {
+    if (!pendingRef.current && validation.ok) void submitSize(validation.size);
   };
 
   const requestClose = () => {
@@ -122,96 +110,83 @@ function ResizeDialogBody({
     onOpenChange(false);
   };
 
+  const fields = [
+    {
+      id: widthId,
+      label: t("imageTools.width"),
+      value: widthInput,
+      issue: widthIssue,
+      change: changeWidth,
+    },
+    {
+      id: heightId,
+      label: t("imageTools.height"),
+      value: heightInput,
+      issue: heightIssue,
+      change: changeHeight,
+    },
+  ];
+  let error: string | null = null;
+  if (!validation.ok)
+    error = t("imageTools.invalidSize", {
+      min: NODE_FLOW_IMAGE_EDIT_MIN_SIZE,
+      max: NODE_FLOW_IMAGE_EDIT_MAX_SIZE,
+    });
+  else if (failed) error = t("imageTools.resizeFailed");
+
   return (
-    <Dialog
-      open
-      onOpenChange={(next) => {
-        if (!next) requestClose();
+    <MediaToolDialog
+      nodeId={source.nodeId}
+      title={t("imageTools.resizeTitle")}
+      busy={pending}
+      closable={!pending}
+      onClose={requestClose}
+      error={error}
+      submit={{
+        label: t("imageTools.apply"),
+        disabled: pending || !validation.ok,
+        onSubmit: submit,
       }}
+      preview={
+        <CdnImage
+          src={source.url}
+          alt={source.title}
+          draggable={false}
+          className="max-h-[min(56dvh,520px)] max-w-full object-contain max-sm:max-h-[26dvh]"
+        />
+      }
     >
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t("imageTools.resizeTitle")}</DialogTitle>
-          <DialogDescription>{t("imageTools.resizeHint")}</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="grid gap-4">
-          <p className="text-xs text-muted-foreground">
-            {formatImageSize({ width: source.width, height: source.height })}
-          </p>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-1.5">
-              <Label htmlFor={widthId}>{t("imageTools.width")}</Label>
-              <Input
-                id={widthId}
-                type="number"
-                inputMode="numeric"
-                min={NODE_FLOW_IMAGE_EDIT_MIN_SIZE}
-                max={NODE_FLOW_IMAGE_EDIT_MAX_SIZE}
-                step={1}
-                value={widthInput}
-                disabled={pending}
-                aria-invalid={widthIssue ? true : undefined}
-                aria-describedby={!validation.ok ? validationId : undefined}
-                onChange={(event) => changeWidth(event.target.value)}
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor={heightId}>{t("imageTools.height")}</Label>
-              <Input
-                id={heightId}
-                type="number"
-                inputMode="numeric"
-                min={NODE_FLOW_IMAGE_EDIT_MIN_SIZE}
-                max={NODE_FLOW_IMAGE_EDIT_MAX_SIZE}
-                step={1}
-                value={heightInput}
-                disabled={pending}
-                aria-invalid={heightIssue ? true : undefined}
-                aria-describedby={!validation.ok ? validationId : undefined}
-                onChange={(event) => changeHeight(event.target.value)}
-              />
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Switch id={lockId} checked={locked} disabled={pending} onCheckedChange={changeLock} />
-            <Label htmlFor={lockId}>{t("imageTools.lockAspect")}</Label>
-          </div>
-          {!validation.ok && (
-            <p id={validationId} role="alert" className="text-sm text-destructive">
-              {t("imageTools.invalidSize", {
-                min: NODE_FLOW_IMAGE_EDIT_MIN_SIZE,
-                max: NODE_FLOW_IMAGE_EDIT_MAX_SIZE,
-              })}
-            </p>
-          )}
-          {failedSize && (
-            <div
-              role="alert"
-              className="flex flex-wrap items-center gap-2 text-sm text-destructive"
-            >
-              <WarningCircle className="h-4 w-4 shrink-0" aria-hidden />
-              <span>{t("imageTools.resizeFailed")}</span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={pending}
-                onClick={() => void submitSize(failedSize)}
-              >
-                {t("imageTools.retry")}
-              </Button>
-            </div>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={pending} onClick={requestClose}>
-              {t("imageTools.cancel")}
-            </Button>
-            <Button type="submit" disabled={pending || !validation.ok} aria-busy={pending}>
-              {pending ? t("imageTools.processing") : t("imageTools.apply")}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <div className="grid grid-cols-2 gap-2">
+        {fields.map((field) => (
+          <ToolField key={field.id} label={field.label} htmlFor={field.id}>
+            <Input
+              id={field.id}
+              className="h-9 text-sm tabular-nums"
+              type="number"
+              inputMode="numeric"
+              min={NODE_FLOW_IMAGE_EDIT_MIN_SIZE}
+              max={NODE_FLOW_IMAGE_EDIT_MAX_SIZE}
+              step={1}
+              value={field.value}
+              disabled={pending}
+              aria-invalid={field.issue ? true : undefined}
+              onChange={(event) => field.change(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || isComposingKey(event.nativeEvent)) return;
+                event.preventDefault();
+                submit();
+              }}
+            />
+          </ToolField>
+        ))}
+      </div>
+      <label
+        htmlFor={lockId}
+        className="flex items-center justify-between gap-3 text-xs font-medium"
+      >
+        {t("imageTools.lockAspect")}
+        <Switch id={lockId} checked={locked} disabled={pending} onCheckedChange={changeLock} />
+      </label>
+    </MediaToolDialog>
   );
 }

@@ -24,6 +24,22 @@ import { hasComposerContent, type SerializedComposerDocument } from "./chat-comp
 import { ChatComposerEditor, type ChatComposerEditorHandle } from "./chat-composer-editor";
 
 type Coordinator = ReturnType<typeof useAgentAppendCoordinator>;
+export type AgentQueueDockController = Pick<
+  Coordinator,
+  | "items"
+  | "pauseReason"
+  | "isDispatching"
+  | "canSteer"
+  | "setEditingItem"
+  | "pendingSteers"
+  | "pendingSubmission"
+  | "editItem"
+  | "deleteItem"
+  | "steerItem"
+  | "reconcile"
+  | "resume"
+  | "requeueSteer"
+>;
 type QueueItem = Coordinator["items"][number];
 
 function QueueAction({
@@ -117,9 +133,13 @@ function QueueEdit({
 export function AgentAppendQueueDock({
   coordinator,
   isWorking,
+  steerable = true,
+  pauseLabel,
 }: {
-  coordinator: Coordinator;
+  coordinator: AgentQueueDockController;
   isWorking: boolean;
+  steerable?: boolean;
+  pauseLabel?: string;
 }) {
   const { t } = useTranslation("canvas");
   const [expanded, setExpanded] = useState(false);
@@ -185,13 +205,15 @@ export function AgentAppendQueueDock({
         >
           <TrashIcon size={14} />
         </QueueAction>
-        <QueueAction
-          label={t("chat.append.steer")}
-          disabled={!mutable || !canSteer || isDispatching}
-          onClick={() => void coordinator.steerItem(item.id).catch(reportActionError)}
-        >
-          <ArrowUpIcon size={14} />
-        </QueueAction>
+        {steerable ? (
+          <QueueAction
+            label={t("chat.append.steer")}
+            disabled={!mutable || !canSteer || isDispatching}
+            onClick={() => void coordinator.steerItem(item.id).catch(reportActionError)}
+          >
+            <ArrowUpIcon size={14} />
+          </QueueAction>
+        ) : null}
       </li>
     );
   }
@@ -260,9 +282,11 @@ export function AgentAppendQueueDock({
             ))}
           </ul>
         )}
-        {pauseReason && items.length > 0 && (
+        {(pauseReason || pauseLabel) && items.length > 0 && (
           <div className="flex h-8 items-center gap-2 px-3 text-[11px] text-muted-foreground">
-            <span className="min-w-0 flex-1 truncate">{t(`chat.append.pause.${pauseReason}`)}</span>
+            <span className="min-w-0 flex-1 truncate">
+              {pauseLabel ?? t(`chat.append.pause.${pauseReason}`)}
+            </span>
             <Button
               variant="ghost"
               size="sm"
