@@ -17,6 +17,7 @@ import {
   getFlowAgentNodeRevision,
   type NodeFlowDocument,
   nodeFlowDocumentSchema,
+  nodeFlowRunMediaType,
   planNodeFlowGroupExecution,
   requestFlowRunActionSchema,
 } from "@repo/shared";
@@ -531,7 +532,7 @@ async function reconcile(tx: Tx, run: Run, step: Step) {
     task.deletedAt || task.reservationStatus === "refunded"
       ? []
       : (normalizeGenerationTaskResults(task.results) ?? []).filter(
-          (r) => r.mediaType === sub.request.kind,
+          (r) => r.mediaType === nodeFlowRunMediaType(sub),
         );
   const status = task.status === "succeeded" && !results.length ? "failed" : task.status;
   const requested = sub.request.kind === "image" ? (sub.request.input.numberOfImages ?? 1) : 1;
@@ -635,11 +636,14 @@ async function prepare(c: Claim, checkpoint?: Checkpoint) {
 
 async function admit(c: Claim, step: Step, checkpoint?: Checkpoint) {
   const req = step.submission!.request;
-  if (req.kind !== "image" && req.kind !== "video") reject("FLOW_INVALID_INPUT", 400);
   const command =
     req.kind === "image"
       ? prepareFlowImageGeneration(req.input)(null)
-      : prepareFlowVideoGeneration(req.input)(null);
+      : req.kind === "video"
+        ? prepareFlowVideoGeneration(req.input)(null)
+        : req.kind === "image-edit" && req.operation === "angle"
+          ? { type: "image_angle" as const, projectId: req.input.projectId, request: req.input }
+          : reject("FLOW_INVALID_INPUT", 400);
   const result = await submitGenerationTask(
     { ...command, aiService: getDefaultAIService(), userId: c.userId, source: "ui" },
     {

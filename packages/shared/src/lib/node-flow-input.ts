@@ -6,7 +6,6 @@ import {
   type NodeFlowDocument,
   type NodeFlowImageDraft,
   type NodeFlowNode,
-  type NodeFlowRun,
   type NodeFlowRunRecord,
   type NodeFlowSubmission,
   nodeFlowImageDraftSchema,
@@ -28,7 +27,7 @@ import {
   validateNodeFlowVideoClipDurations,
   validateNodeFlowVideoInputCount,
 } from "./node-flow-video-settings";
-import { quoteImageMicroUsd } from "./quote";
+import { quoteFixedOperationMicroUsd, quoteImageMicroUsd } from "./quote";
 
 const LEGACY_IMAGE_SETTINGS: NodeFlowImageDraft = {
   model: "gpt-image-2.5-flare",
@@ -191,6 +190,17 @@ export interface NodeFlowRunInput {
   assetReferences: NodeFlowAssetReference[];
 }
 
+export function nodeFlowAngleRequest(document: NodeFlowDocument, node: NodeFlowNode) {
+  if (node.type !== "image" || node.draft.prompt.trim()) return null;
+  const previous = getNodeFlowRun(document, node.id);
+  const request = previous?.request;
+  if (request?.kind !== "image-edit" || request.operation !== "angle") return null;
+  const edges = document.edges.filter((edge) => edge.target === node.id);
+  if (edges.length !== 1 || edges[0].source !== previous?.inputs[0]?.nodeId)
+    throw new Error("missingReference");
+  return request;
+}
+
 export function resolveNodeFlowRunInput(
   document: NodeFlowDocument,
   nodeId: string,
@@ -220,7 +230,7 @@ export function resolveNodeFlowRunInput(
   const references = getNodeFlowReferences(document, nodeId);
   const { prompt, referenceImages, textInputs } = projectNodeFlowPrompt(node.draft, references);
   const assetReferences = getNodeFlowAssetReferences(node.draft, references);
-  if (!prompt.trim()) throw new Error("missingPrompt");
+  if (!prompt.trim() && !nodeFlowAngleRequest(document, node)) throw new Error("missingPrompt");
   if (prompt.length > MAX_NODE_FLOW_PROMPT_LENGTH) throw new Error("promptTooLong");
   if (node.type === "video") {
     const incomingImages = incoming.filter((edge) => nodesById.get(edge.source)?.type === "image");
@@ -277,7 +287,7 @@ export function buildNodeFlowSubmission(
   projectId: string,
   id: string,
   billingEnabled = true,
-): NodeFlowSubmission & NodeFlowRun {
+): NodeFlowSubmission {
   const { node, inputs, textInputs, prompt, referenceImages, assetReferences } =
     resolveNodeFlowRunInput(document, nodeId);
   const base = {
@@ -291,7 +301,20 @@ export function buildNodeFlowSubmission(
     results: [],
     error: null,
   };
-  let run: NodeFlowSubmission & NodeFlowRun;
+  let run: NodeFlowSubmission;
+  const angle = nodeFlowAngleRequest(document, node);
+  if (angle) {
+    if (inputs.length !== 1 || (inputs[0].mediaType && inputs[0].mediaType !== "image"))
+      throw new Error("missingReference");
+    return {
+      ...base,
+      request: {
+        ...angle,
+        input: { ...angle.input, projectId, imageData: inputs[0].media.url },
+        approvedMicroUsd: billingEnabled ? quoteFixedOperationMicroUsd("image-angle").microUsd : 0,
+      },
+    };
+  }
   if (node.type === "image") {
     const generation = resolveNodeFlowImageGeneration(node, referenceImages.length, billingEnabled);
     run = {

@@ -2,6 +2,7 @@ import type { NodeFlowDocument, NodeFlowNode, NodeFlowSubmission } from "../sche
 import {
   getNodeFlowRun,
   isNodeFlowRunActive,
+  nodeFlowAngleRequest,
   resolveNodeFlowImageGeneration,
   resolveNodeFlowRunInput,
 } from "./node-flow-input";
@@ -11,12 +12,14 @@ import {
   quoteNodeFlowVideo,
   resolveNodeFlowVideoGeneration,
 } from "./node-flow-video-settings";
-import { quoteImageMicroUsd } from "./quote";
+import { quoteFixedOperationMicroUsd, quoteImageMicroUsd } from "./quote";
 export function quoteNodeFlowRequest(
   request: NodeFlowSubmission["request"],
   billingEnabled = true,
 ) {
   if (!billingEnabled) return 0;
+  if (request.kind === "image-edit" && request.operation === "angle")
+    return quoteFixedOperationMicroUsd("image-angle").microUsd;
   if (request.kind === "image-edit" || request.kind === "video-edit")
     return request.approvedMicroUsd;
   if (request.kind === "video") return quoteNodeFlowVideo(request.input);
@@ -45,6 +48,13 @@ export function previewNodeFlowRequest(
   }
   const refs = getNodeFlowReferences(document, node.id);
   const sources = refs.map((ref) => ref.nodeId);
+  const angle = nodeFlowAngleRequest(document, node);
+  if (angle)
+    return {
+      signature: JSON.stringify([sources, angle.input, refs[0]?.media?.url]),
+      microUsd: quoteNodeFlowRequest(angle, billingEnabled),
+      numberOfImages: 1,
+    };
   if (node.type === "image") {
     const { prompt, referenceImages } = projectNodeFlowPrompt(node.draft, refs, {
       checkLength: false,
