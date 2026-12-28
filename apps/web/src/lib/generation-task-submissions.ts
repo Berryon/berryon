@@ -8,6 +8,7 @@ import type {
   GenerateVideo,
   GenerationTaskSummary,
   InpaintImage,
+  NodeFlowImageEdit,
   RemoveBackgroundImage,
   UpscaleImage,
   VectorizeImage,
@@ -116,16 +117,16 @@ export async function submitUpscaleTask(
   input: UpscaleImage,
   idempotencyKey?: string,
   approvedMicroUsd?: number,
+  beforePost?: () => void,
 ) {
   return readTask(
-    await submitGenerationCommand(
-      (headers) =>
-        api.api["ai-images"].upscale.$post(
-          { json: toolCommand(input, approvedMicroUsd) },
-          { headers },
-        ),
-      idempotencyKey,
-    ),
+    await submitGenerationCommand((headers) => {
+      beforePost?.();
+      return api.api["ai-images"].upscale.$post(
+        { json: toolCommand(input, approvedMicroUsd) },
+        { headers },
+      );
+    }, idempotencyKey),
     i18n.t("canvas:floatingToolbar.upscaleFailed"),
   );
 }
@@ -134,16 +135,16 @@ export async function submitBackgroundRemovalTask(
   input: RemoveBackgroundImage,
   idempotencyKey?: string,
   approvedMicroUsd?: number,
+  beforePost?: () => void,
 ) {
   return readTask(
-    await submitGenerationCommand(
-      (headers) =>
-        api.api["ai-images"]["remove-background"].$post(
-          { json: toolCommand(input, approvedMicroUsd) },
-          { headers },
-        ),
-      idempotencyKey,
-    ),
+    await submitGenerationCommand((headers) => {
+      beforePost?.();
+      return api.api["ai-images"]["remove-background"].$post(
+        { json: toolCommand(input, approvedMicroUsd) },
+        { headers },
+      );
+    }, idempotencyKey),
     i18n.t("canvas:floatingToolbar.removeBackgroundFailed"),
   );
 }
@@ -188,16 +189,16 @@ export async function submitExpandTask(
   input: ExpandImage,
   idempotencyKey?: string,
   approvedMicroUsd?: number,
+  beforePost?: () => void,
 ) {
   return readTask(
-    await submitGenerationCommand(
-      (headers) =>
-        api.api["ai-images"].expand.$post(
-          { json: toolCommand(input, approvedMicroUsd) },
-          { headers },
-        ),
-      idempotencyKey,
-    ),
+    await submitGenerationCommand((headers) => {
+      beforePost?.();
+      return api.api["ai-images"].expand.$post(
+        { json: toolCommand(input, approvedMicroUsd) },
+        { headers },
+      );
+    }, idempotencyKey),
     i18n.t("canvas:floatingToolbar.expandFailed"),
   );
 }
@@ -206,18 +207,37 @@ export async function submitInpaintTask(
   input: InpaintImage,
   idempotencyKey?: string,
   approvedMicroUsd?: number,
+  beforePost?: () => void,
 ) {
   return readTask(
-    await submitGenerationCommand(
-      (headers) =>
-        api.api["ai-images"].inpaint.$post(
-          { json: toolCommand(input, approvedMicroUsd) },
-          { headers },
-        ),
-      idempotencyKey,
-    ),
+    await submitGenerationCommand((headers) => {
+      beforePost?.();
+      return api.api["ai-images"].inpaint.$post(
+        { json: toolCommand(input, approvedMicroUsd) },
+        { headers },
+      );
+    }, idempotencyKey),
     i18n.t("canvas:actionBar.inpaintFailed"),
   );
+}
+
+export function submitNodeFlowImageEdit(
+  request: NodeFlowImageEdit,
+  key: string,
+  approval: GenerationApproval,
+) {
+  const args = [key, approval.approvedMicroUsd, approval.beforePost] as const;
+  switch (request.operation) {
+    case "remove-background":
+      return submitBackgroundRemovalTask(request.input, ...args);
+    case "upscale":
+      return submitUpscaleTask(request.input, ...args);
+    case "expand":
+      return submitExpandTask(request.input, ...args);
+    case "erase":
+    case "repaint":
+      return submitInpaintTask(request.input, ...args);
+  }
 }
 
 export async function uploadInpaintMask(projectId: string, mask: Blob): Promise<string> {

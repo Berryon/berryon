@@ -7,6 +7,7 @@ import {
   isMediaKey,
   listFlowShowcasesSchema,
   MAX_NODE_FLOW_DOCUMENT_BYTES,
+  mapFlowMedia,
   mediaKeyFromUrl,
   type NodeFlowDocument,
   nodeFlowDocumentSchema,
@@ -76,22 +77,11 @@ async function snapshot(c: Context, userId: string, projectId: string) {
 // must never grant access to an object, even if they contain a valid CDN URL.
 function showcaseMediaKeys(document: NodeFlowDocument, filmKey: string, coverKey: string) {
   const keys = new Set([filmKey, coverKey]);
-  function add(value?: string) {
-    if (!value) return;
+  mapFlowMedia(document, (value) => {
     const key = isMediaKey(value) ? value : mediaKeyFromUrl(value);
     if (key) keys.add(key);
-  }
-  for (const node of document.nodes) {
-    add(node.media?.url);
-    add(node.imageDisplayMetadata?.url);
-    for (const part of node.draft.promptParts ?? []) {
-      if (part.type !== "asset") continue;
-      add(part.media.url);
-      add(part.previewUrl);
-    }
-  }
-  for (const shot of document.timeline?.shots ?? []) add(shot.voiceoverUrl);
-  add(document.timeline?.audio?.musicUrl);
+    return value;
+  });
   return [...keys];
 }
 

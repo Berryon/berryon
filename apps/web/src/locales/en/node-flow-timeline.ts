@@ -46,4 +46,36 @@ export const timeline = {
   quality720p: "720p (2.5 Mbps, smaller file)",
   uploading: "Uploading…",
   uploadFailed: "Upload failed. Please try again.",
+  editorHandoff: {
+    title: "Continue in an editor",
+    hint: "Download the original clips plus a project file to keep editing in Premiere, DaVinci Resolve, CapCut or 剪映.",
+    fcpxml: "Premiere / DaVinci Resolve (.xml)",
+    capcut: "CapCut / 剪映 (experimental)",
+    capcutHint:
+      "The CapCut draft format is unofficial and newer versions may refuse it. The README in the download says where to put the folder.",
+    preparing: "Preparing…",
+    failed: "Could not build the editor project. Try again.",
+    errors: {
+      noShots: "Add at least one generated video shot before exporting to an editor.",
+      mediaDownloadFailed: "Could not download {{name}}. Check the media and try again.",
+      mediaDurationFailed: "Could not read the length of {{name}}. Try the XML export instead.",
+    },
+  },
+  editorReadme: {
+    title: "Editor project",
+    intro:
+      "This ZIP contains the original media and a project file that rebuilds the film cut in a video editor.",
+    notes: "What was simplified:",
+    fade: "Fade transitions were exported as hard cuts.",
+    ducking: "Music ducking was not applied; music plays at a constant volume.",
+    captionsDefaultStyle: "Captions use the editor's default text style.",
+    mediaList: "Media files:",
+    relink: "If the editor reports offline media, relink the clips to the files in this folder.",
+    capcutFolder:
+      "To open it, unzip this archive and move the whole folder into the drafts folder of the app, then restart the app. CapCut: ~/Movies/CapCut/User Data/Projects/com.lveditor.draft on macOS, %LOCALAPPDATA%\\CapCut\\User Data\\Projects\\com.lveditor.draft on Windows. 剪映: the same path with JianyingPro instead of CapCut. The app settings show the exact location.",
+    capcutExperimental:
+      "The CapCut / 剪映 draft format is unofficial and newer versions may refuse this file.",
+    capcutSuggestXml:
+      "If it will not open, use the Premiere / DaVinci Resolve (.xml) export instead.",
+  },
 };

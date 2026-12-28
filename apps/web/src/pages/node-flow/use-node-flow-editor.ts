@@ -816,6 +816,10 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     selectedEdges,
     commit,
     addNode,
+    recordImageEdit(nodeId: string, before: NodeFlowDocument, after: NodeFlowDocument) {
+      history.record(before, after);
+      pendingSelection.current = new Set([nodeId]);
+    },
     addImageNodes: createNodeFlowImageNodeInserter(commit, pendingSelection),
     getNewNodeSize,
     branch,
