@@ -93,7 +93,7 @@ test("a saved view is kept unless a docked panel would hide what it showed", () 
     shouldRefitSavedView({ content, view, window: size, stageWidth });
   assert.equal(refit(overview, 1440), false);
   assert.equal(refit(overview, 1040), true);
-  const laptop = { width: 1280, height: 640 };
+  const laptop = { width: 1280, height: 320 };
   assert.equal(refit(overview, 880, laptop), true, "an overview may run off a short window");
   assert.equal(refit({ x: -400, y: -200, zoom: 2 }, 1040), false, "a close-up stays a close-up");
   assert.equal(refit({ x: 5000, y: 0, zoom: 1 }, 1040), true, "an empty view shows the work");

@@ -175,7 +175,7 @@ export function ZoomMenuItem({
       type="button"
       {...toggle}
       onClick={onClick}
-      className="flex h-7 w-full items-center gap-3 rounded-[7px] px-2 text-left text-[12px] text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
+      className="flex h-7 w-full items-center gap-3 whitespace-nowrap rounded-[7px] px-2 text-left text-[12px] text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
     >
       {children}
       {checked ? <CheckIcon size={14} className="ml-auto text-foreground" aria-hidden /> : null}

@@ -78,33 +78,33 @@ interface Box {
   height: number;
 }
 
-function visibleShare(
-  content: Box,
-  view: { x: number; y: number; zoom: number },
-  size: { width: number; height: number },
-) {
-  const overlap = (start: number, length: number, extent: number) =>
-    Math.max(0, Math.min(extent, start + length) - Math.max(0, start)) / Math.max(1, length);
-  return (
-    overlap(content.x * view.zoom + view.x, content.width * view.zoom, size.width) *
-    overlap(content.y * view.zoom + view.y, content.height * view.zoom, size.height)
-  );
+function visibleShare(start: number, length: number, extent: number) {
+  const visible = Math.min(extent, start + length) - Math.max(0, start);
+  return Math.max(0, visible) / Math.max(1, length);
 }
 
-export function shouldRefitSavedView(input: {
+export function shouldRefitSavedView({
+  content,
+  view,
+  window,
+  stageWidth,
+}: {
   content: Box;
   view: { x: number; y: number; zoom: number };
   window: { width: number; height: number };
   stageWidth: number;
 }) {
-  if (input.window.width < NODE_FLOW_DOCK_MIN_WIDTH) return true;
-  const before = visibleShare(input.content, input.view, input.window);
-  const now = visibleShare(input.content, input.view, {
-    width: input.stageWidth,
-    height: input.window.height,
-  });
-  const wasOverview = before > 0.6;
-  return now === 0 || (wasOverview && now < before * 0.85);
+  if (window.width < NODE_FLOW_DOCK_MIN_WIDTH) return true;
+  const left = content.x * view.zoom + view.x;
+  const width = content.width * view.zoom;
+  const top = content.y * view.zoom + view.y;
+  const columnsBefore = visibleShare(left, width, window.width);
+  const columnsNow = visibleShare(left, width, stageWidth);
+  const rowsNow = visibleShare(top, content.height * view.zoom, window.height);
+  const showedMostColumns = columnsBefore > 0.6;
+  return (
+    columnsNow === 0 || rowsNow === 0 || (showedMostColumns && columnsNow < columnsBefore * 0.85)
+  );
 }
 
 export const NODE_FLOW_FIT_PADDING = {
