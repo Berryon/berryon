@@ -167,18 +167,3 @@ export function flowAgentUncharged(
     return step ? step.charged === 0 : getNodeFlowRun(document, nodeId)?.status === "failed";
   });
 }
-
-export function flowAgentDockPadding(
-  side: "left" | "right",
-  panelWidth: number,
-  viewportWidth: number,
-) {
-  const docked = viewportWidth - panelWidth >= 320 ? panelWidth : 0;
-  const px = (value: number): `${number}px` => `${value}px`;
-  return {
-    top: px(90),
-    bottom: px(90),
-    left: px(60 + (side === "left" ? docked : 0)),
-    right: px(60 + (side === "right" ? docked : 0)),
-  };
-}

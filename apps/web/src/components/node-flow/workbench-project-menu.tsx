@@ -67,6 +67,7 @@ export function NodeFlowProjectMenu({
       saveStatus={saveStatus}
       variant={variant}
       balanceInMenuOnPhone={variant === "floating"}
+      statusIconOnly
       balanceHidden={variant === "embedded" && saveStatus !== "idle"}
     >
       <DropdownMenuItem disabled={menu.disabled} onSelectAfterClose={() => setRenaming(true)}>

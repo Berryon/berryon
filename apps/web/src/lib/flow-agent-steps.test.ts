@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createNodeFlowDocument, type FlowRunView, type NodeFlowDocument } from "@repo/shared";
 import {
-  flowAgentDockPadding,
   flowAgentFailures,
   flowAgentFocus,
   flowAgentItem,
@@ -99,12 +98,6 @@ test("failures are grouped by cause and say not charged only when that is known"
   assert.equal(flowAgentUncharged(document, nodes, charges(0)), true);
   assert.equal(flowAgentUncharged(document, nodes, charges(null)), false);
   assert.equal(flowAgentUncharged(document, nodes, charges(5)), false);
-});
-
-test("focused nodes land beside the docked panel, or anywhere when it covers the screen", () => {
-  assert.equal(flowAgentDockPadding("left", 400, 1440).left, "460px");
-  assert.equal(flowAgentDockPadding("right", 400, 1440).right, "460px");
-  assert.equal(flowAgentDockPadding("left", 390, 390).left, "60px");
 });
 
 test("a finished item without a result reads as not generated", () => {

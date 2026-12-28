@@ -98,7 +98,7 @@ export function NodeFlowAgentDrawer(props: NodeFlowAgentDrawerProps) {
   const { projectId, ownerId, editor, readDocument, run, open } = props;
   const storedSide = useAgentStore((state) => state.agentPanelSide);
   const side = props.side ?? storedSide;
-  const chat = useFlowAgentChat({ projectId, ownerId, editor, readDocument, run, open, side });
+  const chat = useFlowAgentChat({ projectId, ownerId, editor, readDocument, run, open });
   const { t } = useTranslation(["canvas", "nodeFlow"]);
   const uploads = useFlowAgentUploads({
     scope: props.locked ? null : `${ownerId}:${projectId}`,

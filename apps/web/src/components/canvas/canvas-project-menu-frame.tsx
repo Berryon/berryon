@@ -33,10 +33,12 @@ function SaveStatusText({
   isSaving,
   saveStatus,
   onSave,
+  iconOnly,
 }: {
   isSaving: boolean;
   saveStatus: ProjectSaveStatus;
   onSave?: () => void;
+  iconOnly: boolean;
 }) {
   const { t } = useTranslation("canvas");
   if (saveStatus === "error" && !isSaving) {
@@ -45,10 +47,10 @@ function SaveStatusText({
         type="button"
         onClick={onSave}
         className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium text-destructive transition-colors hover:bg-destructive/10"
-        title={t("page.saveFailed")}
+        title={t(iconOnly ? "topBar.retrySave" : "page.saveFailed")}
       >
         <WarningCircleIcon aria-hidden="true" className="h-3.5 w-3.5" />
-        {t("topBar.retrySave")}
+        <span className={iconOnly ? "sr-only" : undefined}>{t("topBar.retrySave")}</span>
       </button>
     );
   }
@@ -64,7 +66,9 @@ function SaveStatusText({
       ) : (
         <CheckIcon aria-hidden="true" className="size-3" />
       )}
-      {t(isBusy ? "topBar.saving" : "topBar.saved")}
+      <span className={iconOnly ? "sr-only" : undefined}>
+        {t(isBusy ? "topBar.saving" : "topBar.saved")}
+      </span>
     </span>
   );
 }
@@ -156,6 +160,7 @@ export function ProjectMenuFrame({
   variant,
   balanceInMenuOnPhone = false,
   balanceHidden = false,
+  statusIconOnly = false,
   trailing,
   children,
 }: {
@@ -174,6 +179,7 @@ export function ProjectMenuFrame({
   variant: ProjectMenuVariant;
   balanceInMenuOnPhone?: boolean;
   balanceHidden?: boolean;
+  statusIconOnly?: boolean;
   trailing?: ReactNode;
   children: ReactNode;
 }) {
@@ -237,7 +243,12 @@ export function ProjectMenuFrame({
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      <SaveStatusText isSaving={isSaving} saveStatus={saveStatus} onSave={onSave} />
+      <SaveStatusText
+        isSaving={isSaving}
+        saveStatus={saveStatus}
+        onSave={onSave}
+        iconOnly={statusIconOnly}
+      />
       <span
         className={cn(
           "contents",

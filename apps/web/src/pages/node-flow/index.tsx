@@ -20,7 +20,7 @@ import { useAssetDropZone, useAssetUpload } from "@/components/assets/asset-uplo
 import { useCanvasBackgroundTheme } from "@/components/canvas/canvas-background-themes";
 import { FlowShowcasePublishDialog } from "@/components/flow-showcase/flow-showcase-publish-dialog";
 import { NODE_FLOW_NODE_TYPES, NodeFlowUIProvider } from "@/components/node-flow";
-import { NODE_FLOW_FIT_PADDING, shouldRefitSavedView } from "@/components/node-flow/chrome-insets";
+import { NODE_FLOW_FIT_PADDING } from "@/components/node-flow/chrome-insets";
 import { isNodeFlowDockedPanel } from "@/components/node-flow/chrome-state";
 import type { SubmitMediaEdit } from "@/components/node-flow/context";
 import { NODE_FLOW_EDGE_TYPES } from "@/components/node-flow/edges";
@@ -35,6 +35,11 @@ import {
   NodeFlowReferencePickBanner,
   NodeFlowReferencePickHint,
 } from "@/components/node-flow/reference-picking";
+import {
+  recallViewWidth,
+  rememberViewWidth,
+  shouldRefitSavedView,
+} from "@/components/node-flow/saved-view";
 import { NodeFlowSelectionToolbar } from "@/components/node-flow/selection-toolbar";
 import { NodeFlowShortcutsDialog } from "@/components/node-flow/shortcuts";
 import { NodeFlowTasksPopover } from "@/components/node-flow/tasks-popover";
@@ -766,27 +771,32 @@ function NodeFlowEditor({
             if (imageZoomTimer.current !== null) clearTimeout(imageZoomTimer.current);
             imageZoomTimer.current = null;
           }}
-          onMoveEnd={(_event, viewport) => {
+          onMoveEnd={(event, viewport) => {
             if (imageZoomTimer.current !== null) clearTimeout(imageZoomTimer.current);
             imageZoomTimer.current = setTimeout(() => {
               imageZoomTimer.current = null;
               setImageDisplayZoom(viewport.zoom);
             }, 80);
-            if (openingView.current) openingView.current = false;
-            else flow.updateViewport({ x: viewport.x, y: viewport.y, zoom: viewport.zoom });
+            const opening = openingView.current && !event;
+            openingView.current = false;
+            if (opening) return;
+            const view = { x: viewport.x, y: viewport.y, zoom: viewport.zoom };
+            rememberViewWidth(projectId, view, chrome.stageWidth);
+            flow.updateViewport(view);
           }}
           defaultViewport={{ x: 0, y: 0, zoom: 1 }}
           onInit={(instance) => {
             if (migrated || !hasSavedViewport) return;
             openingView.current = true;
-            const refit =
-              initial.nodes.length > 0 &&
-              shouldRefitSavedView({
-                content: instance.getNodesBounds(instance.getNodes()),
-                view: initial.viewport,
-                window: { width: window.innerWidth, height: window.innerHeight },
-                stageWidth: chrome.stageWidth,
-              });
+            const refit = shouldRefitSavedView({
+              nodes: instance
+                .getNodes()
+                .map((node) => ({ ...node.position, ...instance.getNodesBounds([node]) })),
+              view: initial.viewport,
+              window: { width: window.innerWidth, height: window.innerHeight },
+              savedWidth: recallViewWidth(projectId, initial.viewport),
+              stageWidth: chrome.stageWidth,
+            });
             if (refit) void instance.fitView(NODE_FLOW_OPENING_FIT);
             else void instance.setViewport(initial.viewport);
           }}
