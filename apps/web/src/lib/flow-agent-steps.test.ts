@@ -4,6 +4,7 @@ import { createNodeFlowDocument, type FlowRunView, type NodeFlowDocument } from 
 import {
   flowAgentDockPadding,
   flowAgentFailures,
+  flowAgentFocus,
   flowAgentItem,
   flowAgentReportItems,
   flowAgentServerItems,
@@ -104,4 +105,22 @@ test("focused nodes land beside the docked panel, or anywhere when it covers the
   assert.equal(flowAgentDockPadding("left", 400, 1440).left, "460px");
   assert.equal(flowAgentDockPadding("right", 400, 1440).right, "460px");
   assert.equal(flowAgentDockPadding("left", 390, 390).left, "60px");
+});
+
+test("a finished item without a result reads as not generated", () => {
+  assert.equal(flowAgentItem(film(), "clip", "done").state, "skipped");
+  assert.equal(flowAgentItem(film(), "hero", "done").state, "done");
+});
+
+test("a located node is centred in the area the panels leave free", () => {
+  const node = { x: 1000, y: 200, width: 300, height: 400 };
+  const view = { width: 1440, height: 900, zoom: 1 };
+  const covered = { left: 400, right: 0, top: 60, bottom: 80 };
+  const target = flowAgentFocus(node, view, covered);
+  const screenX = (node.x + node.width / 2 - target.x) * target.zoom + view.width / 2;
+  const screenY = (node.y + node.height / 2 - target.y) * target.zoom + view.height / 2;
+  assert.equal(Math.round(screenX), 920);
+  assert.equal(Math.round(screenY), 440);
+  assert.ok(flowAgentFocus({ ...node, height: 4000 }, view, covered).zoom < 0.2);
+  assert.equal(flowAgentFocus(node, { ...view, zoom: 0.1 }, covered).zoom, 0.5);
 });

@@ -1,4 +1,4 @@
-import type { FlowAgentGraph } from "@repo/shared";
+import { type FlowAgentGraph, flowNodeToken } from "@repo/shared";
 import { describe, expect, it } from "vitest";
 import { FlowGraphSession } from "./flow-graph-session";
 
@@ -28,6 +28,14 @@ describe("FlowGraphSession", () => {
     expect(described.edges).toEqual([["n1", "n2"]]);
     expect(described.selected).toEqual(["n2"]);
     expect(session.describe()).not.toMatch(/"uuid-|rev-/);
+  });
+
+  it("resolves referenced nodes only inside this canvas", () => {
+    const session = new FlowGraphSession(graph(node("a"), node("b", { title: "Shot 2" })));
+    const message = `Darken ${flowNodeToken("b", "Old name")} like ${flowNodeToken("elsewhere", "Stolen")}`;
+    expect(session.describeMentions(message)).toBe(
+      'Darken "Shot 2" [n2] like "Stolen" [deleted from the canvas]',
+    );
   });
 
   it("resolves ids and pins the revision of every node whose content changes", () => {

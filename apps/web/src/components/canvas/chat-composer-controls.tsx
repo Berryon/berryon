@@ -24,7 +24,11 @@ import {
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
-import { AgentComposerControls, AgentSendButton } from "./agent-composer-shell";
+import {
+  AgentComposerControls,
+  AgentComposerIconButton,
+  AgentSendButton,
+} from "./agent-composer-shell";
 import { ChatModeSwitch } from "./chat-mode-switch";
 import { ChatModelPreferences } from "./chat-model-preferences";
 import { DirectGenerationSettings } from "./direct-generation-settings";
@@ -179,16 +183,13 @@ export function ComposerControlRow({
               onInsertPrompt={onInsertPrompt}
             />
           </div>
-          <button
-            type="button"
+          <AgentComposerIconButton
+            label={t("chat.mentionReference")}
             disabled={referenceDisabled}
             onClick={onInsertMentionTrigger}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted/70 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
-            aria-label={t("chat.mentionReference")}
-            title={t("chat.mentionReference")}
           >
             <AtIcon className="h-4 w-4" weight="bold" />
-          </button>
+          </AgentComposerIconButton>
         </>
       }
       end={

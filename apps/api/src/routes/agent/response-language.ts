@@ -3,7 +3,7 @@
  * The shared output reviewer checks the language of the conversational reply.
  */
 
-import type { AgentMessageSegment } from "@repo/shared";
+import { type AgentMessageSegment, replaceFlowNodeTokens } from "@repo/shared";
 
 export type ResponseLanguageSource = "explicit" | "current" | "history" | "ui" | "default";
 
@@ -344,7 +344,8 @@ export function likelyLanguageMismatch(reply: string, target: AgentResponseLangu
 export function languageInput(content: AgentMessageSegment[]): string {
   return content
     .flatMap((segment) => {
-      if (segment.type === "text" && !segment.inspiration) return [segment.content];
+      if (segment.type === "text" && !segment.inspiration)
+        return [replaceFlowNodeTokens(segment.content, () => " ")];
       if (segment.type === "pins")
         return segment.items.flatMap((pin) => (pin.note ? [pin.note] : []));
       return [];
