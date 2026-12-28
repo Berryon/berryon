@@ -10,6 +10,7 @@ import {
   FolderPlusIcon,
   PlusIcon,
   SelectionSlashIcon,
+  SquaresFourIcon,
   TrashIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
@@ -49,6 +50,7 @@ export type NodeFlowContextAction =
   | "upload"
   | "assets"
   | "add"
+  | "tidy"
   | "undo"
   | "redo"
   | "pin-yellow"
@@ -68,6 +70,7 @@ export interface NodeFlowContextMenuProps {
   canPaste: boolean;
   canUndo: boolean;
   canRedo: boolean;
+  canTidy?: boolean;
   hasMedia?: boolean;
   canSave?: boolean;
   canCopyMedia?: boolean;
@@ -91,6 +94,7 @@ const commandIcons = {
   save: FolderPlusIcon,
   assets: FolderIcon,
   add: PlusIcon,
+  tidy: SquaresFourIcon,
   upload: UploadSimpleIcon,
   undo: ArrowCounterClockwiseIcon,
   redo: ArrowClockwiseIcon,
@@ -110,7 +114,7 @@ export function NodeFlowContextMenu(props: NodeFlowContextMenuProps) {
   const primary = nodeId
     ? chosen("copy", "duplicate", "paste", "group", "ungroup")
     : chosen("add", "upload", "assets");
-  const secondary = nodeId ? chosen("save", "download") : chosen("paste", "undo", "redo");
+  const secondary = nodeId ? chosen("save", "download") : chosen("tidy", "paste", "undo", "redo");
   const mod =
     typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
   const shortcuts: Partial<Record<Command, string>> = {

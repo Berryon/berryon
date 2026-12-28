@@ -286,19 +286,6 @@ test("a starting idea fills the composer without sending it", async () => {
   );
 });
 
-test("an open panel publishes its dock width like the design canvas", async () => {
-  const { unmount, getByRole } = setup();
-  const inset = (name: string) => document.documentElement.style.getPropertyValue(name);
-  const width = `${useAgentStore.getState().agentPanelWidth}px`;
-  assert.equal(inset("--agent-dock-inset"), width);
-  fireEvent.click(getByRole("button", { name: canvas.shortcutsMenus.dockRight }));
-  assert.equal(inset("--agent-dock-inset"), "0px");
-  assert.equal(inset("--agent-right-dock-inset"), width);
-  fireEvent.click(getByRole("button", { name: canvas.shortcutsMenus.dockLeft }));
-  unmount();
-  assert.equal(inset("--agent-dock-inset"), "");
-});
-
 test("a message queued during a turn waits for the approval, then sends once", async () => {
   let request: { id: string; nodeIds: string[] } | null = null;
   const { refresh, findByText, getByRole, container } = setup(

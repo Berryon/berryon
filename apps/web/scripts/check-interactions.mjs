@@ -231,16 +231,16 @@ try {
     assert.equal(await page.locator('#video-mine-panel a[href^="/canvas/"]').count(), 0);
     await videoLink.click();
     await page.waitForURL(`${origin}/flows/${flowId}`);
-    await button("Back to videos").click();
+    await page.getByRole("link", { name: "Back to videos" }).click();
     await page.waitForURL(`${origin}/flows`);
     await videoLink.click();
     await page.waitForURL(`${origin}/flows/${flowId}`);
     async function checkTemplatePublishing(isAdmin) {
-      await button("Switch canvas").click();
-      await button("New canvas").waitFor();
-      assert.equal(await button("Publish as template…").count(), isAdmin ? 1 : 0);
+      await button("Project menu").click();
+      await menuItem("New canvas").waitFor();
+      assert.equal(await menuItem("Publish as template…").count(), isAdmin ? 1 : 0);
       await page.keyboard.press("Escape");
-      await button("New canvas").waitFor({ state: "detached" });
+      await menuItem("New canvas").waitFor({ state: "detached" });
     }
     await checkTemplatePublishing(false);
     console.log("PASS Member chooser, Escape focus, My videos round trip and hidden publishing");
@@ -323,7 +323,7 @@ try {
     await rechecked;
     await node("first").waitFor();
     assert.ok(await firstNode.evaluate((el) => el.isConnected));
-    await button("Back to videos").click();
+    await page.getByRole("link", { name: "Back to videos" }).click();
     await videoLink.waitFor();
     await newButton.click();
     await menuItem("Video").waitFor();
@@ -550,121 +550,82 @@ try {
     console.log("PASS Long playlist titles keep clip controls inside the panel");
     await page.goto(`${origin}/flows/${flowId}`);
     await node("first").waitFor();
-    const rail = (id) => page.locator(`[data-rail-panel="${id}"]`);
-    const escapeTo = async (trigger) => {
-      await page.keyboard.press("Escape");
-      await page.waitForFunction(
-        (element) =>
-          document.activeElement === element && element.getAttribute("aria-expanded") === "false",
-        await trigger.elementHandle(),
-      );
-    };
-    const balance = page.locator("[data-balance-trigger]");
-    if (await balance.count()) {
-      await balance.click();
-      await dialog.waitFor();
-      await escapeTo(balance);
-    }
-    await page.setViewportSize({ width: 1024, height: 768 });
-    await page.mouse.move(640, 80);
-    for (const id of ["add", "search", "assets", "templates", "history"]) {
-      const trigger = rail(id);
-      assert.equal(await trigger.getAttribute("aria-expanded"), "false");
-      await trigger.focus();
-      const tooltip = page.getByRole("tooltip", {
-        name: await trigger.getAttribute("aria-label"),
-        exact: true,
-      });
-      await tooltip.waitFor();
-      await trigger.click();
-      assert.equal(await trigger.getAttribute("aria-expanded"), "true");
-      assert.equal(await page.locator('[data-rail-panel][aria-expanded="true"]').count(), 1);
-      // Search handles Escape inside the panel. Opening it must focus the input
-      // before an immediate keystroke can land on the rail instead.
-      if (id === "search")
-        assert.equal(await page.locator(".nf-node-search-input:focus").count(), 1);
-      await escapeTo(trigger);
-      await page.mouse.move(640, 80);
-    }
-    await rail("search").click();
-    await rail("history").click();
-    await page.locator(".nf-node-search").waitFor({ state: "detached" });
-    await page.locator(".nf-history").waitFor();
-    await button("Minimap").click();
-    const film = page.locator("[data-film-toggle]");
-    await film.click();
-    await rail("search").click();
-    await page.locator(".nf-node-search-input:focus").waitFor();
-    const search = page.locator(".nf-node-search-input");
-    const results = page.locator(".nf-node-search-results");
-    const checkSelection = async (index) => {
-      const selected = results.getByRole("option").nth(index);
-      assert.equal(await selected.getAttribute("aria-selected"), "true");
-      assert.ok(
-        await selected.evaluate((el) => {
-          const row = el.getBoundingClientRect();
-          const bounds = el.closest(".nf-node-search-results").getBoundingClientRect();
-          return row.top >= bounds.top - 1 && row.bottom <= bounds.bottom + 1;
-        }),
-        `Search result ${index} is off screen`,
-      );
-    };
-    const moveDown = async () => {
-      for (let i = 0; i < 5; i++) await search.press("ArrowDown");
-      await checkSelection(5);
-    };
-    await moveDown();
-    await page.locator(".nf-node-search-chip").nth(1).click();
-    await checkSelection(0);
-    await moveDown();
-    await search.fill("shot");
-    await checkSelection(0);
-    await moveDown();
-    await search.press("Escape");
-    await checkSelection(0);
-    await rail("history").click();
-    const tabs = page.locator("[data-film-tab]");
-    assert.equal(await tabs.count(), 4);
-    for (const tab of await tabs.all()) {
-      await tab.click();
-      assert.equal(await tab.getAttribute("aria-selected"), "true");
-      assert.equal(await page.locator('[role="tabpanel"]:visible').count(), 1);
-    }
-    const tasks = page.locator("[data-tasks-trigger]");
-    await tasks.click();
-    await page.locator("[data-tasks-popover]").waitFor();
-    const surfaces = page.locator(
-      ".nf-workbench-rail, .nf-workbench-bottom, .nf-minimap-shell, .nf-history, .nf-film-dock, .nf-tasks",
+    const assets = page.locator("[data-canvas-top-bar] button[aria-pressed]");
+    const agent = page.locator("aside").first();
+    const chromeBars = page.locator(
+      "aside, nav[aria-label], [data-canvas-top-bar], [data-canvas-top-bar-actions], [role=region][aria-label]",
     );
-    await surfaces.evaluateAll(async (elements) => {
-      await Promise.allSettled(
-        elements.flatMap((el) => el.getAnimations().map((animation) => animation.finished)),
-      );
-      if (elements.length !== 6) throw Error("Missing docked surface");
-      const rects = elements.map((el) => el.getBoundingClientRect());
-      for (const [i, a] of rects.entries()) {
-        if (a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight)
-          throw Error(`Outside viewport: ${elements[i].className}`);
-        for (const [j, b] of rects.entries()) {
-          if (i < j && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
-            throw Error(`${elements[i].className} overlaps ${elements[j].className}`);
+    const checkBars = (expected) =>
+      chromeBars.evaluateAll(async (elements, count) => {
+        await Promise.allSettled(
+          elements.flatMap((el) => el.getAnimations().map((animation) => animation.finished)),
+        );
+        if (elements.length !== count) throw Error(`Expected ${count} bars: ${elements.length}`);
+        const rects = elements.map((el) => el.getBoundingClientRect());
+        for (const [i, a] of rects.entries()) {
+          if (a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight)
+            throw Error(`Outside viewport: ${elements[i].outerHTML.slice(0, 120)}`);
+          for (const [j, b] of rects.entries())
+            if (
+              i < j &&
+              a.left < b.right &&
+              b.left < a.right &&
+              a.top < b.bottom &&
+              b.top < a.bottom
+            )
+              throw Error(`Bars ${i} and ${j} overlap`);
         }
-      }
+      }, expected);
+    await agent.waitFor();
+    await checkBars(5);
+    await assets.click();
+    await page.locator("aside").nth(1).waitFor();
+    await checkBars(6);
+    await page.keyboard.press("Escape");
+    await page.locator("aside").nth(1).waitFor({ state: "detached" });
+    assert.ok(await assets.evaluate((element) => element === document.activeElement));
+    await page.setViewportSize({ width: 900, height: 768 });
+    await page.waitForFunction(() => {
+      const stage = document.querySelector(".react-flow").getBoundingClientRect();
+      return innerWidth === 900 && stage.right === 900;
     });
-    const batch = page.locator("[data-batch-toggle]");
-    await batch.click();
-    await escapeTo(batch);
-    await escapeTo(tasks);
-    await tabs.first().click();
-    await escapeTo(film);
-    await page.locator(".nf-history").waitFor();
-    await rail("history").click();
-    const help = page.locator("[data-shortcuts-trigger]");
-    await help.click();
-    await page.locator("[data-node-flow-shortcuts]").waitFor();
-    await escapeTo(help);
+    const launcher = page.locator("[data-agent-launcher]");
+    await assets.click();
+    await launcher.waitFor();
+    assert.equal(await assets.getAttribute("aria-pressed"), "true");
+    await page.keyboard.press("ControlOrMeta+/");
+    await launcher.waitFor({ state: "detached" });
+    assert.equal(await assets.getAttribute("aria-pressed"), "false");
+    await checkBars(5);
+    console.log("PASS Flow Agent and Assets dock beside the canvas and swap when space is tight");
+
+    const placement = () =>
+      page.locator(".react-flow__viewport").evaluate((element) => element.style.transform);
+    const before = await placement();
+    await page.locator(".react-flow__pane").click({ position: { x: 20, y: 300 } });
+    await page.keyboard.press("h");
+    const first = await node("first").boundingBox();
+    await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(first.x + first.width / 2 + 60, first.y + first.height / 2 + 30, {
+      steps: 4,
+    });
+    await page.mouse.up();
+    assert.notEqual(await placement(), before);
+    assert.equal(await page.locator(".react-flow__node.selected").count(), 0);
+    await page.keyboard.press("v");
+    await page.locator("[data-agent-composer-input]").click();
+    await page.keyboard.type("vh?");
+    assert.equal(await dialog.count(), 0);
+    await page.keyboard.press("ControlOrMeta+/");
+    await launcher.waitFor();
+    await page.locator(".react-flow__pane").click({ position: { x: 20, y: 300 } });
+    await page.keyboard.press("Shift+?");
+    await dialog.waitFor();
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    console.log("PASS Flow hand tool pans over nodes and typing never triggers canvas keys");
     await page.setViewportSize({ width: 1470, height: 1033 });
-    console.log("PASS Flow rail tooltips, panel exclusivity, 1024px layout, tabs and Escape focus");
     await page.goto(`${origin}/assets?tab=account`);
     const bio = dialog.getByPlaceholder("A short public bio");
     const name = dialog.locator("#name");

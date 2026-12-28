@@ -1,7 +1,6 @@
 import {
   CaretDownIcon,
   DownloadSimpleIcon,
-  FilmSlateIcon,
   FloppyDiskIcon,
   type Icon,
   SelectionAllIcon,
@@ -162,9 +161,6 @@ export function NodeFlowSelectionToolbar({ ids }: { ids: string[] }) {
   const label = t("selected.count", { count: ids.length });
   // Locked nodes (active runs) stay fixed, so the layout needs at least two movable members.
   const movable = ids.filter((id) => !isNodeFlowNodeLocked(ui.document, id)).length;
-  const videos = ui.document.nodes.filter(
-    (node) => ids.includes(node.id) && node.type === "video" && node.media?.url,
-  ).length;
   const enabled = !ui.disabled && ids.length >= 2;
   return (
     <SelectionFrame
@@ -187,13 +183,6 @@ export function NodeFlowSelectionToolbar({ ids }: { ids: string[] }) {
               label={t("selection.stack")}
               icon={StackIcon}
               onSelect={() => ui.onStackSelection?.(ids)}
-            />
-          )}
-          {enabled && ui.onCreatePlaylist && videos >= 2 && (
-            <SelectionAction
-              label={t("playlist.title")}
-              icon={FilmSlateIcon}
-              onSelect={() => ui.onCreatePlaylist?.(ids)}
             />
           )}
           {!ui.disabled && getNodeFlowSaveTargets(ui.document, ids).length > 0 && (

@@ -107,23 +107,11 @@ function LibrarySession({
   const [foldersOpen, setFoldersOpen] = useState(false);
   const drawer = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
-    const el = drawer.current;
-    const root = el?.closest<HTMLElement>(".node-flow-canvas");
-    const before = root?.style.getPropertyValue("--left-resource-inset");
-    const publish = () => {
-      if (el && root) root.style.setProperty("--left-resource-inset", `${el.offsetWidth}px`);
-    };
-    const resize = new ResizeObserver(publish);
-    if (el) resize.observe(el);
-    publish();
     const opener = document.activeElement;
     drawer.current
       ?.querySelector<HTMLElement>("[role=tab][aria-selected=true]")
       ?.focus({ preventScroll: true });
     return () => {
-      resize.disconnect();
-      if (before) root?.style.setProperty("--left-resource-inset", before);
-      else root?.style.removeProperty("--left-resource-inset");
       if (opener instanceof HTMLElement && drawer.current?.contains(document.activeElement))
         opener.focus({ preventScroll: true });
     };

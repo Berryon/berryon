@@ -32,7 +32,7 @@ export function createNodeFlowCommandEdge(
 export interface NodeFlowCommandPreviewMenu {
   sourceIds: readonly string[];
   direction?: "input" | "output";
-  variant?: "rail" | "canvas" | "input" | "output";
+  variant?: "canvas" | "input" | "output";
 }
 
 export function createNodeFlowPreviewEdges(

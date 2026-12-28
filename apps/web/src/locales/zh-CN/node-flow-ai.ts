@@ -1,5 +1,3 @@
-export const workbenchFlowAgent = "流程助手";
-
 export const nodeFlowAi = {
   textAi: {
     shotCount: "镜头数",

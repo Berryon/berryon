@@ -4,7 +4,7 @@ import {
   flowRunActive,
   type NodeFlowDocument,
 } from "@repo/shared";
-import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -13,7 +13,7 @@ import {
   ScrollToBottomButton,
 } from "@/components/canvas/agent-chat-parts";
 import { AgentMessageErrorCard } from "@/components/canvas/agent-message-error-card";
-import { AgentPanelFrame, useAgentPanelWidth } from "@/components/canvas/agent-panel-frame";
+import { AgentPanelFrame } from "@/components/canvas/agent-panel-frame";
 import { CHAT_MODE_CONTENT } from "@/components/canvas/chat-mode-content";
 import { isChatAtBottom, useChatFollow } from "@/components/canvas/use-chat-follow";
 import { BerryOrbit } from "@/components/common/berryon-loader";
@@ -99,7 +99,6 @@ export function NodeFlowAgentDrawer(props: NodeFlowAgentDrawerProps) {
   const storedSide = useAgentStore((state) => state.agentPanelSide);
   const side = props.side ?? storedSide;
   const chat = useFlowAgentChat({ projectId, ownerId, editor, readDocument, run, open, side });
-  const width = useAgentPanelWidth();
   const { t } = useTranslation(["canvas", "nodeFlow"]);
   const uploads = useFlowAgentUploads({
     scope: props.locked ? null : `${ownerId}:${projectId}`,
@@ -133,16 +132,6 @@ export function NodeFlowAgentDrawer(props: NodeFlowAgentDrawerProps) {
     toast.info(t("canvas:chat.append.full"));
     return false;
   };
-
-  useLayoutEffect(() => {
-    const { style } = document.documentElement;
-    style.setProperty("--agent-dock-inset", `${open && side === "left" ? width : 0}px`);
-    style.setProperty("--agent-right-dock-inset", `${open && side === "right" ? width : 0}px`);
-    return () => {
-      style.removeProperty("--agent-dock-inset");
-      style.removeProperty("--agent-right-dock-inset");
-    };
-  }, [open, side, width]);
 
   return open ? (
     <OpenDrawer
@@ -206,17 +195,13 @@ function OpenDrawer({
     if (!node || !area || !panel) return;
     selectNodeFlowNodes(editor, [nodeId]);
     const width = panel.getBoundingClientRect().width;
-    const full = width >= window.innerWidth;
-    if (full) onClose();
-    const style = getComputedStyle(panel);
-    const inset = (name: string) => Number.parseFloat(style.getPropertyValue(name)) || 0;
-    const docked = full ? 0 : width;
+    if (width >= window.innerWidth) onClose();
     const target = flowAgentFocus(
       { ...node.position, ...getNodeFlowNodeSize(node) },
       { width: area.width, height: area.height, zoom: editor.graph.getZoom() },
       {
-        left: (side === "left" ? docked : 0) + inset("--left-resource-inset"),
-        right: (side === "right" ? docked : 0) + inset("--right-drawer-inset"),
+        left: 0,
+        right: 0,
         top: 64,
         bottom: 72,
       },

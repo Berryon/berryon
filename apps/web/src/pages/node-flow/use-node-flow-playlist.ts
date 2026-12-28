@@ -6,10 +6,7 @@ import { api } from "@/lib/api";
 import { downloadFilesAsZip } from "@/lib/download-utils";
 import { isNodeFlowNodeLocked } from "@/lib/node-flow";
 import { exportNodeFlowTimelineFilm } from "@/lib/node-flow-film-export";
-import {
-  createNodeFlowPlaylist,
-  type NodeFlowPlaylistOriginalMedia,
-} from "@/lib/node-flow-playlist";
+import type { NodeFlowPlaylistOriginalMedia } from "@/lib/node-flow-playlist";
 import {
   insertPlaylistExportNode,
   persistExportedClipDuration,
@@ -17,13 +14,12 @@ import {
 } from "@/lib/node-flow-playlist-host";
 import type { NodeFlowTimelinePlan } from "@/lib/node-flow-timeline";
 import { uploadNodeFlowVideoBlob } from "@/lib/node-flow-video-upload";
-import { selectNodeFlowNodes } from "./node-flow-selection";
 import type { useNodeFlowEditor } from "./use-node-flow-editor";
 
 type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;
 
 /**
- * Legacy playlist node session: create from selected video nodes, open/close the editor, and
+ * Session of a saved playlist node: open and close its editor, and
  * export the playlist through the shared film exporter. Which editor is open belongs to the
  * chrome panel state (the editor takes the left dock slot), so it arrives here controlled.
  */
@@ -51,24 +47,6 @@ export function useNodeFlowPlaylist(
     );
     if (!playlist || isNodeFlowNodeLocked(document, openPlaylistId)) setOpenPlaylistId(null);
   }, [document, openPlaylistId, setOpenPlaylistId]);
-
-  const create = useCallback(
-    (nodeIds: string[]) => {
-      let playlistId: string | null = null;
-      const accepted = editor.commit((current) => {
-        const result = createNodeFlowPlaylist(current, nodeIds, { title: t("playlist.title") });
-        playlistId = result.playlistId;
-        return result.document;
-      });
-      if (!accepted || !playlistId) return null;
-      editor.setMenu(null);
-      selectNodeFlowNodes(editor, [playlistId]);
-      onBeforeOpen?.();
-      setOpenPlaylistId(playlistId);
-      return playlistId;
-    },
-    [editor, onBeforeOpen, setOpenPlaylistId, t],
-  );
 
   const open = useCallback(
     (playlistId: string) => {
@@ -204,12 +182,10 @@ export function useNodeFlowPlaylist(
 
   return {
     openPlaylistId,
-    create,
     open,
     close,
     exportFilm,
     downloadOriginals,
-    contextProps: { onCreatePlaylist: create, onOpenPlaylist: open },
     overlayProps: {
       openPlaylistId,
       onClosePlaylist: close,

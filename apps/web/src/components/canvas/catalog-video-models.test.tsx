@@ -25,14 +25,10 @@ const { ModelOptionList } = await import("./model-select");
 const { useAgentStore } = await import("@/stores/use-agent-store");
 const { useAgentVideoModelCatalogSync } = await import("@/stores/video-model-catalog-sync");
 const { NodeFlowVideoControls } = await import("@/components/node-flow/video-controls");
-const { NodeFlowBatchQueue } = await import("@/components/node-flow/batch-queue");
-const { DialogsProvider } = await import("@/components/common/dialogs");
 const { useNodeFlowGroupExecution } = await import(
   "@/pages/node-flow/use-node-flow-group-execution"
 );
 const { createNodeFlowNode } = await import("@/lib/node-flow");
-const { createNodeFlowBatchQueue } = await import("@/lib/node-flow-batch-queue");
-const { waitFor } = await import("@testing-library/react");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 const { useChatDirectGenerationSend } = await import("./use-chat-direct-generation-send");
 const { serializeComposerDocument } = await import("./chat-composer-document");
@@ -726,67 +722,4 @@ test("Flow group preflight re-plans on catalog refresh and blocks delisted selec
   );
   unmount();
   client.clear();
-});
-
-test("Flow batch queue refuses a persisted queued shot after its catalog model is delisted", async () => {
-  const entry = catalogEntry({
-    defaultDuration: 6,
-    defaultResolution: "720p",
-    rates: { "720p": 200_000 },
-  });
-  setActivePricingTariffs(snapshot([entry], "000001-20261218T120000Z-aaaa1111"));
-  const doc = createNodeFlowDocument();
-  doc.nodes.push(
-    createNodeFlowNode(
-      "video",
-      { x: 0, y: 0 },
-      {
-        id: "shot",
-        title: "Shot",
-        prompt: "Move",
-        video: {
-          model: entry.id,
-          mode: "text",
-          duration: 6,
-          aspectRatio: "16:9",
-          resolution: "720p",
-        },
-      },
-    ),
-  );
-  const key = "node-flow-batch-queue:v2:catalog-delist";
-  const queue = createNodeFlowBatchQueue(doc, ["shot"], Date.now());
-  window.localStorage.setItem(key, JSON.stringify(queue));
-  act(() => {
-    setActivePricingTariffs(snapshot(undefined, "000002-20261218T130000Z-bbbb2222"));
-  });
-  const submissions: string[] = [];
-  const view = render(
-    <I18nextProvider i18n={i18n}>
-      <DialogsProvider>
-        <NodeFlowBatchQueue
-          container={document.body}
-          document={doc}
-          readDocument={() => doc}
-          projectId="catalog-delist"
-          open
-          runNode={async (nodeId) => {
-            submissions.push(nodeId);
-          }}
-        />
-      </DialogsProvider>
-    </I18nextProvider>,
-  );
-  try {
-    await waitFor(() => {
-      const stored = JSON.parse(window.localStorage.getItem(key) ?? "{}") as {
-        entries?: { status?: string }[];
-      };
-      assert.equal(stored.entries?.[0]?.status, "failed");
-    });
-    assert.deepEqual(submissions, []);
-  } finally {
-    view.unmount();
-    window.localStorage.removeItem(key);
-  }
 });

@@ -12,6 +12,7 @@ export type NodeFlowContextMenuRowAction =
   | "upload"
   | "assets"
   | "add"
+  | "tidy"
   | "undo"
   | "redo"
   | `pin-${string}`;
@@ -27,6 +28,7 @@ export interface NodeFlowContextMenuAvailabilityState {
   groupedNodeId?: string | null;
   canUndo: boolean;
   canRedo: boolean;
+  canTidy?: boolean;
 }
 
 function isNodeMenu(state: NodeFlowContextMenuAvailabilityState): boolean {
@@ -70,6 +72,8 @@ export function isNodeFlowContextMenuRowAvailable(
     case "assets":
     case "add":
       return true;
+    case "tidy":
+      return Boolean(state.canTidy);
     case "undo":
       return state.canUndo;
     case "redo":

@@ -2,9 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TLShapeId } from "tldraw";
 import { readGenerationBinding } from "@/lib/generation-binding";
-import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
-import { AgentIcon } from "./agent-icon";
+import { AgentLauncherPill } from "./canvas-agent-launcher-pill";
 import { launcherCopy, summarizeLatestRound } from "./canvas-agent-launcher-state";
 
 /**
@@ -61,43 +60,12 @@ export function CanvasAgentLauncher() {
   }
 
   return (
-    <div
-      data-agent-launcher={state}
-      data-agent-launcher-side={agentPanelSide}
-      className={cn(
-        "pointer-events-auto fixed bottom-36 z-200 flex h-10 items-center rounded-full border border-border/70 bg-popover/85 text-foreground shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04),0_14px_34px_-14px_rgba(0,0,0,0.7)] backdrop-blur-md transition-[left,right,bottom,border-color] duration-200 ease-out hover:border-border",
-        agentPanelSide === "right" ? "md:bottom-15" : "md:bottom-3",
-      )}
-      style={
-        agentPanelSide === "right"
-          ? { right: "calc(var(--right-drawer-inset, 0px) + 12px)" }
-          : { left: "calc(var(--left-resource-inset, 0px) + 12px)" }
-      }
+    <AgentLauncherPill
+      state={state}
+      side={agentPanelSide}
+      label={t(`chat.${key}`, values)}
+      onOpen={open}
     >
-      <button
-        type="button"
-        onClick={open}
-        aria-label={t("chat.openAssistant")}
-        title={t("chat.openAssistant")}
-        className="flex h-full min-w-0 items-center gap-2.5 rounded-full pr-1 pl-1 outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:pr-4"
-      >
-        <span className="agent-launcher-orb" data-busy={busy}>
-          <AgentIcon working={busy} className="relative z-10 size-[18px] text-foreground/85" />
-          {done ? <span className="agent-launcher-unread" aria-hidden="true" /> : null}
-        </span>
-        <span aria-live="polite" className="hidden min-w-0 max-w-[17rem] text-[13px] lg:block">
-          <span
-            className={cn(
-              "block max-w-full truncate",
-              state === "idle" && "text-muted-foreground",
-              state === "working" && "text-shimmer",
-              state === "done" && "text-foreground/85",
-            )}
-          >
-            {t(`chat.${key}`, values)}
-          </span>
-        </span>
-      </button>
       {canReveal ? (
         <button
           type="button"
@@ -107,6 +75,6 @@ export function CanvasAgentLauncher() {
           {t("chat.launcher.view")}
         </button>
       ) : null}
-    </div>
+    </AgentLauncherPill>
   );
 }
