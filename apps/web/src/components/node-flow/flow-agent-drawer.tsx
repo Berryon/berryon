@@ -31,7 +31,7 @@ export interface NodeFlowAgentDrawerProps {
   nodeCount: number;
   editor: Pick<
     NodeFlowEditor,
-    "commit" | "graph" | "selectedIds" | "undo" | "undoGroup" | "canUndo"
+    "commit" | "getNewNodeDraft" | "graph" | "selectedIds" | "undo" | "undoGroup" | "canUndo"
   >;
   readDocument: () => NodeFlowDocument;
   run: FlowAgentRunController;
@@ -105,7 +105,13 @@ export function NodeFlowAgentDrawer({
     }
     if (segment.type !== "action") return null;
     const { type, status } = segment.action;
-    if (type !== "edit_flow" && type !== "read_flow" && type !== "run_nodes") return null;
+    if (
+      type !== "edit_flow" &&
+      type !== "read_flow" &&
+      type !== "list_models" &&
+      type !== "run_nodes"
+    )
+      return null;
     let state: "running" | "done" | "failed" = "running";
     if (status === "success") state = "done";
     else if (status === "error") state = "failed";

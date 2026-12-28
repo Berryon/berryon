@@ -25,6 +25,14 @@ export function getDefaultGptImage2Dimensions(
   return GPT_IMAGE_2_DEFAULT_DIMENSIONS_BY_RATIO[aspectRatio];
 }
 
+export function selectableImageAspectRatios(model: {
+  supportsCustomDimensions?: boolean;
+  supportedAspectRatios: readonly AspectRatio[];
+}): AspectRatio[] {
+  if (!model.supportsCustomDimensions) return [...model.supportedAspectRatios];
+  return ["auto", ...(Object.keys(GPT_IMAGE_2_DEFAULT_DIMENSIONS_BY_RATIO) as AspectRatio[])];
+}
+
 const TARGET_PIXELS_BY_SIZE: Record<ImageSize, number> = {
   "0.5K": 512 ** 2,
   "1K": 1024 ** 2,

@@ -193,6 +193,7 @@ export const canvas = {
       inspectImage: "查看图片信息",
       readCanvas: "查看画布",
       readFlow: "读取节点",
+      listModels: "查看模型",
       editFlow: "修改画布",
       runNodes: "申请生成",
       webSearch: "搜索网页",

@@ -96,6 +96,7 @@ unitTests.push(
   "src/routes/agent/deliverables/plan.test.ts",
   "src/routes/agent/emit-action.test.ts",
   "src/routes/agent/flow-graph-session.test.ts",
+  "src/routes/agent/flow-models.test.ts",
   "src/routes/agent/flow-prompt.test.ts",
   "src/routes/agent/flow-tools.test.ts",
   "src/routes/agent/generation-copy-verifier.test.ts",

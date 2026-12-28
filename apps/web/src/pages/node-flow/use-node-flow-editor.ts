@@ -830,6 +830,10 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     updateImageDraft,
     selectImageModel,
     getImageModelDraft: imagePreferences.forModel,
+    getNewNodeDraft: (type: "image" | "video") => {
+      if (type === "image") return imagePreferences.forNewNode();
+      return env.VITE_SELF_HOST_MODE ? { video: selfHostVideoDraft(false) } : {};
+    },
     resizeNode,
     layoutNodes,
     setNodePin,

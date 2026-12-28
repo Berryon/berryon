@@ -90,6 +90,7 @@ describe("agent tool registry contract", () => {
       ...expectedNames,
       "read_canvas",
       "read_flow",
+      "list_models",
       "edit_flow",
       "run_nodes",
     ]);

@@ -55,6 +55,11 @@ export const nodeFlowAi = {
         done: "画布已更新",
         failed: "这次修改没有生效",
       },
+      list_models: {
+        running: "正在查看模型…",
+        done: "已查看可用模型",
+        failed: "未能读取模型",
+      },
       run_nodes: {
         running: "正在准备生成请求…",
         done: "生成请求已准备好",

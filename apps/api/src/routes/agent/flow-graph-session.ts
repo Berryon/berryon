@@ -109,8 +109,8 @@ export class FlowGraphSession {
           );
         return { ...operation, nodeId };
       }
-      const { title, text, prompt } = operation;
-      if (title === undefined && text === undefined && prompt === undefined)
+      const { title, text, prompt, settings } = operation;
+      if ([title, text, prompt, settings].every((value) => value === undefined))
         errors.push(`The update of "${operation.nodeId}" changes nothing.`);
       return { ...operation, nodeId };
     };
@@ -167,6 +167,7 @@ export class FlowGraphSession {
       title: node.title,
       text: field(node.text),
       prompt: field(node.prompt),
+      settings: node.settings,
       hasMedia: node.hasMedia,
       running: node.running,
       awaitingApproval: node.awaitingApproval,

@@ -58,6 +58,11 @@ export const nodeFlowAi = {
         done: "Canvas updated",
         failed: "This edit was not applied",
       },
+      list_models: {
+        running: "Checking models…",
+        done: "Checked models",
+        failed: "Could not list models",
+      },
       run_nodes: {
         running: "Preparing the request…",
         done: "Generation request ready",

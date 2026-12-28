@@ -4,6 +4,16 @@ const MAX_FLOW_AGENT_TEXT = 12_000;
 const nodeRefSchema = z.string().trim().min(1).max(128);
 const titleSchema = z.string().trim().max(120);
 
+export const flowAgentNodeSettingsSchema = z.object({
+  model: z.string().min(1).max(128).optional(),
+  aspectRatio: z.string().min(1).max(16).optional(),
+  resolution: z.string().min(1).max(16).optional(),
+  duration: z.number().int().min(1).max(60).optional(),
+  count: z.number().int().min(1).max(4).optional(),
+  audio: z.boolean().optional(),
+});
+export type FlowAgentNodeSettings = z.infer<typeof flowAgentNodeSettingsSchema>;
+
 export const flowAgentNodeTypeSchema = z.enum(["text", "image", "video", "audio"]);
 
 export const flowAgentNodeSnapshotSchema = z.object({
@@ -15,6 +25,7 @@ export const flowAgentNodeSnapshotSchema = z.object({
     .string()
     .max(MAX_FLOW_AGENT_TEXT + 10_000)
     .optional(),
+  settings: flowAgentNodeSettingsSchema.optional(),
   hasMedia: z.boolean().optional(),
   running: z.boolean().optional(),
   awaitingApproval: z.boolean().optional(),
@@ -37,6 +48,7 @@ export const flowAgentOperationSchema = z.discriminatedUnion("type", [
     title: titleSchema.optional(),
     text: z.string().max(MAX_FLOW_AGENT_TEXT).optional(),
     prompt: z.string().max(4_000).optional(),
+    settings: flowAgentNodeSettingsSchema.optional(),
     column: z.number().int().min(0).max(8).optional(),
     row: z.number().int().min(0).max(12).optional(),
   }),
@@ -46,6 +58,7 @@ export const flowAgentOperationSchema = z.discriminatedUnion("type", [
     title: titleSchema.optional(),
     text: z.string().max(MAX_FLOW_AGENT_TEXT).optional(),
     prompt: z.string().max(MAX_FLOW_AGENT_TEXT).optional(),
+    settings: flowAgentNodeSettingsSchema.optional(),
   }),
   z.object({
     type: z.literal("remove_node"),

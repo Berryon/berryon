@@ -1,7 +1,12 @@
 import type { EditFlowAction, FlowAgentGraph, NodeFlowDocument, NodeFlowNode } from "@repo/shared";
 import { isNodeFlowNodeLocked } from "./node-flow";
-import { applyFlowAgentOperationsToDocument } from "./node-flow-agent-plan";
+import {
+  type ApplyFlowAgentOperationsOptions,
+  applyFlowAgentOperationsToDocument,
+  countFlowAgentInputs,
+} from "./node-flow-agent-plan";
 import { encodeFlowAgentPrompt } from "./node-flow-agent-prompt";
+import { readFlowAgentSettings } from "./node-flow-agent-settings";
 
 const MAX_TEXT_LENGTH = 12_000;
 
@@ -19,9 +24,7 @@ function hash(value: string): string {
 }
 
 export function getFlowAgentNodeRevision(node: NodeFlowNode): string {
-  return hash(
-    JSON.stringify([node.type, node.title, node.text, node.draft.prompt, node.draft.promptParts]),
-  );
+  return hash(JSON.stringify([node.type, node.title, node.text, node.draft]));
 }
 
 export function snapshotFlowAgentGraph(
@@ -39,6 +42,10 @@ export function snapshotFlowAgentGraph(
         ...(node.title && { title: node.title }),
         ...(node.text && { text: node.text.slice(0, MAX_TEXT_LENGTH) }),
         ...(prompt && { prompt }),
+        settings: readFlowAgentSettings(
+          node,
+          countFlowAgentInputs(document.nodes, document.edges, node.id).images,
+        ),
         ...(node.media && { hasMedia: true }),
         ...(isNodeFlowNodeLocked(document, node.id) && { running: true }),
         ...(awaitingApproval.has(node.id) && { awaitingApproval: true }),
@@ -73,8 +80,7 @@ export function commitFlowAgentEdit(
   action: Pick<EditFlowAction, "operations" | "expectedRevisions">,
   options: {
     group: string;
-    defaultTitle?: (nodeType: "text" | "image" | "video" | "audio") => string;
-  },
+  } & Pick<ApplyFlowAgentOperationsOptions, "defaultTitle" | "newDraft">,
 ): FlowAgentEditOutcome {
   let outcome: FlowAgentEditOutcome = {
     success: false,
@@ -90,7 +96,7 @@ export function commitFlowAgentEdit(
       const { document: next, result } = applyFlowAgentOperationsToDocument(
         document,
         action.operations,
-        { defaultTitle: options.defaultTitle },
+        { defaultTitle: options.defaultTitle, newDraft: options.newDraft },
       );
       if (result.warnings.length > 0) {
         outcome = {
