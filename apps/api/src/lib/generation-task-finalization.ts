@@ -25,6 +25,7 @@ import type { ClaimedTaskExecutionPayload, TaskClaimFence } from "./generation-t
 import { imageDeliveryChargeMicroUsd, imageDeliveryCounts } from "./image-delivery";
 import { isAutomaticLayerize, settleLayerizeSuccessTx } from "./layerize-finalization";
 import { publishRealtimeEvent } from "./realtime-bus";
+import { isSelfHostMode } from "./self-host-mode";
 
 interface UploadedImageAsset {
   compositionBaseUrl?: string;
@@ -57,8 +58,13 @@ function getRefundLedgerTypeForTask(
   task: Pick<typeof generationTasks.$inferSelect, "requestPayload" | "type">,
 ): BalanceLedgerType {
   if (task.type !== "image_generate") return "video_refund";
-  const tagged = extractImageTaskPayload(task.requestPayload);
-  return tagged.operation === "decompose" ? "decompose_refund" : "generation_refund";
+  try {
+    const tagged = extractImageTaskPayload(task.requestPayload);
+    return tagged.operation === "decompose" ? "decompose_refund" : "generation_refund";
+  } catch (error) {
+    if (!isSelfHostMode()) throw error;
+    return "generation_refund";
+  }
 }
 
 function getOperationLabel(
@@ -140,9 +146,9 @@ function splitChargeAcrossAssets(totalMicroUsd: number, assetCount: number): num
   return Array.from({ length: assetCount }, (_, index) => base + (index < remainder ? 1 : 0));
 }
 
-function publishLocalTaskEvents(
+export function publishLocalTaskEvents(
   task: Pick<ClaimedTaskExecutionPayload, "id" | "projectId" | "userId">,
-  status: "succeeded" | "failed",
+  status: "succeeded" | "failed" | "cancelled",
 ) {
   if (!isPgliteDriver()) return;
   if (task.projectId) {

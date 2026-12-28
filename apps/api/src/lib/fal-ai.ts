@@ -208,12 +208,21 @@ export async function angleFalImage(params: AngleImageParams): Promise<GenerateI
     onEnqueue: params.onProviderRequestId,
   });
   notifyProviderRequestId(params.onProviderRequestId, result.requestId);
+  return downloadFalAngle(result, input.image_size, start);
+}
+
+export async function downloadFalAngle(
+  result: FalResult,
+  size: AngleImageParams["outputSize"],
+  start: number,
+): Promise<GenerateImageResult> {
   const [image] = parseFalOrdinaryImageResult(result.data);
   const imageData = await downloadFalMedia(image.sourceUrl, "image:angle");
+  const fallback = size ?? (await sharp(imageData).metadata());
   return {
     imageData,
-    width: image.width ?? input.image_size.width,
-    height: image.height ?? input.image_size.height,
+    width: image.width ?? fallback.width,
+    height: image.height ?? fallback.height,
     mimeType: image.contentType ?? "image/png",
     durationMs: Date.now() - start,
   };

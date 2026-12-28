@@ -6,6 +6,15 @@ local.disableNetConnect();
 local.enableNetConnect(/^127\.0\.0\.1:/);
 setGlobalDispatcher(local);
 
+const originalFetch = globalThis.fetch;
+globalThis.fetch = (input, init) => {
+  const url = new URL(input instanceof Request ? input.url : input);
+  if (url.hostname === "audio.example.org") return originalFetch(`${process.argv[4]}/audio`, init);
+  if (url.hostname === "queue.fal.run" || url.hostname === "rest.fal.ai")
+    return originalFetch(`${process.argv[4]}/fal${url.pathname}${url.search}`, init);
+  return originalFetch(input, init);
+};
+
 const runtime = await startDesktopRuntime({
   dataDir: process.argv[2],
   preferredPort: 0,
@@ -36,6 +45,22 @@ process.on("message", async (command) => {
       .set({ nextAttemptAt: null })
       .where(eq(generationTasks.id, task.id));
     process.send?.(delay);
+  } else if (command === "advance-flow") {
+    const { advanceFlowRun } = await import("../lib/flow-runs");
+    let admitted: string | undefined;
+    const advanced = await advanceFlowRun((point, id) => {
+      if (point === "admitted") admitted = id;
+    });
+    process.send?.(admitted ?? advanced);
+  } else if (command === "interrupt-flow") {
+    const { advanceFlowRun } = await import("../lib/flow-runs");
+    await advanceFlowRun((point) => {
+      if (point === "prepared") process.exit(42);
+    });
+    process.exit(43);
+  } else if (command === "pause-idle") {
+    await runtime.pauseWorker();
+    process.send?.("paused");
   } else if (command === "pause") {
     const drained = runtime.pauseWorker();
     process.send?.("pausing");

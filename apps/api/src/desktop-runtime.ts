@@ -256,7 +256,7 @@ export async function startDesktopRuntime(
       { recoverAgentQuestions },
       { cleanupAbandonedMediaUploads },
       { getDefaultR2Service },
-      { startFlowSweep },
+      { startFlowSweep, reclaimDesktopFlowLeases },
     ] = await Promise.all([
       import("./index"),
       import("./auth-admin-ids"),
@@ -446,16 +446,20 @@ export async function startDesktopRuntime(
         });
     };
 
+    if (shouldRunWorker) await reclaimDesktopFlowLeases();
+    const flowSweep = shouldRunWorker ? startFlowSweep() : undefined;
+
     const pauseWorker = async () => {
       desiredRunning = false;
       clearRestartTimer();
-      await desktopControl.pause();
+      await Promise.all([desktopControl.pause(), flowSweep?.pause()]);
     };
 
     const resumeWorker = () => {
       if (closed || !shouldRunWorker) return;
       desiredRunning = true;
       desktopControl.resume();
+      flowSweep?.resume();
       reconcileWorker();
       triggerQuestionRecovery();
     };
@@ -474,8 +478,6 @@ export async function startDesktopRuntime(
       triggerQuestionRecovery();
     }
 
-    const stopFlowSweep = shouldRunWorker ? startFlowSweep() : undefined;
-
     const shutdown = async () => {
       if (closed) return;
       closed = true;
@@ -484,7 +486,7 @@ export async function startDesktopRuntime(
       if (uploadCleanupTimer) clearInterval(uploadCleanupTimer);
       shutdownController.abort();
       desktopControl.resume();
-      await Promise.all([activeRun, stopFlowSweep?.()]);
+      await Promise.all([activeRun, flowSweep?.()]);
       server.closeIdleConnections?.();
       await new Promise<void>((resolve) => {
         const forceTimer = setTimeout(() => {

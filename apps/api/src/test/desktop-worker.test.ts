@@ -4,7 +4,19 @@ import { mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { GenerationTaskStatusUpdate, GenerationTaskSummary } from "@repo/shared";
+import {
+  ANGLE_MODEL_ID,
+  angleOutputSize,
+  createNodeFlowDocument,
+  type FlowRunList,
+  flowPlanDigest,
+  flowRunCaps,
+  type GenerationTaskStatusUpdate,
+  type GenerationTaskSummary,
+  planNodeFlowGroupExecution,
+  VIDEO_UPSCALE_MODEL,
+  type VideoToolInput,
+} from "@repo/shared";
 import sharp from "sharp";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 
@@ -31,6 +43,9 @@ const outcomes = new Map<
   "failed" | "expired" | "offline" | "busy" | "limited" | "large" | "download"
 >();
 const downloads = new Map<string, number>();
+let musicSubmissions = 0;
+let musicPolls = 0;
+let uploads = 0;
 let failNext = false;
 let holdSubmission = false;
 let gate: Promise<void> | undefined;
@@ -52,6 +67,55 @@ const provider = createServer(async (req, res) => {
   if (url.pathname.startsWith("/v1/") && req.headers.authorization !== `Bearer ${apiKey}`) {
     res.writeHead(401).end();
     return;
+  }
+  if (url.pathname === "/v1/music/generations") {
+    req.resume();
+    musicSubmissions++;
+    return send([{ task_id: "paid-track", status: "submitted" }]);
+  }
+  if (url.pathname === "/v1/music/tasks/paid-track") {
+    if (++musicPolls === 1) return res.writeHead(503).end();
+    return send({
+      id: "paid-track",
+      status: "completed",
+      result: { music: [{ audio_url: "https://audio.example.org/track.mp3", duration: 30 }] },
+    });
+  }
+  if (url.pathname === "/audio")
+    return res.writeHead(200, { "content-type": "audio/mpeg" }).end("audio");
+  if (url.pathname.startsWith("/fal/")) {
+    req.resume();
+    const json = (body: unknown) => {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(body));
+    };
+    if (url.pathname === "/fal/storage/upload/initiate")
+      return json({
+        upload_url: `${baseUrl}/fal/upload`,
+        file_url: "https://files.example.org/input",
+      });
+    if (req.method === "PUT" && url.pathname === "/fal/upload") {
+      uploads++;
+      return json({});
+    }
+    if (
+      req.method === "POST" &&
+      [ANGLE_MODEL_ID, VIDEO_UPSCALE_MODEL].some((endpoint) => url.pathname === `/fal/${endpoint}`)
+    ) {
+      const id = crypto.randomUUID();
+      submitted.set(id, url.pathname.endsWith(ANGLE_MODEL_ID) ? "image" : "video");
+      return json({ request_id: id, status: "IN_QUEUE" });
+    }
+    const id = url.pathname.split("/requests/")[1]?.split("/")[0];
+    if (!submitted.has(id)) return res.writeHead(404).end();
+    if (url.pathname.endsWith("/status")) {
+      polls.add(id);
+      await gate;
+      if (res.destroyed) return;
+      return json({ request_id: id, status: "COMPLETED" });
+    }
+    const file = { url: `${baseUrl}/output/${id}` };
+    return json(submitted.get(id) === "image" ? { images: [file, file] } : { video: file });
   }
   const submit = /^\/v1\/(image|video)s\/generations$/.exec(url.pathname);
   if (req.method === "POST" && submit) {
@@ -109,12 +173,13 @@ function message(timeout = 10000) {
   return once(child, "message", { signal: AbortSignal.timeout(timeout) }).then(([value]) => value);
 }
 
-async function boot() {
-  child = fork(new URL("./desktop-worker.ts", import.meta.url), [root, token], {
+async function boot(flowRuns = false) {
+  child = fork(new URL("./desktop-worker.ts", import.meta.url), [root, token, baseUrl], {
     execArgv: ["--import", "tsx"],
     silent: true,
     env: {
       PATH: process.env.PATH,
+      ...(flowRuns && { FLOW_SERVER_RUNS: "true" }),
       GENERATION_WORKER_POLL_INTERVAL_MS: "50",
       GENERATION_TASK_HEARTBEAT_INTERVAL_MS: "250",
     },
@@ -248,7 +313,7 @@ async function expectEvent(
         const event = JSON.parse(part.split("data: ")[1]);
         if (event.taskId === task.id && event.status === task.status) {
           expect(event).toMatchObject(
-            scope === "project" ? { projectId } : { userId: task.userId },
+            scope === "project" ? { projectId: task.projectId } : { userId: task.userId },
           );
           return;
         }
@@ -595,4 +660,184 @@ it("fails before polling if the personal key was removed", async () => {
   });
   expect(polls.size).toBe(0);
   expect(submitted.size).toBe(count + 1);
+}, 70000);
+
+it("resumes angle, verified video upscale and a client-polled clip without another upload or submission", async () => {
+  await configureProvider();
+  const [image, video] = await Promise.all([
+    submit().then(terminal),
+    submit("video").then(terminal),
+  ]);
+  const { choices } = await api<{ choices: { input: VideoToolInput }[] }>(
+    "ai-images/edit-video/quote",
+    { projectId, videoUrl: video.results![0].url, tool: "upscale" },
+  );
+  await api("byok", { falApiKey: "fake-fal-key" }, "PUT");
+  const clip = {
+    model: "music",
+    text: "Warm piano",
+    instrumental: true,
+    durationSeconds: 30,
+    approvedMicroUsd: 0,
+    requestKey: crypto.randomUUID(),
+  };
+  expect(await api("tts/generate", clip)).toEqual({ pending: true });
+  const count = submitted.size;
+  const before = uploads;
+  holdResults();
+  const pair = await Promise.all([
+    api<{ task: GenerationTaskSummary }>("ai-images/angle", {
+      projectId,
+      imageData: image.results![0].url,
+      horizontal: -45,
+      vertical: 30,
+      zoom: 5,
+    }),
+    api<{ task: GenerationTaskSummary }>("ai-images/edit-video", choices[0].input),
+  ]);
+  const ids = await Promise.all(
+    pair.map(({ task }) =>
+      vi.waitUntil(async () => {
+        const current = await status(task.id);
+        if (current.status === "failed") throw new Error(JSON.stringify(current));
+        return current.providerRequestId && polls.has(current.providerRequestId)
+          ? current.providerRequestId
+          : undefined;
+      }, wait),
+    ),
+  );
+  expect(uploads - before).toBe(2);
+  await restart(true, ids);
+  await expect(api("tts/generate", clip)).rejects.toThrow(/AUDIO_POLL_FAILED/);
+  const track = await api<{ url: string }>("tts/generate", clip);
+  expect(new URL(track.url).origin).toBe(origin);
+  expect(musicSubmissions).toBe(1);
+  for (const [index, { task }] of pair.entries()) {
+    const result = await terminal(task.id);
+    const kind = index === 0 ? "image" : "video";
+    expect(result).toMatchObject({
+      status: "succeeded",
+      providerRequestId: ids[index],
+      attemptCount: 2,
+      results: [
+        {
+          mediaType: kind,
+          ...(index === 0 ? angleOutputSize({ width: 64, height: 36 }) : { width: 64, height: 36 }),
+        },
+      ],
+    });
+    expect(new URL(result.results![0].url).origin).toBe(origin);
+    expect(downloads.get(ids[index])).toBe(1);
+  }
+  expect(uploads - before).toBe(2);
+  expect(submitted.size - count).toBe(2);
+}, 70000);
+
+it("approves, lists, stops and shares a flow across a desktop restart", async () => {
+  await configureProvider();
+  const doc = createNodeFlowDocument();
+  for (const id of ["a", "b"])
+    doc.nodes.push({
+      id,
+      type: "image",
+      title: id,
+      position: { x: 0, y: 0 },
+      draft: {
+        prompt: "a garden",
+        count: 1,
+        image: { model: "seedream-4.5", aspectRatio: "1:1", imageSize: "2K" },
+      },
+      media: null,
+      origin: null,
+    });
+  doc.edges = [{ id: "ab", source: "a", target: "b" }];
+  doc.groups = [{ id: "g", title: "test", color: "blue", nodeIds: ["a", "b"] }];
+  const { id: projectId } = await api<{ id: string }>("projects", {
+    name: "Desktop flow",
+    canvasData: doc,
+  });
+  const plan = planNodeFlowGroupExecution(doc, "g", { billingEnabled: false })!;
+  const list = () => api<FlowRunList>(`flow-runs/${projectId}`);
+  const approval = {
+    projectId,
+    groupId: "g",
+    approvalId: crypto.randomUUID(),
+    revision: doc.revision,
+    seen: 0,
+    total: plan.totalMicroUsd,
+    digest: await flowPlanDigest(plan),
+    caps: flowRunCaps(plan),
+  };
+  const share = await api<{ token: string }>("project-review/flow/link", {
+    projectId,
+    action: "enable",
+  });
+  const view = () => api("project-review/flow/view", { projectId, token: share.token });
+  expect(await view()).toMatchObject({
+    name: "Desktop flow",
+    nodes: [{ title: "a" }, { title: "b" }],
+  });
+  expect(await list()).toMatchObject({ enabled: false, runs: [] });
+  await expect(api("flow-runs", approval)).rejects.toThrow(/FLOW_DISABLED/);
+  const quit = once(child, "exit", { signal: AbortSignal.timeout(5000) });
+  child.send("shutdown");
+  expect(await quit).toEqual([0, null]);
+  await boot(true);
+  expect(await command("pause-idle")).toBe("paused");
+  const { id } = await api<{ id: string }>("flow-runs", approval);
+  expect(await list()).toMatchObject({ enabled: true, runs: [{ id, status: "active" }] });
+  const admitted = await command("advance-flow");
+  expect((await status(admitted)).status).toBe("queued");
+  const project = await request(`/api/projects/${projectId}/events`);
+  const user = await request("/api/generation-tasks/events");
+  await api(`flow-runs/${projectId}/${id}/stop`, {});
+  expect((await list()).runs[0].status).toBe("stopping");
+  expect(await command("advance-flow")).toBe(true);
+  const cancelled = await status(admitted);
+  expect(cancelled.status).toBe("cancelled");
+  await Promise.all([
+    expectEvent(project, cancelled, "project"),
+    expectEvent(user, cancelled, "user"),
+  ]);
+  expect(await command("resume")).toBe("resumed");
+  expect(await view()).toMatchObject({ name: "Desktop flow" });
+  await vi.waitFor(
+    async () => expect((await list()).runs[0]).toMatchObject({ id, status: "stopped" }),
+    wait,
+  );
+  expect(await command("pause-idle")).toBe("paused");
+  const { canvasData } = await api<{ canvasData: typeof doc }>(`projects/${projectId}`);
+  const next = planNodeFlowGroupExecution(canvasData, "g", { billingEnabled: false })!;
+  const { id: second } = await api<{ id: string }>("flow-runs", {
+    ...approval,
+    revision: canvasData.revision,
+    digest: await flowPlanDigest(next),
+    total: next.totalMicroUsd,
+    caps: flowRunCaps(next),
+    approvalId: crypto.randomUUID(),
+    seen: (await list()).runs[0].sequence,
+  });
+  const count = submitted.size;
+  const exit = once(child, "exit", { signal: AbortSignal.timeout(5000) });
+  child.send("interrupt-flow");
+  expect(await exit).toEqual([42, null]);
+  await boot(true);
+  await vi.waitFor(
+    async () =>
+      expect((await list()).runs[0]).toMatchObject({
+        id: second,
+        status: "completed",
+        steps: [
+          { phase: "succeeded", attached: true },
+          { phase: "succeeded", attached: true },
+        ],
+      }),
+    { timeout: 18000, interval: 150 },
+  );
+  expect(submitted.size - count).toBe(2);
+  expect(await view()).toMatchObject({
+    nodes: [{ media: expect.any(String) }, { media: expect.any(String) }],
+  });
+  for (const step of (await list()).runs[0].steps)
+    expect(new URL(step.receipt!.results[0].url).origin).toBe(origin);
 }, 70000);

@@ -1,9 +1,16 @@
+import { ANGLE_MODEL_ID, VIDEO_UPSCALE_MODEL } from "@repo/shared";
 import sharp from "sharp";
 import { afterEach, expect, it, vi } from "vitest";
 import * as falUtils from "./fal-ai-utils";
 import { credentialFingerprint, getFalClient, runWithUserMediaByok } from "./media-byok-context";
 import { getProviderTaskFailure } from "./provider-errors";
-import { ProviderResultReader, recoveryError, withProviderSignal } from "./provider-recovery";
+import {
+  legacyFalEndpoint,
+  ProviderResultReader,
+  recoveryError,
+  supportsProviderRecovery,
+  withProviderSignal,
+} from "./provider-recovery";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -117,4 +124,31 @@ it("distinguishes a rotated key, a changed endpoint and server fallback", async 
   expect(await fingerprint("changed")).not.toBe(id);
   expect(await fingerprint("original", "https://example.org")).not.toBe(id);
   expect(await fingerprint()).not.toBe(id);
+});
+
+it("recognizes legacy angle and SeedVR receipts without preparing source media", () => {
+  const angle = {
+    type: "image_generate",
+    provider: "fal",
+    providerModel: ANGLE_MODEL_ID,
+    requestPayload: { operation: "angle", payload: {} },
+  } as const;
+  expect(legacyFalEndpoint(angle)).toBe(ANGLE_MODEL_ID);
+  expect(supportsProviderRecovery(angle)).toBe(true);
+  expect(supportsProviderRecovery({ ...angle, provider: "apimart" })).toBe(false);
+  const upscale = {
+    type: "video_edit",
+    provider: "fal",
+    providerModel: VIDEO_UPSCALE_MODEL,
+    requestPayload: { tool: "upscale" },
+  } as const;
+  expect(legacyFalEndpoint(upscale)).toBe(VIDEO_UPSCALE_MODEL);
+  expect(supportsProviderRecovery(upscale)).toBe(true);
+  expect(supportsProviderRecovery({ ...upscale, requestPayload: { tool: "unknown" } })).toBe(false);
+  expect(
+    supportsProviderRecovery({
+      ...angle,
+      requestPayload: { operation: "decompose", payload: { model: "qwen-layered" } },
+    }),
+  ).toBe(false);
 });

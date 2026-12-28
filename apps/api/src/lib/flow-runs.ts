@@ -37,6 +37,7 @@ import { getDefaultAIService } from "../middleware/services";
 import { prepareFlowImageGeneration } from "../routes/ai-images/generate";
 import { prepareFlowVideoGeneration } from "../routes/ai-images/video";
 import { getLockedBalanceMicroUsd } from "./balance-service";
+import { publishLocalTaskEvents } from "./generation-task-finalization";
 import { normalizeGenerationTaskResults } from "./generation-task-result-compat";
 import {
   cancelGenerationTasks,
@@ -635,7 +636,10 @@ async function prepare(c: Claim, checkpoint?: Checkpoint) {
 }
 
 async function admit(c: Claim, step: Step, checkpoint?: Checkpoint) {
-  const req = step.submission!.request;
+  const req =
+    isSelfHostMode() && env.DB_DRIVER === "pglite"
+      ? resolveMediaKeys(step.submission!.request)
+      : step.submission!.request;
   const command =
     req.kind === "image"
       ? prepareFlowImageGeneration(req.input)(null)
@@ -727,8 +731,12 @@ export async function advanceFlowRun(checkpoint?: Checkpoint) {
   const c = await claimRun();
   if (!c) return false;
   const action = await prepare(c, checkpoint);
-  if (action?.kind === "cancel")
-    await cancelGenerationTasks({ userId: c.userId, taskIds: [action.id] });
+  if (action?.kind === "cancel") {
+    const changed = await cancelGenerationTasks({ userId: c.userId, taskIds: [action.id] });
+    if (isSelfHostMode())
+      for (const task of changed)
+        if (task.status === "cancelled") publishLocalTaskEvents(task, task.status);
+  }
   if (action?.kind === "finished") {
     await checkpoint?.("finished", c.id);
     if (action.revision !== undefined)
@@ -754,11 +762,20 @@ export async function advanceFlowRun(checkpoint?: Checkpoint) {
 
 const SWEEP_LANES = 4;
 
+export async function reclaimDesktopFlowLeases() {
+  if (!isSelfHostMode() || env.DB_DRIVER !== "pglite") return;
+  await db
+    .update(flowRuns)
+    .set({ lease: null, leaseUntil: null, dueAt: due })
+    .where(and(active, isNotNull(flowRuns.lease)));
+}
+
 export function startFlowSweep() {
   let running: Promise<void> | undefined;
   let stopped = false;
+  let paused = false;
   async function lane() {
-    for (let i = 0; i < 8 && !stopped; i++) if (!(await advanceFlowRun())) break;
+    for (let i = 0; i < 8 && !stopped && !paused; i++) if (!(await advanceFlowRun())) break;
   }
   async function pass() {
     const lanes = await Promise.allSettled(Array.from({ length: SWEEP_LANES }, lane));
@@ -767,7 +784,7 @@ export function startFlowSweep() {
         appLogger.error({ err: result.reason }, "Flow sweep failed");
   }
   function tick() {
-    if (!running && !stopped)
+    if (!running && !stopped && !paused)
       running = pass().finally(() => {
         running = undefined;
       });
@@ -775,9 +792,19 @@ export function startFlowSweep() {
   const timer = setInterval(tick, env.FLOW_SERVER_RUNS === "true" ? 2500 : 30000);
   timer.unref();
   tick();
-  return async () => {
+  const stop = async () => {
     stopped = true;
     clearInterval(timer);
     await running;
   };
+  return Object.assign(stop, {
+    pause() {
+      paused = true;
+      return running;
+    },
+    resume() {
+      paused = false;
+      tick();
+    },
+  });
 }

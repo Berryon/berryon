@@ -61,6 +61,7 @@ import {
   legacyFalEndpoint,
   ProviderResultReader,
   recoveryError,
+  supportsProviderRecovery,
   withProviderSignal,
 } from "./provider-recovery";
 import { createProviderRequestIdRecorder } from "./provider-request-id-recorder";
@@ -206,6 +207,12 @@ function retryDelivery(task: ClaimedTaskExecutionPayload, deadline?: Date): Task
     ),
   };
 }
+
+const unsupportedRecovery = {
+  errorCode: "PROVIDER_RECOVERY_UNSUPPORTED",
+  errorMessage:
+    "This operation cannot recover the original result. Check the provider history before retrying.",
+};
 
 async function failDelivery(
   task: ClaimedTaskExecutionPayload,
@@ -383,6 +390,8 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       return failDelivery(task, 0, task.providerRequestId, storageFailure);
     }
 
+    if (savedRequest && !supportsProviderRecovery(task))
+      return failDelivery(task, 0, task.providerRequestId, unsupportedRecovery);
     const legacy =
       savedRequest && "legacyStartedAt" in savedRequest
         ? { provider: task.provider, startedAt: savedRequest.legacyStartedAt }
@@ -391,9 +400,10 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       try {
         savedRequest.falEndpoint = legacyFalEndpoint(task);
       } catch {
-        return failDelivery(task, 0);
+        return failDelivery(task, 0, task.providerRequestId, unsupportedRecovery);
       }
-      if (!savedRequest.falEndpoint) return failDelivery(task, 0);
+      if (!savedRequest.falEndpoint)
+        return failDelivery(task, 0, task.providerRequestId, unsupportedRecovery);
     }
     const taskProvider =
       task.provider === "fal" || task.provider === "apimart" ? task.provider : undefined;
@@ -489,6 +499,8 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           deadline.getTime() > Date.now() &&
           !isDefinitiveProviderFailure(error, requestId)
         ) {
+          if (!supportsProviderRecovery(task))
+            return failDelivery(task, Date.now() - startedAt, requestId, unsupportedRecovery);
           return retryRecovery(task, deadline, error);
         }
         if (reader || deadline) {

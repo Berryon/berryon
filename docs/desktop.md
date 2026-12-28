@@ -111,9 +111,12 @@ result and saves it locally. It never submits another generation to recover a re
 If the result bytes or upload receipt are already saved, Berryon uses them directly.
 
 This works for APIMart images (including Midjourney, editable SVG, inpaint, upscale and
-layer decomposition), video generation and video edits. It also works for fal queue
-images, editable SVG, background removal, vectorization, upscale, expansion, Bria layers,
-video generation and video edits. The experimental Replicate Qwen pipeline has no saved
+layer decomposition), video generation, Happy Horse edits and HappyWan edits and extensions.
+It also works for fal queue images, editable SVG, multi-angle, background removal,
+vectorization, upscale, expansion, Bria layers, video generation, Happy Horse edits and
+SeedVR video upscale. If the saved operation cannot be recovered, the worker reports
+`PROVIDER_RECOVERY_UNSUPPORTED` and keeps the request ID for checking provider history.
+The experimental Replicate Qwen pipeline has no saved
 prediction ID. Its optional fal upscale ID only identifies the background, so it cannot
 recover the full set of layers. Synchronous tools and private-avatar setup run outside
 the generation worker.
@@ -140,9 +143,26 @@ paid request without a local result. In that case the task ends with
 delivery. **Check the provider's history before using Retry.** Retry creates a new
 generation and may incur another charge.
 
+### Flow runs and audio clips
+
+Server-side flow approvals are disabled by default (`FLOW_SERVER_RUNS=false`). The sweep
+still checks for unfinished runs. Sleep pauses new sweep claims. On startup the desktop
+backend releases leases left by the previous process and continues from saved steps.
+
+Music and sound effects use a separate request key saved by the editor. Reopen the same
+flow with the same local account and port to resume polling. A retry with the same key
+reuses the saved provider task ID or download URL. A poll interrupted by a quit can take
+up to two minutes to become available again. The generation worker does not fetch clips
+while the editor is closed.
+
+If submission was interrupted before the provider ID was saved, the API can return
+`AUDIO_SUBMIT_UNKNOWN`. A port change or clearing browser storage can also leave the
+editor without the original key. Check the provider's history before starting another
+clip, since a new request can incur another charge.
+
 Run `cd apps/api && npx vitest run src/test/desktop-worker.test.ts` to exercise the desktop
-runtime with a loopback APIMart server, including graceful quits and forced exits on both
-sides of ID persistence.
+runtime against loopback APIMart and fal endpoints, including graceful quits, forced exits,
+flow recovery and audio polling.
 
 ## Releasing
 

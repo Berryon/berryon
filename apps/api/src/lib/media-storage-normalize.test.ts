@@ -105,3 +105,19 @@ it("round-trips nested Flow run inputs and timeline tracks across RustFS origins
   vi.stubEnv("S3_PUBLIC_URL", "https://cdn.example");
   expect(resolveMediaKeys(stored)).toEqual(document("https://cdn.example/rustfs/"));
 });
+
+it("updates old loopback media in desktop snapshots only in self-host mode", () => {
+  vi.stubEnv("DESKTOP_MODE", "true");
+  vi.stubEnv("S3_PUBLIC_URL", "http://127.0.0.1:45001/media");
+  const old = "http://127.0.0.1:43117/media/projects/p/input.png";
+  const request = { imageData: old, referenceImages: [old], prompt: old };
+  vi.stubEnv("SELF_HOST_MODE", "false");
+  expect(resolveMediaKeys(request)).toEqual(request);
+  vi.stubEnv("SELF_HOST_MODE", "true");
+  const current = old.replace("43117", "45001");
+  expect(resolveMediaKeys(request)).toEqual({
+    imageData: current,
+    referenceImages: [current],
+    prompt: old,
+  });
+});
