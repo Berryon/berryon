@@ -29,6 +29,7 @@ import {
   updateNodeFlowTimelineShot,
 } from "@/lib/node-flow-timeline";
 import { nodeFlowVideoThumbnailUrl } from "@/lib/node-flow-video-thumbnail";
+import { NodeFlowEditorHandoff } from "./editor-handoff";
 import { FlowIcon } from "./flow-icons";
 import { VoiceoverControl } from "./timeline-voiceover";
 import { type BeginVoiceoverChange, useVoiceoverChanges } from "./voiceover-changes";
@@ -756,6 +757,7 @@ export function NodeFlowTimeline({
             </p>
           )}
         </fieldset>
+        <NodeFlowEditorHandoff plan={plan} />
         <p className="nf-timeline-hint">{t("timeline.saveHint")}</p>
       </footer>
     </div>
