@@ -32,6 +32,7 @@ export function canAutoGenerate(
 
 export interface FlowAgentRunRequest extends NodeFlowExecutionTarget {
   proposal?: RequestFlowRunAction;
+  server?: boolean;
   followUp?: string;
   automaticRedo?: boolean;
 }
@@ -64,6 +65,26 @@ function missingSources(document: NodeFlowDocument, target: NodeFlowExecutionTar
     .map((node) => node.title);
 }
 
+export function createFlowAgentRequest(
+  document: NodeFlowDocument,
+  action: Pick<
+    RequestFlowRunAction,
+    "toolCallId" | "nodeIds" | "regenerate" | "automaticRedo" | "followUp"
+  >,
+  title: string,
+): FlowAgentRunRequest {
+  return {
+    id: `flow-agent:${action.toolCallId}`,
+    title,
+    nodeIds: action.nodeIds,
+    ...(action.followUp && { followUp: action.followUp }),
+    ...(action.automaticRedo && { automaticRedo: true }),
+    ...(action.regenerate && {
+      regenerate: flowRegenerationBaselines(document, action.nodeIds),
+    }),
+  };
+}
+
 export function prepareFlowAgentRun(
   document: NodeFlowDocument,
   action: Pick<
@@ -79,16 +100,7 @@ export function prepareFlowAgentRun(
 ): { request: FlowAgentRunRequest; receipt: FlowAgentRunReceipt } | { error: string } {
   const changed = findChangedFlowAgentNodes(document, action.expectedRevisions);
   if (changed) return { error: `${changed} Nothing was requested.` };
-  const request: FlowAgentRunRequest = {
-    id: `flow-agent:${action.toolCallId}`,
-    title: options.title,
-    nodeIds: action.nodeIds,
-    ...(action.followUp && { followUp: action.followUp }),
-    ...(action.automaticRedo && { automaticRedo: true }),
-    ...(action.regenerate && {
-      regenerate: flowRegenerationBaselines(document, action.nodeIds),
-    }),
-  };
+  const request = createFlowAgentRequest(document, action, options.title);
   const plan = planNodeFlowGroupExecution(document, request, options);
   if (
     !plan ||

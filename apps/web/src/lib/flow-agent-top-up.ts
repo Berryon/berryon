@@ -1,0 +1,80 @@
+import {
+  canonicalFlowValue,
+  flowProposalKey,
+  flowRegenerationBaselines,
+  flowRunCaps,
+  getFlowAgentNodeRevision,
+  type NodeFlowDocument,
+  type NodeFlowGroupExecutionPlan,
+  requestFlowMediaActionSchema,
+  requestFlowRunActionSchema,
+} from "@repo/shared";
+import { z } from "zod";
+
+const intentSchema = z.object({
+  action: z.discriminatedUnion("_type", [requestFlowRunActionSchema, requestFlowMediaActionSchema]),
+  total: z.number().int().nonnegative(),
+  server: z.boolean(),
+  snapshot: z.string(),
+  expires: z.number().int(),
+});
+type Intent = z.infer<typeof intentSchema>;
+
+export function flowTopUpSnapshot(doc: NodeFlowDocument, plan: NodeFlowGroupExecutionPlan) {
+  const ids = new Set(plan.steps.map((s) => s.nodeId));
+  for (const id of ids) {
+    for (const edge of doc.edges) if (edge.target === id) ids.add(edge.source);
+  }
+  return canonicalFlowValue({
+    revision: doc.revision,
+    caps: flowRunCaps(plan),
+    revisions: doc.nodes
+      .filter((n) => ids.has(n.id))
+      .map((n) => [n.id, getFlowAgentNodeRevision(n)]),
+    edges: doc.edges.filter((edge) => ids.has(edge.target)),
+    runs: flowRegenerationBaselines(doc, [...ids]),
+  });
+}
+
+export function flowTopUp(ownerId?: string, projectId?: string) {
+  const key = ownerId && projectId && `flow-agent-top-up:${JSON.stringify([ownerId, projectId])}`;
+  function read() {
+    if (!key) return;
+    try {
+      const raw = window.sessionStorage.getItem(key);
+      if (!raw) return;
+      const result = intentSchema.safeParse(JSON.parse(raw));
+      if (
+        result.success &&
+        result.data.expires > Date.now() &&
+        result.data.action.projectId === projectId
+      )
+        return result.data;
+      window.sessionStorage.removeItem(key);
+    } catch {
+      return;
+    }
+  }
+  function clear(id: string) {
+    const stored = read();
+    if (!key || !stored || flowProposalKey(stored.action) !== id) return false;
+    try {
+      window.sessionStorage.removeItem(key);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function remember(intent: Omit<Intent, "expires">) {
+    if (!key || intent.action.projectId !== projectId) return;
+    try {
+      window.sessionStorage.setItem(
+        key,
+        JSON.stringify({ ...intent, expires: Date.now() + 3600000 }),
+      );
+    } catch {
+      return;
+    }
+  }
+  return { read, clear, remember };
+}

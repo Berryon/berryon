@@ -16,15 +16,24 @@ const { useFlowAgentMedia } = await import("./use-flow-agent-media");
 const { I18nextProvider } = await import("react-i18next");
 const i18n = (await import("i18next")).createInstance();
 await i18n.init({ lng: "en", resources: {} });
+const { flowTopUp } = await import("@/lib/flow-agent-top-up");
+const { useRechargeStore } = await import("@/stores/use-recharge-store");
 const original = globalThis.fetch;
 afterEach(() => {
   cleanup();
+  useRechargeStore.getState().close();
+  window.sessionStorage.clear();
   globalThis.fetch = original;
 });
 after(() => dom.restore());
-function setup(automatic = false, fail = false) {
+function setup(
+  automatic = false,
+  fail = false,
+  availableMicroUsd = 500000,
+  projectId: string = crypto.randomUUID(),
+) {
   const doc = createNodeFlowDocument();
-  const projectId = crypto.randomUUID();
+  const topUp = flowTopUp("owner", projectId);
   const reports: FlowAgentRunReport[] = [];
   const paid: number[] = [];
   let price = 120000;
@@ -100,7 +109,9 @@ function setup(automatic = false, fail = false) {
         flow: flow as never,
         billingEnabled: true,
         mode: automatic ? "automatic" : "manual",
-        availableMicroUsd: 500000,
+        availableMicroUsd,
+        topUp,
+        canResume: !useRechargeStore.getState().isOpen,
         onReport: (r) => reports.push(r),
       }),
     { wrapper: ({ children }) => <I18nextProvider i18n={i18n}>{children}</I18nextProvider> },
@@ -173,4 +184,20 @@ test("a stopped turn cannot start an edit while a video is being priced", async 
   assert.ok("error" in response);
   assert.deepEqual(paid, []);
   assert.equal(result.current.batch, null);
+});
+
+test("an unaffordable automatic edit waits for top-up and rechecks prices on return", async () => {
+  const first = setup(true, false, 0);
+  await act(async () => {
+    const response = await first.result.current.submit(first.action);
+    assert.equal("receipt" in response && response.receipt.state, "awaiting_approval");
+  });
+  act(() => first.result.current.recharge());
+  assert.deepEqual(first.paid, []);
+  first.unmount();
+  useRechargeStore.getState().close();
+  const next = setup(false, false, 500000, first.action.projectId);
+  await waitFor(() => assert.deepEqual(next.paid, [120000, 120000]));
+  next.rerender();
+  assert.equal(next.paid.length, 2);
 });

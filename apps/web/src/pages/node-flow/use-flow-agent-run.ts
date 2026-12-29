@@ -1,4 +1,5 @@
 import {
+  canonicalFlowValue,
   type FlowAgentRunReport,
   type FlowApproval,
   flowPlanDigest,
@@ -8,19 +9,25 @@ import {
   planNodeFlowGroupExecution,
   type RequestFlowRunAction,
 } from "@repo/shared";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ApiError } from "@/lib/api";
 import { getDesktopAiNeed, showApiKeyToast } from "@/lib/api-keys";
+import { refreshDesktopBalance } from "@/lib/desktop-account";
 import {
   buildFlowAgentRunReport,
+  canAutoGenerate,
+  createFlowAgentRequest,
   type FlowAgentRunRequest,
   type FlowGenerationMode,
   prepareFlowAgentRun,
 } from "@/lib/flow-agent-run";
+import { flowTopUp, flowTopUpSnapshot } from "@/lib/flow-agent-top-up";
 import { findChangedFlowAgentNodes } from "@/lib/node-flow-agent-graph";
 import type { NodeFlowGroupExecutionRunnerResult } from "@/lib/node-flow-group-execution-runner";
+import { openRechargeDialog, useRechargeStore } from "@/stores/use-recharge-store";
 import { useFlowAgentMedia } from "./use-flow-agent-media";
 import type { useFlowRunFeed } from "./use-flow-server-runs";
 import type { useNodeFlow } from "./use-node-flow";
@@ -43,23 +50,55 @@ export function useFlowAgentRun({
 }) {
   const { t } = useTranslation("nodeFlow");
   const [request, setRequest] = useState<FlowAgentRunRequest | null>(null);
-  const ignored = useRef<string | null>(null);
-  const restored = feed?.list?.proposal;
-  useEffect(() => {
-    if (!restored || request || ignored.current === flowProposalKey(restored)) return;
-    const prepared = prepareFlowAgentRun(flow.readDocument(), restored, {
-      title: t("flowAgent.run.title"),
-      billingEnabled,
-      mode: "manual",
-    });
-    if ("request" in prepared)
-      setRequest({ ...prepared.request, id: flowProposalKey(restored), proposal: restored });
-  }, [restored, request, flow, billingEnabled, t]);
+  const queryClient = useQueryClient();
+  const refreshBalance = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ["user", "me"] });
+    refreshDesktopBalance();
+  }, [queryClient]);
+  const dialogOpen = useRechargeStore((s) => s.isOpen);
+  useEffect(
+    () =>
+      useRechargeStore.subscribe((next, prev) => {
+        if (prev.isOpen && !next.isOpen) refreshBalance();
+      }),
+    [refreshBalance],
+  );
+  const topUp = useMemo(
+    () => flowTopUp(feed?.ownerId, feed?.projectId),
+    [feed?.ownerId, feed?.projectId],
+  );
   const [report, setReport] = useState<FlowAgentRunReport | null>(null);
   const [finished, setFinished] = useState<FlowAgentRunReport | null>(null);
   const [autoStart, setAutoStart] = useState<number | null>(null);
   const [mode, setMode] = useState<FlowGenerationMode>("manual");
+  const [problem, setProblem] = useState<string | null>(null);
+  const hold = useRef<{ key: string; amount: number; command?: FlowApproval } | null>(null);
   const seen = useRef(new Set<string>());
+  const waiting = !!feed && (!feed.list || feed.list.revision > flow.document.revision);
+  useEffect(() => {
+    if (request || waiting || !feed?.list) return;
+    const intent = topUp.read();
+    const local =
+      intent && !intent.server && !feed.list.enabled && intent.action._type === "request_flow_run"
+        ? intent.action
+        : undefined;
+    const action = feed.list.proposal ?? local;
+    if (!action || action.projectId !== feed.projectId) return;
+    const id = flowProposalKey(action);
+    if (seen.current.has(id)) return;
+    const title = t("flowAgent.run.title");
+    const document = flow.readDocument();
+    const prepared = prepareFlowAgentRun(document, action, {
+      title,
+      billingEnabled,
+      mode: "manual",
+    });
+    if ("error" in prepared && (!intent || flowProposalKey(intent.action) !== id)) return;
+    const restored =
+      "request" in prepared ? prepared.request : createFlowAgentRequest(document, action, title);
+    setRequest({ ...restored, id, proposal: action, server: feed.list.enabled });
+    setProblem(null);
+  }, [feed, waiting, flow, request, t, topUp, billingEnabled]);
   const onResult = useCallback(
     ({ outcome, steps }: NodeFlowGroupExecutionRunnerResult) => {
       if (!request) return;
@@ -85,16 +124,21 @@ export function useFlowAgentRun({
     onResult,
     groupId: request?.id ?? null,
     target: request ?? undefined,
-    availableMicroUsd,
+    availableMicroUsd: hold.current?.command ? undefined : availableMicroUsd,
     billingEnabled,
   });
   const [starting, setStarting] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
   const posting = useRef(false);
-  const hold = useRef<{ key: string; amount: number; command?: FlowApproval } | null>(null);
   const serverRuns = feed?.list?.runs.filter((r) => r.agent) ?? [];
   const accepted = serverRuns.find((r) => r.groupId === request?.id);
-  const server = !!(feed?.list?.enabled || request?.proposal);
+  const server = !!(feed?.list?.enabled || request?.server);
+  const paused = serverRuns
+    .filter((run) => run.status === "active" && run.reason === "INSUFFICIENT_BALANCE")
+    .map((run) => run.id)
+    .join(",");
+  useEffect(() => {
+    if (paused) refreshBalance();
+  }, [paused, refreshBalance]);
   const running =
     execution.view.phase === "running" ||
     autoStart !== null ||
@@ -111,6 +155,9 @@ export function useFlowAgentRun({
     onReport: setReport,
     onFinished: setFinished,
     mode: hold.current ? "manual" : mode,
+    topUp,
+    canResume:
+      !waiting && !running && !dialogOpen && !hold.current && !flow.conflict && !!feed?.list,
   });
 
   const submit = (action: RequestFlowRunAction) => {
@@ -128,12 +175,14 @@ export function useFlowAgentRun({
     if ("error" in prepared) return prepared;
     const { state, totalMicroUsd } = prepared.receipt;
     setProblem(null);
+    if (request) topUp.clear(request.id);
     seen.current.add(key);
     prepared.request.id = key;
-    if (feed?.list?.enabled) prepared.request.proposal = action;
+    prepared.request.proposal = action;
+    prepared.request.server = !!feed?.list?.enabled;
     if (state === "started" && totalMicroUsd !== null) {
       live.current.running = true;
-      if (prepared.request.proposal) {
+      if (prepared.request.server) {
         hold.current = { key, amount: totalMicroUsd };
         prepared.receipt.state = "awaiting_approval";
       }
@@ -151,22 +200,34 @@ export function useFlowAgentRun({
       hold.current = null;
       if (confirmed) startedHere.current.add(key);
     }
-    if (confirmed) ignored.current = key;
+    if (confirmed) seen.current.add(key);
     if (confirmed) setRequest((current) => (current?.id === key ? null : current));
   }, []);
   useEffect(() => {
-    if (accepted) resolveStart(accepted.groupId, true);
-  }, [accepted, resolveStart]);
+    if (accepted) {
+      topUp.clear(accepted.groupId);
+      resolveStart(accepted.groupId, true);
+    }
+  }, [accepted, resolveStart, topUp]);
   const start = useCallback(async () => {
-    if (!server) return execution.start();
     if (
-      !feed?.list?.enabled ||
       !request?.proposal ||
-      posting.current ||
       accepted ||
-      !plan?.canRun ||
-      plan.totalMicroUsd === null
+      waiting ||
+      flow.conflict ||
+      startedHere.current.has(request.id)
     )
+      return;
+    if (
+      !hold.current &&
+      findChangedFlowAgentNodes(flow.readDocument(), request.proposal.expectedRevisions)
+    ) {
+      setProblem("changed");
+      return;
+    }
+    topUp.clear(request.id);
+    if (!server) return execution.start();
+    if (!feed?.list?.enabled || posting.current || !plan?.canRun || plan.totalMicroUsd === null)
       return;
     posting.current = true;
     setStarting(true);
@@ -211,7 +272,10 @@ export function useFlowAgentRun({
         uncertain = false;
         const need = getDesktopAiNeed(error.code);
         if (need && need !== "cloudBalance") showApiKeyToast(need);
-        else setProblem(need || error.code === "INSUFFICIENT_BALANCE" ? "balance" : "changed");
+        else if (need || error.status === 402 || error.code === "INSUFFICIENT_BALANCE") {
+          setProblem("balance");
+          refreshBalance();
+        } else setProblem("changed");
       } else setProblem("unconfirmed");
     } finally {
       if (!uncertain) resolveStart(key, confirmed);
@@ -219,20 +283,112 @@ export function useFlowAgentRun({
       posting.current = false;
       setStarting(false);
     }
-  }, [server, execution, feed, request, accepted, plan, flow, billingEnabled, resolveStart]);
+  }, [
+    server,
+    execution,
+    feed,
+    request,
+    accepted,
+    plan,
+    flow,
+    billingEnabled,
+    resolveStart,
+    waiting,
+    topUp,
+    refreshBalance,
+  ]);
   useEffect(() => {
-    if (autoStart === null || !request || plan?.groupId !== request.id) return;
+    if (autoStart === null || !request || plan?.groupId !== request.id || waiting) return;
     setAutoStart(null);
     if (
       !plan.canRun ||
+      (request.server && !feed?.list?.enabled) ||
       plan.totalMicroUsd !== autoStart ||
-      availableMicroUsd === undefined ||
-      availableMicroUsd < autoStart
+      flow.conflict ||
+      !canAutoGenerate("automatic", autoStart, availableMicroUsd)
     ) {
       if (plan.totalMicroUsd !== autoStart) setProblem("changed");
       resolveStart(request.id, false);
     } else void start();
-  }, [autoStart, plan, request, start, resolveStart, availableMicroUsd]);
+  }, [
+    autoStart,
+    plan,
+    request,
+    start,
+    resolveStart,
+    availableMicroUsd,
+    waiting,
+    flow.conflict,
+    feed?.list?.enabled,
+  ]);
+
+  useEffect(() => {
+    if (!request?.proposal || !plan || waiting || accepted || !feed?.list) return;
+    const intent = topUp.read();
+    if (intent?.action._type !== "request_flow_run") return;
+    const id = flowProposalKey(intent.action);
+    if (
+      !billingEnabled ||
+      intent.server !== feed.list.enabled ||
+      (feed.list.proposal && flowProposalKey(feed.list.proposal) !== id) ||
+      intent.server !== server ||
+      request.id !== id ||
+      canonicalFlowValue(intent.action) !== canonicalFlowValue(request.proposal) ||
+      intent.total !== plan.totalMicroUsd ||
+      flow.conflict ||
+      findChangedFlowAgentNodes(flow.readDocument(), intent.action.expectedRevisions) ||
+      intent.snapshot !== flowTopUpSnapshot(flow.readDocument(), plan)
+    ) {
+      topUp.clear(id);
+      if (request.id === id) setProblem("changed");
+      return;
+    }
+    if (
+      dialogOpen ||
+      running ||
+      posting.current ||
+      hold.current ||
+      media.busy ||
+      !plan.canRun ||
+      !canAutoGenerate("automatic", intent.total, availableMicroUsd)
+    )
+      return;
+    if (topUp.clear(id)) void start();
+  }, [
+    request,
+    plan,
+    waiting,
+    accepted,
+    feed,
+    topUp,
+    billingEnabled,
+    server,
+    flow,
+    dialogOpen,
+    running,
+    media.busy,
+    availableMicroUsd,
+    start,
+  ]);
+
+  const recharge = () => {
+    if (
+      !request?.proposal ||
+      !plan ||
+      plan.totalMicroUsd === null ||
+      waiting ||
+      running ||
+      hold.current
+    )
+      return;
+    topUp.remember({
+      action: request.proposal,
+      server,
+      total: plan.totalMicroUsd,
+      snapshot: flowTopUpSnapshot(flow.document, plan),
+    });
+    openRechargeDialog("insufficient_balance");
+  };
 
   return {
     media,
@@ -243,7 +399,8 @@ export function useFlowAgentRun({
     starting,
     problem,
     held: !!hold.current,
-    waiting: !!feed && (!feed.list || feed.list.revision > flow.document.revision),
+    waiting,
+    recharge,
     refresh: feed?.refresh,
     stop: async (id: string) => {
       try {
@@ -266,7 +423,10 @@ export function useFlowAgentRun({
     cancel: execution.cancel,
     dismiss: () => {
       if (!live.current.running && !hold.current) {
-        ignored.current = request?.id ?? null;
+        if (request) {
+          seen.current.add(request.id);
+          topUp.clear(request.id);
+        }
         setRequest(null);
       }
     },
