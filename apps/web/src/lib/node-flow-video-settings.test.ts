@@ -729,3 +729,21 @@ test("Seedance 2.6 Flash exposes 480p/720p/1080p, 4-30s, frames, and up to 10 re
   const fromPro = clampNodeFlowVideoSettings("seedance-2.6-flash", { resolution: "4k" });
   assert.equal(fromPro.resolution, "720p");
 });
+
+test("PixVerse restricts auto to reference mode and caps inputs at 30", () => {
+  const model = "pixverse-v7";
+  assert.deepEqual(getNodeFlowVideoModes(model), ["text", "first-frame", "reference"]);
+  const settings = clampNodeFlowVideoSettings(model, { mode: "reference", aspectRatio: "auto" });
+  assert.deepEqual(settings, {
+    model,
+    mode: "reference",
+    aspectRatio: "auto",
+    resolution: "720p",
+    duration: 5,
+    audio: true,
+  });
+  assert.doesNotThrow(() => validateNodeFlowVideoInputCount(settings, 30));
+  assert.throws(() => validateNodeFlowVideoInputCount(settings, 31), /videoReferenceLimit/);
+  for (const mode of ["text", "first-frame"] as const)
+    assert.equal(clampNodeFlowVideoSettings(model, { ...settings, mode }).aspectRatio, "16:9");
+});

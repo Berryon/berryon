@@ -119,7 +119,12 @@ function videoState(model: StudioVideoModelSpec, source: StudioVideoGeneration) 
   const referenceAudios = usesReferences
     ? reconcileVideoClipsForModel(source.referenceAudios.map(mediaItem), model, "audio").kept
     : [];
-  const ratios = resolveStudioVideoRatios(model, mode, Boolean(startFrame));
+  const ratios = resolveStudioVideoRatios(
+    model,
+    mode,
+    Boolean(startFrame),
+    referenceImages.length > 0,
+  );
   const state: StudioVideoComposerState = {
     model,
     mode,

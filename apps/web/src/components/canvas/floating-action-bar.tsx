@@ -131,26 +131,9 @@ export function FloatingActionBar({
   const activeVideoModel = videoModelAvailable
     ? (resolveVideoModelConfig(currentVideoModel.id) ?? currentVideoModel)
     : currentVideoModel;
-  const effectiveVideoParams = videoModelAvailable
-    ? clampVideoParamsForModel(activeVideoModel, {
-        videoAspectRatio,
-        videoInputMode,
-        videoDuration,
-        videoResolution,
-      })
-    : { videoAspectRatio, videoInputMode, videoDuration, videoResolution };
-  const activeVideoAspectRatio = effectiveVideoParams.videoAspectRatio;
-  const activeVideoInputMode = effectiveVideoParams.videoInputMode;
-  const activeVideoDuration = effectiveVideoParams.videoDuration;
-  const activeVideoResolution = effectiveVideoParams.videoResolution;
-  const effectiveParams: DerivedParams = {
-    ...params,
-    currentVideoModel: activeVideoModel,
-    videoAspectRatio: activeVideoAspectRatio,
-    videoInputMode: activeVideoInputMode,
-    videoDuration: activeVideoDuration,
-    videoResolution: activeVideoResolution,
-  };
+  const activeVideoInputMode = videoModelAvailable
+    ? clampVideoInputModeForModel(activeVideoModel, videoInputMode)
+    : videoInputMode;
   const isRemixMode = remixSession.status === "active" && remixSession.draft !== null;
   const activeRemixDraft = isRemixMode ? remixSession.draft : null;
   const quickEditMode = isRemixMode ? null : remixSession.quickEditMode;
@@ -240,6 +223,7 @@ export function FloatingActionBar({
       const fresh = resolveVideoModelConfig(prev.currentVideoModel.id);
       if (!fresh) return prev;
       const clamped = clampVideoParamsForModel(fresh, {
+        referenceCount: Number(hasReferenceImagesRef.current),
         videoAspectRatio: prev.videoAspectRatio,
         videoInputMode: prev.videoInputMode,
         videoDuration: prev.videoDuration,
@@ -263,6 +247,7 @@ export function FloatingActionBar({
       : model;
     setParams((prev) => {
       const clamped = clampVideoParamsForModel(freshModel, {
+        referenceCount: Number(hasReferenceImagesRef.current),
         videoAspectRatio: prev.videoAspectRatio,
         videoInputMode: prev.videoInputMode,
         videoDuration: prev.videoDuration,
@@ -469,6 +454,26 @@ export function FloatingActionBar({
   });
   const displayedRefImages = isVideo ? visibleRefImages : orderedRefImages;
   hasReferenceImagesRef.current = displayedRefImages.length > 0;
+  const effectiveVideoParams = videoModelAvailable
+    ? clampVideoParamsForModel(activeVideoModel, {
+        referenceCount: displayedRefImages.length,
+        videoAspectRatio,
+        videoInputMode,
+        videoDuration,
+        videoResolution,
+      })
+    : { videoAspectRatio, videoInputMode, videoDuration, videoResolution };
+  const activeVideoAspectRatio = effectiveVideoParams.videoAspectRatio;
+  const activeVideoDuration = effectiveVideoParams.videoDuration;
+  const activeVideoResolution = effectiveVideoParams.videoResolution;
+  const effectiveParams: DerivedParams = {
+    ...params,
+    currentVideoModel: activeVideoModel,
+    videoAspectRatio: activeVideoAspectRatio,
+    videoInputMode: activeVideoInputMode,
+    videoDuration: activeVideoDuration,
+    videoResolution: activeVideoResolution,
+  };
 
   // GIF output is text-to-image only; adding references switches back to stills.
   useEffect(() => {

@@ -363,6 +363,10 @@ describe("supplier and Cloud price matrix", () => {
       ["seedance-2.6", "720p", 252_720],
       ["seedance-2.6", "1080p", 622_080],
       ["seedance-2.6", "4k", 1_010_880],
+      ["pixverse-v7", "480p", 36000],
+      ["pixverse-v7", "720p", 71000],
+      ["pixverse-v7", "1080p", 142000],
+      ["pixverse-v7", "2k", 267000],
       ["seedance-2.6-flash", "480p", 49_920],
       ["seedance-2.6-flash", "720p", 101_520],
       ["seedance-2.6-flash", "1080p", 204_080],
@@ -396,4 +400,21 @@ describe("supplier and Cloud price matrix", () => {
       ).toMatchObject(charges(320_000 + Math.max(0, refs - 5) * 40_000));
     }
   });
+});
+
+it("prices 45 seconds of PixVerse and uses the correct fallback tiers", () => {
+  for (const [resolution, rate] of [
+    ["480p", 36000],
+    ["720p", 71000],
+    ["1080p", 142000],
+    ["2k", 267000],
+    [undefined, 71000],
+    ["768p", 71000],
+    ["4k", 267000],
+  ] as const) {
+    expect(quoteVideoMicroUsd({ modelId: "pixverse-v7", duration: 45, resolution })).toMatchObject({
+      supplierMicroUsd: 45 * rate,
+      microUsd: 54 * rate,
+    });
+  }
 });

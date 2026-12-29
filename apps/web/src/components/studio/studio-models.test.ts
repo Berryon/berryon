@@ -37,6 +37,7 @@ import {
   resolveNormalizedStudioComposition,
   resolveStudioDateBucket,
   resolveStudioImageMaxReferenceImages,
+  resolveStudioVideoRatios,
   STUDIO_IMAGE_MODELS,
   STUDIO_VIDEO_MODELS,
   sanitizeMidjourneyOptions,
@@ -50,6 +51,57 @@ const SAMPLE_VIDEO = "https://img.berryon.ai/users/demo/marketing-tools/uploads/
 const SAMPLE_AUDIO = "https://img.berryon.ai/users/demo/marketing-tools/uploads/voice.mp3";
 
 describe("studio-models full registry", () => {
+  it("keeps PixVerse single references distinct from frame-driven generation", () => {
+    const model = getStudioVideoModel("pixverse-v7");
+    assert.equal(STUDIO_VIDEO_MODELS[0].id, "muse-video-2");
+    assert.equal(model.order, VIDEO_MODEL_META["happywan-prime"].order + 1);
+    assert.equal(
+      new Set(STUDIO_VIDEO_MODELS.map((item) => item.order)).size,
+      STUDIO_VIDEO_MODELS.length,
+    );
+    assert.deepEqual(
+      [model.defaultDuration, model.defaultResolution, model.defaultRatio],
+      [5, "720p", "9:16"],
+    );
+    assert.equal(model.maxReferenceImages, 30);
+    assert.equal(model.supportsStartEndFrames, false);
+    assert.equal(usesFrameDrivenVideoAspectRatio(model, "frames", true), true);
+    assert.equal(usesFrameDrivenVideoAspectRatio(model, "frames", false), false);
+    assert.equal(
+      resolveStudioVideoRatios(model, "reference", false, false).includes("auto"),
+      false,
+    );
+    assert.equal(resolveStudioVideoRatios(model, "frames", true, true).includes("auto"), false);
+    assert.equal(resolveStudioVideoRatios(model, "reference", false, true).includes("auto"), true);
+    const input = {
+      model,
+      composerMode: "reference",
+      prompt: "A wave",
+      duration: 5,
+      aspectRatio: "auto",
+      generateAudio: true,
+      referenceImageUrls: [SAMPLE_IMAGE_1],
+      referenceVideos: [],
+      referenceAudios: [],
+    } as const;
+    const ref = buildStudioVideoPayload(input);
+    assert.equal(ref.videoInputMode, "reference");
+    assert.equal(ref.aspectRatio, "auto");
+    assert.deepEqual(ref.referenceImages, [SAMPLE_IMAGE_1]);
+    assert.equal(ref.startImage, undefined);
+    assert.ok(marketingVideoGenerateSchema.safeParse(ref).success);
+    assert.equal(buildStudioVideoPayload({ ...input, referenceImageUrls: [] }).aspectRatio, "9:16");
+    const frame = buildStudioVideoPayload({
+      ...input,
+      composerMode: "frames",
+      startImageUrl: SAMPLE_IMAGE_1,
+      endImageUrl: SAMPLE_IMAGE_2,
+    });
+    assert.equal(frame.videoInputMode, "first-frame");
+    assert.equal(frame.endImage, undefined);
+    assert.equal(frame.referenceImages, undefined);
+  });
+
   it("matches shared built-in registries exactly by ID and filters paused models", () => {
     assert.deepEqual(
       STUDIO_IMAGE_MODELS.map((m) => m.id).sort(),

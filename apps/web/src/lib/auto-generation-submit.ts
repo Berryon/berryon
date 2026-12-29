@@ -62,7 +62,7 @@ export function shouldRestoreQuotedSubmission(
 
 export function restoreHomeGenerationPreferences(
   projectId: string,
-  { params, mode }: PendingGenerationDraft,
+  { params, mode, referenceImages }: PendingGenerationDraft,
 ) {
   if (mode === "agent") {
     useAgentStore.getState().setChatComposerMode("agent", projectId);
@@ -73,6 +73,7 @@ export function restoreHomeGenerationPreferences(
   const videoAvailable = isVideoModelIdAvailable(videoModel.id);
   const clampedVideo = videoAvailable
     ? clampVideoParamsForModel(videoModel, {
+        referenceCount: referenceImages?.length,
         videoAspectRatio: params.videoAspectRatio,
         videoInputMode: params.videoInputMode,
         videoDuration: params.videoDuration,

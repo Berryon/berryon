@@ -291,9 +291,15 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .describe(
           "Optional video model ID. Honor the user's explicit model request using an exact supported ID. If Allowed video models are present, respect that selection; ask about conflicts rather than substituting. Omit only when no specific model is requested. Membership is checked by the server.",
         ),
+      videoInputMode: z
+        .enum(["first-frame", "reference"])
+        .optional()
+        .describe(
+          "Choose first-frame to animate one image. For PixVerse V7, choose reference to guide content even with one image.",
+        ),
       referenceIds: z
         .array(z.string())
-        .max(14)
+        .max(30)
         .optional()
         .describe(
           "Exact catalog IDs or current canvas image shape IDs to send to the video model. Choose only images the user intends to animate or use as visual constraints. Omit for an independent video.",

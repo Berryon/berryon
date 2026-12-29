@@ -28,13 +28,14 @@ const TASK_TYPE_BY_OPERATION: Record<string, string> = {
 
 describe("Workflow capability registry", () => {
   it("contains one stable key for every reviewed operation/provider/model combination", () => {
-    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(56);
+    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(57);
     expect(WORKFLOW_CAPABILITY_KEYS).toContain(
       "angle:fal:fal-ai/qwen-image-edit-2511-multiple-angles",
     );
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:muse-video-2");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:kling-v4.5-preview");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:seedance-2.6");
+    expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:pixverse-v7");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:seedance-2.6-flash");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("vectorize:fal:fal-ai/recraft/vectorize");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("generate:apimart:nano-banana-3");

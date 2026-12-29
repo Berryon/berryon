@@ -1,12 +1,14 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { getImageModelConfig } from "@repo/shared";
+import { getImageModelConfig, getVideoModelConfig } from "@repo/shared";
 import { DEFAULT_MODEL, DEFAULT_VIDEO_MODEL } from "@/stores/ai-store-constants";
 import {
+  clampCanvasVideoAspectRatio,
   clampGifFrameCount,
   clampGifFrameDurationMs,
   clampImageParamsForModel,
   clampVideoInputModeForModel,
+  clampVideoParamsForModel,
   createDefaultGenerationParams,
   createPendingGenerationDraft,
   fitGifDimensions,
@@ -435,4 +437,28 @@ test("clampImageParamsForModel clamps Nano Banana 3 8K to one image and preserve
   assert.equal(clamped.imageSize, "8K");
   assert.equal(clamped.numberOfImages, 1);
   assert.equal(clamped.background, "transparent");
+});
+
+test("PixVerse keeps auto only while reference images are attached", () => {
+  const model = getVideoModelConfig("pixverse-v7");
+  const wish = { videoInputMode: "reference", videoAspectRatio: "auto" } as const;
+  assert.equal(clampVideoParamsForModel(model, wish).videoAspectRatio, "16:9");
+  assert.equal(
+    clampVideoParamsForModel(model, { ...wish, referenceCount: 1 }).videoAspectRatio,
+    "auto",
+  );
+  const direct = clampVideoParamsForModel(model, { videoAspectRatio: "auto", referenceCount: 1 });
+  assert.equal(direct.videoInputMode, "reference");
+  assert.equal(direct.videoAspectRatio, "auto");
+  assert.equal(
+    clampVideoParamsForModel(model, { ...wish, referenceCount: 0 }).videoAspectRatio,
+    "16:9",
+  );
+  assert.equal(
+    clampVideoParamsForModel(model, { ...wish, videoInputMode: "first-frame" }).videoAspectRatio,
+    "16:9",
+  );
+  const input = { modelId: model.id, videoInputMode: "reference", aspectRatio: "auto" } as const;
+  assert.equal(clampCanvasVideoAspectRatio({ ...input, referenceCount: 1 }), "auto");
+  assert.equal(clampCanvasVideoAspectRatio({ ...input, referenceCount: 0 }), "16:9");
 });

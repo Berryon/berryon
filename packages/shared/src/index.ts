@@ -33,6 +33,7 @@ export * from "./lib/kling-long-image";
 export * from "./lib/magi-2";
 export * from "./lib/muse-video-2";
 export * from "./lib/nano-banana-3";
+export * from "./lib/pixverse-v7";
 export * from "./lib/quote";
 export * from "./lib/reference-image-policy";
 export * from "./lib/tts-pricing";

@@ -430,7 +430,9 @@ export function VideoSettings({
   const modelAspectRatios =
     currentVideoModel.id === MAGI_2_MODEL_ID && videoInputMode
       ? magi2AspectRatios(magi2CanvasMode({ videoInputMode, referenceCount }))
-      : currentVideoModel.supportedAspectRatios;
+      : videoInputMode === "reference" && referenceCount > 0
+        ? (currentVideoModel.referenceModeAspectRatios ?? currentVideoModel.supportedAspectRatios)
+        : currentVideoModel.supportedAspectRatios;
   const aspectRatios = supportedAspectRatios ?? modelAspectRatios;
 
   const availableAspectRatios = VIDEO_ASPECT_RATIOS.filter((opt) =>

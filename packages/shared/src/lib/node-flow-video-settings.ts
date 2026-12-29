@@ -1,4 +1,4 @@
-import { resolveVideoDuration } from "../config/model-registry";
+import { resolveVideoAspectRatiosForMode, resolveVideoDuration } from "../config/model-registry";
 import { getVideoModelConfig, isAvailableVideoModel } from "../config/models";
 import { getCatalogVideoModel } from "../config/video-model-catalog";
 import type { GenerateVideo, VideoAspectRatio, VideoResolution } from "../schemas/ai-image";
@@ -54,7 +54,11 @@ function nodeFlowAspectRatios(
   modelId: VideoModel,
   mode: NodeFlowVideoDraft["mode"],
 ): readonly VideoAspectRatio[] {
-  if (modelId !== MAGI_2_MODEL_ID) return getVideoModelConfig(modelId).supportedAspectRatios;
+  if (modelId !== MAGI_2_MODEL_ID)
+    return resolveVideoAspectRatiosForMode(
+      getVideoModelConfig(modelId),
+      mode === "reference" || mode === "text" ? mode : "image",
+    );
   if (mode === "reference" || mode === "text") return magi2AspectRatios(mode);
   return magi2AspectRatios("image");
 }

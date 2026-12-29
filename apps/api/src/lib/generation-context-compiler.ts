@@ -16,6 +16,7 @@ interface CompileGenerationContextInput {
   moodboardContext?: MoodboardContext | null;
   referenceLimit: number;
   applyMoodboardReferences?: boolean;
+  firstFrame?: boolean;
 }
 
 export interface CompiledGenerationContext {
@@ -32,7 +33,7 @@ export function compileGenerationContext(
   const brandPrompt = stripEmbeddedImageData(
     input.brandContext?.agentSummary.promptPrefix ?? "",
   ).trim();
-  const applyMoodboardReferences = input.applyMoodboardReferences !== false;
+  const applyMoodboardReferences = !input.firstFrame && input.applyMoodboardReferences !== false;
   const moodboardSummary = stripEmbeddedImageData(
     input.moodboardContext?.styleSummary ?? "",
   ).trim();
@@ -69,7 +70,7 @@ export function compileGenerationContext(
   ].filter(Boolean);
 
   const existingReferences = input.referenceImages ?? [];
-  const brandReferences = getBrandReferenceImages(input.brandContext);
+  const brandReferences = input.firstFrame ? [] : getBrandReferenceImages(input.brandContext);
   const moodboardReferences = applyMoodboardReferences
     ? (input.moodboardContext?.referenceImages ?? [])
     : [];

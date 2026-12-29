@@ -145,6 +145,7 @@ export function useChatDirectGenerationSend({
       if (isVideo && !isVideoModelIdAvailable(activeVideoModel.id)) return false;
       const clampedVideo = isVideo
         ? clampVideoParamsForModel(activeVideoModel, {
+            referenceCount: referenceImages.length,
             videoAspectRatio,
             videoInputMode:
               preferredVideoInputMode ?? (referenceImages.length > 0 ? "reference" : "first-frame"),

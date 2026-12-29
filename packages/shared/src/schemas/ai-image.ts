@@ -30,6 +30,7 @@ import {
   MuseVideo2RequestError,
 } from "../lib/muse-video-2";
 import { NANO_BANANA_3_UPSCALE_RESOLUTIONS, nanoBanana3RequestIssue } from "../lib/nano-banana-3";
+import { PixVerseError, resolvePixVerse } from "../lib/pixverse-v7";
 import {
   aiModelSchema,
   type CatalogVideoModelId,
@@ -386,7 +387,16 @@ function validateMuseVideo2(value: MuseVideo2GenerationInput, ctx: z.RefinementC
   }
 }
 
+function validatePixVerse(value: VideoGenerationValidationInput, ctx: z.RefinementCtx) {
+  try {
+    resolvePixVerse(value);
+  } catch (error) {
+    if (!(error instanceof PixVerseError)) throw error;
+    ctx.addIssue({ code: "custom", path: [error.field], message: error.message });
+  }
+}
 type VideoGenerationValidationInput = {
+  prompt: string;
   model: VideoModel;
   duration: number;
   aspectRatio: VideoAspectRatio;
@@ -485,6 +495,7 @@ function validateGenerateVideoInput(value: VideoGenerationValidationInput, ctx: 
     validateCatalogVideoGeneration(value, ctx);
     return;
   }
+  if (value.model === "pixverse-v7") return validatePixVerse(value, ctx);
   validateMuseVideo2(value, ctx);
   if (!isVideoDurationInRange(value.model, value.duration)) {
     ctx.addIssue({
@@ -649,7 +660,13 @@ export const marketingVideoGenerateSchema = z
     toolSlug: marketingToolSlugSchema.optional(),
   })
   .strict()
+  .overwrite((value) =>
+    value.model === "pixverse-v7" && value.referenceImages?.length && !value.videoInputMode
+      ? { ...value, videoInputMode: "reference" as const }
+      : value,
+  )
   .superRefine((value, ctx) => {
+    if (value.model === "pixverse-v7") return validatePixVerse(value, ctx);
     if (value.model === MUSE_VIDEO_2_MODEL_ID) return validateMuseVideo2(value, ctx);
     if (!isVideoDurationInRange(value.model, value.duration)) {
       ctx.addIssue({

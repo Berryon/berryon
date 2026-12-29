@@ -14,6 +14,7 @@ import {
   DEFAULT_LONG_IMAGE_OPTIONS,
   DEFAULT_MIDJOURNEY_OPTIONS,
   getStudioDefaults,
+  getStudioVideoModel,
   type StudioLongImageState,
   type StudioMediaKind,
   type StudioVideoComposerMode,
@@ -142,6 +143,9 @@ function parseDraftRecord(parsed: unknown, nowMs: number): StudioDraft | null {
 
   const videoComposerMode: StudioVideoComposerMode =
     raw.videoComposerMode === "frames" ? "frames" : "reference";
+  const videoModel = getStudioVideoModel(
+    typeof raw.videoModelId === "string" ? raw.videoModelId : undefined,
+  );
   const videoAspectRatio: VideoAspectRatio =
     typeof raw.videoAspectRatio === "string" && VALID_VIDEO_RATIOS.has(raw.videoAspectRatio)
       ? (raw.videoAspectRatio as VideoAspectRatio)
@@ -180,7 +184,10 @@ function parseDraftRecord(parsed: unknown, nowMs: number): StudioDraft | null {
         ? raw.imageModelId
         : getStudioDefaults().imageModelId,
     videoComposerMode,
-    videoAspectRatio,
+    videoAspectRatio:
+      videoModel.config.referenceModeAspectRatios && !videoModel.ratios.includes(videoAspectRatio)
+        ? videoModel.defaultRatio
+        : videoAspectRatio,
     videoDuration: asPositiveInt(raw.videoDuration) ?? 5,
     videoResolution,
     videoAudio: typeof raw.videoAudio === "boolean" ? raw.videoAudio : true,

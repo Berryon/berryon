@@ -70,6 +70,25 @@ test("Seedance 2.6 launches with a dedicated page and an expiring new badge", ()
   );
 });
 
+test("PixVerse V7 launches with a dedicated page and an expiring new badge", () => {
+  const start = at("2026-12-30T00:00:00.000Z");
+  assert.equal(getLaunchModelIds(getActiveCampaigns(start - 1)).has("pixverse-v7"), false);
+  const active = getActiveCampaigns(start);
+  assert.equal(active[0].id, "2026-12-pixverse-v7");
+  assert.deepEqual(active[0].label, {
+    en: "PixVerse V7",
+    "zh-CN": "PixVerse V7",
+    ja: "PixVerse V7",
+    ko: "PixVerse V7",
+  });
+  assert.equal(active[0].modelId, "pixverse-v7");
+  assert.equal(active[0].href, "/pixverse-v7");
+  assert.equal(getLaunchModelIds(active).has("pixverse-v7"), true);
+  assert.equal(
+    getLaunchModelIds(getActiveCampaigns(at("2027-01-29T00:00:00.000Z"))).has("pixverse-v7"),
+    false,
+  );
+});
 test("Seedance 2.6 Flash launches with a dedicated page and an expiring new badge", () => {
   const active = getActiveCampaigns(at("2026-12-29T12:00:00.000Z"));
   assert.equal(active[0].modelId, "seedance-2.6-flash");

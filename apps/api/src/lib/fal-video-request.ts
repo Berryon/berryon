@@ -9,6 +9,7 @@ import {
   isHappyWanModel,
   MUSE_VIDEO_2_ENDPOINTS,
   MUSE_VIDEO_2_MODEL_ID,
+  resolvePixVerse,
   type VideoResolution,
 } from "@repo/shared";
 import type { EditVideoParams, GenerateVideoParams } from "./generation-types";
@@ -24,6 +25,7 @@ const endpoints: Record<BuiltInVideoModel, string> = {
   "seedance-2.5": "bytedance/seedance-2.5",
   "seedance-2-5-flash": "bytedance/seedance-2.5/flash",
   "seedance-2.6": "bytedance/seedance-2.6",
+  "pixverse-v7": "pixverse/v7",
   "seedance-2.6-flash": "bytedance/seedance-2.6/flash",
   "happy-horse": "alibaba/happy-horse",
   "minimax-h3": "minimax/h3",
@@ -46,6 +48,7 @@ for (const [model, endpoint] of Object.entries(endpoints)) {
   if (model === "seedance-2.5" || model === "seedance-2-5-flash") continue;
   FAL_VIDEO_I2V_MAP[model] = `${endpoint}/image-to-video`;
   if (
+    model === "pixverse-v7" ||
     model.startsWith("seedance-2.0") ||
     model.startsWith("seedance-2.6") ||
     isHappyWanModel(model) ||
@@ -207,6 +210,21 @@ export function buildFalVideoRequest(raw: FalVideoParams): {
         : FAL_VIDEO_T2V_MAP[model];
   if (!endpoint) throw new Error(`Video model ${model} does not support ${mode} on fal.ai`);
 
+  if (model === "pixverse-v7") {
+    const { frame, references, audio, common } = resolvePixVerse(params);
+    return {
+      endpoint,
+      mode,
+      input: {
+        ...common,
+        generate_audio_switch: audio,
+        ...(frame && { image_url: frame }),
+        ...(references && {
+          image_references: references.map(({ url, ref_name }) => ({ image_url: url, ref_name })),
+        }),
+      },
+    };
+  }
   const veo = model.startsWith("veo-");
   const seedance = model.startsWith("seedance-");
   const wan = isHappyWanModel(model);

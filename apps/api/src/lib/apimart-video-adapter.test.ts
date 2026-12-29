@@ -1025,3 +1025,59 @@ describe("APIMart catalog video template", () => {
     ).toEqual({ ...body, size: "16:9", resolution: "720p", image_urls: referenceImageUrls });
   });
 });
+
+it("maps all PixVerse tiers and modes to each supplier", async () => {
+  const { buildFalVideoRequest } = await import("./fal-video-request");
+  const url = "https://example.com/a.jpg";
+  const model = "pixverse-v7";
+  expect(buildApimartVideoGenerationBody({ model, prompt: "go" })).toEqual({
+    model,
+    prompt: "go",
+    duration: 5,
+    resolution: "720p",
+    audio: true,
+    aspect_ratio: "16:9",
+  });
+  for (const resolution of ["480p", "720p", "1080p", "2k"] as const) {
+    const common = { prompt: "go", duration: 45, resolution };
+    const params = { model, ...common, audio: false, aspectRatio: "3:2" };
+    const ap = { model, ...common, audio: false };
+    const fal = { ...common, generate_audio_switch: false };
+    expect(buildApimartVideoGenerationBody(params)).toEqual({ ...ap, aspect_ratio: "3:2" });
+    expect(buildFalVideoRequest(params)).toEqual({
+      endpoint: "pixverse/v7/text-to-video",
+      mode: "text-to-video",
+      input: { ...fal, aspect_ratio: "3:2" },
+    });
+    const frame = { ...params, startImage: url };
+    expect(buildApimartVideoGenerationBody(frame)).toEqual({ ...ap, image_urls: [url] });
+    expect(buildFalVideoRequest(frame)).toEqual({
+      endpoint: "pixverse/v7/image-to-video",
+      mode: "image-to-video",
+      input: { ...fal, image_url: url },
+    });
+    const ref = {
+      ...params,
+      prompt: "@Image1!",
+      aspectRatio: "auto",
+      videoInputMode: "reference" as const,
+      referenceImages: [url],
+    };
+    expect(buildApimartVideoGenerationBody(ref)).toEqual({
+      ...ap,
+      prompt: "@Image1 !",
+      aspect_ratio: "auto",
+      image_references: [{ url, ref_name: "Image1" }],
+    });
+    expect(buildFalVideoRequest(ref)).toEqual({
+      endpoint: "pixverse/v7/reference-to-video",
+      mode: "reference-to-video",
+      input: {
+        ...fal,
+        prompt: "@Image1 !",
+        aspect_ratio: "auto",
+        image_references: [{ image_url: url, ref_name: "Image1" }],
+      },
+    });
+  }
+});

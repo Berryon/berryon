@@ -568,3 +568,64 @@ describe("dynamic catalog video Agent tool", () => {
     expect(submittedRequest()).not.toHaveProperty("audio");
   });
 });
+
+describe("PixVerse Agent media selection", () => {
+  const url = "https://example.com/frame.jpg";
+  async function call(input: Record<string, unknown>) {
+    mockSubmitGenerationTask.mockReset().mockResolvedValue({ id: "task-video", status: "queued" });
+    return handleGenerateVideo(
+      {
+        toolUseId: "call",
+        name: "generate_video",
+        input: { prompt: "move", modelId: "pixverse-v7", ...input },
+      },
+      { writeSSE: vi.fn(async () => {}) },
+      {
+        ...videoHandlerContext(),
+        referenceCatalog: [
+          { id: "frame", url, label: "Frame", source: "attached", currentTurn: true },
+        ],
+        brandContext: {
+          references: [{ url: "https://example.com/brand.png", useAsGenerationReference: true }],
+          agentSummary: { promptPrefix: "", negativePrompt: "" },
+        } as EmitActionContext["brandContext"],
+        moodboardContext: {
+          id: "board",
+          name: "Board",
+          styleSummary: "soft",
+          referenceImages: ["https://example.com/board.png"],
+        },
+      },
+    );
+  }
+  it.each([
+    {},
+    { videoInputMode: "first-frame" },
+    { modelId: "seedance-2.6", videoInputMode: "first-frame" },
+  ])("preserves the selected frame before adding context %o", async (options) => {
+    expect(await call({ ...options, referenceIds: ["frame"] })).toMatchObject({
+      status: "pending",
+    });
+    expect(submittedRequest()).toMatchObject({
+      videoInputMode: "first-frame",
+      referenceImages: [url],
+    });
+  });
+  it("rejects auto without user-selected reference images even with context", async () => {
+    expect(await call({ videoInputMode: "reference", aspectRatio: "auto" })).toMatchObject({
+      status: "error",
+      errorCode: "INVALID_VIDEO_PARAMETERS",
+    });
+    expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
+  });
+  it("keeps context images for explicit reference mode", async () => {
+    expect(
+      await call({ referenceIds: ["frame"], videoInputMode: "reference", aspectRatio: "auto" }),
+    ).toMatchObject({ status: "pending" });
+    expect(submittedRequest()).toMatchObject({
+      videoInputMode: "reference",
+      aspectRatio: "auto",
+      referenceImages: [url, "https://example.com/brand.png", "https://example.com/board.png"],
+    });
+  });
+});

@@ -85,6 +85,26 @@ function video(overrides: Partial<StudioVideoGeneration> = {}): StudioVideoGener
 }
 
 describe("Studio remix", () => {
+  it("restores PixVerse auto only with retained reference images", () => {
+    for (const referenceImages of [[], [PHOTO]]) {
+      const remix = resolveStudioRemix(
+        task({
+          type: "video_generate",
+          providerModel: "pixverse-v7",
+          generation: video({ aspectRatio: "auto", referenceImages }),
+        }),
+        models,
+      );
+      assert.ok(remix?.type === "composer" && remix.state.target === "video");
+      assert.equal(remix.state.video.mode, "reference");
+      assert.equal(remix.state.video.aspectRatio, referenceImages.length ? "auto" : "9:16");
+      assert.deepEqual(
+        remix.state.video.referenceImages.map((item) => item.uploadedUrl),
+        referenceImages,
+      );
+    }
+  });
+
   it("refills image settings and references without uploading them again", () => {
     const remix = resolveStudioRemix(task({ generation: image() }), models);
     assert.ok(remix?.type === "composer" && remix.state.target === "image");
