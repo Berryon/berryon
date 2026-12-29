@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { agentEvents, agentMessages, agentRuns } from "../../db/schema";
@@ -378,7 +378,8 @@ describe("finalizeAgentRun", () => {
       getDb()
         .select({ type: agentEvents.type, payload: agentEvents.payload })
         .from(agentEvents)
-        .where(eq(agentEvents.runId, failedRun.id)),
+        .where(eq(agentEvents.runId, failedRun.id))
+        .orderBy(asc(agentEvents.sequence)),
     ]);
 
     expect(run).toEqual([{ status: "failed", assistantMessageId: expect.any(String) }]);
