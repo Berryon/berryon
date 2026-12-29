@@ -157,6 +157,11 @@ export function createGenerationTaskSchema({
       index("generation_tasks_user_project_created_idx")
         .on(t.userId, t.projectId, t.createdAt.desc(), t.id.desc())
         .where(sql`${t.deletedAt} IS NULL`),
+      index("generation_tasks_agent_decompose_idx")
+        .on(t.userId, t.projectId, t.createdAt.desc().nullsFirst(), t.id.desc().nullsFirst())
+        .where(
+          sql`${t.deletedAt} IS NULL AND ${t.source} = 'agent' AND ${t.requestPayload}->>'operation' = 'decompose'`,
+        ),
       index("generation_tasks_analytics_due_idx")
         .on(t.finishedAt)
         .where(sql`${t.status} = 'succeeded' AND ${t.analyticsReportedAt} IS NULL`),
