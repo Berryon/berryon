@@ -970,6 +970,7 @@ function NodeFlowEditor({
             run={agentRun}
             filmAudio={agentFilm}
             onPlayFilm={playFilm}
+            summarizedIds={feed.list?.runs.filter((r) => r.status === "completed" && videoWorkspaceExtension.summarizesRun?.(r)).map((r) => r.id)}
             intro={videoWorkspaceExtension.renderProgress?.({
               document: flow.document,
               runs: feed.list?.runs ?? [],

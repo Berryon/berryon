@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from "react";
 
 interface VideoWorkspaceExtension {
   Gallery?: ComponentType;
+  summarizesRun?: (run: FlowRunView) => boolean;
   renderProgress?: (props: {
     document: NodeFlowDocument;
     runs: readonly FlowRunView[];

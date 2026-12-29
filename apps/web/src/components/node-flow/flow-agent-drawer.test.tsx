@@ -542,3 +542,9 @@ test("inside the film the chat sends the chosen shot and never the hidden canvas
   await waitFor(() => assert.equal(sent().length, 2));
   assert.equal(sent()[1].film?.selectedNodeId, undefined);
 });
+
+test("a custom run summary is visible before the user sends a message", async () => {
+  const { container } = setup(undefined, false, { intro: <div>Preparing clips</div> });
+  await waitFor(() => assert.match(container.textContent ?? "", /Preparing clips/));
+  assert.ok(container.querySelector("[data-agent-composer-input]"));
+});

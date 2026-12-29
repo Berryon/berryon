@@ -92,6 +92,7 @@ export interface NodeFlowAgentDrawerProps {
   onClose: () => void;
   header?: ReactNode;
   intro?: ReactNode;
+  summarizedIds?: string[];
   side?: AgentPanelSide;
   onToggleSide?: () => void;
   film?: { selectedShotId?: string; onLocate?: (shotId: string) => void };
@@ -178,6 +179,7 @@ function OpenDrawer({
   onClose,
   header,
   intro,
+  summarizedIds,
   side,
   onToggleSide,
   film,
@@ -279,7 +281,7 @@ function OpenDrawer({
   const latestFilm = looseResults?.at(-1) ?? [...filmResults.values()].at(-1);
   const filmBusy = !!filmAudio?.busy;
   const renderFilm = (record: FilmRecord, key: string) =>
-    filmAudio ? (
+    filmAudio && !(intro && summarizedIds?.includes(record.id)) ? (
       <FlowAgentFilmResult
         key={key}
         record={record}
@@ -313,6 +315,7 @@ function OpenDrawer({
   };
 
   const renderReport = (message: ChatMessage, report: FlowAgentRunReport) => {
+    if (intro && summarizedIds?.includes(message.id)) return null;
     const result = filmResults.get(message.id);
     if (result) return renderFilm(result, message.id);
     const server = serverRuns.get(message.id);
