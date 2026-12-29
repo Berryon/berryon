@@ -449,6 +449,10 @@ function fence(c: Claim) {
   );
 }
 type SweepLane = "audio" | "media";
+const claimable = and(
+  lte(flowRuns.dueAt, due),
+  or(isNull(flowRuns.leaseUntil), lte(flowRuns.leaseUntil, due)),
+);
 
 async function claimRun(lane?: SweepLane) {
   const film = sql`${flowRuns.agent}->'proposal'->>'_type'`;
@@ -462,13 +466,7 @@ async function claimRun(lane?: SweepLane) {
     const [row] = await tx
       .select({ id: flowRuns.id, projectId: flowRuns.projectId, userId: flowRuns.userId })
       .from(flowRuns)
-      .where(
-        and(
-          eligible,
-          lte(flowRuns.dueAt, due),
-          or(isNull(flowRuns.leaseUntil), lte(flowRuns.leaseUntil, due)),
-        ),
-      )
+      .where(and(eligible, claimable))
       .orderBy(asc(flowRuns.dueAt), asc(flowRuns.sequence))
       .limit(1)
       .for("update", { skipLocked: true });
@@ -1154,13 +1152,14 @@ export async function reclaimDesktopFlowLeases() {
 export function startFlowSweep() {
   const running = new Map<number, Promise<void>>();
   const shutdown = new AbortController();
+  let probe: Promise<void> | undefined;
   let stopped = false;
   let paused = false;
   async function runLane(lane: SweepLane) {
     for (let i = 0; i < 8 && !stopped && !paused; i++)
       if (!(await advanceFlowRun(undefined, lane, shutdown.signal))) break;
   }
-  function tick() {
+  function startLanes() {
     if (stopped || paused) return;
     SWEEP_LANES.forEach((lane, index) => {
       if (running.has(index)) return;
@@ -1172,6 +1171,19 @@ export function startFlowSweep() {
       );
     });
   }
+  async function probeIdleSweep() {
+    const rows = await db.execute(sql`select 1 from ${flowRuns} where ${claimable} limit 1`);
+    if (rows.length) startLanes();
+  }
+  function tick() {
+    if (stopped || paused || probe) return;
+    if (running.size) return startLanes();
+    probe = probeIdleSweep()
+      .catch((err) => appLogger.error({ err }, "Flow sweep failed"))
+      .finally(() => {
+        probe = undefined;
+      });
+  }
   let skipped = 0;
   const timer = setInterval(() => {
     if (env.FLOW_SERVER_RUNS === "false" && ++skipped < DISABLED_SWEEP_TICKS) return;
@@ -1181,7 +1193,7 @@ export function startFlowSweep() {
   timer.unref();
   tick();
   const drain = async () => {
-    await Promise.all(running.values());
+    await Promise.all([probe, ...running.values()]);
   };
   const stop = async () => {
     stopped = true;

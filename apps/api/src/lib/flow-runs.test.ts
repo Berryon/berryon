@@ -16,7 +16,7 @@ import { eq, sql } from "drizzle-orm";
 import fc from "fast-check";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { authAdminUserIds } from "../auth-admin-ids";
-import { db } from "../db";
+import { db, getDb } from "../db";
 import {
   agentEvents,
   agentMessages,
@@ -48,6 +48,7 @@ import {
 } from "./generation-task-finalization";
 import * as pricing from "./generation-task-pricing";
 import * as policy from "./generation-task-service-helpers";
+import { appLogger } from "./logger";
 import * as byok from "./media-byok-context";
 import { resolveMediaKeys } from "./media-storage-normalize";
 import { mediaCdnUrl } from "./media-url";
@@ -259,6 +260,74 @@ it("canary starts runs for admin accounts only and still finishes accepted ones"
     authAdminUserIds.splice(authAdminUserIds.indexOf(f.owner), 1);
   }
 });
+it("retries a failed probe, skips future and leased runs, then claims an expired lease", async () => {
+  const future = await fixture();
+  const leased = await fixture();
+  await db
+    .update(flowRuns)
+    .set({ dueAt: sql`now()+interval '1 hour'` })
+    .where(eq(flowRuns.id, future.id));
+  await db
+    .update(flowRuns)
+    .set({ lease: randomUUID(), leaseUntil: sql`now()+interval '1 hour'` })
+    .where(eq(flowRuns.id, leased.id));
+  const error = new Error("probe failed");
+  const log = vi.spyOn(appLogger, "error").mockImplementation(() => {});
+  const probes = vi.spyOn(getDb(), "execute").mockRejectedValueOnce(error);
+  const transactions = vi.spyOn(getDb(), "transaction");
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  const sweep = startFlowSweep();
+  try {
+    await vi.waitFor(() => expect(log).toHaveBeenCalledWith({ err: error }, "Flow sweep failed"));
+    await vi.waitFor(() => {
+      vi.advanceTimersByTime(2500);
+      expect(probes).toHaveBeenCalledTimes(3);
+    });
+    await sweep.pause();
+    expect(transactions).not.toHaveBeenCalled();
+    await db.update(flowRuns).set({ leaseUntil: sql`now()` }).where(eq(flowRuns.id, leased.id));
+    sweep.resume();
+    await vi.waitFor(
+      async () => expect((await leased.read()).steps[0].phase).toBe("admitted"),
+      4000,
+    );
+    expect((await future.read()).steps[0].phase).toBe("waiting");
+  } finally {
+    await sweep();
+    vi.useRealTimers();
+  }
+});
+
+it.each(["pause", "stop"])(
+  "drains a pending probe on %s without starting lanes",
+  async (action) => {
+    await fixture();
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    let sweep: ReturnType<typeof startFlowSweep> | undefined;
+    try {
+      const probes = vi.spyOn(getDb(), "execute");
+      const transactions = vi.spyOn(getDb(), "transaction");
+      const drained = vi.fn();
+      const pending = await db.transaction(async (tx) => {
+        await tx.execute(sql`lock table flow_runs in access exclusive mode`);
+        sweep = startFlowSweep();
+        vi.advanceTimersByTime(7500);
+        expect(probes).toHaveBeenCalledOnce();
+        const done = (action === "pause" ? sweep.pause() : sweep()).then(drained);
+        await new Promise((resolve) => setImmediate(resolve));
+        expect(drained).not.toHaveBeenCalled();
+        return { done };
+      });
+      await pending.done;
+      expect(drained).toHaveBeenCalledOnce();
+      expect(transactions).toHaveBeenCalledOnce();
+    } finally {
+      await sweep?.();
+      vi.useRealTimers();
+    }
+  },
+);
+
 it("the sweep speeds up when the switch is set after it starts", async () => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
   const sweep = startFlowSweep();
