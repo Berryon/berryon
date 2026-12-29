@@ -1187,12 +1187,8 @@ export function formatStudioUsd(microUsd: number | null | undefined): string | n
   if (microUsd === null || microUsd === undefined || !Number.isFinite(microUsd) || microUsd <= 0) {
     return null;
   }
-  const usd = microUsd / 1_000_000;
-  if (usd >= 0.1) return `$${usd.toFixed(2)}`;
-  const roundedTwo = Number(usd.toFixed(2));
-  if (Math.abs(usd - roundedTwo) < 0.0005 && roundedTwo > 0) {
-    return `$${roundedTwo.toFixed(2)}`;
-  }
+  const step = microUsd >= 100_000 ? 10_000 : 1_000;
+  const usd = (Math.ceil(microUsd / step) * step) / 1_000_000;
   return `$${usd.toFixed(3).replace(/0$/, "")}`;
 }
 
