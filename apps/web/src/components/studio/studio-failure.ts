@@ -16,6 +16,10 @@ export function describeStudioFailure(
   const desktopNeed = getDesktopAiNeed(task.errorCode);
   if (desktopNeed) return getApiKeyCopy(desktopNeed).message;
   if (task.errorCode === "PRICE_CHANGED") return i18n.t("common:errors.priceChanged");
+  if (task.provider === "desktop_cloud" && task.errorCode === "MODEL_PROVIDER_UNAVAILABLE")
+    return isZh
+      ? "这个模型暂时不可用，请换一个模型重试。"
+      : "This model is unavailable right now. Choose another model and try again.";
   if (billing) {
     return marketingTaskErrorMessage(task, {
       failed: isZh

@@ -41,6 +41,7 @@ const DOMAIN_ERROR_KEY_BY_CODE: Readonly<Record<string, GenerationErrorKey>> = {
   insufficient_balance: "insufficientBalance",
   rate_limited: "rateLimited",
   service_unavailable: "serviceUnavailable",
+  model_provider_unavailable: "serviceUnavailable",
   generation_output_moderation_unavailable: "serviceUnavailable",
   output_moderation_unavailable: "serviceUnavailable",
 };
@@ -66,6 +67,7 @@ const NODE_FLOW_ERROR_SUBKEY_BY_CODE: Readonly<Record<string, NodeFlowErrorSubKe
   task_cancelled: "cancelled",
   rate_limited: "rateLimited",
   service_unavailable: "serviceUnavailable",
+  model_provider_unavailable: "serviceUnavailable",
   generation_output_moderation_unavailable: "serviceUnavailable",
   output_moderation_unavailable: "serviceUnavailable",
   provider_invalid_request: "invalidRequest",

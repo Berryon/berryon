@@ -43,3 +43,10 @@ test("Cloud problems name their cause instead of a general failure", () => {
   assert.match(reason("CLOUD_FEATURE_UNAVAILABLE"), /doesn't support this yet/);
   assert.match(reason("PRICE_CHANGED"), /price changed/);
 });
+
+test("a model Cloud cannot run asks for another model", () => {
+  const task = { status: "failed", errorCode: "MODEL_PROVIDER_UNAVAILABLE" } as const;
+  const cloud = { ...task, provider: "desktop_cloud" };
+  assert.match(describeStudioFailure(cloud, "en"), /Choose another model/);
+  assert.doesNotMatch(describeStudioFailure(task, "en"), /Choose another model/);
+});
