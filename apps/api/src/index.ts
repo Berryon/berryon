@@ -4,6 +4,8 @@ import { sentry } from "@sentry/hono/node";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { compress } from "hono/compress";
+import type { HonoBase } from "hono/hono-base";
+import type { BlankEnv, MergeSchemaPath } from "hono/types";
 import { auth } from "./auth";
 import { initializeAuthAdminUserIds } from "./auth-admin-ids";
 import { checkDatabaseHealth, closeDatabase } from "./db";
@@ -263,7 +265,7 @@ for (const path of ["/api/agent/chat", "/api/agent/flow/chat"]) {
   baseApp.use(path, bodyLimit({ maxSize: 5 * 1024 * 1024 }));
 }
 
-const app = baseApp
+const systemApp = baseApp
   .get("/", (c) => c.notFound())
   // Keep liveness independent from Postgres so frequent probes do not prevent Neon autosuspend.
   .get("/__health", (c) => {
@@ -283,7 +285,9 @@ const app = baseApp
   .get("/api/login-providers", (c) => {
     c.header("Cache-Control", "no-store");
     return ok(c, { discord: Boolean(auth.options.socialProviders.discord) });
-  })
+  });
+
+const routedApp = systemApp
   .route("/api/projects", projectsRoute)
   .route("/api/flow-runs", flowRunsRoute)
   .route("/api/project-folders", projectFoldersRoute)
@@ -317,9 +321,69 @@ const app = baseApp
   .route("/api/tts", ttsRoute)
   .route("/api/agent", agentRoute);
 
+type RouteSchema<Route, Path extends string> =
+  Route extends HonoBase<infer _Env, infer Schema, infer _Base>
+    ? MergeSchemaPath<Schema, Path>
+    : never;
+
+type SystemSchema =
+  typeof systemApp extends HonoBase<infer _Env, infer Schema, infer _Base> ? Schema : never;
+
+type AppSchema =
+  | SystemSchema
+  | RouteSchema<typeof projectsRoute, "/api/projects">
+  | RouteSchema<typeof flowRunsRoute, "/api/flow-runs">
+  | RouteSchema<typeof projectFoldersRoute, "/api/project-folders">
+  | RouteSchema<typeof projectReviewRoute, "/api/project-review">
+  | RouteSchema<typeof subjectsRoute, "/api/subjects">
+  | RouteSchema<typeof teamsRoute, "/api/teams">
+  | RouteSchema<typeof flowTemplatesRoute, "/api/flow-templates">
+  | RouteSchema<typeof flowShowcasesRoute, "/api/flow-showcases">
+  | RouteSchema<typeof aiImagesRoute, "/api/ai-images">
+  | RouteSchema<typeof aiVideosRoute, "/api/ai-videos">
+  | RouteSchema<typeof marketingToolsRoute, "/api/marketing-tools">
+  | RouteSchema<typeof brandBriefsRoute, "/api/brand-briefs">
+  | RouteSchema<typeof byokRoute, "/api/byok">
+  | RouteSchema<typeof generationClearanceRoute, "/api/turnstile/generation">
+  | RouteSchema<typeof generationTasksRoute, "/api/generation-tasks">
+  | RouteSchema<typeof checkoutRoute, "/api/checkout">
+  | RouteSchema<typeof devRoute, "/api/dev">
+  | RouteSchema<typeof ordersRoute, "/api/orders">
+  | RouteSchema<typeof pricingTariffsRoute, "/api/pricing-tariffs">
+  | RouteSchema<typeof webhooksRoute, "/api/webhooks">
+  | RouteSchema<typeof userRoute, "/api/user">
+  | RouteSchema<typeof feedbackRoute, "/api/feedback">
+  | RouteSchema<typeof profilesRoute, "/api/profiles">
+  | RouteSchema<typeof exploreRoute, "/api/explore">
+  | RouteSchema<typeof registrationAttributionRoute, "/api/registration-attribution">
+  | RouteSchema<typeof signupRewardsRoute, "/api/signup-rewards">
+  | RouteSchema<typeof adminShowcaseRoute, "/api/admin/showcase">
+  | RouteSchema<typeof adminRoute, "/api/admin">
+  | RouteSchema<typeof assetsRoute, "/api/assets">
+  | RouteSchema<typeof moodboardsRoute, "/api/moodboards">
+  | RouteSchema<typeof ttsRoute, "/api/tts">
+  | RouteSchema<typeof agentRoute, "/api/agent">;
+
+type PathsOf<Schema> = Schema extends unknown ? keyof Schema : never;
+type SamePaths<Left, Right> = [Left] extends [Right]
+  ? [Right] extends [Left]
+    ? true
+    : never
+  : never;
+
+const pathsMatchRoutes: SamePaths<
+  PathsOf<
+    typeof routedApp extends HonoBase<infer _Env, infer Schema, infer _Base> ? Schema : never
+  >,
+  PathsOf<AppSchema>
+> = true;
+void pathsMatchRoutes;
+
+const app: Hono<BlankEnv, AppSchema, "/"> = routedApp;
+
 /**
- * Export the app type for frontend type inference
- * This is the key to end-to-end type safety
+ * Frontend types come from here. Routes are named one by one above because an
+ * inferred type outgrows the compiler limit as models are added.
  */
 export type AppType = typeof app;
 
