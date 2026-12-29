@@ -28,3 +28,23 @@ it("names every tool it offers", () => {
     .join("\n");
   for (const { name } of flowToolDefinitions) expect(system).toContain(name);
 });
+
+it("separates free cuts from paid narration and handles timing and failures", () => {
+  const prompt = buildFlowSystemBlocks()
+    .map(({ text }) => text)
+    .join("\n");
+  expect(prompt).not.toContain("cannot generate audio");
+  for (const rule of [
+    "cannot hear sound",
+    "Export in the film editor",
+    "selectedShot",
+    "A cut alone adds neither",
+    "4 Chinese characters or 2.5 English words",
+    "0.4 s",
+    "Never exceed sourceSeconds",
+    "only edit_film",
+    "only that line again",
+    "Never state prices",
+  ])
+    expect(prompt).toContain(rule);
+});

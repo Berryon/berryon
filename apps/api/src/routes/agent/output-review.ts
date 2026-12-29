@@ -73,6 +73,7 @@ export function actionEvidence(
       segment.action.toolCallId &&
       !segment.action.taskId &&
       segment.action.type !== "edit_media" &&
+      segment.action.type !== "request_film_audio" &&
       !GENERATION_TOOL_NAMES.has(segment.action.type)
     ) {
       const { toolCallId, type: action, status } = segment.action;
@@ -174,10 +175,14 @@ function reviewFailureReason(error: unknown) {
   return "request_failed";
 }
 
-const GENERATION_CLAIM = /generat|render|^run|edit_media|video_edit|decompose|create_character/i;
+const GENERATION_CLAIM =
+  /generat|render|^run|edit_media|request_film_audio|^(?:voiceover|music|narration|audio)$|video_edit|decompose|create_character/i;
 
 function hasFlowEdit(evidence: readonly ActionEvidence[]): boolean {
-  return evidence.some((item) => item.action === "edit_flow" && item.status === "success");
+  return evidence.some(
+    (item) =>
+      (item.action === "edit_flow" || item.action === "edit_film") && item.status === "success",
+  );
 }
 
 function describesFlowEdit(action: string, evidence: readonly ActionEvidence[]): boolean {

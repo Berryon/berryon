@@ -6,11 +6,13 @@ import {
 import { handleReadCanvas } from "./canvas-harness";
 import {
   flowToolDefinitions,
+  handleEditFilm,
   handleEditFlow,
   handleEditMedia,
   handleInspectMedia,
   handleListModels,
   handleReadFlow,
+  handleRequestFilmAudio,
   handleRunNodes,
 } from "./flow-tools";
 import { handleInspectImage } from "./image-inspection";
@@ -57,6 +59,8 @@ const handlersByName: Record<string, AgentToolHandler> = {
   read_flow: handleReadFlow,
   inspect_media: handleInspectMedia,
   list_models: handleListModels,
+  edit_film: handleEditFilm,
+  request_film_audio: handleRequestFilmAudio,
   edit_flow: handleEditFlow,
   edit_media: handleEditMedia,
   run_nodes: handleRunNodes,

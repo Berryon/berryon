@@ -95,6 +95,8 @@ describe("agent tool registry contract", () => {
       "edit_flow",
       "run_nodes",
       "edit_media",
+      "edit_film",
+      "request_film_audio",
     ]);
     expect(agentToolDefinitions.map((tool) => tool.name)).toEqual([
       "web_search",
