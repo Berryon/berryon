@@ -136,6 +136,20 @@ test("while running, only unstarted steps are queued; a failed step shows Failed
   assert.match(text("Node c"), /Queued/);
 });
 
+test("a server rerun shows its own progress instead of the previous failure", () => {
+  const phases = { a: "admitted", b: "prepared", c: "waiting" };
+  const { view } = mount({
+    document: ["a", "b", "c"].reduce((doc, id) => withRun(doc, id), fixture()),
+    execution: { ...RUNNING, activeNodeIds: [] },
+    serverRun: {
+      status: "active",
+      steps: Object.entries(phases).map(([nodeId, phase]) => ({ nodeId, phase })),
+    },
+  });
+  assert.equal(view.queryByText("Failed"), null);
+  assert.equal(view.getAllByText("Queued").length, 2);
+});
+
 test("an idle dialog still closes through Cancel", () => {
   const { calls, view } = mount({ execution: undefined });
   fireEvent.click(view.getByRole("button", { name: "Cancel" }));
