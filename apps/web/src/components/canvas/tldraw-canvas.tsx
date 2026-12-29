@@ -693,8 +693,8 @@ export function TldrawCanvas({
     if (isRevalidatingCacheRef.current) return;
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     autoSaveTimerRef.current = setTimeout(() => {
-      if (!isRevalidatingCacheRef.current && saveQueueRef.current.isDirty()) {
-        void performSave(false);
+      if (!isRevalidatingCacheRef.current && saveQueueRef.current.needsAutoSave()) {
+        void performSave(false, undefined, true);
       }
     }, AUTO_SAVE_DELAY);
   }, [performSave]);

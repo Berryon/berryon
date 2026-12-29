@@ -24,9 +24,14 @@ test("canvas saves serialize snapshots and an old completion leaves newer edits 
   });
   await Promise.resolve();
   queue.markDirty();
+  assert.equal(queue.needsAutoSave(), true, "an in-flight write cannot include a later edit");
   const two = queue.save(async () => {
     starts.push(2);
   });
+  assert.equal(queue.needsAutoSave(), false, "the waiting save will capture this edit");
+  const otherProject = createCanvasSaveQueue();
+  otherProject.markDirty();
+  assert.equal(otherProject.needsAutoSave(), true, "a pending save only covers its own project");
   assert.deepEqual(starts, [1]);
   first.resolve();
   await one;
@@ -497,6 +502,7 @@ function mountTldrawCanvasForSaveTests(options: {
     | undefined;
   const toasts: Array<{ kind: string; message: unknown; options?: Record<string, unknown> }> = [];
   const queue = createCanvasSaveQueue();
+  let autoSave: (() => void) | undefined;
 
   const editor = {
     user: { updateUserPreferences: noop },
@@ -641,8 +647,13 @@ function mountTldrawCanvasForSaveTests(options: {
         removeEventListener: noop,
         innerWidth: options.width ?? 1440,
       },
-      setTimeout: () => 1,
-      clearTimeout: noop,
+      setTimeout: (callback: () => void) => {
+        autoSave = callback;
+        return callback;
+      },
+      clearTimeout: (callback: () => void) => {
+        if (callback === autoSave) autoSave = undefined;
+      },
       requestAnimationFrame: () => 1,
       cancelAnimationFrame: noop,
     },
@@ -674,11 +685,105 @@ function mountTldrawCanvasForSaveTests(options: {
       docListener?.({ changes: { added: { [id]: record }, updated: {}, removed: {} } });
     },
     triggerSave: () => saveRequestHandler?.("req-1", false),
+    flushAutoSave: () => {
+      assert.ok(autoSave);
+      const callback = autoSave;
+      autoSave = undefined;
+      callback();
+    },
     getSnapshot: () => currentSnapshot,
     isDirty: () => queue.isDirty(),
     toasts,
   };
 }
+
+test("offline autosaves capture the latest edits once, including edits during reconnect", async () => {
+  const first = deferred();
+  const second = deferred();
+  const saves: Record<string, unknown>[] = [];
+  const canvas = mountTldrawCanvasForSaveTests({
+    initialSnapshot: { document: { schema: {}, store: {} }, session: {} },
+    onSave: async (payload) => {
+      saves.push(payload);
+      if (saves.length === 1) await first.promise;
+      if (saves.length === 2) await second.promise;
+      return { canvasRevision: 4 + saves.length };
+    },
+  });
+  canvas.render({ canvasRevision: 4 });
+  canvas.mount(4);
+  const edit = (index: number) => {
+    const id = `shape:${index}`;
+    canvas.addShape(id, { id, typeName: "shape" });
+    canvas.flushAutoSave();
+  };
+  edit(0);
+  await Promise.resolve();
+  for (let i = 1; i < 12; i++) edit(i);
+  assert.equal(saves.length, 1);
+  first.resolve();
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(saves.length, 2);
+  assert.equal(canvas.isDirty(), true);
+  edit(12);
+  second.resolve();
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.deepEqual(
+    saves.map((save) => save.baseRevision),
+    [4, 5, 6],
+  );
+  const added = saves.map((save) => Object.keys((save.delta as { added: object }).added));
+  assert.deepEqual(
+    added.map((ids) => ids.length),
+    [1, 11, 1],
+  );
+  assert.deepEqual(
+    added.flat(),
+    Array.from({ length: 13 }, (_, i) => `shape:${i}`),
+  );
+  assert.equal(canvas.isDirty(), false);
+});
+
+test("a rejected reconnect stays dirty without replaying every timer or blocking manual retry", async () => {
+  const first = deferred();
+  const saves: Record<string, unknown>[] = [];
+  const canvas = mountTldrawCanvasForSaveTests({
+    initialSnapshot: { document: { schema: {}, store: {} }, session: {} },
+    onSave: async (payload) => {
+      saves.push(payload);
+      if (saves.length === 1) {
+        await first.promise;
+        throw new Error("response lost");
+      }
+      if (saves.length === 2) {
+        throw Object.assign(new Error("conflict"), { code: "CANVAS_REVISION_CONFLICT" });
+      }
+      return { canvasRevision: 5 };
+    },
+  });
+  canvas.render({ canvasRevision: 4 });
+  canvas.mount(4);
+  for (let i = 0; i < 5; i++) {
+    const id = `shape:${i}`;
+    canvas.addShape(id, { id, typeName: "shape" });
+    canvas.flushAutoSave();
+    await Promise.resolve();
+  }
+  first.resolve();
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.deepEqual(
+    saves.map((save) => save.baseRevision),
+    [4, 4],
+  );
+  assert.equal(canvas.isDirty(), true);
+  assert.ok(canvas.toasts.some((toast) => toast.message === "page.saveConflict"));
+  canvas.triggerSave();
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(saves.length, 3);
+  assert.equal(saves[2].baseRevision, 4);
+  assert.deepEqual(saves[2].document, canvas.getSnapshot().document);
+  assert.equal(canvas.isDirty(), false);
+});
 
 test("only existing narrow self-hosted canvases without a pending draft start collapsed", () => {
   const snapshot = { document: { schema: {}, store: {} }, session: {} };
