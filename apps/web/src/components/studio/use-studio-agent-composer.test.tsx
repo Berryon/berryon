@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test, { after, afterEach } from "node:test";
+import { installDesktopAccount, signedInAccount } from "@/lib/desktop-account-test-harness";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 import { projects } from "@/locales/en/projects";
 
@@ -133,4 +134,26 @@ test("leaving before the project exists keeps no draft and does not hijack navig
   await act(async () => gate.resolve());
   assert.deepEqual(submitted, []);
   assert.equal(readPendingGenerationDraft("project-1"), null);
+});
+
+test("after Skip, Agent offers both sources before a project is created", async () => {
+  const desktop = installDesktopAccount(signedInAccount);
+  desktop.publish({ ...signedInAccount, aiSource: null });
+  try {
+    const view = renderDock({ ownerId: "owner" });
+    await waitFor(() => assert.equal(view.getByTestId("owner").textContent, "owner"));
+    const start = () =>
+      act(async () => {
+        fireEvent.click(view.getByRole("button", { name: "Start on canvas" }));
+      });
+    await start();
+    assert.equal(createRequests().length, 0);
+    assert.deepEqual(submitted, []);
+    act(() => desktop.publish(signedInAccount));
+    await start();
+    await waitFor(() => assert.equal(createRequests().length, 1));
+  } finally {
+    cleanup();
+    desktop.remove();
+  }
 });

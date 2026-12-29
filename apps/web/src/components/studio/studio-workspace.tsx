@@ -37,13 +37,15 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { ApiError, quietApi, unwrap } from "@/lib/api";
+import { explainAiNeed, offerAiSource } from "@/lib/api-keys";
 import {
   accountRequest,
   getCurrentUserId,
   useConfirmedUserId,
   useSession,
 } from "@/lib/auth-client";
-import { billingEnabled } from "@/lib/billing-display";
+import { useBillingEnabled } from "@/lib/billing-display";
+import { isDesktopCloud } from "@/lib/desktop-account";
 import { downloadFile, downloadFilesAsZip } from "@/lib/download-utils";
 import { submitGenerationCommand } from "@/lib/generation-command-headers";
 import { refreshWebPricingTariffs, useQuoteRuntime } from "@/lib/pricing-tariffs-client";
@@ -83,9 +85,7 @@ import {
   createStudioSubmissionTracker,
   DEFAULT_LONG_IMAGE_OPTIONS,
   DEFAULT_MIDJOURNEY_OPTIONS,
-  DEFAULT_STUDIO_IMAGE_MODEL_ID,
-  DEFAULT_STUDIO_KIND,
-  DEFAULT_STUDIO_VIDEO_MODEL_ID,
+  getStudioDefaults,
   getStudioImageModel,
   getStudioVideoModel,
   listStudioImageModels,
@@ -117,6 +117,7 @@ import {
   reconcileVideoClipsForModel,
 } from "./studio-reference-reconcile";
 import {
+  getStudioRemixKind,
   keepUploadedReferences,
   resolveStudioRemix,
   type StudioComposerState,
@@ -205,6 +206,7 @@ export function StudioWorkspace({
   const openRecharge = useRechargeStore((state) => state.open);
   const availableVideoModels = useAvailableVideoModels();
   const quoteRuntime = useQuoteRuntime();
+  const billingEnabled = useBillingEnabled();
 
   useEffect(() => {
     void i18n.loadNamespaces(["canvas"]);
@@ -288,14 +290,16 @@ export function StudioWorkspace({
   );
 
   const initialDraft = useMemo(() => readStudioDraft(), []);
-  const [kind, setKind] = useState<StudioMediaKind>(initialDraft?.kind ?? DEFAULT_STUDIO_KIND);
+  const [initialDefaults] = useState(() => getStudioDefaults());
+  const composerTouchedRef = useRef(initialDraft !== null);
+  const [kind, setKind] = useState<StudioMediaKind>(initialDraft?.kind ?? initialDefaults.kind);
   const [agentMode, setAgentMode] = useState(false);
   const [prompt, setPrompt] = useState(initialDraft?.prompt ?? "");
   const [videoModelId, setVideoModelId] = useState<string>(
-    initialDraft?.videoModelId ?? DEFAULT_STUDIO_VIDEO_MODEL_ID,
+    initialDraft?.videoModelId ?? initialDefaults.videoModelId,
   );
   const [imageModelId, setImageModelId] = useState<string>(
-    initialDraft?.imageModelId ?? DEFAULT_STUDIO_IMAGE_MODEL_ID,
+    initialDraft?.imageModelId ?? initialDefaults.imageModelId,
   );
 
   const activeVideoAvailable = useMemo(
@@ -959,7 +963,7 @@ export function StudioWorkspace({
           : `Previous video model paused — switched to ${videoModels[0].shortName}`,
       );
     }
-  }, [videoModels, activeVideoAvailable, handleSelectVideoModel, isZh]);
+  }, [videoModels, activeVideoAvailable, handleSelectVideoModel, isZh, billingEnabled]);
 
   useEffect(() => {
     if (imageModels.length > 0 && !activeImageAvailable) {
@@ -970,7 +974,28 @@ export function StudioWorkspace({
           : `Previous image model paused — switched to ${imageModels[0].shortName}`,
       );
     }
-  }, [imageModels, activeImageAvailable, handleSelectImageModel, isZh]);
+  }, [imageModels, activeImageAvailable, handleSelectImageModel, isZh, billingEnabled]);
+
+  const defaultsBillingRef = useRef(billingEnabled);
+  useEffect(() => {
+    if (defaultsBillingRef.current === billingEnabled) return;
+    defaultsBillingRef.current = billingEnabled;
+    setRequoteState(null);
+    if (composerTouchedRef.current) return;
+    const defaults = getStudioDefaults(billingEnabled, videoModels, imageModels);
+    setKind(defaults.kind);
+    handleSelectVideoModel(defaults.videoModelId);
+    handleSelectImageModel(defaults.imageModelId);
+    const video = videoModelRef.current;
+    setVideoComposerMode(resolveDefaultVideoComposerMode(video));
+    setVideoAspectRatio(video.defaultRatio);
+    setVideoDuration(video.defaultDuration);
+    setVideoResolution(video.defaultResolution);
+    const image = imageModelRef.current;
+    setImageAspectRatio(image.defaultRatio);
+    setImageSize(image.defaultSize);
+    setImageQuality(image.defaultQuality);
+  }, [billingEnabled, videoModels, imageModels, handleSelectVideoModel, handleSelectImageModel]);
 
   const handleImageSizeChange = useCallback(
     (nextSize: ImageSize) => {
@@ -1151,6 +1176,7 @@ export function StudioWorkspace({
       uploadedRefImageUrls,
       activeReferenceImages.length,
       activeReferenceFileIssue,
+      billingEnabled,
       quoteRuntime,
     ],
   );
@@ -1858,6 +1884,7 @@ export function StudioWorkspace({
       setShowAuthGate(true);
       return;
     }
+    if (offerAiSource()) return;
     const storeUserAtStart = getCurrentUserId();
     const ownerSignal = getStudioOwnerSignal(ownerAtStart);
 
@@ -1972,6 +1999,13 @@ export function StudioWorkspace({
       ) {
         return;
       }
+      const need = explainAiNeed(error);
+      if (need) {
+        if (idempotencyKey && need !== "cloudUnreachable") {
+          submissionTrackerRef.current.finish(identity, idempotencyKey);
+        }
+        return;
+      }
       if (error instanceof ApiError && (error.status === 401 || error.code === "UNAUTHORIZED")) {
         if (idempotencyKey) {
           submissionTrackerRef.current.finish(identity, idempotencyKey);
@@ -2043,6 +2077,7 @@ export function StudioWorkspace({
     isStudioOwnerLive,
     persistCurrentDraft,
     activeRequote,
+    billingEnabled,
     kind,
     resolveStudioAccountRequest,
     isZh,
@@ -2093,6 +2128,7 @@ export function StudioWorkspace({
   };
 
   const applyComposer = (next: StudioComposerState) => {
+    composerTouchedRef.current = true;
     handleModeChange(next.kind);
     setPrompt(next.prompt);
     setRequoteState(null);
@@ -2419,6 +2455,7 @@ export function StudioWorkspace({
         return;
       }
 
+      composerTouchedRef.current = true;
       const switched = !currentAvailable || targetModel.id !== currentAvailable.id;
       handleModeChange("video");
       if (switched) {
@@ -2521,6 +2558,7 @@ export function StudioWorkspace({
       const ownerSignal = getStudioOwnerSignal(ownerAtStart);
       const target = task.results?.[mediaIndex] ?? task.results?.[0];
       if (target?.mediaType !== "image" || busyTasksRef.current.has(task.id)) return;
+      if (offerAiSource()) return;
       const identity = `upscale:${task.id}:${target.mediaId}:x2`;
       let idempotencyKey: string | undefined;
       markTaskBusy(task.id, true);
@@ -2598,6 +2636,13 @@ export function StudioWorkspace({
         ) {
           return;
         }
+        const need = explainAiNeed(error);
+        if (need) {
+          if (idempotencyKey && need !== "cloudUnreachable") {
+            submissionTrackerRef.current.finish(identity, idempotencyKey);
+          }
+          return;
+        }
         if (
           error instanceof ApiError &&
           idempotencyKey &&
@@ -2634,6 +2679,7 @@ export function StudioWorkspace({
       getStudioOwnerSignal,
       isStudioOwnerLive,
       getUpscaleQuoteMicroUsd,
+      billingEnabled,
       quoteRuntime,
       markTaskBusy,
       resolveStudioAccountRequest,
@@ -2792,13 +2838,40 @@ export function StudioWorkspace({
     ],
   );
 
+  const hasComposerMedia = Boolean(
+    startFrame ||
+      endFrame ||
+      videoReferenceImages.length ||
+      imageReferenceImages.length ||
+      referenceVideos.length ||
+      referenceAudios.length,
+  );
+  const reviewPriceRef = useRef((_task: StudioTask): boolean => false);
+  reviewPriceRef.current = (task) => {
+    if (getStudioRemixKind(task) !== "composer") return false;
+    const message = i18n.t("common:errors.priceChanged");
+    if (prompt.trim() || hasComposerMedia) {
+      toast.info(message, {
+        action: {
+          label: isZh ? "填入参数" : "Load settings",
+          onClick: () => handleRemix(task),
+        },
+      });
+      return true;
+    }
+    handleRemix(task);
+    toast.info(message);
+    return true;
+  };
+
   const handleRetry = useCallback(
-    async (taskId: string) => {
+    async (task: StudioTask) => {
+      const taskId = task.id;
       const ownerAtStart = confirmedUserId ?? userId;
       if (!ownerAtStart) return;
       const storeUserAtStart = getCurrentUserId();
       const ownerSignal = getStudioOwnerSignal(ownerAtStart);
-      if (busyTasksRef.current.has(taskId)) return;
+      if (busyTasksRef.current.has(taskId) || offerAiSource()) return;
       const retryRequestId = crypto.randomUUID();
       markTaskBusy(taskId, true);
       try {
@@ -2821,6 +2894,9 @@ export function StudioWorkspace({
         ) {
           return;
         }
+        if (explainAiNeed(error)) return;
+        const priceChanged = error instanceof ApiError && error.code === "QUOTE_CHANGED";
+        if (priceChanged && isDesktopCloud() && reviewPriceRef.current(task)) return;
         if (error instanceof ApiError && error.code === "INSUFFICIENT_BALANCE") {
           toast.error(isZh ? "余额不足，请先充值" : "Insufficient balance");
           openRecharge();
@@ -2890,6 +2966,9 @@ export function StudioWorkspace({
     ],
   );
 
+  const markComposerTouched = () => {
+    composerTouchedRef.current = true;
+  };
   const agentComposer = useStudioAgentComposer({
     prompt,
     ownerId: userId,
@@ -2907,6 +2986,7 @@ export function StudioWorkspace({
   );
 
   const applyStarter = (starter: StudioStarter) => {
+    composerTouchedRef.current = true;
     if (starter.kind === "video") {
       const matched = videoModels.find((model) => model.id === starter.modelId);
       if (matched) handleSelectVideoModel(matched.id);
@@ -3007,7 +3087,7 @@ export function StudioWorkspace({
                       onAnimateImage={handleAnimateImage}
                       onDownload={(item, index = 0) => void handleDownload(item, index)}
                       onCancel={(id) => void handleCancel(id)}
-                      onRetry={(id) => void handleRetry(id)}
+                      onRetry={(item) => void handleRetry(item)}
                       onDelete={(id) => setPendingDeleteTaskId(id)}
                     />
                   ))}
@@ -3046,109 +3126,116 @@ export function StudioWorkspace({
         )}
       </div>
 
-      {agentMode ? (
-        <StudioAgentDock
-          locale={locale}
-          modes={modes}
-          onModeChange={handleModeChange}
-          prompt={prompt}
-          onPromptChange={setPrompt}
-          composer={agentComposer}
-          keyMissing={keyAccess?.chat === false}
-        />
-      ) : (
-        <StudioComposerDock
-          locale={locale}
-          kind={kind}
-          modes={modes}
-          onModeChange={handleModeChange}
-          keyNotice={keyNotice}
-          lockedModels={keyAccess?.lockedModels}
-          prompt={prompt}
-          onPromptChange={setPrompt}
-          videoModels={videoModels}
-          imageModels={imageModels}
-          videoModel={videoModel}
-          onSelectVideoModel={handleSelectVideoModel}
-          imageModel={imageModel}
-          onSelectImageModel={handleSelectImageModel}
-          videoComposerMode={videoComposerMode}
-          onVideoComposerModeChange={handleVideoComposerModeChange}
-          videoAspectRatio={videoAspectRatio}
-          onVideoAspectRatioChange={setVideoAspectRatio}
-          videoDuration={videoDuration}
-          onVideoDurationChange={setVideoDuration}
-          videoResolution={videoResolution}
-          onVideoResolutionChange={setVideoResolution}
-          videoAudio={videoAudio}
-          onVideoAudioChange={setVideoAudio}
-          startFrame={startFrame}
-          endFrame={endFrame}
-          onPickStartFrame={(file) => void handlePickStartFrame(file)}
-          onRemoveStartFrame={handleRemoveStartFrame}
-          onRetryStartFrame={handleRetryStartFrame}
-          onPickEndFrame={(file) => void handlePickEndFrame(file)}
-          onRemoveEndFrame={handleRemoveEndFrame}
-          onRetryEndFrame={handleRetryEndFrame}
-          onSwapFrames={handleSwapFrames}
-          imageAspectRatio={imageAspectRatio}
-          onImageAspectRatioChange={handleImageAspectRatioChange}
-          imageSize={effectiveImageSize}
-          onImageSizeChange={handleImageSizeChange}
-          imageQuality={imageQuality}
-          onImageQualityChange={setImageQuality}
-          imageCount={imageCount}
-          onImageCountChange={setImageCount}
-          imageBackground={imageBackground}
-          onImageBackgroundChange={setImageBackground}
-          imageWidth={imageWidth}
-          imageHeight={imageHeight}
-          onImageDimensionsChange={(w, h) => {
-            setImageWidth(w);
-            setImageHeight(h);
-          }}
-          midjourneyOptions={midjourneyOptions}
-          onMidjourneyOptionsChange={(next) =>
-            setMidjourneyOptions(sanitizeMidjourneyOptions(imageModel, next))
-          }
-          longImageOptions={longImageOptions}
-          onLongImageOptionsChange={handleLongImageOptionsChange}
-          referenceImages={activeReferenceImages}
-          onPickReferenceImage={(files) => void handlePickReferenceImages(files)}
-          onRemoveReferenceImage={handleRemoveReferenceImage}
-          onRetryReferenceImage={handleRetryReferenceImage}
-          referenceVideos={referenceVideos}
-          onPickReferenceVideos={(files) => void handlePickReferenceMedia(files, "video")}
-          onRemoveReferenceVideo={handleRemoveReferenceVideo}
-          onRetryReferenceVideo={handleRetryReferenceVideo}
-          referenceAudios={referenceAudios}
-          onPickReferenceAudios={(files) => void handlePickReferenceMedia(files, "audio")}
-          onRemoveReferenceAudio={handleRemoveReferenceAudio}
-          onRetryReferenceAudio={handleRetryReferenceAudio}
-          historyImages={historyImages}
-          hasMoreHistory={Boolean(history.hasNextPage)}
-          loadingMoreHistory={history.isFetchingNextPage}
-          onLoadMoreHistory={handleLoadMoreHistory}
-          onPickHistoryReferenceImages={handlePickHistoryReferenceImages}
-          onPickHistoryStartFrame={handlePickHistoryStartFrame}
-          onPickHistoryEndFrame={handlePickHistoryEndFrame}
-          videoReferenceCountForQuote={composition.videoReferenceCountForQuote}
-          referenceVideoSecondsForQuote={composition.referenceVideoSecondsForQuote}
-          quoteMicroUsd={composition.quoteMicroUsd}
-          requote={activeRequote}
-          quoteRuntime={quoteRuntime}
-          blockingMessage={composition.blockingIssue?.[locale] ?? null}
-          showBlockingHint={showBlockingHint}
-          promptMaxChars={composition.promptMaxChars}
-          measuredPromptLength={composition.measuredPromptLength}
-          isUploading={isUploadingMedia}
-          billingEnabled={billingEnabled}
-          onRefreshPrice={() => void refreshWebPricingTariffs({ force: true })}
-          submitting={submitting}
-          isAuthenticated={isAuthenticated}
-          onSubmit={() => void handleSubmit()}
-        />
-      )}
+      <div
+        className="contents"
+        onChangeCapture={markComposerTouched}
+        onClickCapture={markComposerTouched}
+        onDropCapture={markComposerTouched}
+      >
+        {agentMode ? (
+          <StudioAgentDock
+            locale={locale}
+            modes={modes}
+            onModeChange={handleModeChange}
+            prompt={prompt}
+            onPromptChange={setPrompt}
+            composer={agentComposer}
+            keyMissing={keyAccess?.chat === false}
+          />
+        ) : (
+          <StudioComposerDock
+            locale={locale}
+            kind={kind}
+            modes={modes}
+            onModeChange={handleModeChange}
+            keyNotice={keyNotice}
+            lockedModels={keyAccess?.lockedModels}
+            prompt={prompt}
+            onPromptChange={setPrompt}
+            videoModels={videoModels}
+            imageModels={imageModels}
+            videoModel={videoModel}
+            onSelectVideoModel={handleSelectVideoModel}
+            imageModel={imageModel}
+            onSelectImageModel={handleSelectImageModel}
+            videoComposerMode={videoComposerMode}
+            onVideoComposerModeChange={handleVideoComposerModeChange}
+            videoAspectRatio={videoAspectRatio}
+            onVideoAspectRatioChange={setVideoAspectRatio}
+            videoDuration={videoDuration}
+            onVideoDurationChange={setVideoDuration}
+            videoResolution={videoResolution}
+            onVideoResolutionChange={setVideoResolution}
+            videoAudio={videoAudio}
+            onVideoAudioChange={setVideoAudio}
+            startFrame={startFrame}
+            endFrame={endFrame}
+            onPickStartFrame={(file) => void handlePickStartFrame(file)}
+            onRemoveStartFrame={handleRemoveStartFrame}
+            onRetryStartFrame={handleRetryStartFrame}
+            onPickEndFrame={(file) => void handlePickEndFrame(file)}
+            onRemoveEndFrame={handleRemoveEndFrame}
+            onRetryEndFrame={handleRetryEndFrame}
+            onSwapFrames={handleSwapFrames}
+            imageAspectRatio={imageAspectRatio}
+            onImageAspectRatioChange={handleImageAspectRatioChange}
+            imageSize={effectiveImageSize}
+            onImageSizeChange={handleImageSizeChange}
+            imageQuality={imageQuality}
+            onImageQualityChange={setImageQuality}
+            imageCount={imageCount}
+            onImageCountChange={setImageCount}
+            imageBackground={imageBackground}
+            onImageBackgroundChange={setImageBackground}
+            imageWidth={imageWidth}
+            imageHeight={imageHeight}
+            onImageDimensionsChange={(w, h) => {
+              setImageWidth(w);
+              setImageHeight(h);
+            }}
+            midjourneyOptions={midjourneyOptions}
+            onMidjourneyOptionsChange={(next) =>
+              setMidjourneyOptions(sanitizeMidjourneyOptions(imageModel, next))
+            }
+            longImageOptions={longImageOptions}
+            onLongImageOptionsChange={handleLongImageOptionsChange}
+            referenceImages={activeReferenceImages}
+            onPickReferenceImage={(files) => void handlePickReferenceImages(files)}
+            onRemoveReferenceImage={handleRemoveReferenceImage}
+            onRetryReferenceImage={handleRetryReferenceImage}
+            referenceVideos={referenceVideos}
+            onPickReferenceVideos={(files) => void handlePickReferenceMedia(files, "video")}
+            onRemoveReferenceVideo={handleRemoveReferenceVideo}
+            onRetryReferenceVideo={handleRetryReferenceVideo}
+            referenceAudios={referenceAudios}
+            onPickReferenceAudios={(files) => void handlePickReferenceMedia(files, "audio")}
+            onRemoveReferenceAudio={handleRemoveReferenceAudio}
+            onRetryReferenceAudio={handleRetryReferenceAudio}
+            historyImages={historyImages}
+            hasMoreHistory={Boolean(history.hasNextPage)}
+            loadingMoreHistory={history.isFetchingNextPage}
+            onLoadMoreHistory={handleLoadMoreHistory}
+            onPickHistoryReferenceImages={handlePickHistoryReferenceImages}
+            onPickHistoryStartFrame={handlePickHistoryStartFrame}
+            onPickHistoryEndFrame={handlePickHistoryEndFrame}
+            videoReferenceCountForQuote={composition.videoReferenceCountForQuote}
+            referenceVideoSecondsForQuote={composition.referenceVideoSecondsForQuote}
+            quoteMicroUsd={composition.quoteMicroUsd}
+            requote={activeRequote}
+            quoteRuntime={quoteRuntime}
+            blockingMessage={composition.blockingIssue?.[locale] ?? null}
+            showBlockingHint={showBlockingHint}
+            promptMaxChars={composition.promptMaxChars}
+            measuredPromptLength={composition.measuredPromptLength}
+            isUploading={isUploadingMedia}
+            billingEnabled={billingEnabled}
+            onRefreshPrice={() => void refreshWebPricingTariffs({ force: true })}
+            submitting={submitting}
+            isAuthenticated={isAuthenticated}
+            onSubmit={() => void handleSubmit()}
+          />
+        )}
+      </div>
 
       <StudioDetailDialog
         key={selectedTask ? `${selectedTask.id}:${selectedDetail?.index ?? 0}` : "closed"}

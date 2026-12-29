@@ -293,3 +293,29 @@ test("the desktop app loads Cloud tariffs, and asks again while none have arrive
     desktop.remove();
   }
 });
+
+test("leaving Cloud drops its catalog so personal keys see every model again", async () => {
+  env.VITE_SELF_HOST_MODE = true;
+  const desktop = installDesktopAccount(signedInAccount);
+  try {
+    desktop.publish(signedInAccount);
+    let answer!: (response: Response) => void;
+    const body = { success: true, data: { tariffs: sampleSnapshot } };
+    await refreshWebPricingTariffs({ fetchImpl: async () => Response.json(body) });
+    assert.ok(getActivePricingTariffs());
+    const late = refreshWebPricingTariffs({
+      force: true,
+      fetchImpl: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
+    desktop.publish({ ...signedInAccount, aiSource: "byok" });
+    assert.equal(getActivePricingTariffs(), null);
+    answer(Response.json(body));
+    await late;
+    assert.equal(getActivePricingTariffs(), null);
+  } finally {
+    desktop.remove();
+  }
+});

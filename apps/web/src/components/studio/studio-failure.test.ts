@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { env } from "@/env";
 import { describeStudioFailure } from "./studio-failure";
 
 const failed = { status: "failed", errorCode: null } as const;
@@ -22,4 +23,23 @@ test("a self-hosted safety rejection is told apart from a general failure", () =
     describeStudioFailure(blocked, "en", false),
     describeStudioFailure(failed, "en", false),
   );
+});
+
+test("in the desktop app the task's payer decides whether a refund is mentioned", () => {
+  const selfHost = env.VITE_SELF_HOST_MODE;
+  env.VITE_SELF_HOST_MODE = true;
+  try {
+    assert.match(describeStudioFailure({ ...failed, provider: "desktop_cloud" }, "en"), /refunded/);
+    assert.doesNotMatch(describeStudioFailure({ ...failed, provider: "fal" }, "en"), /refund/);
+  } finally {
+    env.VITE_SELF_HOST_MODE = selfHost;
+  }
+});
+
+test("Cloud problems name their cause instead of a general failure", () => {
+  const reason = (errorCode: string) =>
+    describeStudioFailure({ status: "failed", errorCode }, "en");
+  assert.match(reason("CLOUD_BALANCE_EMPTY"), /balance is too low/);
+  assert.match(reason("CLOUD_FEATURE_UNAVAILABLE"), /doesn't support this yet/);
+  assert.match(reason("PRICE_CHANGED"), /price changed/);
 });

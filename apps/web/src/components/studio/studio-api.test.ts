@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { env } from "@/env";
+import { installDesktopAccount, signedInAccount } from "@/lib/desktop-account-test-harness";
+import { installDomTestGlobals } from "@/lib/dom-test-setup";
 import { isReusableBerryonMediaUrl } from "./studio-api";
 
 describe("studio-api", () => {
@@ -36,5 +39,22 @@ describe("studio-api", () => {
     assert.equal(isReusableBerryonMediaUrl(local, false), false);
     assert.equal(isReusableBerryonMediaUrl("blob:http://localhost:8080/a", true), false);
     assert.equal(isReusableBerryonMediaUrl("data:image/png;base64,AAAA", true), false);
+  });
+});
+
+describe("desktop Cloud mode", () => {
+  it("still treats files on this computer as its own media", () => {
+    const dom = installDomTestGlobals();
+    const selfHost = env.VITE_SELF_HOST_MODE;
+    env.VITE_SELF_HOST_MODE = true;
+    const desktop = installDesktopAccount(signedInAccount);
+    desktop.publish(signedInAccount);
+    try {
+      assert.equal(isReusableBerryonMediaUrl("http://127.0.0.1:4310/media/result/0"), true);
+    } finally {
+      desktop.remove();
+      env.VITE_SELF_HOST_MODE = selfHost;
+      dom.restore();
+    }
   });
 });

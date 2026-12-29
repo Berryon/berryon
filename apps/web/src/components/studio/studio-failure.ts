@@ -1,17 +1,21 @@
-import { getApiKeyCopy, getApiKeyNeed } from "@/lib/api-keys";
-import { billingEnabled } from "@/lib/billing-display";
+import { i18n } from "@/i18n";
+import { getApiKeyCopy, getApiKeyNeed, getDesktopAiNeed } from "@/lib/api-keys";
+import { isPaidFromBalance } from "@/lib/billing-mode";
 import { marketingTaskErrorMessage } from "@/site/lib/marketing-task-error";
 import type { StudioTask } from "./studio-api";
 import type { StudioLocale } from "./studio-models";
 
-type FailedTask = Pick<StudioTask, "status" | "errorCode">;
+type FailedTask = Pick<StudioTask, "status" | "errorCode"> & { provider?: string };
 
 export function describeStudioFailure(
   task: FailedTask,
   locale: StudioLocale,
-  billing = billingEnabled,
+  billing = isPaidFromBalance(task),
 ): string {
   const isZh = locale === "zh-CN";
+  const desktopNeed = getDesktopAiNeed(task.errorCode);
+  if (desktopNeed) return getApiKeyCopy(desktopNeed).message;
+  if (task.errorCode === "PRICE_CHANGED") return i18n.t("common:errors.priceChanged");
   if (billing) {
     return marketingTaskErrorMessage(task, {
       failed: isZh

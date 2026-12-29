@@ -75,6 +75,19 @@ export function selectDesktopCloud(state: DesktopAccountStore): boolean {
   return state.account?.aiSource === "cloud";
 }
 
+export function getAiSource(account: DesktopAccountState | null): DesktopAiSource | null {
+  if (!account) return "byok";
+  return account.aiSource ?? (account.required ? null : "byok");
+}
+
+export function selectOwnKeys(state: DesktopAccountStore): boolean {
+  return getAiSource(state.account) === "byok";
+}
+
+export function isAiSourceUnchosen(): boolean {
+  return getAiSource(useDesktopAccountStore.getState().account) === null;
+}
+
 export function isDesktopCloud(): boolean {
   return selectDesktopCloud(useDesktopAccountStore.getState());
 }

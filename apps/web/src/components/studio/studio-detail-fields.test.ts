@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { env } from "@/env";
 import type { StudioImageGeneration, StudioTask, StudioVideoGeneration } from "./studio-api";
 import {
   describeStudioFields,
   describeStudioMedia,
+  formatStudioCharge,
   formatUpscaleLabel,
 } from "./studio-detail-fields";
 import { getStudioVideoModel } from "./studio-models";
@@ -123,5 +125,21 @@ describe("Studio detail fields", () => {
   it("names an upscale by the factor that was used", () => {
     assert.equal(formatUpscaleLabel(4, "zh-CN"), "4× 高清放大");
     assert.equal(formatUpscaleLabel(null, "en"), "Upscale");
+  });
+});
+
+describe("formatStudioCharge", () => {
+  it("shows a desktop cost only for Cloud tasks with a known amount", () => {
+    const selfHost = env.VITE_SELF_HOST_MODE;
+    env.VITE_SELF_HOST_MODE = true;
+    try {
+      const cloud = { provider: "desktop_cloud" };
+      assert.equal(formatStudioCharge(task({}), "en"), null);
+      assert.equal(formatStudioCharge(task(cloud), "en"), "$0.251");
+      const unknown = task({ ...cloud, reservedMicroUsd: 0, chargedMicroUsd: 0 });
+      assert.equal(formatStudioCharge(unknown, "en"), null);
+    } finally {
+      env.VITE_SELF_HOST_MODE = selfHost;
+    }
   });
 });
