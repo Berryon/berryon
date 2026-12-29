@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { apiTestPlan, classifyChanges, discoverWorkspace, typecheckArgs } from "./ci.mjs";
+import {
+  apiTestPlan,
+  classifyChanges,
+  discoverWorkspace,
+  runAllSlices,
+  typecheckArgs,
+} from "./ci.mjs";
 
 const ossWorkspace = {
   rootScripts: {
@@ -264,4 +270,67 @@ test("every TypeScript package exposes the shared typecheck task", () => {
   ]) {
     assert.ok(packages.find((pkg) => pkg.path === path)?.scripts.typecheck, path);
   }
+});
+
+function recordSteps(failing) {
+  const events = [];
+  let running = 0;
+  const step = (name) => async () => {
+    events.push(`start ${name}`);
+    running += 1;
+    step.peak = Math.max(step.peak ?? 0, running);
+    await new Promise((done) => setTimeout(done, 5));
+    running -= 1;
+    events.push(`end ${name}`);
+    if (name === failing) throw new Error(`${name} failed`);
+  };
+  const names = [
+    "staticChecks",
+    "webBuild",
+    "webTests",
+    "unitTests",
+    "databaseTests",
+    "builtWebChecks",
+  ];
+  const steps = Object.fromEntries(names.map((name) => [name, step(name)]));
+  return { events, steps, peak: () => step.peak };
+}
+
+const fullScope = { run_static: true, run_api_db: true, run_web: true, web_build: true };
+
+test("the Web build overlaps typechecks and suites start only after both", async () => {
+  const { events, steps, peak } = recordSteps();
+  await runAllSlices(fullScope, steps);
+  assert.deepEqual(events.slice(0, 2), ["start staticChecks", "start webBuild"]);
+  const ready = Math.max(events.indexOf("end staticChecks"), events.indexOf("end webBuild"));
+  for (const name of ["webTests", "unitTests", "databaseTests", "builtWebChecks"])
+    assert.ok(events.indexOf(`start ${name}`) > ready, `${name} started early`);
+  assert.ok(events.indexOf("start unitTests") > events.indexOf("end webTests"));
+  assert.equal(peak(), 3);
+});
+
+test("a failed check or build starts no suite, and a failed suite still fails the run", async () => {
+  for (const failing of ["staticChecks", "webBuild"]) {
+    const { events, steps } = recordSteps(failing);
+    await assert.rejects(runAllSlices(fullScope, steps), new RegExp(`${failing} failed`));
+    assert.equal(events.filter((event) => event.startsWith("start")).length, 2);
+  }
+  for (const failing of ["webTests", "unitTests", "databaseTests", "builtWebChecks"])
+    await assert.rejects(
+      runAllSlices(fullScope, recordSteps(failing).steps),
+      new RegExp(`${failing} failed`),
+    );
+});
+
+test("only the slices in scope run", async () => {
+  const { events, steps } = recordSteps();
+  await runAllSlices(
+    { run_static: true, run_api_db: true, run_web: false, web_build: false },
+    steps,
+  );
+  assert.deepEqual(events.filter((event) => event.startsWith("start")).sort(), [
+    "start databaseTests",
+    "start staticChecks",
+    "start unitTests",
+  ]);
 });

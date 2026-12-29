@@ -651,51 +651,70 @@ async function runDatabaseSlice(files, scope, workspace, extraEnv = {}) {
   for (const task of tasks) await task();
 }
 
-async function runWebSlice(files, scope, workspace, extraEnv = {}) {
+function runWebTests(files, scope, extraEnv = {}) {
+  const related = scope.global ? [] : files.filter((file) => !DOC_ONLY_FILE.test(file));
+  return runCommand(
+    "web:test",
+    ["--filter", "@repo/web", "test:run", ...(related.length ? ["--related", ...related] : [])],
+    { env: extraEnv },
+  );
+}
+
+function runWebBuild() {
+  return runCommand("web:build", ["--filter", "@repo/web", "build:bundle"], {
+    env: { NODE_ENV: "production" },
+  });
+}
+
+async function runBuiltWebChecks(scope, workspace) {
   const { rootScripts } = workspace;
   const hasRoot = (name) => Object.hasOwn(rootScripts, name);
-
-  const related = scope.global ? [] : files.filter((file) => !DOC_ONLY_FILE.test(file));
-  const tasks = [
-    () =>
-      runCommand(
-        "web:test",
-        ["--filter", "@repo/web", "test:run", ...(related.length ? ["--related", ...related] : [])],
-        { env: extraEnv },
-      ),
-  ];
-  if (scope.web_build) {
-    tasks.push(() =>
-      runCommand("web:build", ["--filter", "@repo/web", "build:bundle"], {
-        env: { NODE_ENV: "production" },
-      }),
+  const postBuild = [];
+  if (scope.web_interactions) {
+    postBuild.push(() =>
+      runCommand("web:interactions", ["--filter", "@repo/web", "test:interactions"]),
     );
   }
-  await runParallel(tasks);
-
-  if (scope.web_build) {
-    const postBuild = [];
-    if (scope.web_interactions) {
-      postBuild.push(() =>
-        runCommand("web:interactions", ["--filter", "@repo/web", "test:interactions"]),
-      );
-    }
-    if (hasRoot("check:domain-artifacts")) {
-      postBuild.push(() => runCommand("check:domain-artifacts", ["check:domain-artifacts"]));
-    }
-    if (scope.hosting_check) {
-      postBuild.push(() =>
-        runCommand("web:check-hosting", [
-          "--filter",
-          "@repo/web",
-          "exec",
-          "node",
-          "scripts/check-hosting.mjs",
-        ]),
-      );
-    }
-    if (postBuild.length) await runParallel(postBuild);
+  if (hasRoot("check:domain-artifacts")) {
+    postBuild.push(() => runCommand("check:domain-artifacts", ["check:domain-artifacts"]));
   }
+  if (scope.hosting_check) {
+    postBuild.push(() =>
+      runCommand("web:check-hosting", [
+        "--filter",
+        "@repo/web",
+        "exec",
+        "node",
+        "scripts/check-hosting.mjs",
+      ]),
+    );
+  }
+  await runParallel(postBuild);
+}
+
+async function runWebSlice(files, scope, workspace) {
+  const tasks = [() => runWebTests(files, scope)];
+  if (scope.web_build) tasks.push(runWebBuild);
+  await runParallel(tasks);
+  if (scope.web_build) await runBuiltWebChecks(scope, workspace);
+}
+
+// At most two heavy suites run at once; built Web checks are a third, light lane.
+export async function runAllSlices(scope, steps) {
+  const first = [];
+  if (scope.run_static) first.push(steps.staticChecks);
+  if (scope.web_build) first.push(steps.webBuild);
+  await runParallel(first);
+
+  const lanes = [
+    async () => {
+      if (scope.run_web) await steps.webTests();
+      if (scope.run_static) await steps.unitTests();
+    },
+  ];
+  if (scope.run_api_db) lanes.push(steps.databaseTests);
+  if (scope.web_build) lanes.push(steps.builtWebChecks);
+  await runParallel(lanes);
 }
 
 async function runReleaseChecks(files, scope, workspace) {
@@ -792,22 +811,16 @@ async function main() {
   } else if (slice === "web") {
     if (scope.run_web) await runWebSlice(files, scope, workspace);
   } else if (slice === "all") {
-    // Keep browser checks behind the bundle and unit suites while database tests run.
-    if (scope.run_static) await runFastChecks(files, scope, workspace, base);
     const bothHeavy = scope.run_api_db && scope.run_web;
-    const heavySlices = [];
-    if (scope.run_api_db) {
-      heavySlices.push(() =>
+    await runAllSlices(scope, {
+      staticChecks: () => runFastChecks(files, scope, workspace, base),
+      webBuild: runWebBuild,
+      webTests: () => runWebTests(files, scope, bothHeavy ? { WEB_TEST_CONCURRENCY: "4" } : {}),
+      unitTests: () => runUnitSuites(files, scope, workspace),
+      databaseTests: () =>
         runDatabaseSlice(files, scope, workspace, bothHeavy ? { API_TEST_WORKERS: "4" } : {}),
-      );
-    }
-    heavySlices.push(async () => {
-      if (scope.run_static) await runUnitSuites(files, scope, workspace);
-      if (scope.run_web) {
-        await runWebSlice(files, scope, workspace, bothHeavy ? { WEB_TEST_CONCURRENCY: "4" } : {});
-      }
+      builtWebChecks: () => runBuiltWebChecks(scope, workspace),
     });
-    await runParallel(heavySlices);
   } else {
     throw new Error(`Unknown slice: ${slice}`);
   }
