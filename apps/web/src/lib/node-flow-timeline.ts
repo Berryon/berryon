@@ -101,6 +101,7 @@ export interface NodeFlowTimelineShotPlan {
    * export). Absent/null for uploaded or pasted voiceovers.
    */
   voiceoverNodeId?: string | null;
+  voiceoverSeconds?: number;
   /** Editable storyboard framing; null when the user has not chosen a size. */
   shotSize: NodeFlowShotSize | null;
   /** Spoken dialogue for the storyboard (distinct from subtitle narration); "" when empty. */
@@ -187,6 +188,7 @@ function persistedOverrides(
   voiceoverUrl: string | null;
   voiceoverName: string | null;
   voiceoverNodeId: string | null;
+  voiceoverSeconds?: number;
   shotSize: NodeFlowShotSize | null;
   dialogue: string;
 } {
@@ -212,6 +214,7 @@ function persistedOverrides(
         : null
       : normalizeMediaName(persisted?.voiceoverName),
     voiceoverNodeId: persisted?.voiceoverNodeId ?? null,
+    voiceoverSeconds: voiceoverNode?.media?.duration,
     shotSize: normalizeShotSize(persisted?.shotSize),
     dialogue: normalizeDialogue(persisted?.dialogue),
   };
@@ -385,6 +388,7 @@ function planShotForNode(document: NodeFlowDocument, node: NodeFlowNode): NodeFl
     voiceoverUrl,
     voiceoverName,
     voiceoverNodeId,
+    voiceoverSeconds,
     shotSize,
     dialogue,
   } = persistedOverrides(document, node.id, sourceDuration);
@@ -405,6 +409,7 @@ function planShotForNode(document: NodeFlowDocument, node: NodeFlowNode): NodeFl
     voiceoverUrl,
     voiceoverName,
     voiceoverNodeId,
+    ...(voiceoverSeconds !== undefined && { voiceoverSeconds }),
     shotSize,
     dialogue,
     width: media?.width ?? latest?.width,
@@ -866,6 +871,7 @@ export function getNodeFlowTimelineSubtitleCues(
   plan: NodeFlowTimelinePlan,
 ): NodeFlowTimelineSubtitleCue[] {
   const cues: NodeFlowTimelineSubtitleCue[] = [];
+  if (plan.captions === false) return cues;
   let shotStart = 0;
   plan.shots.forEach((shot, shotIndex) => {
     const shotDuration = Math.max(0, shot.trimEnd - shot.trimStart);
