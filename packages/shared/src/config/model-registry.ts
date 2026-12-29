@@ -37,6 +37,7 @@ export interface ImageModelConfig {
   maxImages: number;
   supportsN: boolean;
   maxReferenceImages?: number;
+  publicMaxReferenceImages?: number;
   supportedSizes: ImageSize[];
   supportedAspectRatios: AspectRatio[];
   /**
@@ -106,6 +107,7 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
     maxImages: 4,
     supportsN: true,
     maxReferenceImages: 14,
+    publicMaxReferenceImages: 14,
     supportsBackground: true,
     supportedSizes: ["1K", "2K", "4K", "8K"],
     supportedAspectRatios: [
@@ -348,6 +350,75 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
       "5:4",
       "9:16",
       "16:9",
+      "21:9",
+    ],
+  },
+  "muse-image-2": {
+    id: "muse-image-2",
+    name: "Meta Muse Image 2",
+    provider: "apimart",
+    maxImages: 1,
+    supportsN: false,
+    maxReferenceImages: 10,
+    publicMaxReferenceImages: 10,
+    supportedSizes: ["1K", "2K"],
+    supportedAspectRatios: [
+      "auto",
+      "1:1",
+      "16:9",
+      "9:16",
+      "4:3",
+      "3:4",
+      "3:2",
+      "2:3",
+      "4:5",
+      "5:4",
+      "21:9",
+    ],
+  },
+  "flux-3.1-image": {
+    id: "flux-3.1-image",
+    name: "FLUX 3.1 Image",
+    provider: "apimart",
+    maxImages: 1,
+    supportsN: false,
+    maxReferenceImages: 10,
+    publicMaxReferenceImages: 10,
+    supportedSizes: ["1K", "2K", "4K"],
+    supportedAspectRatios: [
+      "auto",
+      "1:1",
+      "16:9",
+      "9:16",
+      "4:3",
+      "3:4",
+      "3:2",
+      "2:3",
+      "4:5",
+      "5:4",
+      "21:9",
+    ],
+  },
+  "flux-3.1-image-fast": {
+    id: "flux-3.1-image-fast",
+    name: "FLUX 3.1 Image Fast",
+    provider: "apimart",
+    maxImages: 1,
+    supportsN: false,
+    maxReferenceImages: 10,
+    publicMaxReferenceImages: 10,
+    supportedSizes: ["1K", "2K", "4K"],
+    supportedAspectRatios: [
+      "auto",
+      "1:1",
+      "16:9",
+      "9:16",
+      "4:3",
+      "3:4",
+      "3:2",
+      "2:3",
+      "4:5",
+      "5:4",
       "21:9",
     ],
   },
@@ -744,6 +815,12 @@ export const VIDEO_MODEL_REGISTRY: Record<BuiltInVideoModel, VideoModelConfig> =
 };
 
 export type PublicVideoInputTab = "text" | "image" | "reference";
+
+export function resolvePublicImageMaxReferenceImages(
+  model: Pick<ImageModelConfig, "publicMaxReferenceImages">,
+): number {
+  return model.publicMaxReferenceImages ?? 1;
+}
 
 /** Effective reference-image cap for public marketing video endpoints. */
 export function resolvePublicVideoMaxReferenceImages(

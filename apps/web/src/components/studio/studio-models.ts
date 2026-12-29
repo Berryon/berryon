@@ -30,6 +30,7 @@ import {
   quoteImageMicroUsd,
   quoteVideoMicroUsd,
   resolveImageOutputCount,
+  resolvePublicImageMaxReferenceImages,
   resolvePublicVideoMaxReferenceImages,
   resolveVideoDuration,
   type VideoAspectRatio,
@@ -537,11 +538,50 @@ export const IMAGE_MODEL_META: Record<AIModel, StudioImageModelMeta> = {
     defaultSize: "1K",
     defaultQuality: "medium",
   },
+  "flux-3.1-image": {
+    shortName: "FLUX 3.1 Image",
+    accent: "mint",
+    group: "cinematic",
+    order: 7,
+    badge: { en: "Quality", "zh-CN": "标准模式" },
+    tagline: {
+      en: "1K–4K images with up to 10 reference images",
+      "zh-CN": "1K–4K · 最多 10 张参考图",
+    },
+    defaultRatio: "3:4",
+    defaultSize: "1K",
+  },
+  "flux-3.1-image-fast": {
+    shortName: "FLUX 3.1 Image Fast",
+    accent: "mint",
+    group: "fast",
+    order: 8,
+    badge: { en: "Fast", "zh-CN": "快速模式" },
+    tagline: {
+      en: "Lower-cost fast mode, 1K–4K with up to 10 reference images",
+      "zh-CN": "价格更低的快速模式 · 1K–4K · 最多 10 张参考图",
+    },
+    defaultRatio: "3:4",
+    defaultSize: "1K",
+  },
+  "muse-image-2": {
+    shortName: "Muse Image 2",
+    accent: "sky",
+    group: "fast",
+    order: 9,
+    badge: { en: "1K / 2K", "zh-CN": "1K / 2K" },
+    tagline: {
+      en: "Up to 10 reference images, same price for 1K and 2K",
+      "zh-CN": "最多 10 张参考图 · 1K 和 2K 同价",
+    },
+    defaultRatio: "3:4",
+    defaultSize: "1K",
+  },
   "flux-3-image": {
     shortName: "FLUX.3",
     accent: "mint",
     group: "cinematic",
-    order: 7,
+    order: 10,
     badge: { en: "Photoreal", "zh-CN": "极致写实" },
     tagline: {
       en: "Next-gen FLUX.3 photorealism with reference image support",
@@ -554,7 +594,7 @@ export const IMAGE_MODEL_META: Record<AIModel, StudioImageModelMeta> = {
     shortName: "FLUX.3 Klein",
     accent: "mint",
     group: "fast",
-    order: 8,
+    order: 11,
     badge: { en: "1K–4K Fast", "zh-CN": "极速 4K" },
     tagline: {
       en: "Fast FLUX.3 variant supporting 1K, 2K & 4K outputs",
@@ -567,7 +607,7 @@ export const IMAGE_MODEL_META: Record<AIModel, StudioImageModelMeta> = {
     shortName: "Kling 长图",
     accent: "peach",
     group: "specialized",
-    order: 9,
+    order: 12,
     badge: { en: "Long Poster", "zh-CN": "电商详情长图" },
     tagline: {
       en: "1–3 product images for ecommerce pages or 0–2 refs for webpages",
@@ -580,7 +620,7 @@ export const IMAGE_MODEL_META: Record<AIModel, StudioImageModelMeta> = {
     shortName: "Nano 2",
     accent: "mint",
     group: "fast",
-    order: 10,
+    order: 13,
     badge: { en: "Low Cost", "zh-CN": "高性价比" },
     tagline: {
       en: "Ultra-affordable 0.5K–4K iterations for rapid concept testing",
@@ -593,7 +633,7 @@ export const IMAGE_MODEL_META: Record<AIModel, StudioImageModelMeta> = {
     shortName: "GPT 2.6 Sunburst",
     accent: "gold",
     group: "cinematic",
-    order: 11,
+    order: 14,
     badge: { en: "Vivid", "zh-CN": "明艳色彩" },
     tagline: {
       en: "Vibrant GPT Image 2.6 tuning with custom W×H & 1–4 batch",
@@ -606,7 +646,7 @@ export const IMAGE_MODEL_META: Record<AIModel, StudioImageModelMeta> = {
     shortName: "SeedDream 5 Lite",
     accent: "sky",
     group: "fast",
-    order: 12,
+    order: 15,
     badge: { en: "2K/3K · Batch", "zh-CN": "3K 批量" },
     tagline: {
       en: "Fast 1–4 batch output in crisp 2K & 3K resolution",
@@ -619,7 +659,7 @@ export const IMAGE_MODEL_META: Record<AIModel, StudioImageModelMeta> = {
     shortName: "SeedDream 5 Pro",
     accent: "violet",
     group: "cinematic",
-    order: 13,
+    order: 16,
     badge: { en: "Pro Studio", "zh-CN": "商业棚拍" },
     tagline: {
       en: "Balanced studio portrait and product rendering up to 2K",
@@ -632,7 +672,7 @@ export const IMAGE_MODEL_META: Record<AIModel, StudioImageModelMeta> = {
     shortName: "Nano 2.1",
     accent: "peach",
     group: "fast",
-    order: 14,
+    order: 17,
     badge: { en: "1K–4K", "zh-CN": "极速高质" },
     tagline: {
       en: "1K–4K versatile generation with reference image guidance",
@@ -645,7 +685,7 @@ export const IMAGE_MODEL_META: Record<AIModel, StudioImageModelMeta> = {
     shortName: "Nano Pro",
     accent: "peach",
     group: "cinematic",
-    order: 15,
+    order: 18,
     badge: { en: "1K–4K", "zh-CN": "经典旗舰" },
     tagline: {
       en: "Crisp 1K–4K studio visuals with broad aspect ratios",
@@ -658,7 +698,7 @@ export const IMAGE_MODEL_META: Record<AIModel, StudioImageModelMeta> = {
     shortName: "Flux 2 Pro",
     accent: "mint",
     group: "cinematic",
-    order: 16,
+    order: 19,
     badge: { en: "Studio", "zh-CN": "经典写实" },
     tagline: {
       en: "Classic Flux 2 Pro rendering up to 2K with reference support",
@@ -671,7 +711,7 @@ export const IMAGE_MODEL_META: Record<AIModel, StudioImageModelMeta> = {
     shortName: "Midjourney 8.1",
     accent: "violet",
     group: "specialized",
-    order: 17,
+    order: 20,
     badge: { en: "4-Grid", "zh-CN": "4 宫格" },
     tagline: {
       en: "Midjourney 8.1 with HD, Raw and reference strength",
@@ -684,7 +724,7 @@ export const IMAGE_MODEL_META: Record<AIModel, StudioImageModelMeta> = {
     shortName: "Midjourney 7",
     accent: "violet",
     group: "specialized",
-    order: 18,
+    order: 21,
     badge: { en: "4-Grid", "zh-CN": "经典 MJ7" },
     tagline: {
       en: "Classic Midjourney 7 aesthetic with Raw & ref strength",
@@ -697,7 +737,7 @@ export const IMAGE_MODEL_META: Record<AIModel, StudioImageModelMeta> = {
     shortName: "GPT 2.5 Flare",
     accent: "gold",
     group: "fast",
-    order: 19,
+    order: 22,
     badge: { en: "Custom W×H", "zh-CN": "自定义尺寸" },
     tagline: {
       en: "GPT Image 2.5 with custom W×H pixels and quality tiers",
@@ -710,7 +750,7 @@ export const IMAGE_MODEL_META: Record<AIModel, StudioImageModelMeta> = {
     shortName: "GPT 2.5 Sunburst",
     accent: "gold",
     group: "fast",
-    order: 20,
+    order: 23,
     badge: { en: "Custom W×H", "zh-CN": "自定义尺寸" },
     tagline: {
       en: "Warm GPT Image 2.5 color tuning with 1–4 batch",
@@ -723,7 +763,7 @@ export const IMAGE_MODEL_META: Record<AIModel, StudioImageModelMeta> = {
     shortName: "GPT Image 2",
     accent: "gold",
     group: "fast",
-    order: 21,
+    order: 24,
     badge: { en: "Custom W×H", "zh-CN": "经典版" },
     tagline: {
       en: "GPT Image 2 with custom dimensions & 1–4 batch",
@@ -736,7 +776,7 @@ export const IMAGE_MODEL_META: Record<AIModel, StudioImageModelMeta> = {
     shortName: "GPT Image 1.5",
     accent: "gold",
     group: "fast",
-    order: 22,
+    order: 25,
     badge: { en: "Batch", "zh-CN": "轻量版" },
     tagline: {
       en: "Lightweight 1–4 batch generation with quality tiers",
@@ -749,7 +789,7 @@ export const IMAGE_MODEL_META: Record<AIModel, StudioImageModelMeta> = {
     shortName: "SeedDream 4.5",
     accent: "sky",
     group: "fast",
-    order: 23,
+    order: 26,
     badge: { en: "2K Batch", "zh-CN": "2K 批量" },
     tagline: {
       en: "1–4 batch 2K generation with reference image guidance",
@@ -883,10 +923,7 @@ export function resolveStudioImageMaxReferenceImages(
   if (model.longImage) {
     return longImageSkill === "webpage" ? 2 : 3;
   }
-  if (model.id === NANO_BANANA_3_MODEL_ID) {
-    return model.config.maxReferenceImages ?? 14;
-  }
-  return (model.config.maxReferenceImages ?? 1) > 0 ? 1 : 0;
+  return resolvePublicImageMaxReferenceImages(model.config);
 }
 
 export function sanitizeMidjourneyOptions(

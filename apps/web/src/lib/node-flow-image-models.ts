@@ -22,6 +22,9 @@ function measuredDefaults(model: ImageModel): NodeFlowImageDraft | null {
       return { model, aspectRatio: "1:1", imageSize: "2K" };
     case "seedream-4.5":
       return { model, aspectRatio: "16:9", imageSize: "2K" };
+    case "muse-image-2":
+    case "flux-3.1-image":
+    case "flux-3.1-image-fast":
     case "nano-banana-3":
     case "nano-banana-2":
     case "nano-banana-2.1":

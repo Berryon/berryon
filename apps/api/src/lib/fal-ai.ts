@@ -71,6 +71,14 @@ function notifyProviderRequestId(
   callback?.(requestId);
 }
 
+async function detectImageMimeType(buffer: Buffer): Promise<string> {
+  const format = await sharp(buffer)
+    .metadata()
+    .then((metadata) => metadata.format)
+    .catch(() => undefined);
+  return `image/${format ?? "png"}`;
+}
+
 export async function generateFalImages(
   params: GenerateImageParams,
 ): Promise<GenerateMultipleImagesResult> {
@@ -83,7 +91,9 @@ export async function generateFalImages(
   const numberOfImages = params.numberOfImages ?? 1;
   const first = params.referenceImages?.[0];
   const sourceKey =
-    modelId === "flux-3-image-klein" && aspectRatio === "auto" && first
+    (modelId === "flux-3-image-klein" || modelId === "muse-image-2") &&
+    aspectRatio === "auto" &&
+    first
       ? mediaKeyFromUrl(mediaReferenceSchema.parse(first))
       : null;
   const official = sourceKey ? publicResources.get(sourceKey) : undefined;
@@ -184,7 +194,7 @@ export async function downloadFalImages(
       imageData: buffer,
       width: img.width ?? size.width,
       height: img.height ?? size.height,
-      mimeType: img.contentType ?? "image/png",
+      mimeType: img.contentType ?? (await detectImageMimeType(buffer)),
       durationMs: Date.now() - startTime,
     });
   }

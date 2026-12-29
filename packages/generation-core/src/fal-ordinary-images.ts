@@ -103,6 +103,30 @@ export const FAL_ORDINARY_IMAGE_MODEL_CONFIGS = {
     supportsNumImages: false,
     maxReferenceImages: 3,
   },
+  "muse-image-2": {
+    endpoint: "meta/muse-image-2",
+    editEndpoint: "meta/muse-image-2/edit",
+    sizeMode: "custom-dimensions",
+    supportsNumImages: false,
+    maxReferenceImages: 10,
+    defaults: { output_format: "webp" },
+  },
+  "flux-3.1-image": {
+    endpoint: "blackforestlabs/flux-3.1/text-to-image",
+    editEndpoint: "blackforestlabs/flux-3.1/edit-image",
+    sizeMode: "resolution-string",
+    supportsNumImages: false,
+    maxReferenceImages: 10,
+    defaults: { output_format: "jpeg" },
+  },
+  "flux-3.1-image-fast": {
+    endpoint: "blackforestlabs/flux-3.1/fast/text-to-image",
+    editEndpoint: "blackforestlabs/flux-3.1/fast/edit-image",
+    sizeMode: "resolution-string",
+    supportsNumImages: false,
+    maxReferenceImages: 10,
+    defaults: { output_format: "jpeg" },
+  },
   "flux-3-image-klein": {
     endpoint: "blackforestlabs/flux-3/klein/text-to-image",
     editEndpoint: "blackforestlabs/flux-3/klein/edit-image",
@@ -459,6 +483,21 @@ export function buildFalOrdinaryImageSubmission(
       throw new Error("Nano Banana 3 8K or editable SVG supports one image per request");
     }
   }
+  const flux31 = request.model === "flux-3.1-image" || request.model === "flux-3.1-image-fast";
+  if (
+    flux31 &&
+    (!["1K", "2K", "4K"].includes(imageSize) ||
+      !FLUX3_ASPECT_RATIOS.has(aspectRatio) ||
+      request.quality !== undefined)
+  )
+    throw new Error("Unsupported FLUX 3.1 settings");
+  if (
+    request.model === "muse-image-2" &&
+    (!["1K", "2K"].includes(imageSize) ||
+      !FLUX3_ASPECT_RATIOS.has(aspectRatio) ||
+      request.quality !== undefined)
+  )
+    throw new Error("Unsupported Muse Image 2 settings");
   if (
     request.model === "flux-3-image-klein" &&
     (!["1K", "2K", "4K"].includes(imageSize) || !FLUX3_ASPECT_RATIOS.has(aspectRatio))
@@ -542,6 +581,9 @@ export function buildFalOrdinaryImageSubmission(
       input.image_size = { width, height };
       input.enable_prompt_expansion = false;
     }
+  } else if (flux31) {
+    input.resolution = imageSize.toLowerCase();
+    input.aspect_ratio = aspectRatio;
   } else if (request.model === "flux-3-image") {
     input.resolution = "1k";
     input.aspect_ratio = aspectRatio;
@@ -554,6 +596,16 @@ export function buildFalOrdinaryImageSubmission(
         input.aspect_ratio = aspectRatio;
         break;
       case "custom-dimensions":
+        if (request.model === "muse-image-2" && hasReferences && aspectRatio === "auto") {
+          const source = request.firstReferenceSize;
+          if (source) {
+            const ratio = source.width / source.height;
+            if (ratio < 0.25 || ratio > 4)
+              throw new Error("Muse Image 2 requires a reference ratio between 1:4 and 4:1");
+            input.image_size = calculateDimensions(`${source.width}:${source.height}`, imageSize);
+          }
+          break;
+        }
         if (request.model === "flux-3-image-klein" && hasReferences && aspectRatio === "auto") {
           const source = request.firstReferenceSize;
           if (source) {

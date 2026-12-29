@@ -28,7 +28,10 @@ const TASK_TYPE_BY_OPERATION: Record<string, string> = {
 
 describe("Workflow capability registry", () => {
   it("contains one stable key for every reviewed operation/provider/model combination", () => {
-    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(57);
+    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(60);
+    expect(WORKFLOW_CAPABILITY_KEYS).toContain("generate:apimart:flux-3.1-image");
+    expect(WORKFLOW_CAPABILITY_KEYS).toContain("generate:apimart:flux-3.1-image-fast");
+    expect(WORKFLOW_CAPABILITY_KEYS).toContain("generate:apimart:muse-image-2");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain(
       "angle:fal:fal-ai/qwen-image-edit-2511-multiple-angles",
     );

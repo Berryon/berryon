@@ -59,6 +59,8 @@ export interface ApimartImageGenerationBody {
   prompt?: string;
   task?: "upscale" | "svg";
   layer_decomposition?: boolean;
+  mode?: "quality" | "fast";
+  aspect_ratio?: string;
   size?: string;
   resolution?: string;
   n?: number;
@@ -206,7 +208,15 @@ export function buildApimartImageGenerationBody(
   }
 
   const size = getApimartSize(params, config);
-  if (size) {
+  if (config.fluxMode) {
+    body.mode = config.fluxMode;
+    body.output_format = "jpeg";
+    body.resolution =
+      params.imageSize === "4K" ? "16MP" : params.imageSize === "2K" ? "4MP" : "1MP";
+    body.aspect_ratio = size ?? (params.referenceImages?.length ? "match_first_image" : "auto");
+  } else if (params.model === "muse-image-2") {
+    if (size) body.aspect_ratio = size;
+  } else if (size) {
     body.size = size;
   }
 

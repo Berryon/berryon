@@ -32,6 +32,8 @@ export const STATIC_MARKETING_PATHS = [
   "/kling-4-0",
   "/magi-2",
   "/happywan",
+  "/muse-image-2",
+  "/flux-3-1-image",
   "/nano-banana-3",
   "/minimax-h3",
   "/ai-motion-graphics-generator",

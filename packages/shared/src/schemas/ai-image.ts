@@ -224,10 +224,54 @@ function validateGifImageRequest(
   }
 }
 
+export function singleImageRequestIssue(value: {
+  model?: string;
+  imageSize?: string;
+  aspectRatio?: string;
+  numberOfImages?: number;
+  referenceImages?: readonly string[];
+  quality?: string;
+  background?: string;
+  width?: number;
+  height?: number;
+}) {
+  if (
+    value.model !== "muse-image-2" &&
+    value.model !== "flux-3.1-image" &&
+    value.model !== "flux-3.1-image-fast"
+  )
+    return;
+  const model = IMAGE_MODEL_REGISTRY[value.model];
+  if ((value.numberOfImages ?? 1) !== 1) return "numberOfImages";
+  if ((value.referenceImages?.length ?? 0) > (model.maxReferenceImages ?? 0))
+    return "referenceImages";
+  if (
+    value.referenceImages?.some((url) =>
+      /\.(?:pdf|mp4|webm|mov|m4v|avi|mkv|mp3|wav|aac|m4a|flac|ogg)$/i.test(
+        url.split(/[?#]/, 1)[0] ?? "",
+      ),
+    )
+  )
+    return "referenceImages";
+  if (!model.supportedSizes.some((size) => size === (value.imageSize ?? "1K"))) return "imageSize";
+  if (!model.supportedAspectRatios.some((ratio) => ratio === (value.aspectRatio ?? "1:1")))
+    return "aspectRatio";
+  if (value.quality !== undefined) return "quality";
+  if (value.background !== undefined) return "background";
+  if (value.width !== undefined || value.height !== undefined) return "width";
+}
+
 function validateGenerateImageRequest(
   value: Omit<GenerateImageObject, "projectId">,
   ctx: z.RefinementCtx,
 ) {
+  const field = singleImageRequestIssue(value);
+  if (field)
+    ctx.addIssue({
+      code: "custom",
+      path: [field],
+      message: `Unsupported ${field} for ${value.model}`,
+    });
   validateGifImageRequest(value, ctx);
   const model = IMAGE_MODEL_REGISTRY[value.model];
   if (value.background !== undefined && !model.supportsBackground) {
