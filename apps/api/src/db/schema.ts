@@ -702,3 +702,39 @@ export const aiUsageHistoryRelations = relations(aiUsageHistory, ({ one }) => ({
 }));
 export * from "./schema-deliverables";
 export * from "./schema-explore";
+
+export const desktopAccessTokens = pgTable(
+  "desktop_access_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    deviceName: text("device_name").notNull(),
+    platform: text("platform").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [index("desktop_access_tokens_user_id_idx").on(t.userId)],
+);
+
+export const desktopTaskRoutes = pgTable("desktop_task_routes", {
+  taskId: uuid("task_id")
+    .primaryKey()
+    .references(() => generationTasks.id, { onDelete: "cascade" }),
+  aiSource: text("ai_source").notNull(),
+  accountId: text("account_id"),
+  cloudTaskId: text("cloud_task_id"),
+  attempt: integer("attempt").notNull().default(1),
+  approvedMicroUsd: bigint("approved_micro_usd", { mode: "number" }),
+  submission: jsonb("submission").$type<{ type: string; request: unknown; metadata?: unknown }>(),
+});
+
+export const desktopRunRoutes = pgTable("desktop_run_routes", {
+  runId: text("run_id").primaryKey(),
+  aiSource: text("ai_source").$type<"cloud" | "byok">().notNull(),
+  accountId: text("account_id"),
+});
