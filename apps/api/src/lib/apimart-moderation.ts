@@ -1,4 +1,4 @@
-import { isDesktopCloud } from "./desktop-cloud-session";
+import { providerKeysBlocked } from "./desktop-cloud-session";
 import { appLogger } from "./logger";
 
 // Low-level APIMart moderation transport, shared by the prompt layer and the image layer so the two
@@ -32,14 +32,14 @@ export function moderationBaseUrl(): string {
 }
 
 export function isModerationConfigured(): boolean {
-  return Boolean(isDesktopCloud() ? undefined : process.env.APIMART_API_KEY);
+  return Boolean(providerKeysBlocked() ? undefined : process.env.APIMART_API_KEY);
 }
 
 export async function callModeration(
   input: unknown,
   options?: { timeoutMs?: number },
 ): Promise<ModerationCallResult> {
-  const apiKey = isDesktopCloud() ? undefined : process.env.APIMART_API_KEY;
+  const apiKey = providerKeysBlocked() ? undefined : process.env.APIMART_API_KEY;
   if (!apiKey) return { kind: "unavailable", reason: "not_configured" };
 
   const controller = new AbortController();

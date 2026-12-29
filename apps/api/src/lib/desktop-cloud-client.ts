@@ -31,6 +31,8 @@ export function cloudError(code: string, status?: number) {
     case "DESKTOP_CLOUD_DISABLED":
     case "CLIENT_OUTDATED":
       return new DesktopCloudError("CLOUD_FEATURE_UNAVAILABLE");
+    case "DESKTOP_STORAGE_FULL":
+      return new DesktopCloudError(code, 422);
     case "PRICE_CHANGED":
       if (cache) cache.time = 0;
       return new DesktopCloudError(code, 409);

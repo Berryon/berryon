@@ -45,6 +45,8 @@ it("validates envelopes and never includes server diagnostics in failures", asyn
   await expect(desktopClient().tariffs()).rejects.toThrow("CLOUD_BALANCE_EMPTY");
   expect(cloudError("DESKTOP_CLOUD_DISABLED", 503).code).toBe("CLOUD_FEATURE_UNAVAILABLE");
   expect(cloudError("DESKTOP_TOKEN_INVALID", 401).transient).toBe(true);
+  expect(cloudError("DESKTOP_STORAGE_FULL", 429)).toMatchObject({ transient: false });
+  expect(cloudError("RATE_LIMITED", 429).transient).toBe(true);
   expect(cloudError("GENERATION_CONTENT_BLOCKED", 400).code).toBe("GENERATION_CONTENT_BLOCKED");
 });
 it("uses the cached tariff snapshot during an outage but never to bypass rejection", async () => {

@@ -7,6 +7,7 @@ import {
   isDesktopCloud,
   keyRequiredCode,
   onDesktopCloudSessionChange,
+  providerKeysBlocked,
   setDesktopCloudSession,
   withDesktopRoute,
 } from "./desktop-cloud-session";
@@ -51,7 +52,11 @@ it("tells an unchosen source apart from a build without an account", () => {
   expect(isAiSourceUnchosen()).toBe(false);
   setDesktopCloudSession({ ...session, token: null, accountId: null, aiSource: null });
   expect(isAiSourceUnchosen()).toBe(true);
+  expect(providerKeysBlocked()).toBe(true);
   expect(withDesktopRoute({ aiSource: "byok", accountId: null }, isAiSourceUnchosen)).toBe(false);
   setDesktopCloudSession({ ...session, aiSource: "byok" });
   expect(isAiSourceUnchosen()).toBe(false);
+  expect(providerKeysBlocked()).toBe(false);
+  setDesktopCloudSession(session);
+  expect(providerKeysBlocked()).toBe(true);
 });

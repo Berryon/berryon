@@ -61,6 +61,9 @@ export function isDesktopCloud() {
 export function isAiSourceUnchosen() {
   return isDesktopMode() && getDesktopCloudSession() !== null && !desktopRoute().aiSource;
 }
+export function providerKeysBlocked() {
+  return isDesktopCloud() || isAiSourceUnchosen();
+}
 export function keyRequiredCode(code: string) {
   return isDesktopMode() && !desktopRoute().aiSource ? "AI_SOURCE_REQUIRED" : code;
 }

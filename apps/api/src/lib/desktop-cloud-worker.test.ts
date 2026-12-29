@@ -60,8 +60,13 @@ it("replays a lost reply once with the same payer, then recovers from the stored
       return;
     }
     if (url === "/tasks") {
+      if (error === "DROP") {
+        req.socket.destroy();
+        return;
+      }
       if (error) {
-        res.writeHead(error === "PRICE_CHANGED" ? 409 : 402);
+        const statuses: Record<string, number> = { PRICE_CHANGED: 409, INSUFFICIENT_BALANCE: 402 };
+        res.writeHead(statuses[error] ?? 403);
         res.end(JSON.stringify({ success: false, error: { code: error } }));
         return;
       }
@@ -247,8 +252,20 @@ it("replays a lost reply once with the same payer, then recovers from the stored
         errorCode: code === "PRICE_CHANGED" ? code : "CLOUD_BALANCE_EMPTY",
       });
     }
-    error = "";
     expired = false;
+    const uploadsBefore = uploads;
+    error = "DROP";
+    await submit();
+    expect((await run()).status).toBe("retryable");
+    error = "GENERATION_INPUT_REUPLOAD_REQUIRED";
+    expect((await run()).status).toBe("retryable");
+    error = "";
+    expect((await run()).status).toBe("succeeded");
+    expect(uploads).toBe(uploadsBefore + 2);
+    error = "GENERATION_INPUT_REUPLOAD_REQUIRED";
+    await submit();
+    expect(await run()).toMatchObject({ status: "failed", errorCode: error });
+    error = "";
     const live = await submit();
     const controller = new AbortController();
     const worker = startWorker(

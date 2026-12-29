@@ -4,7 +4,7 @@ import type { FalClient } from "@fal-ai/client";
 import * as falClientModule from "@fal-ai/client";
 import { parseFalSubmissionResponse } from "@repo/generation-core";
 import { env } from "../env";
-import { isDesktopCloud } from "./desktop-cloud-session";
+import { isDesktopCloud, providerKeysBlocked } from "./desktop-cloud-session";
 import { isSelfHostMode } from "./self-host-mode";
 
 export interface MediaByokContext {
@@ -86,7 +86,7 @@ export function preferPersonalFal(): boolean {
 }
 
 export function getActiveApimartCredentials(): { apiKey?: string; baseUrl: string } {
-  if (isDesktopCloud()) return { baseUrl: "" };
+  if (providerKeysBlocked()) return { baseUrl: "" };
   const byok = getActiveMediaByok();
   if (byok?.blockedProviders?.apimart) return { baseUrl: "" };
   const byokKey = byok?.apimartApiKey?.trim();
@@ -105,7 +105,7 @@ export function getActiveApimartCredentials(): { apiKey?: string; baseUrl: strin
 }
 
 export function getActiveFalApiKey(): string | undefined {
-  if (isDesktopCloud()) return undefined;
+  if (providerKeysBlocked()) return undefined;
   if (getActiveMediaByok()?.blockedProviders?.fal) return undefined;
   const byokKey = getActiveMediaByok()?.falApiKey?.trim();
   if (byokKey) {

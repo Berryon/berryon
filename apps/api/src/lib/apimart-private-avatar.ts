@@ -7,7 +7,7 @@ import {
   type ProviderFetchInit,
   readTimedResponseJson,
 } from "./apimart-provider-http";
-import { isDesktopCloud } from "./desktop-cloud-session";
+import { providerKeysBlocked } from "./desktop-cloud-session";
 import {
   isRetryableProviderError,
   parseRetryAfterMs,
@@ -279,7 +279,7 @@ export class ApimartPrivateAvatarClient {
 }
 
 export function isApimartPrivateAvatarConfigured(): boolean {
-  return Boolean(isDesktopCloud() ? undefined : process.env.APIMART_API_KEY);
+  return Boolean(providerKeysBlocked() ? undefined : process.env.APIMART_API_KEY);
 }
 
 /** Server-only entry point used by the marketing private-avatar route. */
@@ -287,7 +287,7 @@ export async function reviewPrivateAvatar(input: {
   imageUrls: readonly string[];
   userId: string;
 }): Promise<ApimartPrivateAvatarReview> {
-  const apiKey = isDesktopCloud() ? undefined : process.env.APIMART_API_KEY;
+  const apiKey = providerKeysBlocked() ? undefined : process.env.APIMART_API_KEY;
   if (!apiKey) throw new ApimartApiError("APIMART_API_KEY is not configured");
   const client = new ApimartPrivateAvatarClient({
     apiKey,

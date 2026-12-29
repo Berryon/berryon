@@ -203,10 +203,19 @@ export async function runDesktopCloudTask(
         });
         if (!staged) return cancel(task);
       }
-      const remote = await client.submit(
-        { ...submission, approvedMicroUsd: route.approvedMicroUsd },
-        `desktop:${task.id}:${route.attempt}`,
-      );
+      let remote: Awaited<ReturnType<typeof client.submit>>;
+      try {
+        remote = await client.submit(
+          { ...submission, approvedMicroUsd: route.approvedMicroUsd },
+          `desktop:${task.id}:${route.attempt}`,
+        );
+      } catch (error) {
+        const uploadsExpired =
+          error instanceof DesktopCloudError && error.code === "GENERATION_INPUT_REUPLOAD_REQUIRED";
+        if (!uploadsExpired || !route.submission) throw error;
+        await db.update(routes).set({ submission: null }).where(eq(routes.taskId, task.id));
+        return wait(0);
+      }
       id = remote.id;
       await db
         .update(routes)

@@ -39,7 +39,7 @@ import { prepareFlowImageGeneration } from "../routes/ai-images/generate";
 import { prepareFlowVideoGeneration } from "../routes/ai-images/video";
 import { getLockedBalanceMicroUsd } from "./balance-service";
 import { pinRunRoute, resumeDesktopRun } from "./desktop-ai-routing";
-import { isDesktopCloud } from "./desktop-cloud-session";
+import { isAiSourceUnchosen, isDesktopCloud } from "./desktop-cloud-session";
 import { publishLocalTaskEvents } from "./generation-task-finalization";
 import { normalizeGenerationTaskResults } from "./generation-task-result-compat";
 import {
@@ -64,7 +64,7 @@ const version = sql`${flowRuns.version}+1`;
 const due = sql`now()`;
 const active = and(isNull(flowRuns.finishedAt), isNotNull(flowRuns.dueAt));
 const satisfied: FlowStepPhase[] = ["succeeded", "partial", "skipped"];
-function reject(code: string, status: 400 | 402 | 404 | 409 = 409): never {
+function reject(code: string, status: 400 | 402 | 404 | 409 | 422 = 409): never {
   throw new GenerationTaskSubmissionError("Flow run could not continue", status, code);
 }
 
@@ -117,6 +117,7 @@ export function flowServerRunsEnabled(userId: string) {
 export async function approveFlowRun(userId: string, input: FlowApproval) {
   const hash = createHash("sha256").update(canonicalFlowValue(input)).digest("hex");
   const { projectId, approvalId, groupId } = input;
+  if (isAiSourceUnchosen()) reject("AI_SOURCE_REQUIRED", 422);
   await refreshPricingTariffsIfStale();
   return db.transaction(async (tx) => {
     const balance = await getLockedBalanceMicroUsd(tx, userId);
