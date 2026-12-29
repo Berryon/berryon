@@ -5,6 +5,7 @@ import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { normalizeLanguage } from "@/i18n/language";
+import { generationsPage } from "@/lib/generations-page";
 import { cn } from "@/lib/utils";
 import { BeforeAfterMaker } from "@/site/components/marketing/BeforeAfterMaker";
 import { FixedImageOperationTool } from "@/site/components/marketing/FixedImageOperationTool";
@@ -167,7 +168,7 @@ export default function ToolDialog({ owner, view, setView, restoreFocus }: Props
                     {t(`dialogSubtitle.${activeTool.slug}`)}
                   </DialogDescription>
                 </div>
-                {isAiTool && (
+                {isAiTool && !generationsPage && (
                   <Button
                     size="sm"
                     variant="outline"
