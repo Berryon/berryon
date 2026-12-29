@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { classifyChanges, discoverWorkspace, typecheckArgs } from "./ci.mjs";
+import { apiTestPlan, classifyChanges, discoverWorkspace, typecheckArgs } from "./ci.mjs";
 
 const ossWorkspace = {
   rootScripts: {
@@ -73,6 +73,77 @@ test("docs-only changes skip all execution slices", () => {
   assert.equal(scope.run_static, false);
   assert.equal(scope.run_api_db, false);
   assert.equal(scope.run_web, false);
+});
+
+test("documentation media and the sync anchor count as documentation", () => {
+  const scope = classifyChanges(
+    [".upstream-sync-sha", "docs/assets/oss/editor.webp", "docs/i18n/README.fr.md"],
+    cloudWorkspace,
+  );
+  assert.equal(scope.docs_only, true);
+  assert.equal(scope.global, false);
+  assert.equal(classifyChanges(["docs/tool.mjs"], cloudWorkspace).global, true);
+});
+
+test("tool and container config runs static checks without package suites", () => {
+  for (const file of [
+    "knip.json",
+    "knip.local.ts",
+    "docker-compose.yml",
+    ".env.selfhost.example",
+  ]) {
+    const scope = classifyChanges([file], cloudWorkspace);
+    assert.deepEqual([scope.run_static, scope.global, scope.packages], [true, false, []], file);
+  }
+  for (const file of ["pnpm-lock.yaml", "package.json", "unknown.toml", "new-folder/file.ts"])
+    assert.equal(classifyChanges([file], cloudWorkspace).global, true, file);
+});
+
+test("content edits skip browser interactions, canvas edits do not", () => {
+  const rules = { webContent: [/^apps\/web\/src\/private\/templates\//], apiUnit: [] };
+  const run = (file) => classifyChanges([file], cloudWorkspace, rules);
+  for (const file of [
+    "apps/web/src/site/data/pages.ts",
+    "apps/web/src/pages/public/home.tsx",
+    "apps/web/src/private/templates/new-year.ts",
+  ]) {
+    assert.equal(run(file).run_web, true, file);
+    assert.equal(run(file).web_interactions, false, file);
+  }
+  assert.equal(run("apps/web/src/private/shell.tsx").web_interactions, true);
+  const mixed = classifyChanges(
+    ["apps/web/src/site/data/pages.ts", "apps/web/src/components/canvas/toolbar.tsx"],
+    cloudWorkspace,
+    rules,
+  );
+  assert.equal(mixed.web_interactions, true);
+});
+
+test("API suites run in full only for inputs that every test shares", () => {
+  const plan = (files, rules) => {
+    const scope = classifyChanges(files, cloudWorkspace, rules);
+    const { database, unit } = apiTestPlan(files, scope);
+    return [database, unit];
+  };
+  assert.deepEqual(plan(["apps/api/src/index.ts"]), [false, false]);
+  assert.deepEqual(plan(["apps/api/src/test/desktop-worker.test.ts"]), [false, false]);
+  assert.deepEqual(plan(["packages/shared/src/config/public-media-assets.json"]), [false, false]);
+  assert.deepEqual(plan(["apps/api/unit-tests.json", "apps/api/src/index.ts"]), [false, true]);
+  for (const file of [
+    "packages/shared/src/config/model-registry.ts",
+    "packages/generation-core/src/index.ts",
+    "apps/api/vitest.config.ts",
+    "apps/api/src/test/setup.ts",
+    "apps/api/src/db/schema.ts",
+    "apps/api/src/deleted-module.ts",
+    "pnpm-lock.yaml",
+  ])
+    assert.deepEqual(plan([file]), [true, true], file);
+  const rules = { webContent: [], apiUnit: [/^scripts\/audit\/.*\.json$/] };
+  assert.equal(
+    classifyChanges(["scripts/audit/base.json"], cloudWorkspace, rules).api_unit_full,
+    true,
+  );
 });
 
 test("web-only source edit runs static + web, skips api db", () => {
