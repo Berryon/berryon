@@ -558,6 +558,7 @@ async function runDatabaseSlice(files, scope, workspace, extraEnv = {}) {
     ...(scope.migrations ? { TEST_SCHEMA_MODE: "migrations" } : {}),
     ...extraEnv,
   };
+  const shard = process.env.CI_SHARD ? ["--shard", process.env.CI_SHARD] : [];
 
   if (scope.migrations && byPath.has("apps/api")) {
     await runCommand("api:db-migrate-test", ["--filter", "@repo/api", "db:migrate:test"], {
@@ -584,6 +585,7 @@ async function runDatabaseSlice(files, scope, workspace, extraEnv = {}) {
             "rollback-database",
             "--project",
             "pglite",
+            ...shard,
           ],
           { env: migrationEnv },
         ),
@@ -607,6 +609,7 @@ async function runDatabaseSlice(files, scope, workspace, extraEnv = {}) {
             "--project",
             "pglite",
             "--passWithNoTests",
+            ...shard,
           ],
           { env: migrationEnv },
         ),
@@ -763,7 +766,7 @@ async function main() {
   const { command, base: cliBase, slice } = parseCli(process.argv.slice(2));
   if (!["plan", "run", "release"].includes(command)) {
     throw new Error(
-      `Usage: node scripts/ci.mjs plan|run|release [--slice all|static|database|web] [--base REF]`,
+      `Usage: node scripts/ci.mjs plan|run|release [--slice all|static|checks|unit|database|web|web-tests|web-build] [--base REF]`,
     );
   }
   const defaultBase = command === "release" ? "origin/production" : "origin/main";
@@ -784,9 +787,20 @@ async function main() {
 
   if (command === "plan") {
     if (process.env.GITHUB_OUTPUT) {
-      for (const key of ["docs_only", "run_static", "run_api_db", "run_web", "migrations"]) {
+      for (const key of [
+        "docs_only",
+        "run_static",
+        "run_api_db",
+        "run_web",
+        "web_build",
+        "migrations",
+      ]) {
         appendFileSync(process.env.GITHUB_OUTPUT, `${key}=${scope[key]}\n`);
       }
+      const runUnit =
+        scope.api_unit_full ||
+        scope.packages.some((pkg) => pkg !== "apps/web" && pkg !== "apps/generation-runtime");
+      appendFileSync(process.env.GITHUB_OUTPUT, `run_unit=${runUnit}\n`);
       appendFileSync(process.env.GITHUB_OUTPUT, `packages=${JSON.stringify(scope.packages)}\n`);
     }
     return;
@@ -805,6 +819,17 @@ async function main() {
     if (scope.run_static) {
       await runFastChecks(files, scope, workspace, base);
       await runUnitSuites(files, scope, workspace);
+    }
+  } else if (slice === "checks") {
+    if (scope.run_static) await runFastChecks(files, scope, workspace, base);
+  } else if (slice === "unit") {
+    if (scope.run_static) await runUnitSuites(files, scope, workspace);
+  } else if (slice === "web-tests") {
+    if (scope.run_web) await runWebTests(files, scope);
+  } else if (slice === "web-build") {
+    if (scope.web_build) {
+      await runWebBuild();
+      await runBuiltWebChecks(scope, workspace);
     }
   } else if (slice === "database") {
     if (scope.run_api_db) await runDatabaseSlice(files, scope, workspace);
