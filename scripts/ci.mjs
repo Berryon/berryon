@@ -9,10 +9,21 @@ import { enterHeavyQueue } from "./heavy-queue.mjs";
 const REPO_ROOT = resolve(import.meta.dirname, "..");
 
 const DOC_ONLY_FILE =
-  /^(?:docs\/.*\.md|(?:.*\/)?(?:AGENTS|CLAUDE|README|CHANGELOG|CONTRIBUTING|SECURITY)(?:\.[a-z-]+)?\.md|LICENSE[^/]*|CLA\.md|COMMERCIAL-LICENSE\.md|\.gitignore|\.editorconfig|\.(?:agents|claude|vscode)\/.*)$/;
+  /^(?:docs\/.*\.(?:md|png|webp|jpe?g|gif|svg|avif|mp4|webm|pdf|csv)|\.upstream-sync-sha|(?:.*\/)?(?:AGENTS|CLAUDE|README|CHANGELOG|CONTRIBUTING|SECURITY)(?:\.[a-z-]+)?\.md|LICENSE[^/]*|CLA\.md|COMMERCIAL-LICENSE\.md|\.gitignore|\.editorconfig|\.(?:agents|claude|vscode)\/.*)$/;
 
 const GLOBAL_INPUT_FILE =
   /^(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.nvmrc|turbo\.json|tsconfig(?:\.[^/]+)?\.json|biome\.json)$/;
+
+const NEUTRAL_FILE =
+  /^(?:knip(?:\.local)?\.(?:json|ts)|\.env[^/]*\.example|docker-compose[^/]*\.ya?ml|\.dockerignore|docker\/.*|\.husky\/.*)$/;
+
+const SELFHOST_FILE = /^(?:\.env\.selfhost\.example|docker-compose\.selfhost\.yml)$/;
+
+const MEDIA_MANIFEST = /^packages\/shared\/src\/config\/public-media-assets\.json$/;
+
+const API_UNIT_LIST = /^apps\/api\/(?:unit-tests|test-workspace\.local)\.json$/;
+
+const WEB_CONTENT_FILE = /^apps\/web\/src\/(?:site|locales|pages\/public)\//;
 
 const MIGRATION_FILE =
   /^apps\/api\/(?:drizzle\/|src\/db\/(?:schema(?:-[^/]+)?|migrate)\.ts$|src\/test\/push-schema\.ts$|drizzle\.config\.ts$)/;
@@ -30,9 +41,16 @@ const DOMAIN_CONFIG_INPUT =
   /^(?:package\.json|apps\/api\/Dockerfile|apps\/web\/(?:Caddyfile|package\.json|public\/(?:robots\.txt|_headers|_redirects))|scripts\/(?:check-domain-config|cloudflare-redirect-worker)(?:\.test)?\.(?:ts|mjs|js)|scripts\/cloudflare-redirect-worker\.wrangler\.toml)$/;
 
 const CI_SELF_FILE =
-  /^(?:\.github\/workflows\/[^/]+\.ya?ml|scripts\/(?:ci(?:\.test)?\.mjs|ci-start-postgres\.sh|sync-upstream(?:\.test)?\.mjs|production-release(?:\.test)?\.mjs|publish-production(?:\.test)?\.(?:sh|mjs)|check-pr-deletions(?:\.test)?\.ts)|\.upstream-sync-sha)$/;
+  /^(?:\.github\/workflows\/[^/]+\.ya?ml|scripts\/(?:ci(?:\.test)?\.mjs|ci-start-postgres\.sh|sync-upstream(?:\.test)?\.mjs|production-release(?:\.test)?\.mjs|publish-production(?:\.test)?\.(?:sh|mjs)|check-pr-deletions(?:\.test)?\.ts))$/;
 
 const LINTABLE_EXT = /\.(?:[cm]?[jt]sx?|jsonc?|css|graphql|gql)$/;
+
+export function loadScopeRules(root = REPO_ROOT) {
+  const file = join(root, "scripts/ci-scope.local.json");
+  const rules = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
+  const compile = (key) => (rules[key] ?? []).map((pattern) => new RegExp(pattern));
+  return { webContent: compile("webContent"), apiUnit: compile("apiUnit") };
+}
 
 /**
  * Dynamically discover workspace packages from apps/* and packages/*.
@@ -93,7 +111,7 @@ export function changedFiles(base, { local = false, strict = false, cwd = REPO_R
   }
 }
 
-export function classifyChanges(files, workspace = discoverWorkspace()) {
+export function classifyChanges(files, workspace = discoverWorkspace(), rules = loadScopeRules()) {
   const { packages, byPath } = workspace;
   const direct = new Set();
   const affected = new Set();
@@ -112,7 +130,8 @@ export function classifyChanges(files, workspace = discoverWorkspace()) {
     } else if (
       file.startsWith("scripts/biome/") ||
       file.startsWith("scripts/") ||
-      CI_SELF_FILE.test(file)
+      CI_SELF_FILE.test(file) ||
+      NEUTRAL_FILE.test(file)
     ) {
       // Script-only or workflow-only changes don't force full package test runs unless global.
     } else if (GLOBAL_INPUT_FILE.test(file) || !file.includes("/")) {
@@ -157,7 +176,14 @@ export function classifyChanges(files, workspace = discoverWorkspace()) {
     (affected.has("apps/api") || affected.has("apps/generation-runtime") || migrations);
   const runWeb = !docsOnly && affected.has("apps/web");
   const interactions =
-    runWeb && (globalChange || files.some((file) => INTERACTION_INPUT.test(file)));
+    runWeb &&
+    (globalChange ||
+      files.some(
+        (file) =>
+          INTERACTION_INPUT.test(file) &&
+          !WEB_CONTENT_FILE.test(file) &&
+          !rules.webContent.some((rule) => rule.test(file)),
+      ));
   const webBuild =
     runWeb &&
     (interactions ||
@@ -177,6 +203,10 @@ export function classifyChanges(files, workspace = discoverWorkspace()) {
     run_static: runStatic,
     run_api_db: runApiDb,
     run_web: runWeb,
+    api_unit_full:
+      !docsOnly &&
+      byPath.has("apps/api") &&
+      files.some((file) => rules.apiUnit.some((rule) => rule.test(file))),
     web_build: webBuild,
     web_interactions: interactions,
     hosting_check: hostingCheck,
@@ -230,7 +260,8 @@ function isLintableFile(file, root = REPO_ROOT) {
   );
 }
 
-function isApiFullDbInput(file) {
+export function isApiFullDbInput(file) {
+  if (/\.test\.ts$/.test(file) || MEDIA_MANIFEST.test(file)) return false;
   return (
     GLOBAL_INPUT_FILE.test(file) ||
     MIGRATION_FILE.test(file) ||
@@ -238,6 +269,43 @@ function isApiFullDbInput(file) {
     file.startsWith("packages/generation-core/") ||
     /^apps\/api\/(?:package\.json|vitest\.config\.ts|src\/test\/.+)$/.test(file)
   );
+}
+
+function mediaManifestConsumers() {
+  return execFileSync(
+    "git",
+    ["grep", "-lz", "-e", "publicMediaAssets", "-e", "public-media-assets", "--", "apps/api/src"],
+    { cwd: REPO_ROOT, encoding: "utf8" },
+  )
+    .split("\0")
+    .filter(Boolean);
+}
+
+export function apiTestPlan(files, scope) {
+  const related = [
+    ...new Set(
+      files.flatMap((file) => (MEDIA_MANIFEST.test(file) ? mediaManifestConsumers() : [file])),
+    ),
+  ]
+    .filter(
+      (file) =>
+        (file.startsWith("apps/api/") || file.startsWith("packages/")) &&
+        existsSync(join(REPO_ROOT, file)),
+    )
+    .map((file) => join(REPO_ROOT, file));
+  const removed = files.some(
+    (file) =>
+      file.startsWith("apps/api/") &&
+      !/\.test\.ts$/.test(file) &&
+      !existsSync(join(REPO_ROOT, file)),
+  );
+  const full =
+    scope.global || removed || !related.length || files.some((file) => isApiFullDbInput(file));
+  return {
+    related,
+    database: full,
+    unit: full || scope.api_unit_full || files.some((file) => API_UNIT_LIST.test(file)),
+  };
 }
 
 export function typecheckArgs(names, ci = Boolean(process.env.CI)) {
@@ -336,6 +404,12 @@ async function runStaticSlice(files, scope, workspace, base) {
     }
   }
   if (
+    files.some((file) => SELFHOST_FILE.test(file)) &&
+    existsSync(join(REPO_ROOT, "scripts/setup-selfhost.test.mjs"))
+  ) {
+    rootMjsTests.add("scripts/setup-selfhost.test.mjs");
+  }
+  if (
     files.some((file) => file === "scripts/ci.mjs" || file === ".github/workflows/quality.yml") &&
     existsSync(join(REPO_ROOT, "scripts/ci.test.mjs"))
   ) {
@@ -412,13 +486,9 @@ async function runStaticSlice(files, scope, workspace, base) {
     const pkg = byPath.get(pkgPath);
     if (!pkg || pkgPath === "apps/web" || pkgPath === "apps/generation-runtime") continue;
     if (pkgPath === "apps/api") {
-      const apiFiles = files
-        .filter((file) => file.startsWith("apps/api/") && existsSync(join(REPO_ROOT, file)))
-        .map((file) => relative("apps/api", file));
-      const fullUnit =
-        scope.global || apiFiles.length === 0 || files.some((file) => isApiFullDbInput(file));
+      const plan = apiTestPlan(files, scope);
       heavyUnitTask = () =>
-        fullUnit
+        plan.unit
           ? runCommand("api:unit", [
               "--filter",
               pkg.name,
@@ -434,7 +504,7 @@ async function runStaticSlice(files, scope, workspace, base) {
               "exec",
               "vitest",
               "related",
-              ...apiFiles,
+              ...plan.related,
               "--run",
               "--project",
               "unit",
@@ -469,6 +539,12 @@ async function runStaticSlice(files, scope, workspace, base) {
     smallUnitTasks.push(runner);
   }
 
+  if (!heavyUnitTask && scope.api_unit_full) {
+    const { name } = byPath.get("apps/api");
+    heavyUnitTask = () =>
+      runCommand("api:unit", ["--filter", name, "exec", "vitest", "run", "--project", "unit"]);
+  }
+
   if (smallUnitTasks.length) await runParallel(smallUnitTasks);
   if (heavyUnitTask) await heavyUnitTask();
 }
@@ -488,13 +564,8 @@ async function runDatabaseSlice(files, scope, workspace, extraEnv = {}) {
 
   const tasks = [];
   if (scope.packages.includes("apps/api") && byPath.has("apps/api")) {
-    const apiFiles = files
-      .filter((file) => file.startsWith("apps/api/") && existsSync(join(REPO_ROOT, file)))
-      .map((file) => relative("apps/api", file));
-    const fullDb =
-      scope.global || apiFiles.length === 0 || files.some((file) => isApiFullDbInput(file));
-
-    if (fullDb) {
+    const plan = apiTestPlan(files, scope);
+    if (plan.database) {
       tasks.push(() =>
         runCommand(
           "api:db-full",
@@ -524,7 +595,7 @@ async function runDatabaseSlice(files, scope, workspace, extraEnv = {}) {
             "exec",
             "vitest",
             "related",
-            ...apiFiles,
+            ...plan.related,
             "--run",
             "--project",
             "database",
@@ -577,11 +648,16 @@ async function runDatabaseSlice(files, scope, workspace, extraEnv = {}) {
   for (const task of tasks) await task();
 }
 
-async function runWebSlice(scope, workspace, extraEnv = {}) {
+async function runWebSlice(files, scope, workspace, extraEnv = {}) {
   const { rootScripts } = workspace;
   const hasRoot = (name) => Object.hasOwn(rootScripts, name);
 
-  await runCommand("web:test", ["--filter", "@repo/web", "test:run"], { env: extraEnv });
+  const related = scope.global ? [] : files.filter((file) => !DOC_ONLY_FILE.test(file));
+  await runCommand(
+    "web:test",
+    ["--filter", "@repo/web", "test:run", ...(related.length ? ["--related", ...related] : [])],
+    { env: extraEnv },
+  );
 
   if (scope.web_build) {
     await runCommand("web:build", ["--filter", "@repo/web", "build:bundle"], {
@@ -700,7 +776,7 @@ async function main() {
   } else if (slice === "database") {
     if (scope.run_api_db) await runDatabaseSlice(files, scope, workspace);
   } else if (slice === "web") {
-    if (scope.run_web) await runWebSlice(scope, workspace);
+    if (scope.run_web) await runWebSlice(files, scope, workspace);
   } else if (slice === "all") {
     // Run static (lint/tsc/unit) first for fast fail and clean CPU budget, then run DB + Web concurrently.
     if (scope.run_static) await runStaticSlice(files, scope, workspace, base);
@@ -713,7 +789,7 @@ async function main() {
     }
     if (scope.run_web) {
       heavySlices.push(() =>
-        runWebSlice(scope, workspace, bothHeavy ? { WEB_TEST_CONCURRENCY: "4" } : {}),
+        runWebSlice(files, scope, workspace, bothHeavy ? { WEB_TEST_CONCURRENCY: "4" } : {}),
       );
     }
     if (heavySlices.length) await runParallel(heavySlices);
