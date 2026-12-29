@@ -1,10 +1,4 @@
-import {
-  CaretDownIcon,
-  CheckIcon,
-  ImageIcon,
-  SparkleIcon,
-  VideoCameraIcon,
-} from "@phosphor-icons/react";
+import { CheckIcon, ImageIcon, SparkleIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import {
   type ImageModelConfig,
   MAX_AGENT_GENERATION_MODEL_PREFERENCES,
@@ -23,6 +17,7 @@ import { IMAGE_MODELS } from "@/stores/ai-store-constants";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useAgentVideoModelCatalogSync } from "@/stores/video-model-catalog-sync";
+import { AgentComposerChip } from "./agent-composer-shell";
 
 type ModelConfig = ImageModelConfig | VideoModelConfig;
 
@@ -54,15 +49,12 @@ export function ChatModelPreferences() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="flex h-8 max-w-[132px] items-center gap-1.5 rounded-full bg-muted/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+        <AgentComposerChip
+          icon={<SparkleIcon className="h-3.5 w-3.5 shrink-0" />}
           aria-label={t("chat.modelPreferences")}
         >
-          <SparkleIcon className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">{triggerLabel}</span>
-          <CaretDownIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
-        </button>
+          {triggerLabel}
+        </AgentComposerChip>
       </PopoverTrigger>
       <PopoverContent
         align="end"

@@ -691,3 +691,50 @@ test("canvas references wait for the composer, drain once and cannot cross proje
   assert.deepEqual(agent.takeComposerReferences(), []);
   resetAgentStore();
 });
+
+test("a new exchange keeps its order when history arrives, whatever the clocks say", () => {
+  const store = useAgentStore.getState();
+  const startExchange = () => {
+    store.clearHistory();
+    store.setActiveProject("ordered", "user");
+    store.beginRequest("ordered", "request", new AbortController());
+    const sent = store.addMessageSegments("user", [{ type: "text", content: "Make a film" }]);
+    store.addMessage("assistant", "Working on it");
+    store.setActiveRunId("run");
+    return sent;
+  };
+  const texts = () =>
+    useAgentStore
+      .getState()
+      .chatHistory.map(({ segments }) => (segments[0]?.type === "text" ? segments[0].content : ""));
+  const row = (id: string, role: string, content: string, at: number, run?: string) => ({
+    id,
+    role,
+    content: [{ type: "text" as const, content }],
+    createdAt: new Date(at).toISOString(),
+    ...(run && { run: { runId: run, status: "completed" as const } }),
+  });
+
+  for (let attempt = 0; attempt < 25; attempt++) {
+    startExchange();
+    store.hydrateMessages("ordered", [], "user");
+    assert.deepEqual(texts(), ["Make a film", "Working on it"]);
+  }
+
+  for (const skew of [-600_000, 600_000]) {
+    const sent = startExchange();
+    const serverNow = Date.now() + skew;
+    const saved = row("server-user", "user", "Make a film", serverNow);
+    store.confirmMessage(sent, "server-user");
+    store.hydrateMessages("ordered", [saved], "user");
+    assert.deepEqual(texts(), ["Make a film", "Working on it"]);
+    store.finishRequest("request");
+    store.hydrateMessages(
+      "ordered",
+      [saved, row("server-reply", "assistant", "Done", serverNow + 5_000, "run")],
+      "user",
+    );
+    assert.deepEqual(texts(), ["Make a film", "Done"]);
+  }
+  store.setActiveProject(null);
+});

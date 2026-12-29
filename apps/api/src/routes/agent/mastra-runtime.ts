@@ -460,6 +460,7 @@ export async function runMastraAgentRuntime({
       event: "run_started",
       data: JSON.stringify({
         runId,
+        userMessageId,
         engine: "mastra",
         model: identity.model,
         preflightMs: contextBudget?.preflightMs ?? null,

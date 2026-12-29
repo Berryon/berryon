@@ -83,10 +83,14 @@ export function buildAgentProcessTrace(
         "fs_list",
         "fs_read",
         "fs_grep",
+        "read_flow",
+        "inspect_media",
+        "list_models",
       ].includes(action.type)
     )
       kind = "observe";
-    if (action.type === "generate_image" || action.type === "generate_video") kind = "generate";
+    if (["generate_image", "generate_video", "run_nodes", "edit_media"].includes(action.type))
+      kind = "generate";
     if (["skill", "skill_read", "skill_search", "search_tools"].includes(action.type))
       kind = "skill";
     return {
@@ -96,7 +100,9 @@ export function buildAgentProcessTrace(
       kind,
       description,
       duration:
-        action.durationMs === undefined ? undefined : `${(action.durationMs / 1000).toFixed(1)}s`,
+        action.durationMs === undefined || action.durationMs < 100
+          ? undefined
+          : `${(action.durationMs / 1000).toFixed(1)}s`,
       webSearch: action.webSearch,
       webFetch: action.webFetch,
     };

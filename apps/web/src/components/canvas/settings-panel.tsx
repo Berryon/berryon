@@ -36,7 +36,7 @@ import { LongImageSettings } from "./long-image-settings";
 import { MidjourneySettings } from "./midjourney-settings";
 import { VideoDurationSlider } from "./video-duration-slider";
 
-function PillGroup<T extends string | number>({
+export function PillGroup<T extends string | number>({
   options,
   value,
   onChange,
@@ -70,7 +70,7 @@ function PillGroup<T extends string | number>({
   );
 }
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
+export function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
     <p className="mb-2.5 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80">
       {children}
@@ -410,6 +410,7 @@ export interface VideoSettingsProps {
   setVideoResolution: (resolution: VideoResolution) => void;
   videoInputMode?: VideoInputMode;
   referenceCount?: number;
+  supportedAspectRatios?: readonly VideoAspectRatio[];
 }
 
 export function VideoSettings({
@@ -423,12 +424,14 @@ export function VideoSettings({
   setVideoResolution,
   videoInputMode,
   referenceCount = 0,
+  supportedAspectRatios,
 }: VideoSettingsProps) {
   const { t } = useTranslation("canvas");
-  const aspectRatios =
+  const modelAspectRatios =
     currentVideoModel.id === MAGI_2_MODEL_ID && videoInputMode
       ? magi2AspectRatios(magi2CanvasMode({ videoInputMode, referenceCount }))
       : currentVideoModel.supportedAspectRatios;
+  const aspectRatios = supportedAspectRatios ?? modelAspectRatios;
 
   const availableAspectRatios = VIDEO_ASPECT_RATIOS.filter((opt) =>
     aspectRatios.includes(opt.value),

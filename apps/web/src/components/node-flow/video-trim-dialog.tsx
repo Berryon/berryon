@@ -1,15 +1,16 @@
-import { SpinnerGapIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import type { NodeFlowNode } from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import type { CanvasPlayerHandle } from "@/components/canvas/canvas-media-session";
+import { ComposerModeTabs } from "@/components/canvas/video-input-mode-select";
+import { Shimmer } from "@/components/ui/shimmer";
 import {
   describeNodeFlowVideoSegments,
   detectNodeFlowVideoCuts,
   type NodeFlowVideoSegment,
 } from "@/lib/node-flow-video-cut";
-import "./video-trim-dialog.css";
+import { MediaToolDialog, ToolField, ToolRange } from "./media-tool-dialog";
+import { ToolVideoPreview } from "./tool-video-preview";
 
 const SAMPLE_INTERVAL_SECONDS = 0.5;
 const SAMPLE_FPS = 1 / SAMPLE_INTERVAL_SECONDS;
@@ -163,8 +164,8 @@ export function NodeFlowVideoTrimDialog({
   const [cutCount, setCutCount] = useState(0);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const openerRef = useRef<HTMLElement | null>(null);
+  const playerRef = useRef<CanvasPlayerHandle>(null);
+  const created = useRef(false);
   const detectRef = useRef(detectCuts ?? sampleNodeFlowVideoCuts);
   detectRef.current = detectCuts ?? sampleNodeFlowVideoCuts;
   const url = node.media?.url ?? null;
@@ -172,6 +173,7 @@ export function NodeFlowVideoTrimDialog({
   const draftDuration = node.draft.video?.duration ?? 0;
   useEffect(() => {
     if (!open) return;
+    created.current = false;
     setMode("trim");
     setDuration(draftDuration);
     setTrimStart(0);
@@ -212,12 +214,11 @@ export function NodeFlowVideoTrimDialog({
 
   const create = async (nextSegments: NodeFlowVideoSegment[], nextMode: NodeFlowVideoTrimMode) => {
     if (locked || creating || nextSegments.length === 0) return;
-    // The submit button becomes disabled while exporting.
-    dialogRef.current?.focus({ preventScroll: true });
     setCreating(true);
     setError(null);
     try {
       await onCreateSegments(node, nextSegments, nextMode);
+      created.current = true;
       onOpenChange(false);
     } catch {
       setError(t("videoTrim.failed"));
@@ -226,238 +227,138 @@ export function NodeFlowVideoTrimDialog({
     }
   };
 
+  const seek = (time: number) => {
+    const player = playerRef.current;
+    if (player) player.restore({ ...player.read(), currentTime: time, playing: false });
+  };
+  const points = [
+    { key: "start", label: t("videoTrim.trimStart"), value: trimStart, set: setTrimStart },
+    { key: "end", label: t("videoTrim.trimEnd"), value: trimEnd, set: setTrimEnd },
+  ];
+
   if (!open) return null;
 
+  const smart = mode === "smart";
+  const canSplit = segments !== null && cutCount > 0;
+  let submit = {
+    label: t(creating ? "videoTrim.creating" : "videoTrim.confirmTrim"),
+    disabled: !trimValid || locked || busy,
+    onSubmit: () => void create([{ trimStart, trimEnd }], "trim"),
+  };
+  if (smart && canSplit)
+    submit = {
+      label: creating
+        ? t("videoTrim.creating")
+        : t("videoTrim.smartConfirm", { count: segments.length }),
+      disabled: locked || busy,
+      onSubmit: () => void create(segments, "smart"),
+    };
+  else if (smart)
+    submit = {
+      label: t("videoTrim.smartCut"),
+      disabled: locked || busy || analyzing || !url,
+      onSubmit: () => void analyze(),
+    };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        ref={dialogRef}
-        className="nf-video-trim-dialog"
-        data-video-trim-dialog="true"
-        style={{ zIndex: 61 }}
-        aria-modal="true"
-        hideCloseButton
-        onOpenAutoFocus={() => {
-          openerRef.current =
-            document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        }}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          // Export selects the new node and unmounts the original node's toolbar.
-          const target = openerRef.current?.isConnected
-            ? openerRef.current
-            : document.querySelector<HTMLElement>(".node-flow-canvas .react-flow__node.selected");
-          target?.focus({ preventScroll: true });
-        }}
-        onEscapeKeyDown={(event) => {
-          if (creating) event.preventDefault();
-        }}
-        onPointerDownOutside={(event) => event.preventDefault()}
-      >
-        <header className="nf-video-trim-header">
-          <DialogTitle className="nf-video-trim-heading">{t("videoTrim.title")}</DialogTitle>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            data-video-trim-close="true"
-            aria-label={t("videoTrim.close")}
-            disabled={creating}
-            onClick={() => onOpenChange(false)}
-          >
-            <span aria-hidden="true">✕</span>
-          </Button>
-        </header>
-        <div className="nf-video-trim-body">
-          <div className="nf-video-trim-tabs">
-            <Button
-              type="button"
-              size="sm"
-              variant={mode === "trim" ? "secondary" : "ghost"}
-              data-video-trim-mode="trim"
-              disabled={busy}
-              onClick={() => setMode("trim")}
-            >
-              {t("videoTrim.tabTrim")}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={mode === "smart" ? "secondary" : "ghost"}
-              data-video-trim-mode="smart"
-              disabled={busy}
-              onClick={() => setMode("smart")}
-            >
-              {t("videoTrim.tabSmart")}
-            </Button>
-          </div>
-          {url ? (
-            <video
-              className="nf-video-trim-preview"
-              data-video-trim-preview="true"
-              src={url}
-              muted
-              playsInline
-              preload="metadata"
-              controls
-              aria-label={node.title || t("videoTrim.title")}
-              onLoadedMetadata={(event) => applyMetadataDuration(event.currentTarget.duration)}
-            />
-          ) : (
-            <p className="nf-video-trim-hint">{t("videoTrim.failed")}</p>
-          )}
-          <p className="nf-video-trim-duration" data-video-trim-duration="true">
-            {t("videoTrim.duration", { seconds: duration.toFixed(1) })}
+    <MediaToolDialog
+      nodeId={node.id}
+      title={t("videoTrim.title")}
+      busy={busy}
+      closable={!creating}
+      onClose={() => onOpenChange(false)}
+      dialogProps={{ "data-video-trim-dialog": "true" }}
+      returnFocusTo={() =>
+        created.current ? document.querySelector<HTMLElement>(".react-flow__node.selected") : null
+      }
+      error={
+        error ??
+        (!url
+          ? t("videoTrim.failed")
+          : !smart && !trimValid && duration > 0 && t("videoTrim.invalid"))
+      }
+      submit={submit}
+      preview={
+        url && (
+          <ToolVideoPreview
+            src={url}
+            label={node.title || t("videoTrim.title")}
+            width={node.media?.width}
+            height={node.media?.height}
+            durationHint={duration}
+            playerRef={playerRef}
+            onDuration={applyMetadataDuration}
+          />
+        )
+      }
+    >
+      <ComposerModeTabs
+        value={mode}
+        onChange={setMode}
+        disabled={busy}
+        options={[
+          { value: "trim", label: t("videoTrim.tabTrim") },
+          { value: "smart", label: t("videoTrim.tabSmart") },
+        ]}
+      />
+      {smart ? (
+        <>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {segments
+              ? t(cutCount === 0 ? "videoTrim.noCuts" : "videoTrim.cutsFound", { count: cutCount })
+              : t("videoTrim.smartHint")}
           </p>
-          {mode === "trim" ? (
-            <div className="nf-video-trim-panel" data-video-trim-mode-panel="trim">
-              <div className="nf-video-trim-field">
-                <label className="nf-video-trim-label">
-                  {t("videoTrim.trimStart")}
-                  <input
-                    type="number"
-                    className="nf-video-trim-input"
-                    data-video-trim-start="true"
-                    min={0}
-                    max={durationLimit}
-                    step={0.1}
-                    value={trimStart}
-                    disabled={locked || busy}
-                    onChange={(event) => setTrimStart(Number(event.target.value) || 0)}
-                  />
-                </label>
-                <input
-                  type="range"
-                  className="nf-video-trim-range"
-                  data-video-trim-range-start="true"
-                  aria-label={t("videoTrim.trimStart")}
-                  min={0}
-                  max={durationLimit}
-                  step={0.1}
-                  value={Math.min(trimStart, durationLimit)}
-                  disabled={locked || busy}
-                  onChange={(event) => setTrimStart(Number(event.target.value))}
-                />
-              </div>
-              <div className="nf-video-trim-field">
-                <label className="nf-video-trim-label">
-                  {t("videoTrim.trimEnd")}
-                  <input
-                    type="number"
-                    className="nf-video-trim-input"
-                    data-video-trim-end="true"
-                    min={0}
-                    max={durationLimit}
-                    step={0.1}
-                    value={trimEnd}
-                    disabled={locked || busy}
-                    onChange={(event) => setTrimEnd(Number(event.target.value) || 0)}
-                  />
-                </label>
-                <input
-                  type="range"
-                  className="nf-video-trim-range"
-                  data-video-trim-range-end="true"
-                  aria-label={t("videoTrim.trimEnd")}
-                  min={0}
-                  max={durationLimit}
-                  step={0.1}
-                  value={Math.min(trimEnd, durationLimit)}
-                  disabled={locked || busy}
-                  onChange={(event) => setTrimEnd(Number(event.target.value))}
-                />
-              </div>
-              {!trimValid && (
-                <p className="nf-video-trim-invalid" data-video-trim-invalid="true">
-                  {t("videoTrim.invalid")}
-                </p>
-              )}
-              <Button
-                type="button"
-                data-video-trim-confirm="true"
-                disabled={!trimValid || locked || busy}
-                aria-busy={creating}
-                onClick={() => void create([{ trimStart, trimEnd }], "trim")}
-              >
-                {creating ? t("videoTrim.creating") : t("videoTrim.confirmTrim")}
-              </Button>
-            </div>
-          ) : (
-            <div className="nf-video-trim-panel" data-video-trim-mode-panel="smart">
-              <Button
-                type="button"
-                data-video-smart-cut="true"
-                disabled={locked || busy || analyzing || !url}
-                aria-busy={analyzing}
-                onClick={() => void analyze()}
-              >
-                {analyzing ? t("videoTrim.analyzing") : t("videoTrim.smartCut")}
-              </Button>
-              {analyzing && (
-                <p className="nf-video-trim-hint" data-video-smart-analyzing="true">
-                  <SpinnerGapIcon aria-hidden /> {t("videoTrim.analyzing")}
-                </p>
-              )}
-              {segments && (
-                <div className="nf-video-trim-segments">
-                  <p className="nf-video-trim-hint" data-video-smart-count="true">
-                    {t("videoTrim.cutsFound", { count: cutCount })}
-                  </p>
-                  {cutCount === 0 ? (
-                    <p className="nf-video-trim-hint" data-video-no-cuts="true">
-                      {t("videoTrim.noCuts")}
-                    </p>
-                  ) : (
-                    <ul className="nf-video-trim-segment-list">
-                      {segments.map((segment) => (
-                        <li
-                          className="nf-video-trim-segment"
-                          data-video-segment="true"
-                          key={`${segment.trimStart}-${segment.trimEnd}`}
-                        >
-                          <span>
-                            {formatSeconds(segment.trimStart)}s – {formatSeconds(segment.trimEnd)}s
-                          </span>
-                          <span>{formatSeconds(segment.trimEnd - segment.trimStart)}s</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <Button
+          {analyzing && (
+            <Shimmer role="status" className="text-xs">
+              {t("videoTrim.analyzing")}
+            </Shimmer>
+          )}
+          {canSplit && (
+            <ul className="grid gap-1">
+              {segments.map((segment) => (
+                <li key={`${segment.trimStart}-${segment.trimEnd}`}>
+                  <button
                     type="button"
-                    data-video-smart-confirm="true"
-                    disabled={locked || busy || cutCount === 0}
-                    onClick={() => void create(segments, "smart")}
+                    data-video-segment="true"
+                    className="flex h-8 w-full items-center justify-between rounded-[7px] px-2.5 text-xs text-muted-foreground tabular-nums transition-colors hover:bg-accent/85 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => seek(segment.trimStart)}
                   >
-                    {t("videoTrim.smartConfirm", { count: segments.length })}
-                  </Button>
-                </div>
-              )}
-            </div>
+                    <span>
+                      {formatSeconds(segment.trimStart)}s – {formatSeconds(segment.trimEnd)}s
+                    </span>
+                    <span>{formatSeconds(segment.trimEnd - segment.trimStart)}s</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
-          {creating && (
-            <p className="nf-video-trim-hint" data-video-trim-creating="true">
-              <SpinnerGapIcon aria-hidden /> {t("videoTrim.creating")}
-            </p>
-          )}
-          {error && (
-            <p className="nf-video-trim-error" role="alert" data-video-trim-error="true">
-              <WarningCircleIcon aria-hidden /> {error}
-            </p>
-          )}
-        </div>
-        <footer className="nf-video-trim-footer">
-          <Button
-            type="button"
-            variant="ghost"
-            data-video-trim-cancel="true"
-            disabled={creating}
-            onClick={() => onOpenChange(false)}
-          >
-            {t("videoTrim.cancel")}
-          </Button>
-        </footer>
-      </DialogContent>
-    </Dialog>
+        </>
+      ) : (
+        <ToolField
+          label={t("videoTrim.length")}
+          aside={`${formatSeconds(Math.max(0, trimEnd - trimStart))}s / ${formatSeconds(duration)}s`}
+        >
+          <div className="grid gap-4">
+            {points.map((point) => (
+              <ToolRange
+                key={point.key}
+                data-video-trim-point={point.key}
+                label={point.label}
+                value={Math.min(point.value, durationLimit)}
+                min={0}
+                max={durationLimit}
+                step={0.1}
+                format={(value) => `${value.toFixed(1)}s`}
+                disabled={locked || busy}
+                onChange={(value) => {
+                  point.set(value);
+                  seek(value);
+                }}
+              />
+            ))}
+          </div>
+        </ToolField>
+      )}
+    </MediaToolDialog>
   );
 }

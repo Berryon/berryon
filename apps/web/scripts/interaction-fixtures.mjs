@@ -61,7 +61,7 @@ function project(id, owner = user) {
           version: 2,
           revision: 0,
           viewportInitialized: true,
-          viewport: { x: 0, y: 0, zoom: 1 },
+          viewport: { x: id === flowId ? 60 : 0, y: 0, zoom: 1 },
           edges: [],
           runs: [],
           nodes:

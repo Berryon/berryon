@@ -2,6 +2,7 @@ import { FileTextIcon, ImageIcon, VideoCameraIcon } from "@phosphor-icons/react"
 import type { AgentMessageSegment } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
+import { useBrokenMedia } from "@/hooks/use-broken-media";
 
 type ReferenceSegment = Extract<AgentMessageSegment, { type: "references" }>;
 type ReferenceItem = ReferenceSegment["items"][number];
@@ -10,7 +11,9 @@ export function UserReferenceChip({ item }: { item: ReferenceItem }) {
   const { t } = useTranslation("canvas");
   const label = item.label || t("chat.referenceImageLabel");
   const isVideo = item.mediaType === "video";
-  const imageUrl = item.mediaType === "image" ? item.url : undefined;
+  const { src: imageUrl, onError } = useBrokenMedia(
+    item.mediaType === "image" ? item.url : undefined,
+  );
   const FallbackIcon = isVideo
     ? VideoCameraIcon
     : item.mediaType === "image"
@@ -27,6 +30,7 @@ export function UserReferenceChip({ item }: { item: ReferenceItem }) {
         {imageUrl ? (
           <OptimizedCdnImage
             src={imageUrl}
+            onError={onError}
             preset="tiny"
             alt={label}
             className="h-full w-full object-cover"

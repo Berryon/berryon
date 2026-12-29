@@ -4,6 +4,7 @@ import { FlowGraphSession } from "./flow-graph-session";
 import { FlowMediaViews } from "./flow-media-views";
 import {
   flowRunNotice,
+  flowRunReply,
   handleEditFlow,
   handleEditMedia,
   handleInspectMedia,
@@ -173,17 +174,24 @@ describe("flow tools", () => {
       regenerate: false,
       expectedRevisions: { "image-id": "r1" },
     });
-    const receipt = {
-      state: "awaiting_approval" as const,
-      nodeIds: ["image-id"],
-      totalMicroUsd: 120_000,
-    };
-    expect(flowRunNotice(ctx.flowGraph, receipt, "生成镜头")).toBe(
-      "请在卡片上确认生成：Shot 1，预计 $0.12。确认后才会开始。",
+    for (const state of ["awaiting_approval", "started"] as const)
+      for (const language of ["生成镜头", "Run it"])
+        for (const media of [false, true]) {
+          const notice = flowRunNotice(state, language, media);
+          expect(notice).not.toMatch(/\$|\d|Shot|n1/);
+          expect(/[\u4e00-\u9fff]/.test(notice)).toBe(language === "生成镜头");
+        }
+    expect(flowRunNotice("awaiting_approval", "生成镜头")).toBe("确认后就开始生成。");
+    const reply = (note: unknown, language: string, state = "awaiting_approval" as const) =>
+      flowRunReply(note, state, language);
+    expect(reply("已搭好 3 个镜头。", "生成镜头")).toBe("已搭好 3 个镜头。\n\n确认后就开始生成。");
+    expect(reply("已确认模型可用。", "生成镜头")).toContain("\n\n确认后就开始生成。");
+    expect(reply("搭好了，你确认后我就开始。", "生成镜头")).toBe("搭好了，你确认后我就开始。");
+    expect(reply("Ready. It starts once you approve.", "Run it")).toBe(
+      "Ready. It starts once you approve.",
     );
-    expect(flowRunNotice(ctx.flowGraph, { ...receipt, totalMicroUsd: null }, "Run it")).toBe(
-      "Approve the generation on the card: Shot 1. Nothing starts until you do.",
-    );
+    expect(reply(null, "Run it")).toBe("Generation starts once you approve.");
+    expect(flowRunReply("确认后就开始。", "started", "生成镜头")).toContain("自动预算");
   });
 });
 

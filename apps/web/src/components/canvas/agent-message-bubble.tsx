@@ -18,10 +18,8 @@ import {
   ERROR_CODES,
   formatCostUsd,
 } from "@repo/shared";
-import { memo, type ReactNode, useMemo, useState } from "react";
+import { memo, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import Markdown, { type Components } from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
 import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
 import { Button } from "@/components/ui/button";
@@ -48,7 +46,7 @@ import {
 } from "./agent-generation-task-layout";
 import { AgentInspiration } from "./agent-inspiration";
 import { AgentMessageErrorCard } from "./agent-message-error-card";
-import { AgentMessageModeLabel } from "./agent-message-mode-label";
+import { AgentMessageText, UserMessageBubble } from "./agent-message-parts";
 import { AgentMessageRoleLabel } from "./agent-message-role-label";
 import { AgentProcessTrace, buildAgentProcessTrace } from "./agent-process-trace";
 import { AgentQuestionCard } from "./agent-question-card";
@@ -60,178 +58,6 @@ import { downloadTaskResult } from "./task-center/task-center-utils";
 import { TaskResultPreviewDialog } from "./task-center/task-result-preview-dialog";
 import { UserPinList } from "./user-pin-list";
 import { UserReferenceChip } from "./user-reference-chip";
-
-const REMARK_PLUGINS = [remarkGfm];
-
-const BASE_MARKDOWN_COMPONENTS: Components = {
-  p: ({ children }) => <p className="mb-2 last:mb-0 wrap-break-word">{children}</p>,
-  strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
-  ul: ({ children }) => <ul className="mb-2 list-disc pl-4 last:mb-0">{children}</ul>,
-  ol: ({ children }) => <ol className="mb-2 list-decimal pl-4 last:mb-0">{children}</ol>,
-  li: ({ children }) => <li className="mb-0.5">{children}</li>,
-  code: ({ children }) => (
-    <code className="rounded bg-background/60 px-1 py-0.5 text-xs">{children}</code>
-  ),
-  pre: ({ children }) => (
-    <pre className="my-2 overflow-x-auto rounded-[10px] bg-background/60 p-2 text-xs">
-      {children}
-    </pre>
-  ),
-  table: ({ children }) => (
-    <div className="my-2 overflow-x-auto">
-      <table className="w-full border-collapse text-xs">{children}</table>
-    </div>
-  ),
-  thead: ({ children }) => <thead className="border-b border-border">{children}</thead>,
-  th: ({ children }) => (
-    <th className="px-2 py-1 text-left font-semibold text-muted-foreground">{children}</th>
-  ),
-  td: ({ children }) => <td className="border-t border-border/50 px-2 py-1">{children}</td>,
-  del: ({ children }) => <del className="text-muted-foreground line-through">{children}</del>,
-  input: ({ checked, ...props }) => (
-    <input type="checkbox" checked={checked} disabled className="mr-1.5 align-middle" {...props} />
-  ),
-  a: ({ href, children }) => (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="underline underline-offset-2 hover:text-foreground/80"
-    >
-      {children}
-    </a>
-  ),
-};
-
-const WEB_MARKDOWN_COMPONENTS: Components = {
-  ...BASE_MARKDOWN_COMPONENTS,
-  img: ({ alt }: { alt?: string }) => <span>{alt}</span>,
-};
-
-const REFERENCE_DEF_RE = /^\s*\[[^\]]+\]:/m;
-const FENCE_LINE_RE = /^\s{0,3}(`{3,}|~{3,})/;
-const LIST_ITEM_RE = /^\s{0,3}(?:[-*+]|\d{1,9}[.)])(?:\s+|$)/;
-const BLOCKQUOTE_RE = /^\s{0,3}>/;
-const INDENTED_CONTINUATION_RE = /^[ \t]+\S/;
-
-/**
- * Memoize top-level CommonMark blocks. Keep fences, indented continuations (including loose lists
- * and 4-space content after 10. ), consecutive list items and blockquote paragraphs intact.
- * Link or footnote reference definitions require a single block.
- */
-function splitMarkdownBlocks(content: string): string[] {
-  if (!content.includes("\n\n") || REFERENCE_DEF_RE.test(content)) {
-    return [content];
-  }
-  const lines = content.split("\n");
-  const blocks: string[] = [];
-  let current: string[] = [];
-  let currentHasList = false;
-  let currentEndsWithQuote = false;
-  let fenceChar: string | null = null;
-  let fenceLen = 0;
-
-  const flush = () => {
-    if (current.length > 0) {
-      const joined = current.join("\n").trim();
-      if (joined.length > 0) {
-        blocks.push(joined);
-      }
-      current = [];
-      currentHasList = false;
-      currentEndsWithQuote = false;
-    }
-  };
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const fenceMatch = FENCE_LINE_RE.exec(line);
-    if (fenceMatch) {
-      const marker = fenceMatch[1];
-      if (!fenceChar) {
-        fenceChar = marker[0];
-        fenceLen = marker.length;
-      } else if (marker[0] === fenceChar && marker.length >= fenceLen) {
-        fenceChar = null;
-        fenceLen = 0;
-      }
-      current.push(line);
-      continue;
-    }
-
-    if (!fenceChar && line.trim().length === 0) {
-      // Peek ahead to the next non-blank line to decide if splitting is CommonMark-safe.
-      let nextIdx = i + 1;
-      while (nextIdx < lines.length && lines[nextIdx].trim().length === 0) {
-        nextIdx++;
-      }
-      const nextLine = nextIdx < lines.length ? lines[nextIdx] : null;
-      const keepTogether =
-        nextLine !== null &&
-        (INDENTED_CONTINUATION_RE.test(nextLine) ||
-          (currentHasList && LIST_ITEM_RE.test(nextLine)) ||
-          (currentEndsWithQuote && BLOCKQUOTE_RE.test(nextLine)));
-
-      if (keepTogether) {
-        current.push(line);
-      } else {
-        flush();
-      }
-      continue;
-    }
-
-    if (!fenceChar) {
-      if (LIST_ITEM_RE.test(line)) currentHasList = true;
-      currentEndsWithQuote = BLOCKQUOTE_RE.test(line);
-    }
-    current.push(line);
-  }
-  flush();
-
-  return blocks.length > 0 ? blocks : [content];
-}
-
-const MarkdownBlock = memo(function MarkdownBlock({
-  content,
-  stripImages,
-}: {
-  content: string;
-  stripImages: boolean;
-}) {
-  return (
-    <Markdown
-      remarkPlugins={REMARK_PLUGINS}
-      components={stripImages ? WEB_MARKDOWN_COMPONENTS : BASE_MARKDOWN_COMPONENTS}
-    >
-      {content}
-    </Markdown>
-  );
-});
-
-const StreamingMarkdown = memo(function StreamingMarkdown({
-  content,
-  stripImages,
-}: {
-  content: string;
-  stripImages: boolean;
-}) {
-  const blocks = useMemo(() => splitMarkdownBlocks(content), [content]);
-  if (blocks.length === 1) {
-    return <MarkdownBlock content={blocks[0]} stripImages={stripImages} />;
-  }
-  return (
-    <>
-      {blocks.map((block, index) => (
-        <MarkdownBlock
-          // biome-ignore lint/suspicious/noArrayIndexKey: Streaming markdown blocks append monotonically by block index.
-          key={index}
-          content={block}
-          stripImages={stripImages}
-        />
-      ))}
-    </>
-  );
-});
 
 type AgentMessageBrandKitSegment = Extract<AgentMessageSegment, { type: "brand_kit" }>;
 type VisibleAssistantSegment =
@@ -692,43 +518,40 @@ export const MessageBubble = memo(function MessageBubble({
     if (!hasVisibleContent) return null;
 
     return (
-      <div data-chat-message-role="user" className="flex flex-col items-end gap-1 pt-3 first:pt-0">
-        <div className="max-w-[78%] rounded-[14px] bg-accent/90 px-4 py-2.5 text-sm leading-relaxed text-foreground">
-          {keyedMessageSegments(message.segments).map(({ item: segment, key }) => {
-            if (segment.type === "text") {
-              return (
-                <span key={key} className="whitespace-pre-wrap wrap-break-word">
-                  {segment.content}
-                </span>
-              );
-            }
-            if (segment.type === "references") {
-              return withOccurrenceKeys(segment.items, (item) => item.id).map(
-                ({ item, key: referenceKey }) => (
-                  <UserReferenceChip key={`${key}/${referenceKey}`} item={item} />
-                ),
-              );
-            }
-            if (segment.type === "pins") {
-              return <UserPinList key={key} segment={segment} />;
-            }
-            if (segment.type === "skill") {
-              return (
-                <span
-                  key={key}
-                  data-agent-message-skill
-                  className="mr-1 inline-flex max-w-[190px] items-center gap-1 rounded-[9px] border border-border/80 bg-background/70 px-2 py-1 align-middle text-xs font-medium"
-                >
-                  <PuzzlePieceIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
-                  <span className="truncate">@{segment.skill.title}</span>
-                </span>
-              );
-            }
-            return null;
-          })}
-        </div>
-        <AgentMessageModeLabel mode={message.mode} />
-      </div>
+      <UserMessageBubble mode={message.mode}>
+        {keyedMessageSegments(message.segments).map(({ item: segment, key }) => {
+          if (segment.type === "text") {
+            return (
+              <span key={key} className="whitespace-pre-wrap wrap-break-word">
+                {segment.content}
+              </span>
+            );
+          }
+          if (segment.type === "references") {
+            return withOccurrenceKeys(segment.items, (item) => item.id).map(
+              ({ item, key: referenceKey }) => (
+                <UserReferenceChip key={`${key}/${referenceKey}`} item={item} />
+              ),
+            );
+          }
+          if (segment.type === "pins") {
+            return <UserPinList key={key} segment={segment} />;
+          }
+          if (segment.type === "skill") {
+            return (
+              <span
+                key={key}
+                data-agent-message-skill
+                className="mr-1 inline-flex max-w-[190px] items-center gap-1 rounded-[9px] border border-border/80 bg-background/70 px-2 py-1 align-middle text-xs font-medium"
+              >
+                <PuzzlePieceIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
+                <span className="truncate">@{segment.skill.title}</span>
+              </span>
+            );
+          }
+          return null;
+        })}
+      </UserMessageBubble>
     );
   }
 
@@ -797,13 +620,7 @@ export const MessageBubble = memo(function MessageBubble({
         }
         if (seg.type === "text") {
           return (
-            <div
-              key={segKey}
-              data-agent-message-text
-              className="w-full px-1 py-0.5 text-sm leading-6 text-foreground"
-            >
-              <StreamingMarkdown content={seg.content} stripImages={hasWebToolAction} />
-            </div>
+            <AgentMessageText key={segKey} content={seg.content} stripImages={hasWebToolAction} />
           );
         }
 

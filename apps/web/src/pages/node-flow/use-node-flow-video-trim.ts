@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { getNodeFlowNodeSize } from "@/lib/node-flow";
 import { exportNodeFlowTimelineFilm } from "@/lib/node-flow-film-export";
+import { findFreeNodeFlowPosition, NODE_FLOW_GAP } from "@/lib/node-flow-placement";
 import {
   insertPlaylistExportNode,
   persistExportedClipDuration,
@@ -44,6 +45,7 @@ export function useNodeFlowVideoTrim(document: NodeFlowDocument, editor: NodeFlo
       if (segments.length === 0) return;
       const toastId = toast.loading(t("videoTrim.creating", { count: segments.length }));
       const size = getNodeFlowNodeSize(node);
+      const occupied = [...document.nodes];
       const created: string[] = [];
       let failed = 0;
       for (const [index, segment] of segments.entries()) {
@@ -69,10 +71,11 @@ export function useNodeFlowVideoTrim(document: NodeFlowDocument, editor: NodeFlo
             height: result.height,
             durationSeconds: result.durationSeconds,
           });
-          const position = {
-            x: node.position.x + size.width + 60 + (index % 3) * (size.width + 40),
-            y: node.position.y + Math.floor(index / 3) * (size.height + 40),
-          };
+          const position = findFreeNodeFlowPosition(occupied, {
+            ...size,
+            x: node.position.x + (1 + (index % 3)) * (size.width + NODE_FLOW_GAP.x),
+            y: node.position.y + Math.floor(index / 3) * (size.height + NODE_FLOW_GAP.y),
+          });
           const inserted = await insertPlaylistExportNode(
             () =>
               editor.addNode(
@@ -96,6 +99,7 @@ export function useNodeFlowVideoTrim(document: NodeFlowDocument, editor: NodeFlo
             failed += 1;
             continue;
           }
+          occupied.push(inserted);
           const persisted = await persistExportedClipDuration({
             update: () =>
               editor.updateNode(inserted.id, {

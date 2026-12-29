@@ -7,7 +7,6 @@ import {
   flowAgentOperationsSchema,
   flowMediaEditSchema,
   flowMediaOperations,
-  formatBalanceUsd,
   MAX_FLOW_MEDIA_EDITS,
 } from "@repo/shared";
 import { z } from "zod";
@@ -167,7 +166,7 @@ export const flowToolDefinitions: AgentToolDefinition[] = [
         .max(300)
         .nullish()
         .describe(
-          "One or two sentences shown to the user with the request, in their language: what you changed first, or why nodes failed and what you fixed. Omit for a plain request. Do not mention the card or approval, and never say anything was requested, started or generated.",
+          "One or two sentences shown to the user with the request, in their language: what you changed first, or why nodes failed and what you fixed. Omit for a plain request. Never list the nodes or give a price: the card shows both. Do not mention the card or approval, and never say anything was requested, started or generated.",
         ),
     }),
     execution: "client",
@@ -343,36 +342,41 @@ export const handleRunNodes: AgentToolHandler = async (tool, stream, ctx) => {
 };
 
 export function flowRunNotice(
-  graph: FlowGraphSession,
-  run: FlowAgentRunReceipt,
+  state: FlowAgentRunReceipt["state"],
   language: CopyLanguageHint,
   media = false,
 ): string {
   const chinese = chineseCopyFor(language);
-  const titles = graph.titles(run.nodeIds);
-  const shown = titles.slice(0, 6).join(chinese ? "、" : ", ");
-  const count = run.nodeIds.length;
-  const price = run.totalMicroUsd === null ? "" : formatBalanceUsd(run.totalMicroUsd);
-  if (chinese) {
-    const nodes = titles.length > 6 ? `${shown} 等 ${count} 个节点` : shown || `${count} 个节点`;
-    const cost = price && `，预计 ${price}`;
+  if (state === "started") {
     if (media)
-      return run.state === "started"
-        ? `已在自动预算内开始编辑${nodes}${cost}。结果会保存在新节点中。`
-        : `请在卡片上确认编辑${nodes}${cost}。确认后才会开始，原素材会保留。`;
-    return run.state === "started"
-      ? `已在自动预算内开始生成：${nodes}${cost}。`
-      : `请在卡片上确认生成：${nodes}${cost}。确认后才会开始。`;
+      return chinese
+        ? "已在自动预算内开始编辑，结果会放在新节点里。"
+        : "Editing has started within your automatic budget. Results will appear in new nodes.";
+    return chinese
+      ? "已在自动预算内开始生成。"
+      : "Generation has started within your automatic budget.";
   }
-  const nodes = titles.length > 6 ? `${shown} and ${count - 6} more` : shown || `${count} nodes`;
-  const cost = price && `, estimated ${price}`;
   if (media)
-    return run.state === "started"
-      ? `Started editing ${nodes} within your automatic budget${cost}. Results will appear in new nodes.`
-      : `Approve the edits to ${nodes} on the card${cost}. Your originals will stay in place.`;
-  return run.state === "started"
-    ? `Generation started within your automatic budget: ${nodes}${cost}.`
-    : `Approve the generation on the card: ${nodes}${cost}. Nothing starts until you do.`;
+    return chinese
+      ? "确认后就开始编辑，原素材会保留。"
+      : "Editing starts once you approve. Your originals stay in place.";
+  return chinese ? "确认后就开始生成。" : "Generation starts once you approve.";
+}
+
+const SAYS_APPROVAL =
+  /(?:确认|批准|同意)(?:后|之后|即可|就)|请[^。！？]{0,8}(?:确认|批准)|(?:once|after|when|until) (?:you|it is|it's) (?:approve|confirm)|(?:approve|confirm) (?:it|this|to|and|the)\b/iu;
+
+export function flowRunReply(
+  note: unknown,
+  state: FlowAgentRunReceipt["state"],
+  language: CopyLanguageHint,
+  media = false,
+): string {
+  const notice = flowRunNotice(state, language, media);
+  const said = typeof note === "string" ? note.replace(/[<>]/gu, " ").trim() : "";
+  if (!said) return notice;
+  if (state === "awaiting_approval" && SAYS_APPROVAL.test(said)) return said;
+  return `${said}\n\n${notice}`;
 }
 
 export function describeFlowAcknowledgement(

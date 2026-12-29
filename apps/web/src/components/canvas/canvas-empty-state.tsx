@@ -7,7 +7,6 @@ import {
   UploadSimpleIcon,
   VideoCameraIcon,
 } from "@phosphor-icons/react";
-import type { ComponentType, SVGProps } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor } from "tldraw";
@@ -19,46 +18,16 @@ import {
 } from "@/lib/canvas-empty-state";
 import { getFeatureGuideUrl } from "@/lib/feature-guide";
 import { createSketchBoard } from "@/lib/sketch-board";
-import { cn } from "@/lib/utils";
 import type { ChatComposerMode } from "@/stores/use-agent-store";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { AgentIcon } from "./agent-icon";
 import { openCanvasUploadPicker } from "./canvas-media-card";
+import { StarterCard } from "./canvas-starter-card";
 
 interface CanvasEmptyStateProps {
   projectId: string;
   hydrated: boolean;
   suppressed: boolean;
-}
-
-interface StarterCardProps {
-  icon: ComponentType<SVGProps<SVGSVGElement>>;
-  title: string;
-  description: string;
-  onClick: () => void;
-  active?: boolean;
-}
-
-function StarterCard({ icon: Icon, title, description, onClick, active }: StarterCardProps) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      className={cn(
-        "group flex min-h-28 flex-col rounded-2xl border border-border/80 bg-popover/82 p-4 text-left shadow-xs backdrop-blur-md transition-[transform,border-color,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:bg-popover hover:shadow-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-        active && "border-foreground/25 bg-popover shadow-md",
-      )}
-      onClick={onClick}
-    >
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-border/70 bg-background/65 text-foreground transition-colors group-hover:bg-accent">
-        <Icon aria-hidden={true} className="h-[18px] w-[18px]" />
-      </span>
-      <span className="mt-auto pt-5">
-        <span className="block text-sm font-semibold text-foreground">{title}</span>
-        <span className="mt-1 block text-xs leading-5 text-muted-foreground">{description}</span>
-      </span>
-    </button>
-  );
 }
 
 export function CanvasEmptyState({ projectId, hydrated, suppressed }: CanvasEmptyStateProps) {

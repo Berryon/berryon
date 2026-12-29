@@ -1,15 +1,8 @@
-import {
-  FloppyDiskIcon,
-  PencilSimpleIcon,
-  PlayIcon,
-  SelectionIcon,
-  UsersThreeIcon,
-  XIcon,
-} from "@phosphor-icons/react";
-import { NODE_FLOW_GROUP_COLORS, type NodeFlowGroup } from "@repo/shared";
+import { DotsThreeIcon, PlayIcon } from "@phosphor-icons/react";
+import type { NodeFlowGroup } from "@repo/shared";
 import { useReactFlow, useStore, useViewport } from "@xyflow/react";
 import {
-  type MouseEvent as ReactMouseEvent,
+  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
   useEffect,
   useMemo,
@@ -17,6 +10,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,17 +18,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { isComposingKey } from "@/lib/ime-keyboard";
+import { InlineRenameInput } from "@/components/ui/inline-rename-input";
 import { getNodeFlowDownloadTargets } from "@/lib/node-flow-download";
 import { previewNodeFlowGroupResizeBounds } from "@/lib/node-flow-group-resize";
 import { getNodeFlowGroupFrames, type NodeFlowGroupFrame } from "@/lib/node-flow-groups";
 import { getNodeFlowSaveTargets } from "@/lib/node-flow-save-targets";
+import { cn } from "@/lib/utils";
 import { useNodeFlowUI } from "./context";
 import { NodeFlowGroupRunningBadge } from "./group-running-badge";
 import { useNodeFlowDownload } from "./use-node-flow-download";
-import "./group-frames.css";
 
 const GROUP_CLICK_DRAG_TOLERANCE_PX = 3;
+/** The labels of the top row sit above their nodes, inside the frame. */
+const TITLE_ROOM = 24;
 
 interface GroupDragState {
   groupId: string;
@@ -58,7 +54,6 @@ interface GroupDragOffset {
 
 interface GroupTitleEdit {
   groupId: string;
-  title: string;
 }
 
 interface GroupResizeState {
@@ -90,7 +85,7 @@ function clampGroupResizeScale(value: number) {
 /**
  * Group frames (OR03/OR05) are drawn in flow coordinates. Only the header handles pointer input.
  * Drag previews via graph.setNodes and commits once via ui.onMoveGroupMembers on release.
- * Title, color and ungroup use UI callbacks. Member selection only sets local React Flow flags.
+ * Title and ungroup use UI callbacks. Member selection only sets local React Flow flags.
  */
 export function NodeFlowGroupFrames() {
   const { t } = useTranslation("nodeFlow");
@@ -100,13 +95,14 @@ export function NodeFlowGroupFrames() {
   const { downloading, download: downloadGroup } = useNodeFlowDownload();
   const [dragOffset, setDragOffset] = useState<GroupDragOffset | null>(null);
   const [editing, setEditing] = useState<GroupTitleEdit | null>(null);
-  const [paletteGroupId, setPaletteGroupId] = useState<string | null>(null);
-  const [membersMenuGroupId, setMembersMenuGroupId] = useState<string | null>(null);
+  const [menuGroupId, setMenuGroupId] = useState<string | null>(null);
   const [resizePreview, setResizePreview] = useState<GroupResizePreview | null>(null);
   const dragRef = useRef<GroupDragState | null>(null);
   const resizeRef = useRef<GroupResizeState | null>(null);
-  const titleInputRef = useRef<HTMLInputElement | null>(null);
-  const frames = useMemo(() => getNodeFlowGroupFrames(ui.document), [ui.document]);
+  const frames = useMemo(
+    () => getNodeFlowGroupFrames(ui.previewDocument ?? ui.document),
+    [ui.document, ui.previewDocument],
+  );
   // React Flow keeps selection in its own store; read it as a primitive so frames only re-render
   // when the selected set actually changes.
   const selectedNodeIdsValue = useStore((state) =>
@@ -124,39 +120,13 @@ export function NodeFlowGroupFrames() {
     [ui.document.groups],
   );
   useEffect(() => {
-    if (!paletteGroupId) return;
-    const closePalette = (event: PointerEvent) => {
-      const target = event.target;
-      if (target instanceof Element && target.closest(".nf-group-colors, .nf-group-color-toggle")) {
-        return;
-      }
-      setPaletteGroupId(null);
-    };
-    document.addEventListener("pointerdown", closePalette, true);
-    return () => document.removeEventListener("pointerdown", closePalette, true);
-  }, [paletteGroupId]);
-  useEffect(() => {
     if (!ui.disabled) return;
     setEditing((current) => (current ? null : current));
-    setPaletteGroupId((current) => (current ? null : current));
-    setMembersMenuGroupId((current) => (current ? null : current));
+    setMenuGroupId((current) => (current ? null : current));
   }, [ui.disabled]);
-  const editingGroupId = editing?.groupId ?? null;
-  useEffect(() => {
-    if (!editingGroupId) return;
-    // Focus once per edited group. A changing ref callback or a per-render effect would re-select
-    // the whole title on every keystroke and make multi-character typing replace itself.
-    const element = titleInputRef.current;
-    if (!element) return;
-    element.focus();
-    element.select();
-  }, [editingGroupId]);
   if (frames.length === 0) return null;
 
   const findGroup = (groupId: string) => ui.document.groups?.find((group) => group.id === groupId);
-
-  const colorLabel = (color: NodeFlowGroup["color"]) =>
-    t(`selection.groupColor${color.charAt(0).toUpperCase()}${color.slice(1)}`);
 
   const applyPreview = (drag: GroupDragState) => {
     flow.setNodes((nodes) =>
@@ -184,13 +154,9 @@ export function NodeFlowGroupFrames() {
   const startDrag = (frame: NodeFlowGroupFrame, event: ReactPointerEvent<HTMLDivElement>) => {
     if (ui.disabled || dragRef.current || event.button !== 0) return;
     const target = event.target;
-    if (
-      target instanceof Element &&
-      target.closest("button, input, .nf-group-colors, .nf-group-resize-handle")
-    )
-      return;
+    if (target instanceof Element && target.closest("button, input")) return;
     // The title keeps the browser's double-click gesture (rename); its own drag still previews.
-    const fromTitle = target instanceof Element && Boolean(target.closest(".nf-group-title"));
+    const fromTitle = target instanceof Element && Boolean(target.closest("[data-group-title]"));
     const members = new Set(frame.group.nodeIds);
     const startPositions = new Map(
       flow
@@ -199,7 +165,6 @@ export function NodeFlowGroupFrames() {
         .map((node) => [node.id, { ...node.position }] as const),
     );
     if (startPositions.size === 0) return;
-    setPaletteGroupId(null);
     dragRef.current = {
       groupId: frame.group.id,
       pointerId: event.pointerId,
@@ -348,17 +313,7 @@ export function NodeFlowGroupFrames() {
 
   const beginTitleEdit = (group: NodeFlowGroup) => {
     if (ui.disabled || !ui.onRenameGroup) return;
-    setPaletteGroupId(null);
-    setEditing({ groupId: group.id, title: group.title });
-  };
-
-  const finishTitleEdit = (mode: "commit" | "cancel") => {
-    const current = editing;
-    if (!current) return;
-    setEditing(null);
-    if (mode === "cancel") return;
-    const title = current.title.trim();
-    if (title) ui.onRenameGroup?.(current.groupId, title);
+    setEditing({ groupId: group.id });
   };
 
   const selectMembers = (group: NodeFlowGroup) => {
@@ -374,293 +329,193 @@ export function NodeFlowGroupFrames() {
     );
   };
 
-  const ungroup = (frame: NodeFlowGroupFrame, event: ReactMouseEvent<HTMLButtonElement>) => {
-    event.stopPropagation();
-    if (ui.disabled || !ui.onUngroupGroup) return;
-    ui.onUngroupGroup(frame.group.id);
-  };
-
+  const layer = {
+    transform: `translate(${x}px, ${y}px) scale(${zoom})`,
+    "--canvas-inv-zoom": Math.min(4, 1 / zoom),
+  } as CSSProperties;
   return (
-    <div
-      className="nf-group-layer"
-      style={{ transform: `translate(${x}px, ${y}px) scale(${zoom})` }}
-    >
+    <div className="pointer-events-none absolute inset-0 z-[5] origin-top-left" style={layer}>
       {frames.map((frame) => {
-        const offset = dragOffset?.groupId === frame.group.id ? dragOffset : null;
-        const dragging = offset !== null;
-        const paletteOpen = paletteGroupId === frame.group.id;
-        const membersMenuOpen = membersMenuGroupId === frame.group.id;
-        const editingTitle = editing?.groupId === frame.group.id;
+        const { group, bounds } = frame;
+        const offset = dragOffset?.groupId === group.id ? dragOffset : null;
+        const menuOpen = menuGroupId === group.id;
+        const editingTitle = editing?.groupId === group.id;
+        const resizing = resizePreview?.groupId === group.id;
+        const progress = ui.groupExecutionProgress?.[group.id];
+        const raised = menuOpen || editingTitle || resizing;
+        const canRename = !ui.disabled && Boolean(ui.onRenameGroup);
         // Add: selected nodes that belong to no group (this group included). Remove: current
         // members that are part of the canvas selection.
-        const addMemberCount = [...selectedNodeIds].filter(
-          (nodeId) => !groupedNodeIds.has(nodeId),
-        ).length;
-        const removeMemberCount = [...selectedNodeIds].filter((nodeId) =>
-          frame.group.nodeIds.includes(nodeId),
-        ).length;
-        const resizing = resizePreview?.groupId === frame.group.id;
+        const canAdd =
+          Boolean(ui.onAddGroupMembers) &&
+          [...selectedNodeIds].some((nodeId) => !groupedNodeIds.has(nodeId));
+        const canRemove =
+          Boolean(ui.onRemoveGroupMembers) &&
+          [...selectedNodeIds].some((nodeId) => group.nodeIds.includes(nodeId));
+        const canSave =
+          Boolean(ui.onSaveNodes) && getNodeFlowSaveTargets(ui.document, group.nodeIds).length > 0;
+        const canDownload =
+          !downloading && getNodeFlowDownloadTargets(ui.document, group.nodeIds).length > 0;
         return (
           <fieldset
-            key={frame.group.id}
-            aria-label={frame.group.title}
-            className="nf-group-frame"
-            data-color={frame.group.color}
-            data-group-id={frame.group.id}
-            data-dragging={dragging || undefined}
+            key={group.id}
+            aria-label={group.title}
+            className={cn(
+              "group/frame pointer-events-none absolute m-0 min-w-0 rounded-2xl border border-border bg-foreground/[0.03] p-0",
+              raised && "z-[2]",
+              offset && "border-foreground/40",
+            )}
+            data-group-id={group.id}
+            data-dragging={offset !== null || undefined}
             data-resizing={resizing || undefined}
-            data-active={paletteOpen || membersMenuOpen || editingTitle || resizing || undefined}
             style={{
-              left: frame.bounds.x,
-              top: frame.bounds.y,
-              width: frame.bounds.width,
-              height: frame.bounds.height,
-              ...(offset ? { transform: `translate(${offset.dx}px, ${offset.dy}px)` } : undefined),
+              left: bounds.x,
+              top: bounds.y - TITLE_ROOM,
+              width: bounds.width,
+              height: bounds.height + TITLE_ROOM,
+              ...(offset && { transform: `translate(${offset.dx}px, ${offset.dy}px)` }),
             }}
           >
             <div
               role="toolbar"
-              aria-label={frame.group.title}
-              className="nf-group-header"
-              data-dragging={dragging || undefined}
+              aria-label={group.title}
+              className="group/header pointer-events-auto absolute bottom-full left-0 flex h-8 max-w-[min(100%*var(--canvas-zoom,1),360px)] origin-bottom-left cursor-grab touch-none select-none items-center gap-1 whitespace-nowrap px-0.5 text-muted-foreground text-xs data-[dragging]:cursor-grabbing"
+              style={{ transform: "scale(var(--canvas-inv-zoom, 1))" }}
+              data-dragging={offset !== null || undefined}
               onPointerDown={(event) => startDrag(frame, event)}
               onPointerMove={moveDrag}
               onPointerUp={(event) => finishDrag(event, false)}
               onPointerCancel={(event) => finishDrag(event, true)}
               onLostPointerCapture={lostCapture}
               onDoubleClick={(event) => {
-                if (
-                  event.target instanceof Element &&
-                  event.target.closest("button, input, .nf-group-colors")
-                ) {
+                if (event.target instanceof Element && event.target.closest("button, input"))
                   return;
-                }
-                beginTitleEdit(frame.group);
+                beginTitleEdit(group);
               }}
             >
               {editingTitle ? (
-                <input
-                  className="nf-group-title-input"
-                  aria-label={t("selection.groupTitlePlaceholder")}
-                  value={editing.title}
-                  ref={titleInputRef}
+                <InlineRenameInput
+                  key={group.id}
+                  name={group.title}
+                  label={t("selection.groupTitlePlaceholder")}
                   maxLength={120}
-                  spellCheck={false}
-                  onPointerDown={(event) => event.stopPropagation()}
-                  onClick={(event) => event.stopPropagation()}
-                  onDoubleClick={(event) => event.stopPropagation()}
-                  onChange={(event) =>
-                    setEditing((current) =>
-                      current ? { ...current, title: event.target.value } : current,
-                    )
-                  }
-                  onKeyDown={(event) => {
-                    event.stopPropagation();
-                    if (isComposingKey(event.nativeEvent)) return;
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      finishTitleEdit("commit");
-                    } else if (event.key === "Escape") {
-                      event.preventDefault();
-                      finishTitleEdit("cancel");
-                    }
-                  }}
-                  onBlur={() => finishTitleEdit("commit")}
+                  className="h-6 w-40 rounded-md border border-border bg-background px-1.5 text-foreground text-xs outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  onRename={(title) => ui.onRenameGroup?.(group.id, title)}
+                  onDone={() => setEditing(null)}
                 />
               ) : (
                 // biome-ignore lint/a11y/useSemanticElements: the title stays draggable; a real button would be excluded from header drag (double-click/Enter still renames)
                 <span
-                  className="nf-group-title"
+                  data-group-title=""
+                  className="min-w-0 truncate rounded px-0.5 text-foreground/80 outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   role="button"
-                  tabIndex={ui.disabled || !ui.onRenameGroup ? -1 : 0}
-                  aria-disabled={ui.disabled || !ui.onRenameGroup || undefined}
-                  title={frame.group.title}
+                  tabIndex={canRename ? 0 : -1}
+                  aria-disabled={!canRename || undefined}
+                  title={group.title}
                   onKeyDown={(event) => {
                     if (event.key !== "Enter") return;
                     event.preventDefault();
                     event.stopPropagation();
-                    beginTitleEdit(frame.group);
+                    beginTitleEdit(group);
                   }}
                 >
-                  {frame.group.title}
+                  {group.title}
                 </span>
               )}
-              <NodeFlowGroupRunningBadge progress={ui.groupExecutionProgress?.[frame.group.id]} />
-              <button
-                type="button"
-                className="nf-group-action"
-                aria-label={t("groupExecution.title")}
-                title={t("groupExecution.title")}
-                disabled={ui.disabled || !ui.onOpenGroupExecution || editingTitle}
+              <NodeFlowGroupRunningBadge progress={progress} />
+              {/* biome-ignore lint/a11y/noStaticElementInteractions: menu events bubble here through the portal and must not drag the group. */}
+              <div
                 onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  ui.onOpenGroupExecution?.(frame.group.id);
-                }}
+                onPointerUp={(event) => event.stopPropagation()}
+                onDoubleClick={(event) => event.stopPropagation()}
+                className={cn(
+                  "flex shrink-0 items-center transition-opacity",
+                  !raised &&
+                    "opacity-0 focus-within:opacity-100 group-hover/header:opacity-100 [@media(pointer:coarse)]:opacity-100",
+                )}
               >
-                <PlayIcon aria-hidden />
-              </button>
-              <button
-                type="button"
-                className="nf-group-action"
-                aria-label={t("selection.groupRename")}
-                title={t("selection.groupRename")}
-                disabled={ui.disabled || !ui.onRenameGroup || editingTitle}
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  beginTitleEdit(frame.group);
-                }}
-              >
-                <PencilSimpleIcon aria-hidden />
-              </button>
-              <button
-                type="button"
-                className="nf-group-action nf-group-color-toggle"
-                data-color={frame.group.color}
-                aria-label={t("selection.groupColor")}
-                title={t("selection.groupColor")}
-                aria-expanded={paletteOpen}
-                disabled={ui.disabled || !ui.onRecolorGroup}
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setPaletteGroupId(paletteOpen ? null : frame.group.id);
-                }}
-              />
-              {paletteOpen && (
-                <div className="nf-group-colors" onPointerDown={(event) => event.stopPropagation()}>
-                  {NODE_FLOW_GROUP_COLORS.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      className="nf-group-color-dot"
-                      data-color={color}
-                      aria-label={colorLabel(color)}
-                      aria-pressed={frame.group.color === color}
-                      disabled={ui.disabled || !ui.onRecolorGroup}
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        ui.onRecolorGroup?.(frame.group.id, color);
-                        setPaletteGroupId(null);
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
-              <button
-                type="button"
-                className="nf-group-action"
-                aria-label={t("selection.groupSelectMembers")}
-                title={t("selection.groupSelectMembers")}
-                disabled={ui.disabled}
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  selectMembers(frame.group);
-                }}
-              >
-                <SelectionIcon aria-hidden />
-              </button>
-              <DropdownMenu
-                open={membersMenuOpen}
-                onOpenChange={(next) => setMembersMenuGroupId(next ? frame.group.id : null)}
-              >
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    className="nf-group-action"
-                    aria-label={t("selection.groupMembers")}
-                    title={t("selection.groupMembers")}
-                    disabled={ui.disabled || (!ui.onAddGroupMembers && !ui.onRemoveGroupMembers)}
-                    onPointerDown={(event) => event.stopPropagation()}
-                  >
-                    <UsersThreeIcon aria-hidden />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  sideOffset={6}
-                  className="nf-group-members-menu nodrag nopan nowheel"
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-7"
+                  aria-label={t("groupExecution.title")}
+                  title={t("groupExecution.title")}
+                  disabled={ui.disabled || !ui.onOpenGroupExecution || editingTitle}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    ui.onOpenGroupExecution?.(group.id);
+                  }}
                 >
-                  <DropdownMenuItem
-                    disabled={ui.disabled || !ui.onAddGroupMembers || addMemberCount === 0}
-                    onSelect={() => {
-                      setMembersMenuGroupId(null);
-                      ui.onAddGroupMembers?.(frame.group.id);
-                    }}
-                  >
-                    {t("selection.groupAddMembers")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    disabled={ui.disabled || !ui.onRemoveGroupMembers || removeMemberCount === 0}
-                    onSelect={() => {
-                      setMembersMenuGroupId(null);
-                      ui.onRemoveGroupMembers?.(frame.group.id);
-                    }}
-                  >
-                    {t("selection.groupRemoveMembers")}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    disabled={
-                      ui.disabled ||
-                      !ui.onSaveNodes ||
-                      frame.group.nodeIds.length === 0 ||
-                      getNodeFlowSaveTargets(ui.document, frame.group.nodeIds).length === 0
-                    }
-                    onSelect={() => {
-                      setMembersMenuGroupId(null);
-                      ui.onSaveNodes?.(frame.group.nodeIds);
-                    }}
-                  >
-                    {t("selection.save")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    disabled={
-                      ui.disabled ||
-                      downloading ||
-                      getNodeFlowDownloadTargets(ui.document, frame.group.nodeIds).length === 0
-                    }
-                    onSelect={() => {
-                      setMembersMenuGroupId(null);
-                      void downloadGroup(frame.group.nodeIds);
-                    }}
-                  >
-                    {t("selection.download")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <button
-                type="button"
-                className="nf-group-action"
-                aria-label={t("selection.groupSaveTemplate")}
-                title={t("selection.groupSaveTemplate")}
-                disabled={ui.disabled || !ui.onSaveGroupTemplate}
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  ui.onSaveGroupTemplate?.(frame.group.id);
-                }}
-              >
-                <FloppyDiskIcon aria-hidden />
-              </button>
-              <button
-                type="button"
-                className="nf-group-ungroup"
-                aria-label={t("selection.ungroup")}
-                title={t("selection.ungroup")}
-                disabled={ui.disabled || !ui.onUngroupGroup}
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => ungroup(frame, event)}
-              >
-                <XIcon aria-hidden />
-              </button>
+                  <PlayIcon className="size-4" aria-hidden />
+                </Button>
+                <DropdownMenu
+                  modal={false}
+                  handoffScope={group.id}
+                  open={menuOpen}
+                  onOpenChange={(next) => setMenuGroupId(next ? group.id : null)}
+                >
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-7"
+                      aria-label={t("p1.tools.more")}
+                      title={t("p1.tools.more")}
+                      disabled={ui.disabled}
+                    >
+                      <DotsThreeIcon className="size-4" aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="nodrag nopan nowheel min-w-44">
+                    {canRename && (
+                      <DropdownMenuItem onSelectAfterClose={() => beginTitleEdit(group)}>
+                        {t("selection.groupRename")}
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem onSelect={() => selectMembers(group)}>
+                      {t("selection.groupSelectMembers")}
+                    </DropdownMenuItem>
+                    {canAdd && (
+                      <DropdownMenuItem onSelect={() => ui.onAddGroupMembers?.(group.id)}>
+                        {t("selection.groupAddMembers")}
+                      </DropdownMenuItem>
+                    )}
+                    {canRemove && (
+                      <DropdownMenuItem onSelect={() => ui.onRemoveGroupMembers?.(group.id)}>
+                        {t("selection.groupRemoveMembers")}
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuSeparator />
+                    {canSave && (
+                      <DropdownMenuItem onSelect={() => ui.onSaveNodes(group.nodeIds)}>
+                        {t("selection.save")}
+                      </DropdownMenuItem>
+                    )}
+                    {canDownload && (
+                      <DropdownMenuItem onSelect={() => void downloadGroup(group.nodeIds)}>
+                        {t("selection.download")}
+                      </DropdownMenuItem>
+                    )}
+                    {ui.onSaveGroupTemplate && (
+                      <DropdownMenuItem onSelect={() => ui.onSaveGroupTemplate?.(group.id)}>
+                        {t("selection.groupSaveTemplate")}
+                      </DropdownMenuItem>
+                    )}
+                    {ui.onUngroupGroup && (
+                      <DropdownMenuItem onSelect={() => ui.onUngroupGroup?.(group.id)}>
+                        {t("selection.ungroup")}
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
             <button
               type="button"
-              className="nf-group-resize-handle"
+              className="group/resize pointer-events-auto absolute right-0 bottom-0 grid size-6 origin-bottom-right cursor-nwse-resize touch-none place-items-end p-1.5 outline-none disabled:hidden"
+              style={{ transform: "scale(var(--canvas-inv-zoom, 1))" }}
               aria-label={t("selection.groupResize")}
               title={t("selection.groupResize")}
               disabled={ui.disabled || !ui.onResizeGroup}
@@ -682,22 +537,23 @@ export function NodeFlowGroupFrames() {
                 const delta = event.shiftKey ? 0.15 : 0.05;
                 const step = grow ? 1 + delta : 1 / (1 + delta);
                 const horizontal = event.key === "ArrowRight" || event.key === "ArrowLeft";
-                ui.onResizeGroup(frame.group.id, horizontal ? step : 1, horizontal ? 1 : step);
+                ui.onResizeGroup(group.id, horizontal ? step : 1, horizontal ? 1 : step);
               }}
-            />
+            >
+              <span className="block size-2 rounded-br-sm border-foreground/35 border-r-2 border-b-2 transition-colors group-hover/resize:border-foreground group-focus-visible/resize:border-foreground" />
+            </button>
           </fieldset>
         );
       })}
       {resizePreview && resizeFrame && resizePreviewBounds && (
         <div
-          className="nf-group-resize-preview"
-          data-color={resizeFrame.group.color}
+          className="pointer-events-none absolute z-[3] rounded-2xl border border-foreground/50 border-dashed"
           aria-hidden
           style={{
             left: resizePreviewBounds.x,
-            top: resizePreviewBounds.y,
+            top: resizePreviewBounds.y - TITLE_ROOM,
             width: resizePreviewBounds.width,
-            height: resizePreviewBounds.height,
+            height: resizePreviewBounds.height + TITLE_ROOM,
           }}
         />
       )}

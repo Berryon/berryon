@@ -280,3 +280,12 @@ test("a failed video probe leaves duration unknown and a project change cancels 
     else assert.equal((f.inserted[0][1] as { duration?: number }).duration, undefined);
   }
 });
+
+test("a drop preserves its canvas position while the project copy resolves", async () => {
+  const { insertion, copies, inserted } = fixture();
+  const point = { x: 140, y: 260 };
+  const pending = insertion.insert(asset, point);
+  copies[0].resolve(response);
+  await pending;
+  assert.deepEqual(inserted[0]?.[3], point);
+});

@@ -49,92 +49,82 @@ function zoomHarness() {
       );
     },
   };
-  const module = { exports: {} as { CanvasNavigationPanel: () => Element } };
-  const source = readFileSync(new URL("./canvas-navigation-panel.tsx", import.meta.url), "utf8");
-  const code = transformSync(source, {
-    loader: "tsx",
-    format: "cjs",
-    jsx: "automatic",
-    target: "es2022",
-  }).code;
   const jsx = (type: unknown, props: Element["props"]) => ({ type, props });
-  runInNewContext(code, {
-    module,
-    localStorage: { getItem: () => "false" },
-    require(name: string) {
-      if (name === "react")
-        return {
-          useState(initial: unknown) {
-            const index = cursor++;
-            if (!(index in state))
-              state[index] = typeof initial === "function" ? (initial as () => unknown)() : initial;
-            return [
-              state[index],
-              (next: unknown) => {
-                state[index] =
-                  typeof next === "function"
-                    ? (next as (value: unknown) => unknown)(state[index])
-                    : next;
-              },
-            ];
-          },
-          useEffect: () => {},
-          useMemo: (fn: () => unknown) => fn(),
-          useRef: () => ({ current: null }),
-        };
-      if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: Symbol("fragment") };
-      if (name === "tldraw")
-        return {
-          useEditor: () => editor,
-          useActions: () => ({}),
-          useCanUndo: () => false,
-          useCanRedo: () => false,
-          useReadonly: () => true,
-          useBreakpoint: () => 2,
-          PORTRAIT_BREAKPOINT: { MOBILE: 1, TABLET: 2 },
-          useValue: (_name: string, get: () => unknown) => get(),
-        };
-      if (name === "react-i18next") return { useTranslation: () => ({ t: (key: string) => key }) };
-      if (name === "@/stores/use-agent-store")
-        return {
-          useAgentStore: (select: (state: { isOpen: boolean }) => unknown) =>
-            select({ isOpen: false }),
-        };
-      if (name === "@/stores/use-canvas-rail-store")
-        return {
-          useCanvasRailStore: (
-            select: (state: { rightDrawer: null; toggleRightDrawer: () => void }) => unknown,
-          ) => select({ rightDrawer: null, toggleRightDrawer: () => {} }),
-        };
-      if (name === "@/stores/use-generation-task-store")
-        return {
-          selectActiveGenerationCount: () => 0,
-          useGenerationTaskStore: (select: (state: unknown) => unknown) => select({}),
-        };
-      if (name === "@/lib/canvas-color-utils")
-        return {
-          hexToHsv: () => ({ h: 0, s: 0, v: 0 }),
-          hsvToHex: () => "#000000",
-          normalizeHexColor: (value: string) => value,
-        };
-      if (name === "./canvas-background-themes")
-        return {
-          useCanvasBackgroundTheme: () => ({
-            themeId: "default",
-            customHex: "#000000",
-            setThemeId: () => {},
-            setCustomHex: () => {},
-          }),
-          CANVAS_BACKGROUND_THEMES: [],
-          CUSTOM_CANVAS_BACKGROUND_ID: "custom",
-        };
-      if (name === "@/lib/utils") return { cn: () => "" };
-      return {};
-    },
-  });
+  const load = (file: string): Record<string, unknown> => {
+    const module = { exports: {} };
+    const source = readFileSync(new URL(file, import.meta.url), "utf8");
+    const code = transformSync(source, {
+      loader: "tsx",
+      format: "cjs",
+      jsx: "automatic",
+      target: "es2022",
+    }).code;
+    runInNewContext(code, {
+      module,
+      localStorage: { getItem: () => "false" },
+      require: requireStub,
+    });
+    return module.exports;
+  };
+  const requireStub = (name: string): unknown => {
+    if (name === "react")
+      return {
+        useState(initial: unknown) {
+          const index = cursor++;
+          if (!(index in state))
+            state[index] = typeof initial === "function" ? (initial as () => unknown)() : initial;
+          return [
+            state[index],
+            (next: unknown) => {
+              state[index] =
+                typeof next === "function"
+                  ? (next as (value: unknown) => unknown)(state[index])
+                  : next;
+            },
+          ];
+        },
+        useCallback: (fn: unknown) => fn,
+        useEffect: () => {},
+        useMemo: (fn: () => unknown) => fn(),
+        useRef: () => ({ current: null }),
+      };
+    if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: Symbol("fragment") };
+    if (name === "tldraw")
+      return {
+        useEditor: () => editor,
+        useActions: () => ({}),
+        useCanUndo: () => false,
+        useCanRedo: () => false,
+        useReadonly: () => true,
+        useBreakpoint: () => 2,
+        PORTRAIT_BREAKPOINT: { MOBILE: 1, TABLET: 2 },
+        useValue: (_name: string, get: () => unknown) => get(),
+      };
+    if (name === "react-i18next") return { useTranslation: () => ({ t: (key: string) => key }) };
+    if (name === "@/stores/use-agent-store")
+      return {
+        useAgentStore: (select: (state: { isOpen: boolean }) => unknown) =>
+          select({ isOpen: false }),
+      };
+    if (name === "@/stores/use-canvas-rail-store")
+      return {
+        useCanvasRailStore: (
+          select: (state: { rightDrawer: null; toggleRightDrawer: () => void }) => unknown,
+        ) => select({ rightDrawer: null, toggleRightDrawer: () => {} }),
+      };
+    if (name === "@/stores/use-generation-task-store")
+      return {
+        selectActiveGenerationCount: () => 0,
+        useGenerationTaskStore: (select: (state: unknown) => unknown) => select({}),
+      };
+    if (name === "./canvas-navigation-parts") return load("./canvas-navigation-parts.tsx");
+    if (name === "@/lib/utils") return { cn: () => "" };
+    return {};
+  };
+  const panel = load("./canvas-navigation-panel.tsx") as { CanvasNavigationPanel: () => Element };
   const render = () => {
     cursor = 0;
-    return module.exports.CanvasNavigationPanel();
+    return panel.CanvasNavigationPanel();
   };
   const find = (node: unknown, predicate: (element: Element) => boolean): Element | undefined => {
     if (Array.isArray(node)) {
@@ -146,7 +136,9 @@ function zoomHarness() {
     }
     if (!node || typeof node !== "object" || !("props" in node)) return;
     const element = node as Element;
-    return predicate(element) ? element : find(element.props.children, predicate);
+    if (predicate(element)) return element;
+    if (typeof element.type === "function") return find(element.type(element.props), predicate);
+    return find(element.props.children, predicate);
   };
   const click = (predicate: (element: Element) => boolean) => {
     const target = find(render(), predicate);
@@ -165,8 +157,8 @@ function zoomHarness() {
       click((element) => element.props.title === "nav.zoomOptions");
       click(
         (element) =>
-          element.type === "button" &&
           Array.isArray(element.props.children) &&
+          element.props.onClick !== undefined &&
           element.props.children.join("") === `${percent}%`,
       );
     },

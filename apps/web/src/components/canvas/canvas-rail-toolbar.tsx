@@ -1,6 +1,5 @@
 import {
   BoundingBoxIcon,
-  CaretDownIcon,
   ChatCircleIcon,
   CircleIcon,
   CursorIcon,
@@ -20,7 +19,6 @@ import {
   TriangleIcon,
   VectorThreeIcon,
 } from "@phosphor-icons/react";
-import type { ComponentProps, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -36,7 +34,6 @@ import {
   useValue,
 } from "tldraw";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { env } from "@/env";
 import { activateCanvasTextTool } from "@/lib/canvas-layer-actions";
 import { createSketchBoard } from "@/lib/sketch-board";
 import { cn } from "@/lib/utils";
@@ -46,6 +43,13 @@ import { type CommentMarkMode, useCanvasRailStore } from "@/stores/use-canvas-ra
 import { CanvasAddPanel } from "./canvas-add-panel";
 import { toggleCanvasCommentTool } from "./canvas-comment-tool";
 import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
+import {
+  BarButton,
+  CanvasToolbarNav,
+  MenuRow,
+  SplitSegment,
+  ToolbarDivider,
+} from "./canvas-toolbar-parts";
 
 type MenuKey = "pointer" | "sketch" | "add" | null;
 type SketchToolKey =
@@ -82,115 +86,6 @@ function getTextSizeForZoom(zoom: number): TLDefaultSizeStyle {
   if (zoom < 0.8) return "l";
   if (zoom >= 1.8) return "s";
   return "m";
-}
-
-function BarButton({
-  label,
-  active,
-  className,
-  children,
-  ...props
-}: ComponentProps<"button"> & { label: string; active?: boolean }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      {...props}
-      className={cn(
-        "flex h-9 items-center justify-center rounded-full text-muted-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-        active ? "bg-accent text-foreground" : "hover:bg-accent/70 hover:text-foreground",
-        className,
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
-function SplitSegment({
-  main,
-  chevronLabel,
-  open,
-  onOpenChange,
-  active,
-  menu,
-  menuClassName,
-}: {
-  main: ReactNode;
-  chevronLabel: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  active?: boolean;
-  menu: ReactNode;
-  menuClassName?: string;
-}) {
-  return (
-    <div className={cn("flex items-center rounded-full", active && "bg-accent")}>
-      {main}
-      <Popover open={open} onOpenChange={onOpenChange}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-label={chevronLabel}
-            title={chevronLabel}
-            className={cn(
-              "-ml-1 flex h-9 w-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-              open && "text-foreground",
-            )}
-          >
-            <CaretDownIcon className="h-3 w-3" weight="bold" />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent
-          side="top"
-          align="center"
-          sideOffset={12}
-          collisionPadding={8}
-          style={{ zIndex: 270 }}
-          className={cn(
-            "rounded-[14px] border-border/80 bg-popover/95 p-1.5 shadow-xl backdrop-blur-xl",
-            menuClassName,
-          )}
-        >
-          {menu}
-        </PopoverContent>
-      </Popover>
-    </div>
-  );
-}
-
-function MenuRow({
-  icon: Icon,
-  label,
-  shortcut,
-  active,
-  onClick,
-}: {
-  icon: PhosphorIcon;
-  label: string;
-  shortcut?: string;
-  active?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="menuitemradio"
-      aria-checked={active}
-      onClick={onClick}
-      className={cn(
-        "flex h-8 w-full items-center gap-2.5 rounded-[8px] px-2 text-left text-[13px] transition-colors focus-visible:bg-accent/70 focus-visible:outline-hidden",
-        active ? "bg-accent text-foreground" : "text-foreground/90 hover:bg-accent/70",
-      )}
-    >
-      <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      {shortcut ? (
-        <kbd className="shrink-0 font-sans text-[11px] text-muted-foreground">{shortcut}</kbd>
-      ) : null}
-    </button>
-  );
 }
 
 function useActiveSketchTool(editor: Editor): SketchToolKey | "eraser" | null {
@@ -348,11 +243,6 @@ function CommentModePill({ onAllComments }: { onAllComments: () => void }) {
  * Bottom-center creation bar: pointer modes, comment marking, sketch primitives and media
  * generation. It centers on the canvas area left between the docked side panels.
  */
-const RAIL_CENTER =
-  "calc((100% + var(--agent-dock-inset, 0px) + var(--left-resource-inset, 0px) - var(--right-drawer-inset, 0px) - var(--agent-right-dock-inset, 0px)) / 2)";
-const RAIL_HALF_WIDTH = "160px";
-const RAIL_CLEAR_OF_ZOOM = `clamp(var(--agent-dock-inset, 0px) + var(--left-resource-inset, 0px) + ${RAIL_HALF_WIDTH}, ${RAIL_CENTER}, 100% - var(--right-drawer-inset, 0px) - var(--agent-right-dock-inset, 0px) - var(--rail-zoom) - ${RAIL_HALF_WIDTH})`;
-
 export function CanvasRailToolbar() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
@@ -525,155 +415,151 @@ export function CanvasRailToolbar() {
           {t("workspaceDrawers.toolbar.textHint")}
         </div>
       )}
-      <nav
-        aria-label={t("workspaceDrawers.toolbar.label")}
-        className={cn(
-          "pointer-events-none absolute bottom-3 z-200 flex -translate-x-1/2 flex-col items-center gap-2 transition-[left] duration-200 ease-out [--rail-zoom:272px] max-sm:bottom-16 max-sm:[--rail-zoom:0px]",
-          isAgentPanelOpen && "max-md:hidden",
-        )}
-        style={{
-          left: env.VITE_SELF_HOST_MODE ? RAIL_CLEAR_OF_ZOOM : RAIL_CENTER,
-        }}
-      >
-        {commentToolActive ? (
-          <CommentModePill
-            onAllComments={() => {
-              setRightDrawer("comments");
-            }}
-          />
-        ) : null}
-        {showStrokePill ? <StrokeSettingsPill editor={editor} /> : null}
-        <div className="pointer-events-auto flex h-11 items-center gap-1 rounded-full border border-border/80 bg-popover/90 px-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.32)] backdrop-blur-xl">
-          <SplitSegment
-            active={pointerActive}
-            open={openMenu === "pointer"}
-            onOpenChange={(open) => setOpenMenu(open ? "pointer" : null)}
-            chevronLabel={t("workspaceDrawers.toolbar.pointerModes")}
-            menuClassName="w-[200px]"
-            main={
-              <BarButton
-                label={t(
-                  isHandMode
-                    ? "workspaceDrawers.toolbar.handShortcut"
-                    : "workspaceDrawers.toolbar.selectShortcut",
-                )}
-                aria-pressed={pointerActive}
-                className="w-9"
-                onClick={() => selectPointerTool("select")}
-              >
-                {isHandMode ? (
-                  <HandIcon className="h-[18px] w-[18px]" />
-                ) : (
-                  <CursorIcon className="h-[18px] w-[18px]" />
-                )}
-              </BarButton>
-            }
-            menu={
-              <div role="menu" aria-label={t("workspaceDrawers.toolbar.pointerModes")}>
-                <MenuRow
-                  icon={CursorIcon}
-                  label={t("workspaceDrawers.toolbar.select")}
-                  shortcut="V"
-                  active={currentTool === "select"}
-                  onClick={() => selectPointerTool("select")}
-                />
-                <MenuRow
-                  icon={HandIcon}
-                  label={t("workspaceDrawers.toolbar.hand")}
-                  shortcut="H"
-                  active={isHandMode}
-                  onClick={() => selectPointerTool("hand")}
-                />
-              </div>
-            }
-          />
-          <BarButton
-            label={t("workspaceDrawers.toolbar.comment")}
-            active={commentToolActive}
-            aria-pressed={commentToolActive}
-            className="w-9"
-            onClick={toggleComment}
-          >
-            <ChatCircleIcon className="h-[18px] w-[18px]" />
-          </BarButton>
-          <Popover
-            open={openMenu === "sketch"}
-            onOpenChange={(open) => setOpenMenu(open ? "sketch" : null)}
-          >
-            <PopoverTrigger asChild>
-              <BarButton
-                label={t("workspaceDrawers.toolbar.sketch")}
-                active={!commentToolActive && activeSketchTool !== null}
-                aria-haspopup="menu"
-                className="w-9"
-              >
-                <SketchIcon className="h-[18px] w-[18px]" />
-              </BarButton>
-            </PopoverTrigger>
-            <PopoverContent
-              side="top"
-              align="center"
-              sideOffset={12}
-              collisionPadding={8}
-              style={{ zIndex: 270 }}
-              className="w-[208px] rounded-[14px] border-border/80 bg-popover/95 p-1.5 shadow-xl backdrop-blur-xl"
-            >
-              <div role="menu" aria-label={t("workspaceDrawers.sketch.label")}>
-                {sketchTools.map((tool, index) =>
-                  tool === "divider" ? (
-                    <hr
-                      // biome-ignore lint/suspicious/noArrayIndexKey: one static divider
-                      key={`divider-${index}`}
-                      className="mx-1 my-1 h-px border-0 bg-border/70"
-                    />
-                  ) : (
-                    <MenuRow
-                      key={tool.key}
-                      icon={tool.icon}
-                      label={tool.label}
-                      shortcut={tool.shortcut}
-                      active={activeSketchTool === tool.key}
-                      onClick={tool.onClick}
-                    />
-                  ),
-                )}
-              </div>
-            </PopoverContent>
-          </Popover>
-          <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-border/70" />
-          <SplitSegment
-            open={openMenu === "add"}
-            onOpenChange={(open) => setOpenMenu(open ? "add" : null)}
-            chevronLabel={t("workspaceDrawers.toolbar.moreCreate")}
-            menuClassName="w-[284px]"
-            main={
-              <BarButton
-                label={`${t("workspaceDrawers.toolbar.imageGen")} (A)`}
-                className="gap-1.5 pr-2.5 pl-3 text-[13px] font-medium text-foreground"
-                onClick={() => createMediaCard("image")}
-              >
-                <ImageIcon className="h-[18px] w-[18px]" />
-                <span className="max-sm:hidden">{t("workspaceDrawers.toolbar.imageGen")}</span>
-              </BarButton>
-            }
-            menu={
-              <CanvasAddPanel
-                onClose={closeMenu}
-                onImage={() => createMediaCard("image")}
-                onVideo={() => createMediaCard("video")}
-                onSketch={() => {
-                  setCommentToolActive(false);
-                  useAgentStore.getState().closePanel();
-                  createSketchBoard(editor);
+      <CanvasToolbarNav
+        label={t("workspaceDrawers.toolbar.label")}
+        hiddenOnPhone={isAgentPanelOpen}
+        above={
+          <>
+            {commentToolActive ? (
+              <CommentModePill
+                onAllComments={() => {
+                  setRightDrawer("comments");
                 }}
-                onText={selectTextTool}
-                onUpload={() => openCanvasUploadPicker(editor)}
-                onAssets={() => setLeftDrawer("assets")}
               />
-            }
-          />
-        </div>
-      </nav>
+            ) : null}
+            {showStrokePill ? <StrokeSettingsPill editor={editor} /> : null}
+          </>
+        }
+      >
+        <SplitSegment
+          active={pointerActive}
+          open={openMenu === "pointer"}
+          onOpenChange={(open) => setOpenMenu(open ? "pointer" : null)}
+          chevronLabel={t("workspaceDrawers.toolbar.pointerModes")}
+          menuClassName="w-[200px]"
+          main={
+            <BarButton
+              label={t(
+                isHandMode
+                  ? "workspaceDrawers.toolbar.handShortcut"
+                  : "workspaceDrawers.toolbar.selectShortcut",
+              )}
+              aria-pressed={pointerActive}
+              className="w-9"
+              onClick={() => selectPointerTool("select")}
+            >
+              {isHandMode ? (
+                <HandIcon className="h-[18px] w-[18px]" />
+              ) : (
+                <CursorIcon className="h-[18px] w-[18px]" />
+              )}
+            </BarButton>
+          }
+          menu={
+            <div role="menu" aria-label={t("workspaceDrawers.toolbar.pointerModes")}>
+              <MenuRow
+                icon={CursorIcon}
+                label={t("workspaceDrawers.toolbar.select")}
+                shortcut="V"
+                active={currentTool === "select"}
+                onClick={() => selectPointerTool("select")}
+              />
+              <MenuRow
+                icon={HandIcon}
+                label={t("workspaceDrawers.toolbar.hand")}
+                shortcut="H"
+                active={isHandMode}
+                onClick={() => selectPointerTool("hand")}
+              />
+            </div>
+          }
+        />
+        <BarButton
+          label={t("workspaceDrawers.toolbar.comment")}
+          active={commentToolActive}
+          aria-pressed={commentToolActive}
+          className="w-9"
+          onClick={toggleComment}
+        >
+          <ChatCircleIcon className="h-[18px] w-[18px]" />
+        </BarButton>
+        <Popover
+          open={openMenu === "sketch"}
+          onOpenChange={(open) => setOpenMenu(open ? "sketch" : null)}
+        >
+          <PopoverTrigger asChild>
+            <BarButton
+              label={t("workspaceDrawers.toolbar.sketch")}
+              active={!commentToolActive && activeSketchTool !== null}
+              aria-haspopup="menu"
+              className="w-9"
+            >
+              <SketchIcon className="h-[18px] w-[18px]" />
+            </BarButton>
+          </PopoverTrigger>
+          <PopoverContent
+            side="top"
+            align="center"
+            sideOffset={12}
+            collisionPadding={8}
+            style={{ zIndex: 270 }}
+            className="w-[208px] rounded-[14px] border-border/80 bg-popover/95 p-1.5 shadow-xl backdrop-blur-xl"
+          >
+            <div role="menu" aria-label={t("workspaceDrawers.sketch.label")}>
+              {sketchTools.map((tool, index) =>
+                tool === "divider" ? (
+                  <hr
+                    // biome-ignore lint/suspicious/noArrayIndexKey: one static divider
+                    key={`divider-${index}`}
+                    className="mx-1 my-1 h-px border-0 bg-border/70"
+                  />
+                ) : (
+                  <MenuRow
+                    key={tool.key}
+                    icon={tool.icon}
+                    label={tool.label}
+                    shortcut={tool.shortcut}
+                    active={activeSketchTool === tool.key}
+                    onClick={tool.onClick}
+                  />
+                ),
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
+        <ToolbarDivider />
+        <SplitSegment
+          open={openMenu === "add"}
+          onOpenChange={(open) => setOpenMenu(open ? "add" : null)}
+          chevronLabel={t("workspaceDrawers.toolbar.moreCreate")}
+          menuClassName="w-[284px]"
+          main={
+            <BarButton
+              label={`${t("workspaceDrawers.toolbar.imageGen")} (A)`}
+              className="gap-1.5 pr-2.5 pl-3 text-[13px] font-medium text-foreground"
+              onClick={() => createMediaCard("image")}
+            >
+              <ImageIcon className="h-[18px] w-[18px]" />
+              <span className="max-sm:hidden">{t("workspaceDrawers.toolbar.imageGen")}</span>
+            </BarButton>
+          }
+          menu={
+            <CanvasAddPanel
+              onClose={closeMenu}
+              onImage={() => createMediaCard("image")}
+              onVideo={() => createMediaCard("video")}
+              onSketch={() => {
+                setCommentToolActive(false);
+                useAgentStore.getState().closePanel();
+                createSketchBoard(editor);
+              }}
+              onText={selectTextTool}
+              onUpload={() => openCanvasUploadPicker(editor)}
+              onAssets={() => setLeftDrawer("assets")}
+            />
+          }
+        />
+      </CanvasToolbarNav>
     </>
   );
 }

@@ -56,13 +56,18 @@ import {
 } from "@/lib/node-flow-image-settings";
 import { isNodeFlowShortcutTarget } from "@/lib/node-flow-keys";
 import type { NodeFlowAutoLayoutMode } from "@/lib/node-flow-layout-types";
+import {
+  findFreeNodeFlowPosition,
+  placeBesideNodeFlowNode,
+  settleNodeFlowLayout,
+} from "@/lib/node-flow-placement";
 import { addNodeFlowPlaylistClips } from "@/lib/node-flow-playlist";
+import { tidyNodeFlowDocument } from "@/lib/node-flow-tidy";
 import { syncNodeFlowVideoEdges } from "@/lib/node-flow-video-settings";
 import { SELF_HOST_IMAGE_MODEL, selfHostVideoDraft } from "@/lib/video-starters";
 import {
   createNodeFlowPasteSequence,
   getNodeFlowDuplicatePosition,
-  getNodeFlowMainAddPosition,
   parseNodeFlowClipboard,
   serializeNodeFlowClipboard,
   snapNodeFlowPoint,
@@ -87,15 +92,19 @@ export type CreateMenu = {
   sourceIds: string[];
   nodeId?: string;
   kind?: "add" | "node" | "pane";
-  variant?: "rail" | "canvas" | "output" | "input";
+  variant?: "canvas" | "output" | "input";
   direction?: "input" | "output";
 };
 
-export function useNodeFlowEditor(flow: FlowController, paused = false) {
+export function useNodeFlowEditor(
+  flow: FlowController,
+  paused = false,
+  drawnNodes: NodeFlowDocument["nodes"] = flow.document.nodes,
+) {
   const { t } = useTranslation("nodeFlow");
   const graph = useReactFlow();
   const [nodes, setNodes, onNodesChange] = useNodesState<EditorNode>(
-    flow.document.nodes.map((node) => ({
+    drawnNodes.map((node) => ({
       id: node.id,
       type: node.type,
       position: node.position,
@@ -131,6 +140,14 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
   const current = useRef(flow.document);
   current.current = flow.document;
   history.sync(flow.document);
+  const { onLayoutSettled } = flow;
+  useLayoutEffect(() => {
+    if (!onLayoutSettled) return;
+    onLayoutSettled.current = history.absorbLayout;
+    return () => {
+      onLayoutSettled.current = null;
+    };
+  }, [history, onLayoutSettled]);
 
   const setMenu = useCallback(
     (next: CreateMenu | null) => {
@@ -187,7 +204,7 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     if (selected) setEdges((previous) => syncNodeFlowEdgeSelection(previous, previous, true));
     setNodes((previous) => {
       const prior = new Map(previous.map((node) => [node.id, node]));
-      const next = flow.document.nodes.map(
+      const next = drawnNodes.map(
         (node): EditorNode => ({
           ...prior.get(node.id),
           id: node.id,
@@ -211,7 +228,7 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
         window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       );
     });
-  }, [flow.document.nodes, setEdges, setNodes]);
+  }, [drawnNodes, setEdges, setNodes]);
   useEffect(() => {
     const deadlines = nodes.flatMap((node) => (node.data.exitAt ? [node.data.exitAt] : []));
     if (!deadlines.length) return;
@@ -277,7 +294,7 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
         if (flow.conflict) return false;
         flow.edit((document) => {
           const next = editIdleNodeFlow(document, (current) =>
-            syncNodeFlowVideoEdges(current, update(current)),
+            settleNodeFlowLayout(current, syncNodeFlowVideoEdges(current, update(current))),
           );
           if (next === document) return document;
           history.record(document, next, group);
@@ -295,13 +312,16 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
   );
 
   const viewportCenter = useCallback(
-    (type: NodeFlowNode["type"] = "image") => {
+    (target: NodeFlowNode["type"] | { width: number; height: number } = "image") => {
       const bounds = window.document.querySelector(".react-flow")?.getBoundingClientRect();
       const center = graph.screenToFlowPosition({
         x: (bounds?.left ?? 0) + (bounds?.width ?? window.innerWidth) / 2,
         y: (bounds?.top ?? 0) + (bounds?.height ?? window.innerHeight) / 2,
       });
-      const size = getNodeFlowNodeSize(createNodeFlowNode(type, center));
+      const size =
+        typeof target === "string"
+          ? getNodeFlowNodeSize(createNodeFlowNode(target, center))
+          : target;
       return { x: center.x - size.width / 2, y: center.y - size.height / 2 };
     },
     [graph],
@@ -333,20 +353,7 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
       const accepted = commit((document) => {
         const sources = document.nodes.filter((node) => sourceIds.includes(node.id));
         if (sources.length !== new Set(sourceIds).size) throw new Error("missingReference");
-        let point = position;
-        if (!point) {
-          const bounds = window.document.querySelector(".react-flow")?.getBoundingClientRect();
-          point = getNodeFlowMainAddPosition(
-            {
-              width: bounds?.width ?? window.innerWidth,
-              height: bounds?.height ?? window.innerHeight,
-            },
-            graph.getViewport(),
-            Math.random(),
-            Math.random(),
-          );
-        }
-        const node = createNodeFlowNode(type, point, {
+        let node = createNodeFlowNode(type, position ?? { x: 0, y: 0 }, {
           title: title ?? t(`media.${type}`),
           media,
           ...(type === "image" ? imagePreferences.forNewNode() : {}),
@@ -358,6 +365,14 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
               ),
             }),
         });
+        if (!position) {
+          const size = getNodeFlowNodeSize(node);
+          const center = viewportCenter(size);
+          node = {
+            ...node,
+            position: findFreeNodeFlowPosition(document.nodes, { ...center, ...size }),
+          };
+        }
         created = node;
         let next = { ...document, nodes: [...document.nodes, node] };
         for (const source of sources) {
@@ -392,22 +407,18 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
       setMenu(null);
       return accepted ? created : undefined;
     },
-    [commit, graph, imagePreferences, setMenu, t],
+    [commit, imagePreferences, setMenu, t, viewportCenter],
   );
 
   const branch = useCallback(
     (sourceId: string, type: NodeFlowNode["type"]) => {
       const source = current.current.nodes.find((node) => node.id === sourceId);
       if (!source) return;
-      const size = getNodeFlowNodeSize(source);
-      const anchor = snapNodeFlowPoint(
-        { x: source.position.x + size.width + 35, y: source.position.y + size.height / 2 },
-        snapToGrid,
-      );
-      const targetSize = getNewNodeSize(type);
-      addNode(type, { x: anchor.x, y: anchor.y - targetSize.height / 2 }, [sourceId]);
+      addNode(type, placeBesideNodeFlowNode(current.current.nodes, source, getNewNodeSize(type)), [
+        sourceId,
+      ]);
     },
-    [addNode, getNewNodeSize, snapToGrid],
+    [addNode, getNewNodeSize],
   );
 
   const resultActions = useMemo(
@@ -606,6 +617,8 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     [commit],
   );
 
+  const tidyUp = useCallback(() => commit((document) => tidyNodeFlowDocument(document)), [commit]);
+
   const groupSelection = useCallback(
     (ids: string[]) =>
       commit(
@@ -698,7 +711,7 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
             document,
             source,
             [nodeId],
-            getNodeFlowDuplicatePosition(node),
+            getNodeFlowDuplicatePosition(node, document.nodes),
           );
           pendingSelection.current = new Set(selected ? result.nodeIds : []);
           return result.document;
@@ -841,6 +854,11 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     },
     resizeNode,
     layoutNodes,
+    tidyUp,
+    placeBeside(nodeId: string, size: { width: number; height: number }) {
+      const source = current.current.nodes.find((node) => node.id === nodeId);
+      return source && placeBesideNodeFlowNode(current.current.nodes, source, size);
+    },
     setNodePin,
     groupSelection,
     ungroupGroup,

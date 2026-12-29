@@ -19,6 +19,7 @@ import type { NodeFlowAutoLayoutMode } from "@/lib/node-flow-layout-types";
 import type { NodeFlowResultPreviewSnapshot } from "@/lib/node-flow-result-preview";
 import type { NodeFlowStackDropFeedback } from "@/lib/node-flow-stack-drag";
 import type { NodeFlowAudioGenerationInput } from "./audio-node-panel";
+import type { NodeFlowActivity } from "./node-flow-run-status";
 
 export type SubmitMediaEdit<T = FlowImageToolRequest | NodeFlowVideoEdit> = (
   sourceId: string,
@@ -33,6 +34,9 @@ export interface NodeFlowUIContextValue {
   disabled: boolean;
   busy: boolean;
   isNodeSubmitting?: (nodeId: string) => boolean;
+  nodeActivity?: (nodeId: string) => NodeFlowActivity | null;
+  previewDocument?: NodeFlowDocument;
+  stepStartedAt?: (nodeId: string) => string | null;
   pollingError: string | null;
   imageDisplayZoom: number;
   onImageLoad: (
@@ -65,7 +69,6 @@ export interface NodeFlowUIContextValue {
     position?: { x: number; y: number },
   ) => void;
   onLayoutNodes: (nodeIds: string[], mode: NodeFlowAutoLayoutMode, gap: number) => boolean;
-  onCreatePlaylist?: (ids: string[]) => string | null;
   openPlaylistId?: string | null;
   onOpenPlaylist?: (playlistId: string) => void;
   onGroupSelection?: (ids: string[]) => boolean;

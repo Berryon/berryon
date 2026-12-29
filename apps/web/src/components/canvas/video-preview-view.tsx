@@ -17,6 +17,7 @@ export interface VideoPreviewViewProps {
   editor?: PreviewEditor;
   /** Extra header actions rendered before the download button. */
   actions?: ReactNode;
+  downloadable?: boolean;
 }
 /** tldraw-free fullscreen video viewer; `VideoPreviewDialog` is its design-canvas wrapper. */
 export function VideoPreviewView({
@@ -30,6 +31,7 @@ export function VideoPreviewView({
   onClose,
   editor,
   actions,
+  downloadable,
 }: VideoPreviewViewProps) {
   const { t } = useTranslation("canvas");
   const focusRef = useRef<HTMLElement | null>(null);
@@ -46,6 +48,7 @@ export function VideoPreviewView({
   return (
     <MediaPreviewShell
       editor={editor}
+      downloadable={downloadable}
       label={label || t("videoPreview.video")}
       src={src}
       onClose={close}

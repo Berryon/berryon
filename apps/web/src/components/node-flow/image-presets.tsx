@@ -1,16 +1,21 @@
 import {
-  ANGLE_MODEL_ID,
-  MAX_NODE_FLOW_PROMPT_LENGTH,
   NANO_BANANA_3_MODEL_ID,
   type NodeFlowImageDraft,
   type NodeFlowImageEdit,
-  TOOL_MODEL_REGISTRY,
 } from "@repo/shared";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { AngleOrbit } from "./angle-orbit";
+import type { CameraAngle } from "./camera-angle";
+import { kelvinTrack, type LightDirection, lightHint } from "./light-hint";
+import { LightPad } from "./light-pad";
+import { ToolChoices, ToolField, ToolRange, toolTextareaClass } from "./media-tool-dialog";
+import { CharacterVisual, StoryboardVisual } from "./preset-visuals";
+
+const MAX_NOTE_LENGTH = 600;
+const TEMPERATURE = { min: 2000, max: 9000 };
 
 const presets = {
   relight: { aspectRatio: "auto", imageSize: "1K" },
@@ -28,7 +33,6 @@ const angles = {
   high: [0, 60],
   low: [0, -30],
 } as const;
-const directions = ["topLeft", "above", "topRight", "left", "front", "right", "back"] as const;
 
 export function buildImagePreset(
   id: Preset,
@@ -38,17 +42,18 @@ export function buildImagePreset(
     temperature = 4500,
     strength = 70,
     description = "",
-    draft,
+    note = "",
   }: {
-    direction?: (typeof directions)[number];
+    direction?: LightDirection;
     temperature?: number;
     strength?: number;
     description?: string;
-    draft?: string;
+    note?: string;
   },
 ) {
   const image = { model: NANO_BANANA_3_MODEL_ID, ...presets[id] };
-  const prompt =
+  const detail = note.trim();
+  const base =
     id === "relight"
       ? t("aiEdit.relightPrompt", {
           lighting:
@@ -59,117 +64,42 @@ export function buildImagePreset(
               strength,
             }),
         })
-      : (draft ?? t(`aiEdit.${id}Prompt`));
+      : t(`aiEdit.${id}Prompt`);
+  const prompt =
+    detail && id !== "relight" ? `${base}\n${t(`aiEdit.${id}Note`, { note: detail })}` : base;
   return { image, prompt };
 }
 
-export function ImageRange({
-  label,
-  value,
-  onChange,
-  min,
-  max,
-  step = 1,
-  unit = "%",
-}: {
-  label: string;
-  value: number;
-  onChange: (value: number) => void;
-  min: number;
-  max: number;
-  step?: number;
-  unit?: string;
-}) {
-  return (
-    <label className="flex items-center gap-2">
-      <span className="min-w-20">{label}</span>
-      <input
-        type="range"
-        aria-label={label}
-        aria-valuetext={value + unit}
-        className="min-w-0 flex-1 accent-foreground"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
-      />
-      <span className="min-w-12 text-right tabular-nums">
-        {value}
-        {unit}
-      </span>
-    </label>
-  );
-}
-
-export function useImagePreset(operation: NodeFlowImageEdit["operation"] | Preset) {
+export function useImagePreset(
+  operation: NodeFlowImageEdit["operation"] | Preset,
+  { image: picture, disabled }: { image: string; disabled: boolean },
+) {
   const { t } = useTranslation("nodeFlow");
   const fieldId = useId();
-  const [horizontal, setHorizontal] = useState(45);
-  const [vertical, setVertical] = useState(0);
-  const [distance, setDistance] = useState(100);
-  const [direction, setDirection] = useState<(typeof directions)[number]>("topLeft");
+  const [camera, setCamera] = useState<CameraAngle>({ horizontal: 45, vertical: 0, distance: 100 });
+  const [direction, setDirection] = useState<LightDirection>("topLeft");
   const [temperature, setTemperature] = useState(4500);
   const [strength, setStrength] = useState(70);
   const [description, setDescription] = useState("");
-  const [drafts, setDrafts] = useState<Partial<Record<Preset, string>>>({});
+  const [note, setNote] = useState("");
   if (operation === "angle") {
-    const view = (Object.keys(angles) as (keyof typeof angles)[]).find(
-      (key) => angles[key][0] === horizontal && angles[key][1] === vertical,
+    const names = Object.keys(angles) as (keyof typeof angles)[];
+    const view = names.find(
+      (key) => angles[key][0] === camera.horizontal && angles[key][1] === camera.vertical,
     );
     return {
-      angle: { horizontal, vertical, distance },
+      angle: camera,
       controls: (
-        <div className="grid min-w-0 content-center gap-3">
-          <div className="text-xs text-muted-foreground">
-            {TOOL_MODEL_REGISTRY[ANGLE_MODEL_ID].displayName}
-          </div>
-
-          <div className="grid grid-cols-3 gap-1">
-            {(Object.keys(angles) as (keyof typeof angles)[]).map((key) => (
-              <Button
-                key={key}
-                type="button"
-                size="sm"
-                variant={view === key ? "default" : "outline"}
-                aria-pressed={view === key}
-                onClick={() => {
-                  setHorizontal(angles[key][0]);
-                  setVertical(angles[key][1]);
-                }}
-              >
-                {t(`aiEdit.${key}`)}
-              </Button>
-            ))}
-          </div>
-          <ImageRange
-            label={t("aiEdit.horizontal")}
-            value={horizontal}
-            onChange={setHorizontal}
-            min={-180}
-            max={180}
-            step={5}
-            unit="°"
+        <>
+          <AngleOrbit image={picture} camera={camera} disabled={disabled} onChange={setCamera} />
+          <ToolChoices
+            value={view}
+            onChange={(key) =>
+              setCamera({ ...camera, horizontal: angles[key][0], vertical: angles[key][1] })
+            }
+            options={names.map((key) => ({ value: key, label: t(`aiEdit.${key}`) }))}
           />
-          <ImageRange
-            label={t("aiEdit.vertical")}
-            value={vertical}
-            onChange={setVertical}
-            min={-30}
-            max={90}
-            step={5}
-            unit="°"
-          />
-          <ImageRange
-            label={t("aiEdit.distance")}
-            value={distance}
-            onChange={setDistance}
-            min={50}
-            max={200}
-            step={5}
-          />
-          <span className="text-xs text-muted-foreground">{t("aiEdit.angleHint")}</span>
-        </div>
+        </>
       ),
     };
   }
@@ -180,45 +110,34 @@ export function useImagePreset(operation: NodeFlowImageEdit["operation"] | Prese
     temperature,
     strength,
     description,
-    draft: drafts[id],
+    note,
   });
-  const controls = (
-    <div className="grid min-w-0 content-center gap-3">
-      <div className="text-xs text-muted-foreground">
-        Nano Banana 3 · {image.imageSize} ·{" "}
-        {image.aspectRatio === "auto" ? t("aiEdit.auto") : image.aspectRatio}
-      </div>
-      {id === "relight" ? (
+  const described = Boolean(description.trim());
+  if (id === "relight")
+    return {
+      image,
+      prompt: prompt.trim(),
+      hint: described ? null : lightHint(direction, temperature, strength),
+      controls: (
         <>
-          <fieldset
-            className="grid min-w-0 gap-3 disabled:opacity-50"
-            disabled={!!description.trim()}
-          >
-            <legend className="mb-2">{t("aiEdit.direction")}</legend>
-            <div className="flex flex-wrap gap-1">
-              {directions.map((key) => (
-                <Button
-                  key={key}
-                  type="button"
-                  size="sm"
-                  variant={direction === key ? "default" : "outline"}
-                  aria-pressed={direction === key}
-                  onClick={() => setDirection(key)}
-                >
-                  {t(`aiEdit.${key}`)}
-                </Button>
-              ))}
-            </div>
-            <ImageRange
+          <fieldset className="grid min-w-0 gap-5 disabled:opacity-50" disabled={described}>
+            <LightPad
+              image={picture}
+              value={direction}
+              temperature={temperature}
+              disabled={disabled || described}
+              onChange={setDirection}
+            />
+            <ToolRange
               label={t("aiEdit.temperature")}
               value={temperature}
               onChange={setTemperature}
-              min={2000}
-              max={9000}
+              {...TEMPERATURE}
               step={100}
-              unit=" K"
+              track={kelvinTrack(TEMPERATURE.min, TEMPERATURE.max)}
+              format={(value) => `${value} K`}
             />
-            <ImageRange
+            <ToolRange
               label={t("aiEdit.strength")}
               value={strength}
               onChange={setStrength}
@@ -227,31 +146,39 @@ export function useImagePreset(operation: NodeFlowImageEdit["operation"] | Prese
               step={5}
             />
           </fieldset>
-          <label htmlFor={fieldId} className="grid min-w-0 gap-1 text-xs text-muted-foreground">
-            {t("aiEdit.description")}
+          <ToolField label={t("aiEdit.description")} htmlFor={fieldId}>
             <Input
               id={fieldId}
-              className="min-w-0 text-foreground"
+              className="h-9 min-w-0 text-sm"
               maxLength={300}
               placeholder={t("aiEdit.example")}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
             />
-          </label>
+          </ToolField>
         </>
-      ) : (
-        <label htmlFor={fieldId} className="grid min-w-0 gap-2">
-          {t("aiEdit.prompt")}
+      ),
+    };
+  return {
+    image,
+    prompt: prompt.trim(),
+    controls: (
+      <>
+        <div className="grid gap-2">
+          {id === "storyboard" ? <StoryboardVisual image={picture} /> : <CharacterVisual />}
+          <p className="text-center text-xs text-muted-foreground">{t(`aiEdit.${id}Result`)}</p>
+        </div>
+        <ToolField label={t(`aiEdit.${id}Field`)} htmlFor={fieldId}>
           <Textarea
             id={fieldId}
-            className="min-h-44 resize-y sm:min-h-56"
-            maxLength={MAX_NODE_FLOW_PROMPT_LENGTH}
-            value={prompt}
-            onChange={(event) => setDrafts({ ...drafts, [id]: event.target.value })}
+            className={toolTextareaClass}
+            maxLength={MAX_NOTE_LENGTH}
+            placeholder={t(`aiEdit.${id}Example`)}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
           />
-        </label>
-      )}
-    </div>
-  );
-  return { image, prompt: prompt.trim(), controls };
+        </ToolField>
+      </>
+    ),
+  };
 }

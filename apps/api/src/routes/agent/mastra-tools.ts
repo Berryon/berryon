@@ -29,7 +29,7 @@ import {
 import { briaDecompositionUnavailable } from "./decomposition-availability";
 import { imageCallOutputCount } from "./deliverables/image-output-count";
 import { type EmitActionContext, emitPreparedToolAction, prepareToolAction } from "./emit-action";
-import { describeFlowAcknowledgement, flowRunNotice } from "./flow-tools";
+import { describeFlowAcknowledgement, flowRunReply } from "./flow-tools";
 import { generationPolicyNotice, isGenerationPolicyBlock } from "./generation-policy";
 import { isRedoSourceQuestion, prepareImageEditTarget } from "./image-edit-target";
 import { REFERENCE_NOT_FOUND } from "./image-reference-recovery";
@@ -395,17 +395,13 @@ export function buildMastraTools(input: {
                       acknowledgement.flowResult,
                     );
                     if (acknowledgement.flowResult.run) {
-                      const { note } = prepared.action.tool.input;
-                      const notice = flowRunNotice(
-                        input.emitCtx.flowGraph,
-                        acknowledgement.flowResult.run,
-                        input.request.responseLanguage ?? input.emitCtx.userMessage,
-                        toolSpec.name === "edit_media",
-                      );
                       input.finishWithMessage?.(
-                        typeof note === "string" && note.trim()
-                          ? `${note.replace(/[<>]/gu, " ").trim()}\n${notice}`
-                          : notice,
+                        flowRunReply(
+                          prepared.action.tool.input.note,
+                          acknowledgement.flowResult.run.state,
+                          input.request.responseLanguage ?? input.emitCtx.userMessage,
+                          toolSpec.name === "edit_media",
+                        ),
                       );
                       input.stop();
                     }

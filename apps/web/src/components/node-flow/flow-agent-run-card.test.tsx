@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test, { after, afterEach } from "node:test";
+import { createNodeFlowDocument, type NodeFlowDocument } from "@repo/shared";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 import type { FlowAgentRunController } from "@/pages/node-flow/use-flow-agent-run";
 
@@ -8,12 +9,27 @@ const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { I18nextProvider } = await import("react-i18next");
 const i18n = (await import("i18next")).createInstance();
 const { nodeFlow } = await import("@/locales/en/node-flow");
+const { canvas } = await import("@/locales/en/canvas");
+const { createNodeFlowNode } = await import("@/lib/node-flow");
 const { FlowAgentRunCard } = await import("./flow-agent-run-card");
-await i18n.init({ lng: "en", defaultNS: "nodeFlow", resources: { en: { nodeFlow } } });
+await i18n.init({ lng: "en", defaultNS: "nodeFlow", resources: { en: { nodeFlow, canvas } } });
 afterEach(cleanup);
 after(() => dom.restore());
 
-function card(overrides: Record<string, unknown> = {}, view: Record<string, unknown> = {}) {
+function film(): NodeFlowDocument {
+  const document = createNodeFlowDocument();
+  document.nodes.push(
+    createNodeFlowNode("image", { x: 0, y: 0 }, { id: "a", title: "Shot 1" }),
+    createNodeFlowNode("video", { x: 400, y: 0 }, { id: "b", title: "Clip 1" }),
+  );
+  return document;
+}
+
+function card(
+  overrides: Record<string, unknown> = {},
+  view: Record<string, unknown> = {},
+  props: { working?: boolean; disabled?: boolean } = {},
+) {
   const calls: string[] = [];
   const run = {
     request: { id: "r", title: "", nodeIds: ["a"] },
@@ -44,7 +60,14 @@ function card(overrides: Record<string, unknown> = {}, view: Record<string, unkn
   } as unknown as FlowAgentRunController;
   const result = render(
     <I18nextProvider i18n={i18n}>
-      <FlowAgentRunCard run={run} disabled={false} onContinue={(id) => calls.push(id)} />
+      <FlowAgentRunCard
+        run={run}
+        document={film()}
+        disabled={false}
+        onContinue={(id) => calls.push(id)}
+        onLocate={(id) => calls.push(`locate:${id}`)}
+        {...props}
+      />
     </I18nextProvider>,
   );
   return { ...result, calls };
@@ -56,16 +79,46 @@ test("the approve button carries the exact price", () => {
   assert.deepEqual(calls, ["approve"]);
 });
 
-test("an unpriced or blocked request cannot be approved", () => {
-  for (const plan of [
-    { canRun: true, totalMicroUsd: null, steps: [] },
-    { canRun: false, totalMicroUsd: 1, steps: [] },
-  ]) {
-    const { getByRole, unmount } = card({ plan });
-    const button = getByRole("button", { name: /^Generate/ }) as HTMLButtonElement;
-    assert.equal(button.disabled, true);
+test("an approve button is only ever shown when it can be pressed", () => {
+  const plan = {
+    canRun: true,
+    totalMicroUsd: 120_000,
+    steps: [{ nodeId: "a", title: "Shot 1", microUsd: 120_000, runStatus: "idle" }],
+  };
+  for (const [overrides, props] of [
+    [{ plan: { ...plan, totalMicroUsd: null } }, {}],
+    [{ plan: { ...plan, canRun: false } }, {}],
+    [{ waiting: true }, {}],
+    [{ starting: true }, {}],
+    [{}, { working: true }],
+    [{}, { disabled: true }],
+  ] as const) {
+    const { queryByRole, unmount } = card(overrides, {}, props);
+    assert.equal(queryByRole("button", { name: /^Generate/ }), null);
     unmount();
   }
+});
+
+test("a request the balance cannot cover offers a top-up instead of a dead end", () => {
+  const { getByRole, getByText, queryByRole } = card({
+    plan: { canRun: false, totalMicroUsd: 1, steps: [], reasons: ["insufficientBalance"] },
+  });
+  assert.ok(getByText("Not enough balance for this."));
+  assert.equal(queryByRole("button", { name: /^Generate/ }), null);
+  assert.ok(getByRole("button", { name: canvas.chat.actionFailure.recharge }));
+});
+
+test("the card lists the work by step and every item finds its node", () => {
+  const steps = ["b", "a"].map((nodeId) => ({ nodeId, title: "", microUsd: 1, runStatus: "idle" }));
+  const { getAllByRole, getByRole, calls } = card({
+    plan: { canRun: true, totalMicroUsd: 2, steps },
+  });
+  assert.deepEqual(
+    getAllByRole("listitem").map((item) => item.querySelector("p")?.textContent),
+    ["Images", "Videos"],
+  );
+  fireEvent.click(getByRole("button", { name: /^Clip 1/ }));
+  assert.deepEqual(calls, ["locate:b"]);
 });
 
 test("a running request offers Stop only, a failed one offers Retry", () => {
@@ -75,7 +128,7 @@ test("a running request offers Stop only, a failed one offers Retry", () => {
   assert.deepEqual(running.calls, ["cancel"]);
   running.unmount();
   const failed = card({}, { phase: "failed", failedNodeIds: ["a"] });
-  fireEvent.click(failed.getByRole("button", { name: "Retry failed steps" }));
+  fireEvent.click(failed.getByRole("button", { name: "Retry" }));
   assert.deepEqual(failed.calls, ["retry"]);
 });
 
@@ -88,7 +141,7 @@ test("server history restores progress, review reasons and a single explicit con
   const show = (fields: Record<string, unknown>) =>
     card({ request: null, serverRuns: [{ ...item, ...fields }] });
   const clean = show({ status: "completed" });
-  assert.equal(clean.queryByRole("button"), null);
+  assert.equal(clean.container.textContent, "");
   clean.unmount();
   const next = show({
     status: "completed",
@@ -99,7 +152,7 @@ test("server history restores progress, review reasons and a single explicit con
   assert.deepEqual(next.calls, ["server"]);
   next.unmount();
   const consumed = show({ status: "failed", agent: { ...item.agent, continued: true } });
-  assert.equal(consumed.queryByRole("button"), null);
+  assert.equal(consumed.container.textContent, "");
   consumed.unmount();
   for (const [reason, copy] of [
     ["FLOW_CHANGED", /inputs changed/],
@@ -107,7 +160,7 @@ test("server history restores progress, review reasons and a single explicit con
   ] as const) {
     const review = show({ status: "review", reason });
     assert.ok(review.getByText(copy));
-    assert.equal(review.queryByRole("button"), null);
+    assert.equal(review.queryByRole("button", { name: /Continue|Retry|Generate/ }), null);
     review.unmount();
   }
   const active = show({ status: "active" });

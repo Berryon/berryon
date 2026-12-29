@@ -2,13 +2,9 @@ import type { NodeFlowNode } from "@repo/shared";
 import type { Editor } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useNodeFlowUI } from "./context";
-import { useNodeFlowDialogReturnFocus } from "./dialog-return-focus";
-import { FlowIcon } from "./flow-icons";
 import { isComposingKey } from "./ime-keyboard";
 import {
   createNodeFlowTextPaste,
@@ -18,9 +14,9 @@ import {
   readNodeFlowTextClipboard,
 } from "./text-document";
 import { createNodeFlowTextDraft } from "./text-draft";
+import { TEXT_NODE_TYPE } from "./text-node";
 import { clearNodeFlowDraft, reportNodeFlowDraft } from "./uncommitted-drafts";
 import { nodeFlowWheelGuard } from "./wheel-guard";
-import "./text-node.css";
 
 export function NodeFlowTextEditor({ node, onClose }: { node: NodeFlowNode; onClose: () => void }) {
   const { t } = useTranslation("nodeFlow");
@@ -34,12 +30,7 @@ export function NodeFlowTextEditor({ node, onClose }: { node: NodeFlowNode; onCl
   const mounted = useRef(true);
   const editorRef = useRef<Editor | null>(null);
   const reportId = useRef(Symbol(node.id));
-  const dialogRef = useRef<HTMLDivElement | null>(null);
-  const returnFocus = useNodeFlowDialogReturnFocus(true, node.id);
-  const setDialogRef = useCallback((element: HTMLDivElement | null) => {
-    dialogRef.current = element;
-    return nodeFlowWheelGuard(element);
-  }, []);
+  const closeAfterComposition = useRef(false);
   const publish = () => setState(draft.read());
   const commit = () => {
     const current = live.current;
@@ -79,11 +70,11 @@ export function NodeFlowTextEditor({ node, onClose }: { node: NodeFlowNode; onCl
     content: initialDocument,
     editorProps: {
       attributes: {
-        class: "nf-text-editor-input",
+        class:
+          "min-h-full cursor-text whitespace-pre-wrap break-words outline-hidden [&_p]:m-0 [&_p+p]:mt-[1.5em]",
         role: "textbox",
         "aria-multiline": "true",
         "aria-label": t("p1.textContent"),
-        "data-placeholder": t("p1.textEditorPlaceholder"),
       },
       handlePaste(view, event) {
         event.preventDefault();
@@ -105,6 +96,7 @@ export function NodeFlowTextEditor({ node, onClose }: { node: NodeFlowNode; onCl
             const current = editorRef.current;
             if (current) draft.edit(nodeFlowDocumentToText(current.state.doc));
             commit();
+            if (closeAfterComposition.current) closeRef.current(false);
           });
           return false;
         },
@@ -121,8 +113,6 @@ export function NodeFlowTextEditor({ node, onClose }: { node: NodeFlowNode; onCl
   });
   editorRef.current = editor;
   useEffect(() => {
-    // The editor mounts after the dialog's open autofocus: put the caret at the end of the text
-    // so typing lands here, never on the canvas shortcuts behind the dialog.
     editor?.commands.focus("end", { scrollIntoView: false });
   }, [editor]);
   useEffect(() => {
@@ -147,70 +137,60 @@ export function NodeFlowTextEditor({ node, onClose }: { node: NodeFlowNode; onCl
     window.addEventListener("beforeunload", protectDraft);
     return () => window.removeEventListener("beforeunload", protectDraft);
   }, [uncommitted]);
-  const close = () => {
-    if (editor?.view.composing || draft.read().composing) return;
+  const close = (returnFocus: boolean) => {
+    if (editor?.view.composing || draft.read().composing) {
+      closeAfterComposition.current = true;
+      return;
+    }
+    closeAfterComposition.current = false;
     const result = commit();
-    if (result === "clean" || result === "saved") onClose();
+    if (result !== "clean" && result !== "saved") return;
+    onClose();
+    if (returnFocus)
+      document
+        .querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(node.id)}"]`)
+        ?.focus({ preventScroll: true });
   };
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  const error = state.tooLong
+    ? t("p1.textTooLong", { count: NODE_FLOW_TEXT_LIMIT })
+    : rejected || (uncommitted && ui.disabled)
+      ? t("saveConflict")
+      : null;
   return (
-    <Dialog open onOpenChange={(open) => !open && close()}>
-      <DialogContent
-        ref={setDialogRef}
-        tabIndex={-1}
-        hideCloseButton
-        className="node-flow-canvas nf-text-editor nodrag nopan nowheel left-0 top-0 translate-x-0 translate-y-0"
-        srTitle={t("p1.editText")}
-        srDescription={t("p1.textEditorDescription")}
-        onEscapeKeyDown={(event) => {
-          if (isComposingKey(event) || editor?.view.composing || draft.read().composing)
-            event.preventDefault();
-        }}
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          const current = editorRef.current;
-          if (current) current.commands.focus("end", { scrollIntoView: false });
-          else dialogRef.current?.focus({ preventScroll: true });
-        }}
-        onCloseAutoFocus={returnFocus}
-      >
-        {(["left", "right"] as const).map((side) => (
-          <button
-            key={side}
-            type="button"
-            tabIndex={-1}
-            className={`nf-text-dismiss-gutter nf-text-dismiss-${side}`}
-            aria-label={t("close")}
-            onClick={close}
-          />
-        ))}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="nf-text-back"
-          title={t("p1.backToCanvas")}
-          aria-label={t("p1.backToCanvas")}
-          onClick={close}
+    // biome-ignore lint/a11y/noStaticElementInteractions: the editor inside owns the textbox role.
+    <div
+      ref={nodeFlowWheelGuard}
+      data-text-node-editor
+      className="nodrag nopan nowheel absolute inset-0 z-10 cursor-text overflow-y-auto overscroll-contain rounded-xl bg-card px-4 py-3.5 text-foreground/85 [scrollbar-width:thin]"
+      style={TEXT_NODE_TYPE}
+      onPointerDown={(event) => event.stopPropagation()}
+      onDoubleClick={(event) => event.stopPropagation()}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) close(false);
+      }}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key !== "Escape" || isComposingKey(event.nativeEvent)) return;
+        event.preventDefault();
+        close(true);
+      }}
+    >
+      <EditorContent editor={editor} className="min-h-full" />
+      {state.text === "" && (
+        <p
+          aria-hidden
+          className="pointer-events-none absolute inset-x-4 top-3.5 text-muted-foreground"
         >
-          <FlowIcon name="text-back" />
-        </Button>
-        <div className="nf-text-editor-safe-zone">
-          <div className="nf-text-editor-panel">
-            <EditorContent
-              editor={editor}
-              className="nf-text-editor-scroll"
-              data-empty={state.text === "" || undefined}
-            />
-          </div>
-        </div>
-        {(state.tooLong || rejected || (uncommitted && ui.disabled)) && (
-          <p role="alert" className="nf-text-save-error">
-            {state.tooLong
-              ? t("p1.textTooLong", { count: NODE_FLOW_TEXT_LIMIT })
-              : t("saveConflict")}
-          </p>
-        )}
-      </DialogContent>
-    </Dialog>
+          {t("p1.textEditorPlaceholder")}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="sticky bottom-0 bg-card py-1 text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

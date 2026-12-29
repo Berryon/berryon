@@ -10,8 +10,8 @@ const generationHeadersSource = readFileSync(
   resolve(import.meta.dirname, "../../lib/generation-command-headers.ts"),
   "utf8",
 );
-const canvasProjectMenuSource = readFileSync(
-  resolve(import.meta.dirname, "../canvas/canvas-project-menu.tsx"),
+const projectMenuFrameSource = readFileSync(
+  resolve(import.meta.dirname, "../canvas/canvas-project-menu-frame.tsx"),
   "utf8",
 );
 const agentClientSource = readFileSync(
@@ -29,7 +29,7 @@ test("generation for all users reuses server-side clearance instead of a token p
   assert.doesNotMatch(generationHeadersSource, /VITE_TURNSTILE_ENABLED/);
   assert.doesNotMatch(generationHeadersSource, /isAdmin|queryClient|user\.me/);
   assert.match(generationHeadersSource, /ensureGenerationTurnstileClearance/);
-  assert.match(canvasProjectMenuSource, /preloadGenerationTurnstile/);
+  assert.match(projectMenuFrameSource, /preloadGenerationTurnstile/);
   assert.doesNotMatch(generationHeadersSource, /CF-Turnstile-Response/);
   assert.doesNotMatch(generationHeadersSource, /generation-tickets|Generation-Ticket/);
   assert.doesNotMatch(agentClientSource, /generationCommandHeaders/);

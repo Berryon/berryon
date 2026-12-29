@@ -4,11 +4,13 @@ import test from "node:test";
 import { createNodeFlowDocument } from "@repo/shared";
 import { createInstance } from "i18next";
 import { createNodeFlowNode, createNodeFlowRun } from "@/lib/node-flow";
+import { canvas as enCanvas } from "@/locales/en/canvas";
 import { nodeFlow as en } from "@/locales/en/node-flow";
+import { canvas as zhCanvas } from "@/locales/zh-CN/canvas";
 import { nodeFlow as zh } from "@/locales/zh-CN/node-flow";
-import { formatNodeFlowFilmDuration } from "./film-dock";
 import { nodeFlowShortcutSections } from "./shortcuts";
 import { getNodeFlowActiveTasks } from "./tasks-popover";
+import { NODE_FLOW_IDEAS } from "./workbench-empty";
 
 test("only the latest running and queued generation per project node appears in Tasks", () => {
   const doc = createNodeFlowDocument();
@@ -34,23 +36,14 @@ test("only the latest running and queued generation per project node appears in 
   );
 });
 
-test("film duration rounds once and carries into minutes and hours", () => {
-  assert.deepEqual([0, 42, 59.8, 3909].map(formatNodeFlowFilmDuration), [
-    "0:00",
-    "0:42",
-    "1:00",
-    "1:05:09",
-  ]);
-});
-
-test("the shortcut list follows the platform and distinguishes pan from duplicate", () => {
+test("the shortcut list follows the platform and matches the implemented keys", () => {
   for (const mac of [false, true]) {
     const rows = nodeFlowShortcutSections(mac).flatMap((section) => section.rows);
-    const keys = (label: string) => rows.find((row) => row.label === label)?.keys;
-    assert.deepEqual(keys("duplicate"), [mac ? "⌘" : "Ctrl", "D"]);
-    assert.deepEqual(keys("keyboardPan"), ["Space", "mouse"]);
-    assert.deepEqual(keys("deselect"), ["Esc"]);
-    assert.deepEqual(keys("videoMute"), ["M"]);
+    const keys = (label: string) => rows.find((row) => row.label.endsWith(label))?.keys;
+    assert.deepEqual(keys("editDuplicate"), [mac ? "⌘" : "Ctrl", "D"]);
+    assert.deepEqual(keys("viewToggleAgent"), [mac ? "⌘" : "Ctrl", "/"]);
+    assert.deepEqual(keys("toolHand"), ["H"]);
+    assert.deepEqual(keys("editDeselect"), ["Esc"]);
     assert.equal(
       rows.some((row) => row.keys.includes(mac ? "Ctrl" : "⌘")),
       false,
@@ -58,67 +51,46 @@ test("the shortcut list follows the platform and distinguishes pan from duplicat
   }
 });
 
-test("chrome labels, including plural forms and shortcut rows, exist without locale fallback", async () => {
-  const keys = new Set([
-    "media.text",
-    "media.image",
-    "media.audio",
-    "media.video",
-    "playlist.clips",
-    "playlist.clipReplaced",
-    "saving",
-    "saved",
-    "workbench.history",
-    "workbench.assets",
-  ]);
+test("shell labels exist in both languages without locale fallback", async () => {
+  const keys = new Set(["media.text", "media.image", "media.audio", "media.video"]);
+  for (const type of ["text", "image", "video", "audio"]) keys.add(`workbench.add.${type}`);
+  for (const idea of NODE_FLOW_IDEAS)
+    for (const field of ["title", "description", "prompt"])
+      keys.add(`emptyCanvas.ideas.${idea}.${field}`);
   for (const file of [
     "workbench",
+    "workbench-empty",
+    "workbench-project-menu",
+    "workbench-toolbar",
+    "workbench-zoom",
     "tasks-popover",
-    "film-dock",
-    "storyboard",
-    "save-status",
-    "shortcuts",
     "timeline",
-    "consistency",
-    "audio-panel",
     "playlist-node",
   ]) {
     const source = readFileSync(new URL(`./${file}.tsx`, import.meta.url), "utf8");
     for (const m of source.matchAll(
-      /"((?:workbench|tasks|film|storyboard|storyboardEdit|audio|timeline|consistency|persist|shortcuts|playlist)\.[\w.]+)"/g,
+      /"((?:canvas:[\w.]+|(?:workbench|emptyCanvas|tasks|film|audio|timeline|playlist)\.[\w.]+))"/g,
     ))
       keys.add(m[1]!);
   }
   for (const section of nodeFlowShortcutSections(false)) {
-    keys.add(`shortcuts.${section.heading}`);
-    if (section.note) keys.add(`shortcuts.${section.note}`);
-    for (const row of section.rows) keys.add(`shortcuts.${row.label}`);
+    keys.add(section.heading);
+    for (const row of section.rows) keys.add(row.label);
   }
-  for (const [lng, labels] of [
-    ["en", en],
-    ["zh-CN", zh],
+  for (const [lng, nodeFlow, canvas] of [
+    ["en", en, enCanvas],
+    ["zh-CN", zh, zhCanvas],
   ] as const) {
     const i18n = createInstance();
-    await i18n.init({ lng, fallbackLng: false, resources: { [lng]: { translation: labels } } });
+    await i18n.init({
+      lng,
+      fallbackLng: false,
+      defaultNS: "nodeFlow",
+      ns: ["nodeFlow", "canvas"],
+      resources: { [lng]: { nodeFlow, canvas } },
+    });
     for (const key of keys)
       for (const count of [1, 2])
         assert.ok(i18n.exists(key, { count }), `${lng} missing ${key} (${count})`);
-    assert.deepEqual(
-      [
-        labels.timeline.title,
-        labels.film.title,
-        labels.timeline.export,
-        labels.audio.title,
-        labels.workbench.assets,
-        labels.workbench.history,
-      ],
-      lng === "en"
-        ? ["Timeline", "Film", "Export film", "Voiceover", "Assets", "History"]
-        : ["时间轴", "成片", "导出成片", "配音", "素材库", "历史"],
-    );
   }
-  assert.deepEqual(
-    [zh.media.text, zh.media.audio, zh.media.image, zh.media.video, zh.shortcuts.search],
-    ["文本", "音频", "图片", "视频", "搜索节点"],
-  );
 });

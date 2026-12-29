@@ -1,15 +1,23 @@
-import { DownloadSimpleIcon, FloppyDiskIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
+import {
+  DownloadSimpleIcon,
+  FloppyDiskIcon,
+  PauseIcon,
+  PlayIcon,
+  WaveformIcon,
+} from "@phosphor-icons/react";
 import type { NodeFlowNode } from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { zoomStable } from "@/components/canvas/media-label-view";
+import { BerryOrbit } from "@/components/common/berryon-loader";
+import { Button } from "@/components/ui/button";
 import {
   computeNodeFlowAudioWaveform,
   formatNodeFlowAudioDuration,
   NODE_FLOW_AUDIO_WAVEFORM_BARS,
 } from "@/lib/node-flow-audio-node";
+import { cn } from "@/lib/utils";
 import { useOptionalNodeFlowUI } from "./context";
-import { FlowIcon } from "./flow-icons";
-import "./audio-node.css";
 
 export interface NodeFlowAudioNodeCardProps {
   node: NodeFlowNode;
@@ -19,6 +27,9 @@ export interface NodeFlowAudioNodeCardProps {
   /** Test/embedding injection replacing the fetch + AudioContext decode. */
   loadPeaks?: (url: string) => Promise<number[]>;
 }
+
+const LABEL = { fontSize: `min(max(12px, ${zoomStable(11)}), 28px)` };
+const ACTION = { width: `min(${zoomStable(28)}, 60px)`, height: `min(${zoomStable(28)}, 60px)` };
 
 const waveformBuckets = Array.from(
   { length: NODE_FLOW_AUDIO_WAVEFORM_BARS },
@@ -110,27 +121,31 @@ export function NodeFlowAudioNodeCard({
     }
   };
 
+  const label = playing ? t("audioNode.pause") : t("audioNode.play");
   if (!url) {
     return (
-      <div className="nf-audio-node nf-audio-node-empty" data-audio-node="true">
-        <FlowIcon name="audio-node" />
-        <p className="nf-audio-node-empty-text">
-          {t(generating ? "audioNode.generating" : "audioNode.empty")}
-        </p>
+      <div
+        className="flex h-full w-full items-center justify-center gap-2 px-4 text-muted-foreground"
+        style={LABEL}
+        data-audio-node="true"
+      >
+        {generating ? <BerryOrbit /> : <WaveformIcon size={18} aria-hidden />}
+        <span>{t(generating ? "audioNode.generating" : "audioNode.empty")}</span>
       </div>
     );
   }
-
+  const progress = duration > 0 ? currentTime / duration : 0;
+  const actions = [
+    { kind: "download", icon: DownloadSimpleIcon, run: onDownload },
+    { kind: "save", icon: FloppyDiskIcon, run: onSave },
+  ] as const;
   return (
-    <div className="nf-audio-node" data-audio-node="true">
-      <p className="nf-audio-node-title">
-        {generating ? t("audioNode.generating") : node.title || t("audioNode.title")}
-      </p>
+    <div className="flex h-full w-full items-center gap-3 px-4" data-audio-node="true">
       {/* biome-ignore lint/a11y/useMediaCaption: generated/uploaded audio has no caption track */}
       <audio
         ref={audioRef}
         data-audio-node-player="true"
-        className="nf-audio-node-player"
+        className="hidden"
         src={url}
         preload="metadata"
         onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime || 0)}
@@ -144,54 +159,69 @@ export function NodeFlowAudioNodeCard({
         }}
         onEnded={() => setPlaying(false)}
       />
-      <div className="nf-audio-node-controls">
-        <button
-          type="button"
-          className="nf-audio-node-play"
-          data-audio-play="true"
-          aria-label={playing ? t("audioNode.pause") : t("audioNode.play")}
-          title={playing ? t("audioNode.pause") : t("audioNode.play")}
-          disabled={locked}
-          onClick={togglePlay}
-        >
-          {playing ? <PauseIcon aria-hidden /> : <PlayIcon aria-hidden />}
-        </button>
-        <span className="nf-audio-node-time" data-audio-time="true">
-          {formatNodeFlowAudioDuration(currentTime)} / {formatNodeFlowAudioDuration(duration)}
-        </span>
-      </div>
-      <div className="nf-audio-node-wave" data-audio-wave="true" aria-hidden>
+      <Button
+        type="button"
+        variant="secondary"
+        size="icon"
+        className="nodrag size-10 shrink-0 rounded-full"
+        data-audio-play="true"
+        aria-label={label}
+        title={label}
+        disabled={locked}
+        onClick={togglePlay}
+      >
+        {playing ? <PauseIcon weight="fill" aria-hidden /> : <PlayIcon weight="fill" aria-hidden />}
+      </Button>
+      <div
+        className="flex h-10 min-w-0 flex-1 items-center gap-0.5"
+        data-audio-wave="true"
+        aria-hidden
+      >
         {waveformBuckets.map((bucket) => (
           <span
             key={bucket}
-            className="nf-audio-node-bar"
-            style={{ height: `${Math.max(4, Math.round(bars[bucket] * 100))}%` }}
+            className={cn(
+              "min-w-px flex-1 rounded-full",
+              (bucket + 0.5) / waveformBuckets.length <= progress
+                ? "bg-foreground"
+                : "bg-foreground/30",
+            )}
+            style={{ height: `${Math.max(8, Math.round(bars[bucket] * 100))}%` }}
           />
         ))}
       </div>
-      <div className="nf-audio-node-actions">
-        <button
-          type="button"
-          className="nf-audio-node-action"
-          data-audio-download="true"
-          aria-label={t("audioNode.download")}
-          title={t("audioNode.download")}
-          disabled={locked || !onDownload}
-          onClick={() => onDownload?.(node)}
-        >
-          <DownloadSimpleIcon aria-hidden />
-        </button>
-        <button
-          type="button"
-          className="nf-audio-node-action"
-          data-audio-save="true"
-          aria-label={t("audioNode.save")}
-          title={t("audioNode.save")}
-          disabled={locked || !onSave}
-          onClick={() => onSave?.(node)}
-        >
-          <FloppyDiskIcon aria-hidden />
-        </button>
+      <div className="flex shrink-0 flex-col items-end" style={{ gap: zoomStable(2) }}>
+        {generating ? (
+          <span className="flex items-center gap-1.5" style={LABEL}>
+            <BerryOrbit />
+            {t("audioNode.generating")}
+          </span>
+        ) : (
+          <span className="text-muted-foreground tabular-nums" style={LABEL} data-audio-time="true">
+            {formatNodeFlowAudioDuration(currentTime)} / {formatNodeFlowAudioDuration(duration)}
+          </span>
+        )}
+        <div className="hidden group-focus-within/node:flex group-hover/node:flex">
+          {actions
+            .filter((action) => action.run)
+            .map(({ kind, icon: Glyph, run }) => (
+              <Button
+                key={kind}
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="nodrag text-muted-foreground hover:text-foreground"
+                style={ACTION}
+                data-audio-action={kind}
+                aria-label={t(`audioNode.${kind}`)}
+                title={t(`audioNode.${kind}`)}
+                disabled={locked || !run}
+                onClick={() => run?.(node)}
+              >
+                <Glyph style={{ width: "57%", height: "57%" }} aria-hidden />
+              </Button>
+            ))}
+        </div>
       </div>
     </div>
   );

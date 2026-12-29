@@ -1,7 +1,16 @@
 import type { NodeFlowDocument } from "@repo/shared";
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { uploadReferenceImageFile } from "@/components/canvas/reference-image-upload";
 import type { NormalizedCropRect } from "@/lib/image-crop-utils";
 import { createNodeFlowNode, getNodeFlowNodeSize } from "@/lib/node-flow";
 import {
@@ -25,6 +34,9 @@ import {
   type NodeFlowImageGridTile,
   planNodeFlowImageGridLayout,
 } from "@/lib/node-flow-image-grid";
+import { getNodeFlowRatioSize } from "@/lib/node-flow-node-size";
+import { findFreeNodeFlowPosition, placeBesideNodeFlowNode } from "@/lib/node-flow-placement";
+import { insertNodeFlowReferenceImages } from "@/lib/node-flow-reference-insert";
 import { getNodeFlowResultGeometry } from "@/lib/node-flow-result-preview";
 
 /**
@@ -34,8 +46,6 @@ import { getNodeFlowResultGeometry } from "@/lib/node-flow-result-preview";
  * The source node and the flow document are never mutated; insertions go through the existing
  * editor paths so the canvas save contract stays in one place. No generation runs are created.
  */
-
-const DERIVATIVE_GAP = 80;
 
 type DerivativeMedia = { id: string; url: string; width: number; height: number };
 
@@ -59,6 +69,7 @@ export interface NodeFlowImageEditEditor {
       title: string;
     }[],
   ) => { id: string }[] | null;
+  commit: (update: (document: NodeFlowDocument) => NodeFlowDocument) => boolean;
 }
 
 export interface NodeFlowImageEditProviderProps {
@@ -71,6 +82,7 @@ export interface NodeFlowImageEditActions {
   cropImage: (source: NodeFlowImageEditSource, rect: NormalizedCropRect) => Promise<void>;
   resizeImage: (source: NodeFlowImageEditSource, size: NodeFlowImageEditSize) => Promise<void>;
   splitImageToGrid: (source: NodeFlowImageEditSource, grid: NodeFlowImageGridSize) => Promise<void>;
+  uploadReferences: (projectId: string, nodeId: string) => void;
 }
 
 const NodeFlowImageEditContext = createContext<NodeFlowImageEditActions | null>(null);
@@ -95,6 +107,58 @@ export function NodeFlowImageEditProvider({
     [],
   );
 
+  const commitRef = useRef(editor.commit);
+  commitRef.current = editor.commit;
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const uploadReferences = useCallback(
+    (projectId: string, nodeId: string) => {
+      const input = window.document.createElement("input");
+      input.type = "file";
+      input.accept = "image/*";
+      input.multiple = true;
+      input.onchange = async () => {
+        const files = [...(input.files ?? [])];
+        if (!files.length) return;
+        const progress = toast.loading(t("assets.uploading"));
+        try {
+          const images = await Promise.all(
+            files.map(async (file) => {
+              const uploaded = await uploadReferenceImageFile({ projectId, file });
+              return {
+                title: file.name.replace(/\.[^.]+$/, ""),
+                media: {
+                  id: uploaded.id,
+                  url: uploaded.r2Url,
+                  width: uploaded.width,
+                  height: uploaded.height,
+                },
+              };
+            }),
+          );
+          if (!mountedRef.current) return;
+          const accepted = commitRef.current((current) =>
+            insertNodeFlowReferenceImages(current, nodeId, images),
+          );
+          if (!accepted) toast.error(t("assets.uploadNotApplied"));
+        } catch (error) {
+          if (mountedRef.current)
+            toast.error(error instanceof Error ? error.message : t("assets.uploadFailed"));
+        } finally {
+          toast.dismiss(progress);
+        }
+      };
+      input.click();
+    },
+    [t],
+  );
+
   const insertDerivative = useCallback(
     async (
       source: NodeFlowImageEditSource,
@@ -104,16 +168,11 @@ export function NodeFlowImageEditProvider({
       const fileName = nodeFlowImageDerivativeFileName(source, kind, derivative);
       const uploaded = await uploadNodeFlowImageDerivative(derivative, fileName);
       const anchor = documentRef.current.nodes.find((node) => node.id === source.nodeId);
-      const anchorSize = anchor
-        ? getNodeFlowNodeSize(anchor)
-        : { width: source.width, height: source.height };
+      const size = getNodeFlowRatioSize(uploaded);
       const created = addNode(
         "image",
-        anchor
-          ? {
-              x: anchor.position.x + anchorSize.width + DERIVATIVE_GAP,
-              y: anchor.position.y,
-            }
+        anchor && size
+          ? placeBesideNodeFlowNode(documentRef.current.nodes, anchor, size)
           : undefined,
         [],
         { id: uploaded.id, url: uploaded.url, width: uploaded.width, height: uploaded.height },
@@ -174,12 +233,24 @@ export function NodeFlowImageEditProvider({
           const tile = createNodeFlowNode("image", { x: 0, y: 0 }, { media });
           return getNodeFlowResultGeometry(tile, media).size ?? getNodeFlowNodeSize(tile);
         });
-        const positions = planNodeFlowImageGridLayout({
+        const planned = planNodeFlowImageGridLayout({
           anchor: { ...anchor.position, ...getNodeFlowNodeSize(anchor) },
           grid,
           tileSizes,
           gap: 48,
         });
+        const { x, y } = planned[0] ?? anchor.position;
+        const right = Math.max(...planned.map((point, index) => point.x + tileSizes[index]!.width));
+        const bottom = Math.max(
+          ...planned.map((point, index) => point.y + tileSizes[index]!.height),
+        );
+        const free = findFreeNodeFlowPosition(documentRef.current.nodes, {
+          x,
+          y,
+          width: right - x,
+          height: bottom - y,
+        });
+        const positions = planned.map((point) => ({ x: point.x, y: point.y + free.y - y }));
         const created = addImageNodes(
           uploaded.map(({ media, tile }, index) => ({
             position: positions[index] ?? anchor.position,
@@ -201,8 +272,8 @@ export function NodeFlowImageEditProvider({
   );
 
   const actions = useMemo(
-    () => ({ cropImage, resizeImage, splitImageToGrid }),
-    [cropImage, resizeImage, splitImageToGrid],
+    () => ({ cropImage, resizeImage, splitImageToGrid, uploadReferences }),
+    [cropImage, resizeImage, splitImageToGrid, uploadReferences],
   );
 
   return (

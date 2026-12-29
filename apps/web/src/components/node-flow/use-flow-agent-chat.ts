@@ -11,6 +11,7 @@ import { commitFlowAgentEdit, snapshotFlowAgentGraph } from "@/lib/node-flow-age
 import type { FlowAgentRunController } from "@/pages/node-flow/use-flow-agent-run";
 import type { NodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
 import { useAgentStore } from "@/stores/use-agent-store";
+import { NODE_FLOW_FIT_PADDING } from "./chrome-insets";
 
 const MAX_AUTOMATIC_TURNS = 6;
 
@@ -20,6 +21,7 @@ export function flowAgentUndoGroup(runId: string) {
 
 export interface FlowAgentChatError {
   kind: "not-configured" | "error";
+  code?: string;
   message: string;
 }
 
@@ -39,7 +41,14 @@ export function useFlowAgentChat({
     Partial<
       Pick<
         FlowAgentRunController,
-        "serverRuns" | "startedHere" | "waiting" | "refresh" | "media" | "running"
+        | "serverRuns"
+        | "startedHere"
+        | "waiting"
+        | "refresh"
+        | "media"
+        | "running"
+        | "finished"
+        | "takeFinished"
       >
     >;
   open: boolean;
@@ -52,6 +61,9 @@ export function useFlowAgentChat({
   const live = useRef({ editor, readDocument, run, t });
   live.current = { editor, readDocument, run, t };
   const automaticTurns = useRef(0);
+  const withoutSelection = useRef(false);
+  const [continuing, setContinuing] = useState(false);
+  const selection = () => (withoutSelection.current ? [] : live.current.editor.selectedIds);
 
   const owned = useAgentStore(
     (state) => state.activeProjectId === projectId && state.activeUserId === ownerId,
@@ -84,8 +96,7 @@ export function useFlowAgentChat({
   const host: FlowAgentHost = {
     projectId,
     execute: async (action, isActive) => {
-      const graph = () =>
-        snapshotFlowAgentGraph(live.current.readDocument(), live.current.editor.selectedIds);
+      const graph = () => snapshotFlowAgentGraph(live.current.readDocument(), selection());
       if (action._type === "request_flow_run" || action._type === "request_flow_media") {
         const { run } = live.current;
         const outcome =
@@ -112,7 +123,7 @@ export function useFlowAgentChat({
         setTimeout(() => {
           void live.current.editor.graph.fitView({
             nodes: createdIds.map((id) => ({ id })),
-            padding: { top: "90px", bottom: "90px", left: "90px", right: "460px" },
+            padding: NODE_FLOW_FIT_PADDING,
             maxZoom: 1,
             duration: reduced ? 0 : 300,
           });
@@ -136,13 +147,13 @@ export function useFlowAgentChat({
         message,
         graph: snapshotFlowAgentGraph(
           readDocument(),
-          editor.selectedIds,
+          selection(),
           new Set([...run.awaitingNodeIds(), ...(run.media?.awaitingNodeIds ?? [])]),
         ),
         host,
       });
-      if (outcome === "duplicate")
-        await queryClient.invalidateQueries({ queryKey: agentMessageKeys.detail(projectId) });
+      const saved = queryClient.invalidateQueries({ queryKey: agentMessageKeys.detail(projectId) });
+      if (outcome === "duplicate") await saved;
       return true;
     } catch (caught) {
       if (caught instanceof DOMException && caught.name === "AbortError") return false;
@@ -152,6 +163,7 @@ export function useFlowAgentChat({
         getApiKeyNeed(code) === "chat" || (!env.VITE_SELF_HOST_MODE && status === 503);
       setError({
         kind: missingKey ? "not-configured" : "error",
+        code,
         message: caught instanceof FlowAgentRequestError && status > 0 ? caught.message : "",
       });
       return false;
@@ -166,11 +178,26 @@ export function useFlowAgentChat({
     takeReport();
     if (automaticTurns.current >= MAX_AUTOMATIC_TURNS) return;
     automaticTurns.current += 1;
+    withoutSelection.current = false;
     void deliverReport.current(report);
   }, [owned, report, takeReport, working]);
 
+  const { finished: result, takeFinished } = run;
+  useEffect(() => {
+    if (!result || !owned || !takeFinished) return;
+    takeFinished();
+    useAgentStore.getState().addMessageSegments("user", [result]);
+  }, [owned, result, takeFinished]);
+
   const continueRun = async (continueRunId: string) => {
     if (!owned || useAgentStore.getState().isWorking) return;
+    withoutSelection.current = false;
+    setContinuing(true);
+    const { data } = await history.refetch();
+    setContinuing(false);
+    const store = useAgentStore.getState();
+    if (store.isWorking || store.activeProjectId !== projectId) return;
+    if (data) store.hydrateMessages(projectId, data.messages, ownerId);
     await deliver({ continueRunId });
     await run.refresh?.();
   };
@@ -199,8 +226,13 @@ export function useFlowAgentChat({
     loadingHistory: history.isPending && opened,
     error,
     continueRun,
-    send: (message: string) => {
+    automatic:
+      continuing ||
+      !!report ||
+      (!!next && !continued.current.has(next) && automaticTurns.current < MAX_AUTOMATIC_TURNS),
+    send: (message: string, options: { withoutSelection?: boolean } = {}) => {
       automaticTurns.current = 0;
+      withoutSelection.current = options.withoutSelection ?? false;
       return deliver(message);
     },
     stop: () => useAgentStore.getState().interrupt(),

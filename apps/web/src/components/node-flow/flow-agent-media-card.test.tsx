@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test, { after, afterEach } from "node:test";
+import { createNodeFlowDocument } from "@repo/shared";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 
 const dom = installDomTestGlobals();
@@ -29,11 +30,15 @@ test("one approval for both named sources and the exact total", () => {
   };
   const ui = render(
     <I18nextProvider i18n={i18n}>
-      <FlowAgentMediaCard media={media as never} disabled={false} />
+      <FlowAgentMediaCard
+        media={media as never}
+        document={createNodeFlowDocument()}
+        disabled={false}
+      />
     </I18nextProvider>,
   );
   for (const step of ui.getAllByRole("listitem"))
-    assert.match(step.textContent ?? "", /Upscale 2× · Shot [12]/);
+    assert.match(step.textContent ?? "", /Upscale 2×Shot [12]/);
   fireEvent.click(ui.getByRole("button", { name: "Approve edits $0.120" }));
   assert.equal(clicks, 1);
 });

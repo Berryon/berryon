@@ -466,7 +466,7 @@ test("both canvas pickers select Muse and only Flow charges for the connected re
       onChange={(settings) => selected.push(settings.model)}
     />,
   );
-  fireEvent.click(flow.container.querySelector("[data-video-model-trigger]")!);
+  fireEvent.click(flow.container.querySelector('[data-model-picker="video"] button')!);
   const connected = flow.getByRole("button", { name: "Meta Muse Video 2" });
   assert.match(connected.textContent ?? "", /\$0\.180/);
   fireEvent.click(connected);

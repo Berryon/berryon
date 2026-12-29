@@ -5,6 +5,7 @@ import {
   nodeFlowNodeSchema,
 } from "@repo/shared";
 import { getNodeFlowNodeSize, isNodeFlowNodeLocked } from "./node-flow";
+import { getNodeFlowNodeRatio, matchesNodeFlowRatio } from "./node-flow-node-size";
 import { getNodeFlowDisplayMedia, getNodeFlowResultGeometry } from "./node-flow-result-preview";
 
 export function getNodeFlowImageDisplayPreset(
@@ -39,9 +40,11 @@ export function applyNodeFlowImageLoad(
   const { width, height } = metadata.data;
   if (Math.round((250 * Math.max(width, height)) / Math.min(width, height)) > 10_000)
     return document;
-  const size = node.userResized
+  const keepsSize =
+    node.userResized || (node.size && matchesNodeFlowRatio(node.size, metadata.data));
+  const size = keepsSize
     ? getNodeFlowNodeSize(node)
-    : getNodeFlowResultGeometry(node, metadata.data).size;
+    : getNodeFlowResultGeometry(node, getNodeFlowNodeRatio(node) ?? metadata.data).size;
   if (!size) return document;
   const currentSize = getNodeFlowNodeSize(node);
   if (
@@ -56,7 +59,7 @@ export function applyNodeFlowImageLoad(
       item.id === nodeId
         ? {
             ...item,
-            ...(node.userResized ? {} : { size }),
+            ...(keepsSize ? {} : { size }),
             imageDisplayMetadata: metadata.data,
           }
         : item,

@@ -11,7 +11,6 @@ import { copyNodeFlowSelection } from "../../lib/node-flow-editor-actions.ts";
 import {
   createNodeFlowPasteSequence,
   getNodeFlowDuplicatePosition,
-  getNodeFlowMainAddPosition,
   getNodeFlowPastePosition,
   parseNodeFlowClipboard,
   serializeNodeFlowClipboard,
@@ -132,13 +131,13 @@ test("paste placement follows the pointer's 15px grid, including negative world 
   assert.equal(snapNodeFlowPoint(point, false), point);
 });
 
-test("single duplicate starts 100 world pixels after the source right edge without grid rounding", () => {
+test("single duplicate starts one standard gap after the source right edge without grid rounding", () => {
   const node = createNodeFlowNode(
     "image",
     { x: 640.44, y: 252.719 },
     { size: { width: 476, height: 250 } },
   );
-  assert.deepEqual(getNodeFlowDuplicatePosition(node), { x: 1216.44, y: 252.719 });
+  assert.deepEqual(getNodeFlowDuplicatePosition(node), { x: 1236.44, y: 252.719 });
 });
 
 test("paste converts the last screen pointer using the current viewport even without another mousemove", () => {
@@ -153,19 +152,6 @@ test("paste converts the last screen pointer using the current viewport even wit
   viewport = { x: -740, y: 110, zoom: 2 };
   assert.deepEqual(getNodeFlowPastePosition(pointer, toFlow, center, true), { x: 720, y: 45 });
   assert.deepEqual(getNodeFlowPastePosition(null, toFlow, center, false), center());
-});
-
-test("main add uses the source viewport formula with a fixed 125px base and unsnapped random offsets", () => {
-  const bounds = { width: 1470, height: 998 };
-  const viewport = { x: 120, y: -60, zoom: 2 };
-  assert.deepEqual(getNodeFlowMainAddPosition(bounds, viewport, 0.5, 0.5), {
-    x: 182.5,
-    y: 154.5,
-  });
-  assert.deepEqual(getNodeFlowMainAddPosition(bounds, viewport, 0, 0.99), {
-    x: 132.5,
-    y: 203.5,
-  });
 });
 
 test("portable paste reconnects existing external sources and rich mentions without copying media dependencies or runs", () => {
@@ -381,7 +367,7 @@ test("keyboard copy of B in A to B to C preserves only B's incoming connection",
     position: { x: 1020, y: 340 },
     size: { width: 442, height: 250 },
   };
-  assert.deepEqual(getNodeFlowDuplicatePosition(source), { x: 1562, y: 340 });
+  assert.deepEqual(getNodeFlowDuplicatePosition(source), { x: 1582, y: 340 });
 });
 
 test("a rejected paste checkpoint restores both its prior counter and last successful pointer", () => {

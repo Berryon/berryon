@@ -91,10 +91,15 @@ test("automatic image load after Undo preserves the pending Redo branch", () => 
   h.undo();
   const owner = h.current().nodes[0];
   assert.equal(h.actions.loadImage(owner.id, owner.media!, { width: 200, height: 112 }), true);
+  const { size } = h.current().nodes[0];
+  const measured = (document: typeof baseline) => ({
+    ...document,
+    nodes: document.nodes.map((node) => (node.id === owner.id ? { ...node, size } : node)),
+  });
   assert.equal(h.history.canRedo(), true);
-  assert.deepEqual(h.redo(), populated);
+  assert.deepEqual(h.redo(), measured(populated));
   assert.equal(h.undo().nodes.at(-1)?.media, null);
-  assert.deepEqual(h.undo(), baseline);
+  assert.deepEqual(h.undo(), measured(baseline));
 });
 
 test("manual resize after automatic image load remains a separate undoable edit", () => {

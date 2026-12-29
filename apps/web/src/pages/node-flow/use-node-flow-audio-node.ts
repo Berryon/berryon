@@ -17,6 +17,8 @@ import {
   getAudioNodeGenerationOutcome,
   shouldCreateNodeFlowAudioSubtitle,
 } from "@/lib/node-flow-audio-node";
+import { getNodeFlowTextSize } from "@/lib/node-flow-node-size";
+import { findFreeNodeFlowPosition, NODE_FLOW_GAP } from "@/lib/node-flow-placement";
 import { getNodeFlowUpstreamText } from "@/lib/node-flow-references";
 import {
   AudioClipPending,
@@ -240,7 +242,11 @@ export function useNodeFlowAudioNode(
             const size = getNodeFlowNodeSize(node);
             const textNode = editor.addNode(
               "text",
-              { x: node.position.x, y: node.position.y + size.height + 80 },
+              findFreeNodeFlowPosition(document.nodes, {
+                ...getNodeFlowTextSize(payload.text),
+                x: node.position.x,
+                y: node.position.y + size.height + NODE_FLOW_GAP.y,
+              }),
               [nodeId],
             );
             if (textNode) {

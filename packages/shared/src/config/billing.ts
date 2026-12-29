@@ -118,12 +118,10 @@ export function formatBalanceUsd(microUsd: number): string {
 }
 
 /**
- * Formats a per-run cost to $0.001. Non-zero costs below $0.0005 show as
- * `<$0.001` so they never read as free.
+ * Formats a per-run cost to $0.001, rounding up so a shown price is never lower than the charge:
+ * `$0.065` for 0.06456 USD.
  */
 export function formatCostUsd(microUsd: number): string {
-  const abs = Math.abs(microUsd);
   const sign = microUsd < 0 ? "-" : "";
-  if (abs > 0 && abs < 500) return `${sign}<$0.001`;
-  return `${sign}$${(Math.round(abs / 1_000) / 1_000).toFixed(3)}`;
+  return `${sign}$${(Math.ceil(Math.abs(microUsd) / 1_000) / 1_000).toFixed(3)}`;
 }

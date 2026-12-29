@@ -1,17 +1,31 @@
-import { UploadSimpleIcon } from "@phosphor-icons/react";
+import { MicrophoneIcon, MusicNotesIcon, WaveformIcon } from "@phosphor-icons/react";
 import {
   AUDIO_CLIP_MODELS,
   type AudioClipInput,
-  formatCostUsd,
   type NodeFlowNode,
   quoteAudioClipMicroUsd,
   TTS_SPEED_MAX,
   TTS_SPEED_MIN,
   type TtsModelId,
 } from "@repo/shared";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  ComposerPromptWell,
+  ComposerSheen,
+  floatingComposerClass,
+} from "@/components/canvas/floating-surface";
+import { ComposerModeTabs } from "@/components/canvas/video-input-mode-select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Shimmer } from "@/components/ui/shimmer";
 import { env } from "@/env";
+import { useCostLabel } from "@/lib/billing-display";
 import {
   defaultNodeFlowTtsVoiceId,
   listNodeFlowTtsModels,
@@ -23,8 +37,12 @@ import {
   quoteNodeFlowTtsMicroUsd,
 } from "@/lib/node-flow-tts";
 import { usePricingTariffVersion } from "@/lib/pricing-tariffs-client";
+import { ComposerFooter, ComposerSubmit } from "./composer-footer";
+import { ComposerSettings, SettingsSection, SettingsSwitch } from "./composer-settings";
 import { useOptionalNodeFlowUI } from "./context";
-import "./audio-node.css";
+import { ToolRange } from "./media-tool-dialog";
+import { submitOnEnter } from "./submit-on-enter";
+import { nodeFlowWheelGuard } from "./wheel-guard";
 
 export type NodeFlowAudioGenerationInput =
   | AudioClipInput
@@ -49,7 +67,6 @@ export interface NodeFlowAudioNodePanelProps {
   models?: NodeFlowTtsModel[];
   onGenerate: (input: NodeFlowAudioGenerationInput) => void;
   onUpload: () => void;
-  onClose?: () => void;
 }
 
 /** Keep the picked speed inside the provider-supported window shared with the API contract. */
@@ -58,199 +75,47 @@ function clampSpeed(value: number): number {
   return Math.min(TTS_SPEED_MAX, Math.max(TTS_SPEED_MIN, value));
 }
 
-const SPEED_RANGE_LABEL = `${TTS_SPEED_MIN}×–${TTS_SPEED_MAX}×`;
+const MODES = [
+  { value: "voice", icon: MicrophoneIcon },
+  { value: "music", icon: MusicNotesIcon },
+  { value: "effect", icon: WaveformIcon },
+] as const;
 
-/** After a drag ends React Flow writes the final node position, so the clamp must run again. */
-const PANEL_SETTLE_TIMEOUTS_MS: readonly number[] = [0, 50, 150];
-/** Drag/release gestures that can move the anchored node without a later pointermove. */
-const PANEL_DRAG_END_EVENTS: readonly string[] = [
-  "pointerup",
-  "pointercancel",
-  "mouseup",
-  "touchend",
-  "dragend",
-];
-
-/** Screen-space gap kept between the clamped panel and the viewport edges. */
-const PANEL_VIEWPORT_MARGIN = 8;
-/** The panel never shrinks below this usable height; it may then overlap the node instead. */
-const PANEL_MIN_VISIBLE_HEIGHT = 120;
-
-export interface NodeFlowAudioPanelClampInput {
-  /** Untruncated content height in screen pixels. */
-  naturalHeight: number;
-  viewportWidth: number;
-  viewportHeight: number;
-  /** The anchored node's screen-space bounds. */
-  nodeTop: number;
-  nodeBottom: number;
-  nodeCenterX: number;
-  /** Rendered panel width in screen pixels. */
-  panelWidth: number;
-  /** Screen-space gap between the node and the panel (the CSS gap is scaled with the canvas). */
-  nodeGap?: number;
-  margin?: number;
-}
-
-export interface NodeFlowAudioPanelPlacement {
-  side: "above" | "below";
-  /** Screen-space cap for the scrollable form, or null when the full form fits. */
-  maxHeight: number | null;
-  shiftX: number;
-  shiftY: number;
-  maxWidth: number | null;
+function VoiceSelect({
+  label,
+  value,
+  options,
+  onChange,
+  ...props
+}: {
+  label: string;
+  value: string;
+  options: readonly { id: string; label: string }[];
+  onChange: (value: string) => void;
+} & Record<`data-${string}`, string>) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger aria-label={label} className="h-9 rounded-[8px] text-xs" {...props}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent
+        ref={nodeFlowWheelGuard}
+        style={{ zIndex: 300 }}
+        className="nodrag nopan nowheel max-h-72"
+      >
+        {options.map((option) => (
+          <SelectItem key={option.id} value={option.id} className="text-xs">
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 }
 
 /**
- * D06 viewport clamp: keep the whole audio form inside the window for any node position, canvas
- * zoom and viewport size. Prefer above the node, flip below when the top half cannot hold the
- * form, and as a last resort cap the form height (internal scroll) instead of leaving the
- * viewport. Pure math so it can be asserted without a layout engine.
- */
-export function placeNodeFlowAudioPanel(
-  input: NodeFlowAudioPanelClampInput,
-): NodeFlowAudioPanelPlacement {
-  const margin = input.margin ?? PANEL_VIEWPORT_MARGIN;
-  const nodeGap = input.nodeGap ?? PANEL_VIEWPORT_MARGIN;
-  const { naturalHeight, viewportWidth, viewportHeight } = input;
-  const spaceAbove = input.nodeTop - nodeGap;
-  const spaceBelow = viewportHeight - input.nodeBottom - nodeGap;
-
-  let side: "above" | "below";
-  if (naturalHeight <= spaceAbove) side = "above";
-  else if (naturalHeight <= spaceBelow) side = "below";
-  else side = spaceBelow >= spaceAbove ? "below" : "above";
-
-  const available = Math.max(side === "above" ? spaceAbove : spaceBelow, 0);
-  const visibleHeight = Math.min(naturalHeight, Math.max(available, PANEL_MIN_VISIBLE_HEIGHT));
-  const maxHeight = visibleHeight < naturalHeight ? visibleHeight : null;
-
-  // Vertical shift keeps the panel inside the viewport when the node itself sits at an edge.
-  const top =
-    side === "above" ? input.nodeTop - nodeGap - visibleHeight : input.nodeBottom + nodeGap;
-  let shiftY = 0;
-  if (top < margin) shiftY = margin - top;
-  else if (top + visibleHeight > viewportHeight - margin) {
-    shiftY = viewportHeight - margin - (top + visibleHeight);
-  }
-
-  // Horizontal: center on the node, then clamp both edges into the viewport.
-  const maxWidth = Math.max(viewportWidth - margin * 2, 0);
-  const width = Math.min(input.panelWidth, maxWidth);
-  const left = input.nodeCenterX - width / 2;
-  let shiftX = 0;
-  if (left < margin) shiftX = margin - left;
-  else if (left + width > viewportWidth - margin) {
-    shiftX = viewportWidth - margin - (left + width);
-  }
-
-  return {
-    side,
-    maxHeight,
-    shiftX,
-    shiftY,
-    maxWidth: input.panelWidth > maxWidth ? maxWidth : null,
-  };
-}
-
-/**
- * Tracks canvas pan/zoom, node drags, window resizes and form growth while the panel is open and
- * writes the clamp result as CSS custom properties. Writing to the DOM (instead of React state)
- * keeps the follow-up layout pass free of re-renders.
- */
-function useAudioPanelViewportClamp(panelRef: React.RefObject<HTMLDivElement | null>) {
-  useLayoutEffect(() => {
-    const panel = panelRef.current;
-    if (!panel) return;
-    let frame = 0;
-    const timers = new Set<number>();
-
-    const clamp = () => {
-      const rect = panel.getBoundingClientRect();
-      const node = panel.parentElement;
-      const viewportWidth = window.innerWidth;
-      const viewportHeight = window.innerHeight;
-      if (!node || rect.width <= 0 || viewportWidth <= 0 || viewportHeight <= 0) return;
-      const nodeRect = node.getBoundingClientRect();
-      const scale = panel.offsetWidth > 0 ? rect.width / panel.offsetWidth : 1;
-      const naturalHeight = panel.scrollHeight * scale;
-      const placement = placeNodeFlowAudioPanel({
-        naturalHeight,
-        viewportWidth,
-        viewportHeight,
-        nodeTop: nodeRect.top,
-        nodeBottom: nodeRect.bottom,
-        nodeCenterX: nodeRect.left + nodeRect.width / 2,
-        panelWidth: rect.width,
-        nodeGap: PANEL_VIEWPORT_MARGIN * scale,
-      });
-      const toLocal = (value: number) => `${Math.round((value / scale) * 100) / 100}px`;
-      panel.dataset.side = placement.side;
-      panel.style.setProperty("--nf-audio-panel-shift-x", toLocal(placement.shiftX));
-      panel.style.setProperty("--nf-audio-panel-shift-y", toLocal(placement.shiftY));
-      if (placement.maxHeight === null) panel.style.removeProperty("--nf-audio-panel-max-height");
-      else panel.style.setProperty("--nf-audio-panel-max-height", toLocal(placement.maxHeight));
-      panel.style.maxWidth = placement.maxWidth === null ? "" : toLocal(placement.maxWidth);
-    };
-
-    const schedule = () => {
-      if (frame !== 0) return;
-      frame = window.requestAnimationFrame(() => {
-        frame = 0;
-        clamp();
-      });
-    };
-
-    /** Re-run the clamp after a gesture ends: React flow applies the final node transform in a
-     *  later frame, so a single rAF can still read the pre-release geometry. */
-    const scheduleSettled = () => {
-      schedule();
-      window.requestAnimationFrame(() => schedule());
-      for (const delay of PANEL_SETTLE_TIMEOUTS_MS) {
-        const timer = window.setTimeout(() => {
-          timers.delete(timer);
-          schedule();
-        }, delay);
-        timers.add(timer);
-      }
-    };
-
-    clamp();
-    window.addEventListener("resize", schedule);
-    window.addEventListener("wheel", schedule, { capture: true, passive: true });
-    window.addEventListener("pointermove", schedule, { capture: true, passive: true });
-    window.addEventListener("input", schedule, { capture: true });
-    for (const eventName of PANEL_DRAG_END_EVENTS) {
-      window.addEventListener(eventName, scheduleSettled, { capture: true, passive: true });
-    }
-    const resizeObserver =
-      typeof ResizeObserver === "function" ? new ResizeObserver(schedule) : null;
-    resizeObserver?.observe(panel);
-    // The node wrapper's transform is the final geometry source after a drag release.
-    const nodeWrapper = panel.closest(".react-flow__node");
-    const geometryObserver =
-      typeof MutationObserver === "function" && nodeWrapper ? new MutationObserver(schedule) : null;
-    if (nodeWrapper) geometryObserver?.observe(nodeWrapper, { attributes: true });
-    return () => {
-      window.removeEventListener("resize", schedule);
-      window.removeEventListener("wheel", schedule, { capture: true });
-      window.removeEventListener("pointermove", schedule, { capture: true });
-      window.removeEventListener("input", schedule, { capture: true });
-      for (const eventName of PANEL_DRAG_END_EVENTS) {
-        window.removeEventListener(eventName, scheduleSettled, { capture: true });
-      }
-      resizeObserver?.disconnect();
-      geometryObserver?.disconnect();
-      for (const timer of timers) window.clearTimeout(timer);
-      timers.clear();
-      if (frame !== 0) window.cancelAnimationFrame(frame);
-    };
-  }, [panelRef]);
-}
-
-/**
- * D06 audio node panel: TTS script/voice/speed/subtitles form plus upload and regenerate states.
- * Generation itself is injected — the panel never calls the TTS API or the asset pipeline.
+ * The audio node's composer: a voiceover script, or a description of music or a sound effect.
+ * Generation is injected; this never calls the TTS API or the asset pipeline.
  */
 export function NodeFlowAudioNodePanel({
   node,
@@ -261,15 +126,13 @@ export function NodeFlowAudioNodePanel({
   voices,
   models,
   onGenerate,
-  onUpload,
-  onClose,
 }: NodeFlowAudioNodePanelProps) {
   const { t } = useTranslation("nodeFlow");
   const ui = useOptionalNodeFlowUI();
   const generating = localGenerating || Boolean(ui?.isNodeSubmitting?.(node.id));
   usePricingTariffVersion();
-  const panelRef = useRef<HTMLDivElement | null>(null);
-  useAudioPanelViewportClamp(panelRef);
+  const costLabel = useCostLabel();
+  const textId = useId();
   const modelOptions = useMemo<NodeFlowTtsModel[]>(
     () => models ?? listNodeFlowTtsModels(),
     [models],
@@ -299,7 +162,6 @@ export function NodeFlowAudioNodePanel({
   const trimmed = text.trim() || upstreamText.trim();
   const charCount = trimmed.length;
   const tooLong = charCount > textLimit;
-  const hasMedia = Boolean(node.media?.url);
   const quoteMicroUsd =
     tooLong || env.VITE_SELF_HOST_MODE
       ? null
@@ -336,216 +198,170 @@ export function NodeFlowAudioNodePanel({
     });
   };
 
+  const disabled = locked || generating;
+  const price = quoteMicroUsd === null || !trimmed ? null : costLabel(quoteMicroUsd);
+  const voiceLabel = voiceOptions.find((voice) => voice.id === voiceId)?.label ?? "";
+  const label = t("audioNode.generate");
   return (
-    <div
-      ref={panelRef}
-      className="nf-audio-panel"
-      data-audio-node-panel="true"
-      data-side="above"
-      onPointerDown={(event) => event.stopPropagation()}
-    >
-      <header className="nf-audio-panel-header">
-        <span className="nf-audio-panel-title">
-          {hasMedia ? t("audioNode.regenerate") : t("audioNode.title")}
-        </span>
-        {onClose && (
-          <button
-            type="button"
-            className="nf-audio-panel-close"
-            data-audio-panel-close="true"
-            aria-label={t("audio.close")}
-            disabled={generating}
-            onClick={onClose}
-          >
-            ✕
-          </button>
-        )}
-      </header>
-      <div className="nf-audio-modes">
-        {(["voice", "music", "effect"] as const).map((value) => (
-          <button
-            type="button"
-            key={value}
-            aria-pressed={mode === value}
-            data-audio-mode={value}
-            disabled={locked || generating}
-            onClick={() => setMode(value)}
-          >
-            {t(`audioNode.mode.${value}`)}
-          </button>
-        ))}
+    <div className={floatingComposerClass} data-audio-node-panel="true" data-node-composer>
+      <ComposerSheen />
+      <div className="relative flex items-center px-3.5 pt-2 pb-1">
+        <ComposerModeTabs
+          disabled={disabled}
+          value={mode}
+          onChange={setMode}
+          options={MODES.map(({ value, icon }) => ({
+            value,
+            icon,
+            label: t(`audioNode.mode.${value}`),
+          }))}
+        />
       </div>
-      <label className="nf-audio-panel-field">
-        <span className="nf-audio-panel-label">
-          {t(spec ? "audioNode.description" : "audioNode.text")}
-          <span className="nf-audio-panel-counter" data-audio-tts-count="true">
-            {t("audioNode.charCount", { count: charCount, max: textLimit })}
-          </span>
-        </span>
-        <p className="nf-audio-panel-hint" data-audio-cost-hint="true">
-          {spec
-            ? spec.label
-            : t(env.VITE_SELF_HOST_MODE ? "audioNode.selfHostHint" : "audioNode.hint")}
-        </p>
-        {quoteMicroUsd !== null && (
-          <p className="nf-audio-panel-hint" data-audio-cost-estimate="true">
-            {t("audioNode.estimatedCost", {
-              cost:
-                mode === "effect" && quoteMicroUsd % 1000
-                  ? `$${(quoteMicroUsd / 1_000_000).toFixed(4)}`
-                  : formatCostUsd(quoteMicroUsd),
-            })}
-          </p>
-        )}
+      <ComposerPromptWell>
         <textarea
-          className="nf-audio-panel-textarea"
+          id={textId}
+          className="block max-h-40 min-h-[60px] w-full resize-none bg-transparent text-sm leading-relaxed text-foreground outline-hidden placeholder:text-muted-foreground disabled:opacity-60"
           data-audio-tts-text="true"
           aria-label={t(spec ? "audioNode.description" : "audioNode.text")}
           maxLength={textLimit}
           value={text}
-          placeholder={upstreamText || (spec ? t(`audioNode.${mode}Example`) : "")}
-          disabled={locked || generating}
+          placeholder={upstreamText || t(`audioNode.${mode}Example`)}
+          disabled={disabled}
           onChange={(event) => setDrafts({ ...drafts, [mode]: event.target.value })}
+          onKeyDown={(event) => submitOnEnter(event, generate)}
         />
-      </label>
-      {mode === "voice" ? (
-        <>
-          <div className="nf-audio-panel-row">
-            <label className="nf-audio-panel-field">
-              <span className="nf-audio-panel-label">{t("audioNode.model")}</span>
-              <select
-                className="nf-audio-panel-select"
+        {charCount > textLimit * 0.8 && (
+          <span
+            data-audio-tts-count="true"
+            className={`block pt-1 text-right text-[11px] tabular-nums ${tooLong ? "text-destructive" : "text-muted-foreground"}`}
+          >
+            {t("audioNode.charCount", { count: charCount, max: textLimit })}
+          </span>
+        )}
+      </ComposerPromptWell>
+      {error && (
+        <p
+          role="alert"
+          data-audio-error="true"
+          className="break-words px-3.5 pt-1 text-xs text-destructive"
+        >
+          {error}
+        </p>
+      )}
+      <ComposerFooter>
+        {mode === "voice" ? (
+          <ComposerSettings
+            label={t("selected.settings")}
+            summary={[
+              voiceLabel,
+              supportsSpeed && speed !== 1 && `${clampSpeed(speed).toFixed(1)}×`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            disabled={disabled}
+            data-audio-settings
+          >
+            <SettingsSection label={t("audioNode.model")}>
+              <VoiceSelect
                 data-audio-tts-model="true"
-                aria-label={t("audioNode.model")}
+                label={t("audioNode.model")}
                 value={model}
-                disabled={locked || generating}
-                onChange={(event) => {
-                  const next = modelOptions.find((entry) => entry.id === event.target.value);
+                options={modelOptions}
+                onChange={(value) => {
+                  const next = modelOptions.find((entry) => entry.id === value);
                   if (!next) return;
                   setModel(next.id);
                   setVoiceId(defaultNodeFlowTtsVoiceId(next.id));
                 }}
-              >
-                {modelOptions.map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    {entry.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="nf-audio-panel-field">
-              <span className="nf-audio-panel-label">{t("audioNode.voice")}</span>
-              <select
-                className="nf-audio-panel-select"
+              />
+            </SettingsSection>
+            <SettingsSection label={t("audioNode.voice")}>
+              <VoiceSelect
                 data-audio-tts-voice="true"
-                aria-label={t("audioNode.voice")}
+                label={t("audioNode.voice")}
                 value={voiceId}
-                disabled={locked || generating}
-                onChange={(event) => {
-                  const next = voiceOptions.find((voice) => voice.id === event.target.value);
+                options={voiceOptions}
+                onChange={(value) => {
+                  const next = voiceOptions.find((voice) => voice.id === value);
                   if (next) setVoiceId(next.id);
                 }}
-              >
-                {voiceOptions.map((voice) => (
-                  <option key={voice.id} value={voice.id}>
-                    {voice.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {supportsSpeed ? (
-              <label className="nf-audio-panel-field">
-                <span className="nf-audio-panel-label">
-                  {t("audioNode.speed")} · {clampSpeed(speed).toFixed(1)}×
-                </span>
-                <input
-                  type="range"
-                  className="nf-audio-panel-range"
+              />
+            </SettingsSection>
+            {supportsSpeed && (
+              <SettingsSection>
+                <ToolRange
                   data-audio-tts-speed="true"
-                  aria-label={t("audioNode.speed")}
-                  aria-valuetext={`${clampSpeed(speed).toFixed(1)}×`}
-                  title={SPEED_RANGE_LABEL}
+                  label={t("audioNode.speed")}
                   min={TTS_SPEED_MIN}
                   max={TTS_SPEED_MAX}
                   step={0.1}
                   value={speed}
-                  disabled={locked || generating}
-                  onChange={(event) => setSpeed(clampSpeed(Number(event.target.value)))}
+                  format={(value) => `${clampSpeed(value).toFixed(1)}×`}
+                  onChange={(value) => setSpeed(clampSpeed(value))}
                 />
-              </label>
-            ) : null}
-          </div>
-          <label className="nf-audio-panel-check">
-            <input
-              type="checkbox"
-              data-audio-subtitles="true"
-              checked={withSubtitles}
-              disabled={locked || generating}
-              onChange={(event) => setWithSubtitles(event.target.checked)}
-            />
-            {t("audioNode.subtitles")}
-          </label>
-        </>
-      ) : (
-        <div className="nf-audio-panel-row">
-          <label className="nf-audio-panel-field">
-            <span className="nf-audio-panel-label">
-              {t("audioNode.length")} <output>{duration[mode]}s</output>
-            </span>
-            <input
-              type="range"
-              className="nf-audio-panel-range"
-              aria-label={t("audioNode.length")}
-              min={spec?.minSeconds}
-              max={spec?.maxSeconds}
-              value={duration[mode]}
-              disabled={locked || generating}
-              onChange={(event) => setDuration({ ...duration, [mode]: event.target.valueAsNumber })}
-            />
-          </label>
-          {mode === "music" && (
-            <label className="nf-audio-panel-check">
-              <input
-                type="checkbox"
-                checked={instrumental}
-                disabled={locked || generating}
-                onChange={(event) => setInstrumental(event.target.checked)}
+              </SettingsSection>
+            )}
+            <SettingsSection>
+              <SettingsSwitch
+                label={t("audioNode.subtitles")}
+                checked={withSubtitles}
+                onChange={setWithSubtitles}
               />
-              {t("audioNode.instrumental")}
-            </label>
-          )}
-        </div>
-      )}
-      <div className="nf-audio-panel-actions">
-        <button
-          type="button"
-          className="nf-audio-panel-generate"
+            </SettingsSection>
+          </ComposerSettings>
+        ) : (
+          <ComposerSettings
+            label={t("selected.settings")}
+            summary={[
+              `${duration[mode]}s`,
+              mode === "music" && instrumental && t("audioNode.instrumental"),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            disabled={disabled}
+            data-audio-settings
+          >
+            <SettingsSection>
+              <ToolRange
+                label={t("audioNode.length")}
+                min={spec?.minSeconds ?? 1}
+                max={spec?.maxSeconds ?? 30}
+                value={duration[mode]}
+                format={(value) => `${value}s`}
+                onChange={(value) => setDuration({ ...duration, [mode]: value })}
+              />
+            </SettingsSection>
+            {mode === "music" && (
+              <SettingsSection>
+                <SettingsSwitch
+                  label={t("audioNode.instrumental")}
+                  checked={instrumental}
+                  onChange={setInstrumental}
+                />
+              </SettingsSection>
+            )}
+          </ComposerSettings>
+        )}
+        {generating && (
+          <Shimmer
+            role="status"
+            className="text-xs text-muted-foreground"
+            data-audio-generating="true"
+          >
+            {t("audioNode.generating")}
+          </Shimmer>
+        )}
+        <span className="flex-1" />
+        <ComposerSubmit
+          kind="run"
           data-audio-tts-generate="true"
+          label={price ? `${label} · ${price}` : label}
+          price={price}
           disabled={!canGenerate}
+          busy={generating}
           onClick={generate}
-        >
-          {generating ? t("audioNode.generating") : t("audioNode.generate")}
-        </button>
-        <button
-          type="button"
-          className="nf-audio-panel-upload"
-          data-audio-upload="true"
-          disabled={locked || generating}
-          onClick={onUpload}
-        >
-          <UploadSimpleIcon aria-hidden /> {t("audioNode.upload")}
-        </button>
-      </div>
-      {generating && (
-        <p className="nf-audio-panel-hint" data-audio-generating="true">
-          {t("audioNode.generating")}
-        </p>
-      )}
-      {error && (
-        <p className="nf-audio-panel-error" role="alert" data-audio-error="true">
-          {error}
-        </p>
-      )}
+        />
+      </ComposerFooter>
     </div>
   );
 }

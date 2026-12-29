@@ -1,4 +1,5 @@
 import { ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
+import type { CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 
@@ -9,8 +10,17 @@ export interface MediaPlaceholderProps {
   frameHeight: number | string;
   queuePosition?: number | null;
   progressFraction?: number;
-  detail?: string;
+  detail?: ReactNode;
+  label?: string;
+  zoomStable?: boolean;
 }
+
+const ZOOM_STABLE_ROW: CSSProperties = {
+  right: "auto",
+  width: "calc((100% - 20px) * var(--canvas-zoom, 1))",
+  transform: "scale(var(--canvas-inv-zoom, 1))",
+  transformOrigin: "bottom left",
+};
 
 export function MediaPlaceholder({
   mediaType,
@@ -20,6 +30,8 @@ export function MediaPlaceholder({
   queuePosition,
   progressFraction,
   detail,
+  label,
+  zoomStable = false,
 }: MediaPlaceholderProps) {
   const { t, i18n } = useTranslation("canvas");
   const isVideo = mediaType === "video";
@@ -60,9 +72,12 @@ export function MediaPlaceholder({
       ) : (
         <>
           {(status === "generating" || status === "queued") && <div className="berry-media-veil" />}
-          <div className="absolute inset-x-2.5 bottom-2.5 flex items-center gap-[7px] text-[11px]">
+          <div
+            className="absolute inset-x-2.5 bottom-2.5 flex items-center gap-[7px] text-[11px]"
+            style={zoomStable ? ZOOM_STABLE_ROW : undefined}
+          >
             <BerryOrbit />
-            <span className="font-medium opacity-90">{t(statusLabels[status])}</span>
+            <span className="font-medium opacity-90">{label ?? t(statusLabels[status])}</span>
             {statusDetail && (
               <span className="ml-auto text-right tabular-nums opacity-65">{statusDetail}</span>
             )}

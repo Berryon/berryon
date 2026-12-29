@@ -75,7 +75,7 @@ export function createLibraryInsert({
       message = null;
     },
     snapshot: () => ({ pendingId: pending?.id ?? null, message }),
-    async insert(asset: NodeFlowLibraryAsset) {
+    async insert(asset: NodeFlowLibraryAsset, point?: { x: number; y: number }) {
       if (!active() || pending || !scope?.projectId) return;
       const attempt = { id: asset.id, epoch };
       const projectId = scope.projectId;
@@ -99,7 +99,12 @@ export function createLibraryInsert({
             copied.media.duration = duration;
         }
         failure = "library.insertRejected";
-        if (onInsert(copied.type, copied.media, title) !== true) throw new Error(failure);
+        if (
+          (point
+            ? onInsert(copied.type, copied.media, title, point)
+            : onInsert(copied.type, copied.media, title)) !== true
+        )
+          throw new Error(failure);
       } catch (error) {
         if (valid(attempt)) {
           message = failure;

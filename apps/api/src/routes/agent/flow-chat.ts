@@ -169,12 +169,6 @@ export function createFlowChatRoute({
       buildFlowAgentTools(),
       loadRecentGenerationTaskSummaries(projectId, userId, FLOW_TASK_EVIDENCE_LIMIT),
     ]);
-    const history = stored.messages.flatMap((entry): AgentTextMessage[] => {
-      if (entry.id === continueRunId) return [];
-      const role = entry.role === "assistant" ? "assistant" : "user";
-      const content = formatHistoryMessageContent(role, entry.content);
-      return content.trim() ? [{ role, content }] : [];
-    });
     const flowGraph = new FlowGraphSession(
       graph,
       runReport,
@@ -186,11 +180,17 @@ export function createFlowChatRoute({
           }
         : undefined,
     );
+    const history = stored.messages.flatMap((entry): AgentTextMessage[] => {
+      if (entry.id === continueRunId) return [];
+      const role = entry.role === "assistant" ? "assistant" : "user";
+      const content = flowGraph.describeMentions(formatHistoryMessageContent(role, entry.content));
+      return content.trim() ? [{ role, content }] : [];
+    });
     const flowMedia = new FlowMediaViews((node, signal) => renderMedia(userId, node, signal));
     const content: AgentMessageSegment[] = [runReport ?? { type: "text", content: message ?? "" }];
     const userText = runReport
       ? formatFlowRunReport(runReport, (nodeId) => flowGraph.describeIds([nodeId]))
-      : (message ?? "");
+      : flowGraph.describeMentions(message ?? "");
     const spoken = languageHistory(stored.messages, userId);
     if (stored.earlierLanguage)
       spoken.unshift([{ type: "text", content: "", conversationLanguage: stored.earlierLanguage }]);

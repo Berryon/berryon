@@ -1,5 +1,5 @@
 import { DotsThreeIcon, ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAssetDimensionBackfill } from "@/components/assets/use-asset-dimension-backfill";
 import { CdnImage } from "@/components/common/cdn-image";
@@ -13,10 +13,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { type DropPoint, LibraryMedia } from "./library-media";
 import type { NodeFlowLibraryAsset } from "./library-types";
 import type { LibraryAssetActions, NodeFlowLibraryAssetAction } from "./use-library-asset-actions";
 import { nodeFlowWheelGuard } from "./wheel-guard";
-import "./library-item.css";
 
 export function NodeFlowLibraryItem({
   asset,
@@ -30,40 +30,15 @@ export function NodeFlowLibraryItem({
   path?: string;
   disabled?: boolean;
   inserting?: boolean;
-  onInsert: (asset: NodeFlowLibraryAsset) => void;
+  onInsert: (asset: NodeFlowLibraryAsset, point?: DropPoint) => void;
   actions?: LibraryAssetActions;
 }) {
   const { t, i18n } = useTranslation("nodeFlow");
-  const backfillDimensions = useAssetDimensionBackfill();
   const [open, setOpen] = useState(false);
-  const [failedThumbnail, setFailedThumbnail] = useState<string | null>(null);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const row = useRef<HTMLButtonElement>(null);
-  const preview = useRef<HTMLDivElement>(null);
-  const actionRequested = useRef(false);
-  const cancelClose = () => {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    closeTimer.current = null;
-  };
-  const scheduleClose = () => {
-    cancelClose();
-    closeTimer.current = setTimeout(() => {
-      const focused = document.activeElement;
-      if (!row.current?.contains(focused) && !preview.current?.contains(focused)) setOpen(false);
-    }, 120);
-  };
-  useEffect(
-    () => () => {
-      if (closeTimer.current) clearTimeout(closeTimer.current);
-    },
-    [],
-  );
   const Icon = asset.type === "video" ? VideoCameraIcon : ImageIcon;
   const renaming = actions?.state?.asset.id === asset.id && actions.state.action === "rename";
   const beginAction = (action: NodeFlowLibraryAssetAction) => {
-    cancelClose();
-    setOpen(false);
-    actionRequested.current = actions?.begin(action, asset) === true;
+    actions?.begin(action, asset);
   };
   const createdAt =
     asset.createdAt && Number.isFinite(Date.parse(asset.createdAt))
@@ -72,108 +47,59 @@ export function NodeFlowLibraryItem({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
-        <div className="nf-library-item-row">
+        <div className="relative">
           {renaming && actions?.state ? (
             <LibraryInlineRename key={actions.state.id} actions={actions} />
           ) : (
-            <Button
-              ref={row}
-              type="button"
-              variant="ghost"
-              className="nf-library-item"
-              data-path={path ? true : undefined}
+            <LibraryMedia
+              src={asset.r2Url}
+              title={asset.title}
+              cover={asset.thumbnailR2Url}
+              mediaType={asset.type}
+              label={t("library.insertAsset", { title: asset.title })}
               disabled={disabled || inserting}
-              aria-label={t("library.insertAsset", { title: asset.title })}
-              aria-busy={inserting || undefined}
-              aria-haspopup="dialog"
-              aria-expanded={open}
-              onMouseEnter={() => {
-                cancelClose();
-                setOpen(true);
-              }}
-              onMouseLeave={scheduleClose}
-              onFocus={() => {
-                cancelClose();
-                setOpen(true);
-              }}
-              onBlur={scheduleClose}
-              onKeyDown={(event) => {
-                if (event.key === "ArrowRight" && open) {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  preview.current?.querySelector<HTMLButtonElement>("button")?.focus();
-                }
-              }}
-              onClick={() => {
-                if (!disabled && !inserting) onInsert(asset);
-              }}
+              onInsert={(point) => onInsert(asset, point)}
             >
-              {asset.type === "image" && failedThumbnail !== asset.r2Url ? (
-                <CdnImage
-                  src={asset.r2Url}
-                  alt=""
-                  className="nf-library-item-thumbnail"
-                  onLoad={(event) =>
-                    backfillDimensions(
-                      asset,
-                      event.currentTarget.naturalWidth,
-                      event.currentTarget.naturalHeight,
-                    )
-                  }
-                  onError={() => setFailedThumbnail(asset.r2Url)}
-                />
-              ) : (
-                <Icon size={16} aria-hidden />
+              {asset.type === "video" && (
+                <VideoCameraIcon className="absolute right-1 bottom-1 size-4 rounded bg-background/70" />
               )}
-              <span className="nf-library-item-text">
-                <span className="nf-library-item-name">{asset.title}</span>
-                {path && <span className="nf-library-item-path">{path}</span>}
-              </span>
               {inserting && (
-                <span className="nf-library-item-pending">{t("library.inserting")}</span>
+                <span className="absolute inset-0 grid place-items-center bg-background/70 text-xs">
+                  {t("library.inserting")}
+                </span>
               )}
-            </Button>
+            </LibraryMedia>
           )}
           {actions && !renaming && (
-            <DropdownMenu
-              modal={false}
-              onOpenChange={(value) => {
-                if (value) {
-                  actionRequested.current = false;
-                  cancelClose();
-                  setOpen(false);
-                }
-              }}
-            >
+            <DropdownMenu modal={false} handoffScope={asset.id}>
               <DropdownMenuTrigger asChild>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="nf-library-item-more"
+                  className="absolute top-1 right-1 size-7 bg-popover/90 pointer-fine:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 data-[state=open]:opacity-100"
                   disabled={disabled || inserting}
                   aria-label={t("library.actions.more")}
                 >
                   <DotsThreeIcon size={18} />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                sideOffset={4}
-                ref={nodeFlowWheelGuard}
-                onCloseAutoFocus={(event) => {
-                  if (actionRequested.current) event.preventDefault();
-                }}
-              >
+              <DropdownMenuContent align="end" sideOffset={4} ref={nodeFlowWheelGuard}>
+                <DropdownMenuItem
+                  className="max-w-[min(256px,80vw)]"
+                  onSelectAfterClose={() => setOpen(true)}
+                >
+                  <span className="truncate">{t("library.preview", { title: asset.title })}</span>
+                </DropdownMenuItem>
                 {(["rename", "move", "duplicate", "download"] as const).map((action) => (
-                  <DropdownMenuItem key={action} onSelect={() => beginAction(action)}>
+                  <DropdownMenuItem key={action} onSelectAfterClose={() => beginAction(action)}>
                     {t(`library.actions.${action}`)}
                   </DropdownMenuItem>
                 ))}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   className="text-destructive focus:text-destructive"
-                  onSelect={() => beginAction("delete")}
+                  onSelectAfterClose={() => beginAction("delete")}
                 >
                   {t("library.actions.delete")}
                 </DropdownMenuItem>
@@ -183,43 +109,39 @@ export function NodeFlowLibraryItem({
         </div>
       </PopoverAnchor>
       <PopoverContent
-        ref={(element) => {
-          preview.current = element;
-          return nodeFlowWheelGuard(element);
-        }}
+        ref={nodeFlowWheelGuard}
         side="right"
         align="start"
         sideOffset={8}
-        className="nf-library-preview nodrag nopan nowheel"
+        className="w-[min(300px,calc(100vw-24px))] space-y-3 rounded-2xl p-3 nodrag nopan nowheel"
         aria-label={t("library.preview", { title: asset.title })}
-        onOpenAutoFocus={(event) => event.preventDefault()}
-        onCloseAutoFocus={(event) => event.preventDefault()}
-        onMouseEnter={cancelClose}
-        onMouseLeave={scheduleClose}
-        onFocusCapture={cancelClose}
-        onBlurCapture={scheduleClose}
+        collisionPadding={12}
       >
         <LibraryPreview key={`${asset.id}:${asset.r2Url}:${asset.type}`} asset={asset} />
-        <div className="nf-library-preview-details">
-          <div className="nf-library-preview-heading">
-            <p className="nf-library-preview-title" title={asset.title}>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="truncate text-[13px] font-medium" title={asset.title}>
               {asset.title}
             </p>
             <Icon size={14} aria-hidden />
           </div>
           {createdAt && (
-            <p className="nf-library-preview-path">
+            <p className="truncate text-xs text-muted-foreground">
               {t("library.createdAt")} <time dateTime={asset.createdAt}>{createdAt}</time>
             </p>
           )}
-          {path && <p className="nf-library-preview-path">{path}</p>}
+          {path && <p className="truncate text-xs text-muted-foreground">{path}</p>}
           <Button
             type="button"
-            className="nf-library-preview-apply"
+            className="w-full"
+            variant="secondary"
             disabled={disabled || inserting}
             aria-busy={inserting || undefined}
             onClick={() => {
-              if (!disabled && !inserting) onInsert(asset);
+              if (!disabled && !inserting) {
+                setOpen(false);
+                onInsert(asset);
+              }
             }}
           >
             {inserting ? t("library.inserting") : t("library.applyToCanvas")}
@@ -236,7 +158,7 @@ function LibraryInlineRename({ actions }: { actions: LibraryAssetActions }) {
   const [title, setTitle] = useState(state.asset.title);
   return (
     <form
-      className="nf-library-inline-rename"
+      className="text-xs"
       onSubmit={(event) => {
         event.preventDefault();
         void actions.submit({ title });
@@ -270,7 +192,7 @@ function LibraryPreview({ asset }: { asset: NodeFlowLibraryAsset }) {
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   return (
-    <div className="nf-library-preview-media">
+    <div className="grid max-h-[40vh] place-items-center overflow-hidden rounded-lg bg-muted text-xs [&>img]:max-h-[40vh] [&>video]:max-h-[40vh]">
       {status !== "failed" &&
         (asset.type === "image" ? (
           <CdnImage
@@ -303,7 +225,7 @@ function LibraryPreview({ asset }: { asset: NodeFlowLibraryAsset }) {
         ))}
       {status === "loading" && <p role="status">{t("library.previewLoading")}</p>}
       {status === "failed" && (
-        <div role="alert" className="nf-library-preview-error">
+        <div role="alert" className="p-4 text-xs text-destructive">
           <p>{t("library.previewFailed")}</p>
           <Button
             type="button"

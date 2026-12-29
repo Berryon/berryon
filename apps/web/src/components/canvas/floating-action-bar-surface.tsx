@@ -31,6 +31,13 @@ import { billingEnabled, useCostLabel } from "@/lib/billing-display";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import type { CanvasQuickEditMode } from "./canvas-remix";
 import { QUICK_EDIT_CHIP_KEYS } from "./floating-action-bar-utils";
+import {
+  ComposerPromptWell,
+  ComposerSheen,
+  composerSettingsPopoverClass,
+  composerSettingsTriggerClass,
+  floatingComposerClass,
+} from "./floating-surface";
 import { type ModelOptionListProps, ModelSelect } from "./model-select";
 import { Nb3EditableLayersPill } from "./nb3-output-mode-section";
 import { PromptEditor } from "./prompt-editor";
@@ -206,10 +213,6 @@ export function FloatingActionBarSurface({
   const { t } = useTranslation("canvas");
   const costLabel = useCostLabel();
   const isInpaintMode = editMode === "inpaint";
-  const controlSurfaceClass = "border-border/80 bg-popover/75 backdrop-blur-md";
-  const controlButtonClass =
-    "bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground";
-  const controlButtonActiveClass = "bg-background/95 text-foreground";
   const showStartEndFrames = isVideo && videoInputMode === "start-end";
   const showReferenceImageRow = !showStartEndFrames && !(isRemixMode && refImages.length === 0);
   const generateTitle = isVideo ? t("actionBar.generateVideo") : t("actionBar.generateImage");
@@ -218,10 +221,8 @@ export function FloatingActionBarSurface({
   const showQuickEditChips = isQuickEditMode && !isInpaintMode && !isVideo && !prompt.trim();
 
   return (
-    <div className={`relative overflow-visible rounded-[16px] border ${controlSurfaceClass}`}>
-      {!isInpaintMode && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-[16px] bg-[linear-gradient(180deg,hsl(var(--background)/0.72),transparent)]" />
-      )}
+    <div className={floatingComposerClass}>
+      {!isInpaintMode && <ComposerSheen />}
       {isInpaintMode && (
         <div className="relative px-3.5 py-2">
           <p className="text-sm text-muted-foreground">{t("actionBar.inpaintModeHint")}</p>
@@ -315,27 +316,25 @@ export function FloatingActionBarSurface({
       )}
 
       {/* Prompt editor with @mention support */}
-      <div className="px-3.5 pt-2 pb-1">
-        <div className="relative rounded-[10px] bg-muted/60 px-3.5 py-2.5 pr-11 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.7)]">
-          <PromptEditor
-            value={prompt}
-            onChange={setPrompt}
-            onSubmit={handleSubmit}
-            placeholder={getPlaceholder()}
-            mentionItems={mentionItems}
-            focusRequestKey={promptFocusRequestKey}
+      <ComposerPromptWell className="pr-11">
+        <PromptEditor
+          value={prompt}
+          onChange={setPrompt}
+          onSubmit={handleSubmit}
+          placeholder={getPlaceholder()}
+          mentionItems={mentionItems}
+          focusRequestKey={promptFocusRequestKey}
+        />
+        <div className="absolute right-2 top-2">
+          <PromptLibraryPopover
+            currentPrompt={prompt}
+            onSelectPrompt={setPrompt}
+            onAppendPrompt={(assetPrompt) => {
+              setPrompt(`${prompt.trim()}\n\n${assetPrompt}`);
+            }}
           />
-          <div className="absolute right-2 top-2">
-            <PromptLibraryPopover
-              currentPrompt={prompt}
-              onSelectPrompt={setPrompt}
-              onAppendPrompt={(assetPrompt) => {
-                setPrompt(`${prompt.trim()}\n\n${assetPrompt}`);
-              }}
-            />
-          </div>
         </div>
-      </div>
+      </ComposerPromptWell>
 
       {showQuickEditChips && (
         <div className="flex flex-wrap gap-1.5 px-3.5 pb-1">
@@ -364,12 +363,7 @@ export function FloatingActionBarSurface({
           ) : (
             <Popover open={showSettings} onOpenChange={setShowSettings}>
               <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className={`flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 text-xs transition-colors ${
-                    showSettings ? controlButtonActiveClass : controlButtonClass
-                  }`}
-                >
+                <button type="button" className={composerSettingsTriggerClass(showSettings)}>
                   <span className="font-medium">{settingsSummary}</span>
                   <CaretUpIcon className="h-3 w-3" />
                 </button>
@@ -388,7 +382,7 @@ export function FloatingActionBarSurface({
                     event.preventDefault();
                   }
                 }}
-                className="max-h-[var(--radix-popover-content-available-height)] w-72 overflow-y-auto rounded-[12px] border-border/80 bg-popover/95 p-0 backdrop-blur-xl"
+                className={composerSettingsPopoverClass}
               >
                 <SettingsPanel
                   embedded

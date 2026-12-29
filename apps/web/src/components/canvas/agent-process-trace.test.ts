@@ -202,3 +202,24 @@ test("visual and reverse web search steps keep mode-specific labels and metadata
     ],
   );
 });
+
+test("a step too quick to matter shows no duration", () => {
+  const durations = [undefined, 0, 99, 100, 1240].map(
+    (durationMs, index) =>
+      buildAgentProcessTrace(
+        [
+          {
+            type: "read_flow",
+            label: "Read",
+            status: "success",
+            toolCallId: String(index),
+            ...(durationMs !== undefined && { durationMs }),
+          },
+        ],
+        false,
+        false,
+        (key) => key,
+      )?.steps[0]?.duration,
+  );
+  assert.deepEqual(durations, [undefined, undefined, undefined, "0.1s", "1.2s"]);
+});

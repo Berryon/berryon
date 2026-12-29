@@ -1,6 +1,5 @@
 import type { NodeFlowImageDraft, NodeFlowNode } from "@repo/shared";
-import { getNodeFlowNodeSize } from "./node-flow";
-import { getNodeFlowImageRatioSize } from "./node-flow-image-settings";
+import { fitNodeFlowFormat } from "./node-flow-node-size";
 
 function sameImageDraft(
   left: NodeFlowImageDraft | undefined,
@@ -68,16 +67,5 @@ export function applyNodeFlowImageDraftEdit(
     update.image.aspectRatio === node.draft.image?.aspectRatio
   )
     return next;
-  const size = getNodeFlowImageRatioSize(update.image.aspectRatio);
-  if (!size) return next;
-  const previous = getNodeFlowNodeSize(node);
-  if (size.width === previous.width && size.height === previous.height) return next;
-  return {
-    ...next,
-    size: { ...size },
-    position: {
-      x: node.position.x + (previous.width - size.width) / 2,
-      y: node.position.y + previous.height - size.height,
-    },
-  };
+  return fitNodeFlowFormat(next);
 }

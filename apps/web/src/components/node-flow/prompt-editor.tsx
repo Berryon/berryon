@@ -1,3 +1,4 @@
+import { ImageIcon } from "@phosphor-icons/react";
 import type { NodeFlowPromptPart } from "@repo/shared";
 import { type Editor, Extension, type JSONContent, Node } from "@tiptap/core";
 import { NodeSelection, Plugin } from "@tiptap/pm/state";
@@ -19,6 +20,8 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { ComposerReferenceChipView } from "@/components/canvas/composer-reference-chip";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { moveNodeFlowPromptChip } from "@/lib/node-flow-prompt-chip-move";
 import {
   createPromptAtomBackspace,
@@ -43,9 +46,10 @@ import {
   type ImageSlotParseState,
   resolveImageSlotBinding,
 } from "./prompt-image-slot-presentation";
-import { NodeFlowPromptReferenceChip } from "./prompt-reference-chip";
 import { clearNodeFlowDraft, reportNodeFlowDraft } from "./uncommitted-drafts";
-import "./prompt-editor.css";
+
+const PROMPT_CLASS =
+  "min-h-[72px] w-full whitespace-pre-wrap border-none bg-transparent text-sm leading-relaxed text-foreground outline-hidden [overflow-wrap:anywhere]";
 
 const ReferenceContext = createContext<{
   references: readonly NodeFlowReference[];
@@ -54,64 +58,86 @@ const ReferenceContext = createContext<{
   slotParseEpoch: number;
 }>({ references: [], disabled: false, visible: true, slotParseEpoch: 0 });
 
-function ReferenceChip({ node, selected, editor, deleteNode, getPos }: NodeViewProps) {
-  const { t } = useTranslation("nodeFlow");
-  const { references, disabled, visible } = useContext(ReferenceContext);
-  const reference = references.find((item) => item.nodeId === node.attrs.nodeId);
-  const moveChip = (direction: -1 | 1) => {
-    const position = getPos();
-    if (typeof position === "number") moveNodeFlowPromptChip(editor, position, direction);
-  };
-  return (
-    <NodeViewWrapper as="span" className="nf-prompt-reference-wrap" contentEditable={false}>
-      {visible && (
-        <NodeFlowPromptReferenceChip
-          title={reference?.title || t("promptEditor.referenceLabel")}
-          src={reference?.media?.url}
-          selected={selected}
-          disabled={disabled || !editor.isEditable}
-          nodeId={node.attrs.nodeId}
-          onMoveEarlier={() => moveChip(-1)}
-          onMoveLater={() => moveChip(1)}
-          onDelete={() => {
-            if (!disabled && editor.isEditable) deleteNode();
-          }}
-        />
-      )}
-    </NodeViewWrapper>
-  );
-}
-
-function AssetChip({ node, selected, editor, deleteNode, getPos }: NodeViewProps) {
-  const { t } = useTranslation("nodeFlow");
+function PromptChip({
+  id,
+  title,
+  src,
+  selected,
+  editor,
+  deleteNode,
+  ...props
+}: Pick<NodeViewProps, "selected" | "editor" | "deleteNode"> & {
+  id: string;
+  title: string;
+  src?: string;
+} & Record<`data-${string}`, string | undefined>) {
   const { disabled, visible } = useContext(ReferenceContext);
-  const moveChip = (direction: -1 | 1) => {
-    const position = getPos();
-    if (typeof position === "number") moveNodeFlowPromptChip(editor, position, direction);
-  };
+  const locked = disabled || !editor.isEditable;
   return (
-    <NodeViewWrapper as="span" className="nf-prompt-reference-wrap" contentEditable={false}>
+    <NodeViewWrapper
+      as="span"
+      className="inline-block pr-1 pl-0.5 align-middle"
+      contentEditable={false}
+    >
       {visible && (
-        <NodeFlowPromptReferenceChip
-          title={node.attrs.title || t("promptEditor.referenceLabel")}
-          src={node.attrs.previewUrl ?? node.attrs.media?.url}
-          selected={selected}
-          disabled={disabled || !editor.isEditable}
-          assetId={node.attrs.assetId}
-          onMoveEarlier={() => moveChip(-1)}
-          onMoveLater={() => moveChip(1)}
-          onDelete={() => {
-            if (!disabled && editor.isEditable) deleteNode();
+        <ComposerReferenceChipView
+          attrs={{
+            id,
+            url: src ?? "",
+            uploadedUrl: "",
+            label: title,
+            pending: false,
+            uploadState: "ready",
           }}
+          src={src ?? ""}
+          fallback={<ImageIcon className="h-3.5 w-3.5 text-muted-foreground" />}
+          selected={selected}
+          disabled={locked}
+          onRemove={() => {
+            if (!locked) deleteNode();
+          }}
+          {...props}
         />
       )}
     </NodeViewWrapper>
   );
 }
 
-function ImageSlotChip({ node, selected, editor, deleteNode }: NodeViewProps) {
+function ReferenceChip({ node, ...view }: NodeViewProps) {
   const { t } = useTranslation("nodeFlow");
-  const { references, disabled, visible, slotParseEpoch } = useContext(ReferenceContext);
+  const { references } = useContext(ReferenceContext);
+  const reference = references.find((item) => item.nodeId === node.attrs.nodeId);
+  return (
+    <PromptChip
+      selected={view.selected}
+      editor={view.editor}
+      deleteNode={view.deleteNode}
+      id={node.attrs.nodeId}
+      title={reference?.title || t("promptEditor.referenceLabel")}
+      src={reference?.media?.url}
+      data-reference-node-id={node.attrs.nodeId}
+    />
+  );
+}
+
+function AssetChip({ node, ...view }: NodeViewProps) {
+  const { t } = useTranslation("nodeFlow");
+  return (
+    <PromptChip
+      selected={view.selected}
+      editor={view.editor}
+      deleteNode={view.deleteNode}
+      id={node.attrs.assetId}
+      title={node.attrs.title || t("promptEditor.referenceLabel")}
+      src={node.attrs.previewUrl ?? node.attrs.media?.url}
+      data-reference-asset-id={node.attrs.assetId}
+    />
+  );
+}
+
+function ImageSlotChip({ node, ...view }: NodeViewProps) {
+  const { t } = useTranslation("nodeFlow");
+  const { references, slotParseEpoch } = useContext(ReferenceContext);
   const binding = useRef<ImageSlotBinding | null>(null);
   binding.current = resolveImageSlotBinding(
     binding.current,
@@ -121,21 +147,15 @@ function ImageSlotChip({ node, selected, editor, deleteNode }: NodeViewProps) {
   );
   const reference = references.find((item) => item.nodeId === binding.current?.nodeId);
   return (
-    <NodeViewWrapper as="span" className="nf-prompt-reference-wrap" contentEditable={false}>
-      {visible && (
-        <NodeFlowPromptReferenceChip
-          title={reference?.title || t("promptEditor.imageSlot", { number: node.attrs.number })}
-          src={reference?.media?.url}
-          fallbackImage
-          selected={selected}
-          disabled={disabled || !editor.isEditable}
-          nodeId={binding.current.nodeId ?? undefined}
-          onDelete={() => {
-            if (!disabled && editor.isEditable) deleteNode();
-          }}
-        />
-      )}
-    </NodeViewWrapper>
+    <PromptChip
+      selected={view.selected}
+      editor={view.editor}
+      deleteNode={view.deleteNode}
+      id={`image-slot-${node.attrs.number}`}
+      title={reference?.title || t("promptEditor.imageSlot", { number: node.attrs.number })}
+      src={reference?.media?.url}
+      data-reference-node-id={binding.current.nodeId ?? undefined}
+    />
   );
 }
 
@@ -226,7 +246,7 @@ export interface NodeFlowPromptEditorProps {
   placeholder?: string;
   onChange: (value: { prompt: string; promptParts: NodeFlowPromptPart[] }) => boolean;
   onUncommittedDraftChange?: (dirty: boolean) => void;
-  onVisualEmptyChange?: (empty: boolean) => void;
+  onSubmit?: () => void;
   onCreateSubject?: (name: string) => void;
 }
 
@@ -516,7 +536,7 @@ export function NodeFlowPromptEditor(props: NodeFlowPromptEditorProps) {
         scrollThreshold: 24,
         scrollMargin: 32,
         attributes: {
-          class: "nf-prompt-document",
+          class: PROMPT_CLASS,
           "aria-label": ariaLabel,
           role: "textbox",
           "aria-multiline": "true",
@@ -535,10 +555,21 @@ export function NodeFlowPromptEditor(props: NodeFlowPromptEditorProps) {
           return true;
         },
         handleDrop: () => true,
-        handleKeyDown() {
-          if (!live.current.disabled && live.current.visible !== false)
-            slotParse.current.edited = true;
-          return false;
+        handleKeyDown(view, event) {
+          if (live.current.disabled || live.current.visible === false) return false;
+          slotParse.current.edited = true;
+          if (
+            event.key !== "Enter" ||
+            event.shiftKey ||
+            view.composing ||
+            isComposingKey(event) ||
+            pendingMention.current ||
+            !live.current.onSubmit
+          )
+            return false;
+          event.preventDefault();
+          if (!event.repeat) live.current.onSubmit();
+          return true;
         },
       },
     },
@@ -558,7 +589,7 @@ export function NodeFlowPromptEditor(props: NodeFlowPromptEditorProps) {
     editor.setOptions({
       editorProps: {
         attributes: {
-          class: "nf-prompt-document",
+          class: PROMPT_CLASS,
           "aria-label": ariaLabel,
           role: "textbox",
           "aria-multiline": "true",
@@ -603,10 +634,6 @@ export function NodeFlowPromptEditor(props: NodeFlowPromptEditorProps) {
   const visualEmpty = empty && !composing && !dirty;
 
   useEffect(() => {
-    live.current.onVisualEmptyChange?.(visualEmpty);
-  }, [visualEmpty]);
-
-  useEffect(() => {
     if (!onUncommittedDraftChange) return;
     const id = reportId.current;
     reportNodeFlowDraft(onUncommittedDraftChange, id, dirty);
@@ -628,10 +655,13 @@ export function NodeFlowPromptEditor(props: NodeFlowPromptEditorProps) {
 
   return (
     <ReferenceContext value={{ references, disabled, visible, slotParseEpoch }}>
-      <div className="nf-prompt-editor nodrag nopan nowheel" data-node-id={nodeId}>
-        <EditorContent editor={editor} className="nf-prompt-scroll" />
+      <div className="nodrag nopan nowheel relative" data-prompt-editor data-node-id={nodeId}>
+        <EditorContent editor={editor} className="max-h-40 overflow-y-auto overscroll-contain" />
         {visualEmpty && placeholder && (
-          <div className="nf-prompt-placeholder" aria-hidden="true">
+          <div
+            className="pointer-events-none absolute inset-0 text-sm leading-relaxed text-muted-foreground"
+            aria-hidden="true"
+          >
             {placeholder}
           </div>
         )}

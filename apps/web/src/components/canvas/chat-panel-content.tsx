@@ -1,11 +1,10 @@
-import { ArrowDownIcon, ArrowUpRightIcon, ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
+import { ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import type { AgentComposerSegment, AgentEvent, AgentQuestion } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { BerryOrbit } from "@/components/common/berryon-loader";
-import { CdnImage } from "@/components/common/cdn-image";
 import { agentEventKeys } from "@/hooks/use-agent-events";
 import { agentMessageKeys } from "@/hooks/use-agent-messages";
 import { useAgentQuestions } from "@/hooks/use-agent-questions";
@@ -16,6 +15,7 @@ import { promptFirstPurchase } from "@/lib/first-purchase";
 import { skillPreviewMedia } from "@/lib/skill-preview-media";
 import { hasUnresolvedAppendInput } from "@/stores/agent-append-queue";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
+import { AgentEmptyState, AgentStarterCard, ScrollToBottomButton } from "./agent-chat-parts";
 import { AgentEventCards } from "./agent-event-cards";
 import { MessageBubble } from "./agent-message-bubble";
 import { getAgentRetryContent } from "./agent-message-retry";
@@ -23,9 +23,9 @@ import { CHAT_MODE_CONTENT } from "./chat-mode-content";
 import { getVisibleAgentEvents } from "./chat-panel-visible-events";
 import { deliveryProgressText } from "./deliverable/delivery-state";
 import { useDeliveryStatus } from "./deliverable/ledger-adapter";
+import { isChatAtBottom, useChatFollow } from "./use-chat-follow";
 
 const EMPTY_AGENT_EVENTS: AgentEvent[] = [];
-const SCROLL_FOLLOW_THRESHOLD = 48;
 const LOAD_OLDER_THRESHOLD = 80;
 
 const MODE_BADGE_ICONS = {
@@ -114,19 +114,16 @@ export function ChatPanelContent({
   const requestComposerSkill = useAgentStore((s) => s.requestComposerSkill);
   const chatComposerMode = useAgentStore((s) => s.chatComposerMode);
   const chatScrollRequest = useAgentStore((s) => s.chatScrollRequest);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const lastScrollRequestRef = useRef(chatScrollRequest);
   const lastOlderMergeRef = useRef(olderMergeCount);
   const pendingOlderAnchorRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
-  const followRef = useRef(false);
-  const [isFollowEnabled, setIsFollowEnabled] = useState(false);
   const { t, i18n } = useTranslation("canvas");
   const ledger = useDeliveryStatus(projectId);
   const queryClient = useQueryClient();
   const visibleAgentEvents = getVisibleAgentEvents(agentEvents, chatHistory.length > 0);
   const modeContent = CHAT_MODE_CONTENT[chatComposerMode];
   const hasChatContent = chatHistory.length > 0 || visibleAgentEvents.length > 0;
+  const { scrollRef, contentRef, isFollowEnabled, updateFollowEnabled, jumpToBottom } =
+    useChatFollow(hasChatContent, chatScrollRequest);
 
   const catalog = useSkillCatalog(!hasChatContent && chatComposerMode === "agent");
   const starterKeys = modeContent.starterPromptKeys.filter((key) => {
@@ -165,15 +162,10 @@ export function ChatPanelContent({
     });
   }, [chatHistory]);
 
-  const updateFollowEnabled = useCallback((enabled: boolean) => {
-    followRef.current = enabled;
-    setIsFollowEnabled(enabled);
-  }, []);
-
   const handleScroll = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const isAtBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= SCROLL_FOLLOW_THRESHOLD;
+    const isAtBottom = isChatAtBottom(el);
     updateFollowEnabled(isAtBottom);
 
     if (el.scrollTop <= LOAD_OLDER_THRESHOLD) {
@@ -192,15 +184,9 @@ export function ChatPanelContent({
     isLoadingOlder,
     onLoadNewer,
     onLoadOlder,
+    scrollRef,
     updateFollowEnabled,
   ]);
-
-  const handleJumpToBottom = useCallback(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    el.scrollTop = el.scrollHeight;
-    updateFollowEnabled(true);
-  }, [updateFollowEnabled]);
 
   const handleStarterPrompt = (prompt: string) => {
     const activeElement = document.activeElement;
@@ -261,32 +247,6 @@ export function ChatPanelContent({
     ],
   );
 
-  // Follow content growth only after an explicit scroll request or when the user
-  // is already at the bottom. Observe the content element, not the scroll
-  // container: the container keeps a fixed height, so its own size never changes
-  // when messages grow; only the inner content box does.
-  useLayoutEffect(() => {
-    const el = scrollRef.current;
-    const content = contentRef.current;
-    if (!el || !content || !hasChatContent) return;
-    const observer = new ResizeObserver(() => {
-      if (followRef.current) {
-        el.scrollTop = el.scrollHeight;
-      }
-    });
-    observer.observe(content);
-    return () => observer.disconnect();
-  }, [hasChatContent]);
-
-  useLayoutEffect(() => {
-    if (chatScrollRequest === lastScrollRequestRef.current) return;
-    const el = scrollRef.current;
-    if (!el || !hasChatContent) return;
-    lastScrollRequestRef.current = chatScrollRequest;
-    el.scrollTop = el.scrollHeight;
-    updateFollowEnabled(true);
-  }, [chatScrollRequest, hasChatContent, updateFollowEnabled]);
-
   // Keep the user's reading position stable when an older page is prepended:
   // the scroll container's content grows above the current viewport, so
   // compensate scrollTop by the height added since the load was triggered.
@@ -298,128 +258,66 @@ export function ChatPanelContent({
     if (!el || !pending) return;
     pendingOlderAnchorRef.current = null;
     el.scrollTop = pending.scrollTop + (el.scrollHeight - pending.scrollHeight);
-  }, [olderMergeCount]);
+  }, [olderMergeCount, scrollRef]);
 
   if (chatHistory.length === 0 && visibleAgentEvents.length === 0) {
     const ModeBadgeIcon =
       modeContent.contentKey === "agent" ? null : MODE_BADGE_ICONS[modeContent.contentKey];
 
     return (
-      <div className="relative flex flex-1 overflow-x-hidden overflow-y-auto px-3.5 py-5 text-muted-foreground">
-        {/* Whisper-quiet top warmth to lift the Void empty state without competing with covers */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-10 top-6 h-24 rounded-full bg-primary/8 blur-3xl"
-        />
+      <AgentEmptyState
+        icon={
+          ModeBadgeIcon ? (
+            <ModeBadgeIcon className="h-5 w-5 text-primary" weight="duotone" />
+          ) : undefined
+        }
+        title={t(`chat.modeContent.${modeContent.contentKey}.emptyTitle`)}
+        description={t(`chat.modeContent.${modeContent.contentKey}.emptyDescription`)}
+      >
+        {/* 2x2 Visual Cover Gallery */}
+        {starterKeys.length > 0 ? (
+          <div className="mt-5 grid grid-cols-2 gap-2.5">
+            {starterKeys.map((promptKey) => {
+              const badge = t(
+                `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.badge`,
+              );
+              const title = t(
+                `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.title`,
+              );
+              const hint = t(
+                `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.hint`,
+              );
+              const prompt = t(
+                `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.prompt`,
+              );
+              const skillId = modeContent.starterSkillIds?.[promptKey];
+              const skill = skillId && catalog.data?.find((item) => item.id === skillId);
+              const coverSrc =
+                (skill && skillPreviewMedia(skill)[0]?.src) ?? modeContent.starterCovers[promptKey];
+              const skillTitle = skillId
+                ? t(`agent.skills.${skillId}`, { defaultValue: title })
+                : undefined;
 
-        <div className="relative m-auto w-full max-w-sm">
-          {/* Editorial compact Brand Header */}
-          <div className="flex items-center gap-3 px-0.5">
-            <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border/80 bg-accent/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
-              {ModeBadgeIcon ? (
-                <ModeBadgeIcon className="h-5 w-5 text-primary" weight="duotone" />
-              ) : (
-                <img
-                  src="/assets/logo.webp"
-                  alt=""
-                  aria-hidden="true"
-                  className="h-7 w-7 object-contain drop-shadow-[0_3px_8px_rgba(0,0,0,0.4)]"
+              return (
+                <AgentStarterCard
+                  key={promptKey}
+                  badge={badge}
+                  title={title}
+                  hint={hint}
+                  coverSrc={coverSrc}
+                  disabled={isWorking || !editorRef}
+                  onClick={() =>
+                    handleStarterSelect(
+                      prompt,
+                      skillId && skillTitle ? { skillId, title: skillTitle } : undefined,
+                    )
+                  }
                 />
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
-                {t(`chat.modeContent.${modeContent.contentKey}.emptyTitle`)}
-              </p>
-              <p className="mt-0.5 text-[11.5px] leading-4 text-muted-foreground">
-                {t(`chat.modeContent.${modeContent.contentKey}.emptyDescription`)}
-              </p>
-            </div>
+              );
+            })}
           </div>
-
-          {/* 2x2 Visual Cover Gallery */}
-          {starterKeys.length > 0 ? (
-            <div className="mt-5 grid grid-cols-2 gap-2.5">
-              {starterKeys.map((promptKey) => {
-                const badge = t(
-                  `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.badge`,
-                );
-                const title = t(
-                  `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.title`,
-                );
-                const hint = t(
-                  `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.hint`,
-                );
-                const prompt = t(
-                  `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.prompt`,
-                );
-                const skillId = modeContent.starterSkillIds?.[promptKey];
-                const skill = skillId && catalog.data?.find((item) => item.id === skillId);
-                const coverSrc =
-                  (skill && skillPreviewMedia(skill)[0]?.src) ??
-                  modeContent.starterCovers[promptKey];
-                const skillTitle = skillId
-                  ? t(`agent.skills.${skillId}`, { defaultValue: title })
-                  : undefined;
-
-                return (
-                  <button
-                    type="button"
-                    key={promptKey}
-                    disabled={isWorking || !editorRef}
-                    onClick={() =>
-                      handleStarterSelect(
-                        prompt,
-                        skillId && skillTitle ? { skillId, title: skillTitle } : undefined,
-                      )
-                    }
-                    className="group relative aspect-[4/4.35] w-full cursor-pointer overflow-hidden rounded-xl border border-border/75 bg-card text-left transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-primary/55 hover:shadow-[0_14px_30px_rgba(0,0,0,0.45)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 motion-reduce:transform-none motion-reduce:transition-none"
-                  >
-                    {coverSrc ? (
-                      <CdnImage
-                        src={coverSrc}
-                        alt={title}
-                        loading="lazy"
-                        decoding="async"
-                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.07] motion-reduce:transform-none motion-reduce:transition-none"
-                      />
-                    ) : null}
-
-                    {/* Multi-stop dark editorial scrim for guaranteed high-contrast legibility */}
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/35 to-background/10"
-                    />
-
-                    {/* Top metadata row: frosted category pill + hover action cue */}
-                    <div className="absolute inset-x-2 top-2 flex items-center justify-between gap-1">
-                      <span className="inline-flex max-w-[78%] truncate rounded-full border border-foreground/15 bg-background/65 px-2 py-0.5 text-[10px] font-medium text-foreground backdrop-blur-md">
-                        {badge}
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground opacity-0 shadow-sm transition-[opacity,transform] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100 motion-reduce:transform-none motion-reduce:transition-none"
-                      >
-                        <ArrowUpRightIcon className="h-3 w-3" weight="bold" />
-                      </span>
-                    </div>
-
-                    {/* Bottom editorial cover caption */}
-                    <div className="absolute inset-x-2.5 bottom-2.5">
-                      <span className="block truncate text-xs font-semibold leading-tight text-foreground">
-                        {title}
-                      </span>
-                      <span className="mt-0.5 block truncate text-[10.5px] leading-tight text-foreground/75">
-                        {hint}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
-      </div>
+        ) : null}
+      </AgentEmptyState>
     );
   }
 
@@ -488,17 +386,7 @@ export function ChatPanelContent({
           {visibleAgentEvents.length > 0 ? <AgentEventCards events={visibleAgentEvents} /> : null}
         </div>
       </div>
-      {!isFollowEnabled ? (
-        <button
-          type="button"
-          onClick={handleJumpToBottom}
-          aria-label={t("chat.scrollToBottom")}
-          title={t("chat.scrollToBottom")}
-          className="absolute bottom-3 left-1/2 z-20 flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full border border-border/80 bg-popover text-foreground shadow-[0_8px_24px_hsl(var(--background)/0.35)] transition-all hover:bg-accent active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ArrowDownIcon className="h-4 w-4" />
-        </button>
-      ) : null}
+      {!isFollowEnabled ? <ScrollToBottomButton onClick={jumpToBottom} /> : null}
     </div>
   );
 }

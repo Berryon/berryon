@@ -1,253 +1,118 @@
-import * as Menu from "@radix-ui/react-dropdown-menu";
-import { Fragment, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import {
+  ImageIcon,
+  TextTIcon,
+  UploadSimpleIcon,
+  VideoCameraIcon,
+  WaveformIcon,
+} from "@phosphor-icons/react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { getPortMenuItems, type NodeFlowMenuNodeType } from "./create-menu-items";
-import { useFlowMenuPosition } from "./create-menu-position";
-import { FlowIcon, type FlowIconName } from "./flow-icons";
-import "./workbench.css";
-import "./create-menu.css";
 
 export type { NodeFlowMenuNodeType } from "./create-menu-items";
 
-function RailMenuPanel({ children }: { children: ReactNode }) {
-  return (
-    <div className="nf-menu-rail-panel">
-      <div className="nf-menu-glow" aria-hidden="true">
-        <span
-          style={{
-            top: "55%",
-            left: "83%",
-            width: "28%",
-            height: "45%",
-            background: "#0093ff",
-          }}
-        />
-        <span
-          style={{
-            top: "95%",
-            left: "40%",
-            width: "58%",
-            height: "25%",
-            background: "#0093ff",
-          }}
-        />
-        <span
-          style={{
-            top: "80%",
-            left: "75%",
-            width: "29%",
-            height: "35%",
-            background: "#f15b0e",
-          }}
-        />
-        <span
-          style={{
-            top: "-10%",
-            left: "-4%",
-            width: "20%",
-            height: "23%",
-            background: "#f15b0e",
-          }}
-        />
-      </div>
-      <div className="nf-menu-rail-content">{children}</div>
-    </div>
-  );
-}
-
 export interface NodeFlowAddMenuProps {
   point: { x: number; y: number };
-  variant: "rail" | "canvas" | "output" | "input";
+  variant: "canvas" | "output" | "input";
   contextNodeType?: NodeFlowMenuNodeType;
   open?: boolean;
-  recoverOnHover?: boolean;
-  onExitComplete?: () => void;
   onClose: () => void;
   onCreate: (type: NodeFlowMenuNodeType) => void;
   onUpload: () => void;
-  onMouseEnter?: () => void;
-  onMouseLeave?: () => void;
 }
 
 type AddMenuLocation = Pick<NodeFlowAddMenuProps, "point"> & {
   variant?: NodeFlowAddMenuProps["variant"];
 };
 
-/** Keep the last anchor mounted so Radix Presence can finish the rail exit animation. */
 export function NodeFlowAddMenuPresence({
   menu,
   ...props
-}: Omit<NodeFlowAddMenuProps, "point" | "variant" | "open"> & {
-  menu: AddMenuLocation | null;
-}) {
-  const [lastMenu, setLastMenu] = useState(menu);
-  if (menu && menu !== lastMenu) setLastMenu(menu);
-  const location = menu ?? lastMenu;
-  // An exiting pinned menu would still intercept Escape in the next docked panel.
-  // Only a hover preview needs to stay mounted for pointer re-entry.
-  if (!location || (!menu && location.variant === "rail" && !props.recoverOnHover)) return null;
-  return (
-    <NodeFlowAddMenu
-      {...props}
-      point={location.point}
-      variant={location.variant ?? "canvas"}
-      open={!!menu}
-    />
-  );
+}: Omit<NodeFlowAddMenuProps, "point" | "variant" | "open"> & { menu: AddMenuLocation | null }) {
+  return menu ? (
+    <NodeFlowAddMenu {...props} point={menu.point} variant={menu.variant ?? "canvas"} />
+  ) : null;
 }
-
+const icons = { text: TextTIcon, image: ImageIcon, video: VideoCameraIcon, audio: WaveformIcon };
 export function NodeFlowAddMenu({
   point,
   variant,
   contextNodeType,
   open = true,
-  recoverOnHover = false,
-  onExitComplete,
   onClose,
   onCreate,
   onUpload,
-  onMouseEnter,
-  onMouseLeave,
 }: NodeFlowAddMenuProps) {
   const { t } = useTranslation("nodeFlow");
-  let portRows: ReturnType<typeof getPortMenuItems> | undefined;
-  if (variant === "input" || variant === "output") {
-    portRows = getPortMenuItems(contextNodeType ?? "image", variant);
-  }
-  const firstRow = useRef<HTMLDivElement>(null);
-  const [content, setContent] = useState<HTMLDivElement | null>(null);
-  const exitState = useRef({ open, variant, onExitComplete });
-  exitState.current = { open, variant, onExitComplete };
-  const captureContent = useCallback((element: HTMLDivElement | null) => {
-    setContent(element);
-    if (!element && !exitState.current.open && exitState.current.variant === "rail")
-      exitState.current.onExitComplete?.();
-  }, []);
-  const canvasPosition = useFlowMenuPosition(point, open && variant !== "rail" ? content : null);
-  const ready = variant === "rail" || !!canvasPosition;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Focus the new first row when a non-hover menu opens.
-  useEffect(() => {
-    if (content && open && ready && variant !== "rail") firstRow.current?.focus();
-  }, [content, open, ready, variant, portRows]);
-  const row = (
-    key: string,
-    icon: FlowIconName,
-    action: () => void,
-    descriptionKey = `${key}Description`,
-    first = key === "text",
-  ) => (
-    <Menu.Item
-      key={key}
-      ref={first ? firstRow : undefined}
-      className="nf-menu-create-row"
-      onSelect={(event) => {
-        if (!open) return event.preventDefault();
-        action();
-        onClose();
-      }}
-    >
-      <span className="nf-menu-icon">
-        <FlowIcon name={icon} />
-      </span>
-      <span className="nf-menu-copy">
-        <span className="nf-menu-title">{t(`menu.${key}`)}</span>
-        <span className="nf-menu-description">{t(`menu.${descriptionKey}`)}</span>
-      </span>
-    </Menu.Item>
-  );
-  const nodeRows: NodeFlowMenuNodeType[] = ["text", "image", "video", "audio"];
-  let heading = "addNodes";
-  if (variant === "output") heading = "referenceGenerate";
-  if (variant === "input") heading = "addContext";
-  const Panel = variant === "rail" ? RailMenuPanel : Fragment;
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
+  const port = variant === "input" || variant === "output";
+  const rows = port
+    ? getPortMenuItems(contextNodeType ?? "image", variant)
+    : (Object.keys(icons) as NodeFlowMenuNodeType[]).map((nodeType) => ({
+        nodeType,
+        title: nodeType,
+      }));
   return (
-    <Menu.Root
+    <DropdownMenu
       open={open}
       modal={false}
-      onOpenChange={(nextOpen) => {
-        if ((open || recoverOnHover) && !nextOpen) onClose();
+      onOpenChange={(next) => {
+        if (!next) onClose();
       }}
     >
-      <Menu.Trigger
-        key={
-          variant !== "rail" && canvasPosition
-            ? `${canvasPosition.x}:${canvasPosition.y}`
-            : undefined
-        }
-        className="nf-menu-point"
-        disabled={!open}
-        style={{
-          left: variant !== "rail" ? (canvasPosition?.x ?? point.x) : point.x,
-          top:
-            variant !== "rail"
-              ? (canvasPosition?.y ?? point.y)
-              : `clamp(var(--nf-column-top), ${point.y}px, 100dvh - var(--nf-column-bottom) - 338px)`,
-        }}
+      <DropdownMenuTrigger
+        ref={setTrigger}
+        tabIndex={-1}
+        className="pointer-events-none fixed size-0 opacity-0"
+        style={{ left: point.x, top: point.y }}
         aria-label={t("addNode")}
       />
-      <Menu.Content
-        ref={captureContent}
-        className="nf-menu nf-menu-create nodrag nowheel"
-        data-variant={variant}
-        data-restorable={(!open && recoverOnHover) || undefined}
-        inert={(!open && !recoverOnHover) || undefined}
-        data-positioned={(variant !== "rail" && !!canvasPosition) || undefined}
-        style={
-          variant !== "rail"
-            ? {
-                visibility: canvasPosition ? "visible" : "hidden",
-                transformOrigin: canvasPosition?.transformOrigin,
-              }
-            : undefined
-        }
-        side={variant === "rail" ? "right" : "bottom"}
-        avoidCollisions={variant === "rail"}
+      <DropdownMenuContent
         align="start"
         sideOffset={0}
-        collisionPadding={variant === "rail" ? 0 : 8}
-        onMouseEnter={(open || recoverOnHover) && variant === "rail" ? onMouseEnter : undefined}
-        onMouseLeave={open && variant === "rail" ? onMouseLeave : undefined}
-        onInteractOutside={(event) => {
-          const target = event.detail.originalEvent.target;
-          if (
-            variant === "rail" &&
-            target instanceof Element &&
-            target.closest(".nf-workbench-add")
-          )
-            event.preventDefault();
-        }}
-        onEscapeKeyDown={() => {
-          if (variant === "rail")
-            content
-              ?.closest(".node-flow-canvas")
-              ?.querySelector<HTMLElement>('[data-rail-panel="add"]')
-              ?.focus({ preventScroll: true });
-        }}
+        collisionBoundary={trigger?.closest(".node-flow-canvas")}
+        collisionPadding={10}
+        style={{ zIndex: 300 }}
+        data-variant={variant}
+        className="nodrag nopan nowheel max-h-[var(--radix-dropdown-menu-content-available-height)] w-52 overflow-y-auto motion-reduce:animate-none!"
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
-        <Panel>
-          <Menu.Label className="nf-menu-heading">{t(`menu.${heading}`)}</Menu.Label>
-          <Menu.Group className="nf-menu-group">
-            {portRows
-              ? portRows.map((item, index) =>
-                  row(
-                    item.title,
-                    item.icon,
-                    () => onCreate(item.nodeType),
-                    item.description,
-                    index === 0,
-                  ),
-                )
-              : nodeRows.map((type) => row(type, `node-${type}`, () => onCreate(type)))}
-          </Menu.Group>
-          {(variant === "rail" || variant === "canvas") && (
-            <>
-              <Menu.Label className="nf-menu-heading">{t("menu.resources")}</Menu.Label>
-              <Menu.Group className="nf-menu-group">{row("upload", "upload", onUpload)}</Menu.Group>
-            </>
-          )}
-        </Panel>
-      </Menu.Content>
-    </Menu.Root>
+        {port && (
+          <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
+            {t(variant === "input" ? "menu.addContext" : "menu.referenceGenerate")}
+          </DropdownMenuLabel>
+        )}
+        {rows.map(({ nodeType, title }) => {
+          const Icon = icons[nodeType];
+          return (
+            <DropdownMenuItem
+              key={nodeType}
+              className="text-[13px]"
+              onSelect={() => onCreate(nodeType)}
+            >
+              <Icon />
+              {t(`menu.${title}`)}
+            </DropdownMenuItem>
+          );
+        })}
+        {!port && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-[13px]" onSelect={onUpload}>
+              <UploadSimpleIcon />
+              {t("menu.upload")}
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

@@ -15,6 +15,7 @@ export interface RefImage {
   src: string;
   locked: boolean;
   name?: string;
+  mediaType?: "image" | "video" | "audio";
   file?: File;
   uploadedSrc?: string;
   status?: "local" | "uploading" | "ready" | "failed";

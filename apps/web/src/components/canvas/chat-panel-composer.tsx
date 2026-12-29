@@ -1,4 +1,3 @@
-import { UploadSimpleIcon } from "@phosphor-icons/react";
 import { isAgentEffectSkillId, MUSE_VIDEO_2_MODEL_ID, styleSkillInputs } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -31,7 +30,6 @@ import {
   readPendingGenerationDraft,
 } from "@/lib/pending-generation-draft-storage";
 import { usePricingTariffVersion } from "@/lib/pricing-tariffs-client";
-import { cn } from "@/lib/utils";
 import {
   hasAvailableVideoModelSelection,
   useFreshVideoModelConfig,
@@ -45,6 +43,7 @@ import {
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
 import { useAgentVideoModelCatalogSync } from "@/stores/video-model-catalog-sync";
 import { AgentAppendQueueDock } from "./agent-append-queue-dock";
+import { AgentComposerDropOverlay, AgentComposerShell } from "./agent-composer-shell";
 import type { AppendInspiration } from "./agent-inspiration";
 import { useHomeGenerationDraft } from "./auto-generate-on-mount";
 import { ComposerControlRow } from "./chat-composer-controls";
@@ -772,17 +771,13 @@ export function ChatPanelComposer({
         onChange={handleReferenceInputChange}
       />
       <AgentAppendQueueDock coordinator={appendCoordinator} isWorking={isWorking} />
-      <fieldset
+      <AgentComposerShell
         ref={composerShellRef}
-        data-agent-composer-shell
+        agentSurface={chatComposerMode === "agent"}
         onDragEnter={handleReferenceDragEnter}
         onDragOver={handleReferenceDragOver}
         onDragLeave={handleReferenceDragLeave}
         onDrop={handleReferenceDrop}
-        className={cn(
-          "relative min-w-0 overflow-hidden rounded-[24px] border border-border bg-background/74 shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04),0_18px_42px_hsl(var(--background)/0.46)] transition-colors focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/25",
-          chatComposerMode === "agent" && "chat-composer-agent-surface",
-        )}
       >
         <div className="relative min-h-[138px] px-4 pb-2 pt-4">
           {visiblePendingReferences.length > 0 && (
@@ -902,15 +897,9 @@ export function ChatPanelComposer({
           onInterrupt={appendCoordinator.stop}
         />
         {isReferenceDragActive ? (
-          <div
-            data-agent-reference-drop-overlay
-            className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-[24px] border border-dashed border-ring bg-background/95 text-xs font-medium text-foreground shadow-xs backdrop-blur-xs"
-          >
-            <UploadSimpleIcon className="h-5 w-5 text-muted-foreground" />
-            <span>{t("chat.dropReferenceImages")}</span>
-          </div>
+          <AgentComposerDropOverlay label={t("chat.dropReferenceImages")} />
         ) : null}
-      </fieldset>
+      </AgentComposerShell>
     </div>
   );
 }
