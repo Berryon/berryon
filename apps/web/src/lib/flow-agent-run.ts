@@ -5,6 +5,7 @@ import type {
   RequestFlowRunAction,
 } from "@repo/shared";
 import { flowRegenerationBaselines } from "@repo/shared";
+import { ApiError } from "./api";
 import { getNodeFlowRun } from "./node-flow";
 import { findChangedFlowAgentNodes } from "./node-flow-agent-graph";
 import {
@@ -28,6 +29,21 @@ export function canAutoGenerate(
     Number.isFinite(available) &&
     total <= available
   );
+}
+
+const RECONCILED_CODES = new Set([
+  "FLOW_CHANGED",
+  "FLOW_DISABLED",
+  "FLOW_INVALID_INPUT",
+  "INSUFFICIENT_BALANCE",
+  "NOT_FOUND",
+  "QUOTE_CHANGED",
+]);
+
+export function flowApprovalRejected(error: unknown, resent: boolean): error is ApiError {
+  if (!(error instanceof ApiError) || !error.status) return false;
+  if (error.status >= 500 || error.status === 408) return false;
+  return !resent || RECONCILED_CODES.has(error.code ?? "");
 }
 
 export interface FlowAgentRunRequest extends NodeFlowExecutionTarget {

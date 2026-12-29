@@ -5,10 +5,12 @@ import {
   FilmStripIcon,
   MicrophoneIcon,
   MusicNotesIcon,
+  PencilSimpleIcon,
   type Icon as PhosphorIcon,
   PlayIcon,
+  VideoCameraIcon,
 } from "@phosphor-icons/react";
-import type { FlowAgentRunReport, NodeFlowDocument } from "@repo/shared";
+import { type FlowAgentRunReport, flowNodeToken, type NodeFlowDocument } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { getApiKeyNeed } from "@/lib/api-keys";
 import { useBillingEnabled } from "@/lib/billing-display";
@@ -44,6 +46,7 @@ export function matchFilmRecords(
   reports: readonly { id: string; report: FlowAgentRunReport }[],
   records: readonly FilmRecord[],
   document: NodeFlowDocument,
+  renewed: (nodeId: string) => boolean = () => false,
 ): Map<string, FilmRecord> {
   const matched = new Map<string, FilmRecord>();
   const open = new Set(records.filter((record) => !record.editor));
@@ -63,7 +66,7 @@ export function matchFilmRecords(
     if (record) {
       open.delete(record);
       matched.set(id, record);
-    } else if (newest) matched.set(id, reportRecord(id, report, document));
+    } else if (newest) matched.set(id, reportRecord(id, report, document, renewed));
     newest = false;
   }
   return matched;
@@ -73,16 +76,16 @@ function reportRecord(
   id: string,
   report: FlowAgentRunReport,
   document: NodeFlowDocument,
+  renewed: (nodeId: string) => boolean,
 ): FilmRecord {
   const results = new Map(report.nodes.map((node) => [node.nodeId, node]));
-  const media = new Map(document.nodes.map((node) => [node.id, node.media]));
   return {
     id,
     key: id,
     report,
     items: filmAudioItems(document, [...results.keys()], false).map((item) => {
       const result = results.get(item.nodeId);
-      const done = result?.result === "succeeded" || !!media.get(item.nodeId);
+      const done = result?.result === "succeeded" || renewed(item.nodeId);
       return { ...item, state: done ? "done" : "failed" };
     }),
     summary: summarizeFilm(document),
@@ -100,6 +103,7 @@ export function FlowAgentFilmResult({
   disabled,
   onPlay,
   onSuggest,
+  onAsk,
 }: {
   record: FilmRecord;
   film: FlowAgentFilmController;
@@ -108,25 +112,56 @@ export function FlowAgentFilmResult({
   disabled: boolean;
   onPlay?: () => void;
   onSuggest: (prompt: string) => void;
+  onAsk: (prompt: string) => void;
 }) {
   const { t, i18n } = useTranslation("nodeFlow");
   const { summary } = record;
   if (record.undone || film.job?.id === record.id) return null;
   const failed = record.accepted ? [] : film.failedItems(record);
-  if (failed.length > 0)
-    return (
-      <FilmFailure
-        record={record}
-        failed={failed}
-        film={film}
-        document={document}
+  const detached = record.items.filter(({ state }) => state === "detached");
+  const unplaced =
+    detached.length > 0 ? (
+      <FilmNotice
+        text={t(
+          detached.every(({ kind }) => kind === "music")
+            ? "flowAgent.film.result.musicUnplaced"
+            : "flowAgent.film.result.unplaced",
+          { title: detached.find(({ kind }) => kind === "voice")?.title ?? "" },
+        )}
+        action={t("flowAgent.film.result.place")}
         disabled={disabled}
+        onAction={() => void film.putInFilm(record.id)}
       />
+    ) : null;
+  const unsaved = record.unsaved ? (
+    <FilmNotice
+      text={t("flowAgent.film.result.unsaved")}
+      action={t("flowAgent.film.result.saveAgain")}
+      disabled={disabled}
+      onAction={() => void film.saveAgain()}
+    />
+  ) : null;
+  if (failed.length > 0 || unplaced)
+    return (
+      <div className="space-y-2.5">
+        {failed.length > 0 ? (
+          <FilmFailure
+            record={record}
+            failed={failed}
+            film={film}
+            document={document}
+            disabled={disabled}
+          />
+        ) : null}
+        {unplaced}
+        {unsaved}
+      </div>
     );
   const seconds = summary.seconds.toFixed(1);
   const trimmed = summary.sourceSeconds - summary.seconds >= 0.05;
   const cost = film.billingEnabled && record.cost ? formatFilmCost(record.cost) : "";
   const undoable = !disabled && film.canUndo(record);
+  const tooLong = summary.overrun.filter(({ wholeClip }) => wholeClip);
   const names = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" });
   const quoted = i18n.resolvedLanguage?.startsWith("zh")
     ? (title: string) => `「${title}」`
@@ -210,12 +245,51 @@ export function FlowAgentFilmResult({
           <div className="mt-2.5">
             <FlowAgentNote alert>
               {t("flowAgent.film.result.overrun", {
-                titles: names.format(summary.overrun.map(quoted)),
+                titles: names.format(summary.overrun.map(({ title }) => quoted(title))),
               })}
             </FlowAgentNote>
           </div>
         ) : null}
       </FlowAgentCard>
+      {unsaved}
+      {latest && !disabled && tooLong.length > 0 ? (
+        <div className="space-y-2">
+          {(["shorten", "extend"] as const).map((choice) => {
+            const ChoiceIcon = choice === "shorten" ? PencilSimpleIcon : VideoCameraIcon;
+            return (
+              <button
+                key={choice}
+                type="button"
+                onClick={() =>
+                  onAsk(
+                    t(`flowAgent.film.overrun.${choice}.message`, {
+                      shots: names.format(
+                        tooLong.map(({ nodeId, title }) => flowNodeToken(nodeId, title)),
+                      ),
+                    }),
+                  )
+                }
+                className="flex w-full items-center gap-3 rounded-[14px] border border-border/70 bg-muted/[0.28] px-3 py-2.5 text-left transition-colors hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ChoiceIcon className="size-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0">
+                  <span className="block text-[13px] leading-5 text-foreground">
+                    {t(`flowAgent.film.overrun.${choice}.title`)}
+                    {choice === "shorten" ? (
+                      <span className="ml-2 text-xs text-muted-foreground">
+                        {t("flowAgent.film.overrun.recommended")}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="block text-xs leading-5 text-muted-foreground">
+                    {t(`flowAgent.film.overrun.${choice}.hint`)}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
       {latest && !disabled ? (
         <div className="flex flex-wrap gap-1.5">
           {filmSuggestions(summary).map((key) => (
@@ -231,6 +305,30 @@ export function FlowAgentFilmResult({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function FilmNotice({
+  text,
+  action,
+  disabled,
+  onAction,
+}: {
+  text: string;
+  action: string;
+  disabled: boolean;
+  onAction: () => void;
+}) {
+  return (
+    <section
+      role="alert"
+      className="flex w-full flex-wrap items-center justify-between gap-2 rounded-[14px] border border-border/70 bg-muted/[0.28] p-3"
+    >
+      <span className="min-w-0 flex-1 basis-40 text-[13px] leading-5 text-foreground">{text}</span>
+      <FlowAgentCardButton filled disabled={disabled} onClick={onAction}>
+        {action}
+      </FlowAgentCardButton>
+    </section>
   );
 }
 

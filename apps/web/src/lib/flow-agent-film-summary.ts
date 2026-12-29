@@ -50,7 +50,13 @@ export interface FilmSummary {
   ducked: boolean;
   musicVolume: number;
   captions: boolean | null;
-  overrun: string[];
+  overrun: FilmOverrun[];
+}
+
+export interface FilmOverrun {
+  nodeId: string;
+  title: string;
+  wholeClip: boolean;
 }
 
 export function summarizeFilm(document: NodeFlowDocument): FilmSummary {
@@ -73,12 +79,11 @@ export function summarizeFilm(document: NodeFlowDocument): FilmSummary {
     ducked: audio.duckMusic,
     musicVolume: audio.musicVolume,
     captions: shots.some((shot) => shot.narration) ? plan.captions !== false : null,
-    overrun: spoken
-      .filter((shot) => {
-        const seconds = nodes.get(shot.voiceoverNodeId ?? "")?.media?.duration ?? 0;
-        return seconds + FILM_VOICE_LEAD_SECONDS > shot.duration + 0.05;
-      })
-      .map((shot) => shot.title),
+    overrun: spoken.flatMap(({ nodeId, title, voiceoverNodeId, duration, sourceDuration }) => {
+      const seconds = nodes.get(voiceoverNodeId ?? "")?.media?.duration ?? 0;
+      const over = (room: number) => seconds + FILM_VOICE_LEAD_SECONDS > room + 0.05;
+      return over(duration) ? [{ nodeId, title, wholeClip: over(sourceDuration) }] : [];
+    }),
   };
 }
 

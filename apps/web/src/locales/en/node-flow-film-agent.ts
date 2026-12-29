@@ -14,6 +14,7 @@ export const flowAgentFilm = {
   captionLine: "Use the voiceover as captions",
   freeText: "Editing text is free",
   keepMusic: "Keep the current one",
+  paused: "This has not started yet. Confirm to generate.",
   startFailed: "This did not start. Try again.",
   blocked: "Something is still generating on the canvas. Confirm when it is done.",
   missing: "A clip is no longer in the film. Ask the Agent for a new plan.",
@@ -48,6 +49,13 @@ export const flowAgentFilm = {
     captions: "Captions",
     on: "On",
     off: "Off",
+    unplaced:
+      "The voiceover for “{{title}}” is ready, but the canvas changed, so it is not in the film. It is in Assets, and adding it is free.",
+    musicUnplaced:
+      "The music is ready, but the canvas changed, so it is not in the film. It is in Assets, and adding it is free.",
+    place: "Add to film",
+    unsaved: "The audio is ready but not saved to the canvas yet.",
+    saveAgain: "Save again",
     play: "Play from start",
     overrun: "The voiceover for {{titles}} is longer than the clip, so its end is cut off.",
     lineFailed:
@@ -59,6 +67,20 @@ export const flowAgentFilm = {
     musicFailed: "The film is cut, but the music was not generated.",
     bothFailed: "The film is cut, but the music and some voiceover lines were not generated.",
     retry: "Retry {{cost}}",
+  },
+  overrun: {
+    recommended: "Recommended",
+    shorten: {
+      title: "Shorten the line",
+      hint: "The Agent writes one that fits the clip",
+      message: "The voiceover for {{shots}} is longer than the clip. Shorten the line so it fits.",
+    },
+    extend: {
+      title: "Extend the clip",
+      hint: "Keep the line and make the shot longer",
+      message:
+        "The voiceover for {{shots}} is longer than the clip. Keep the line and extend the clip until it fits.",
+    },
   },
   suggestions: {
     faster: "Make it a bit faster",

@@ -168,7 +168,13 @@ test("a short balance keeps the lines and offers a top-up instead", () => {
 });
 
 test("an unconfirmed start only offers the same request again", () => {
-  const { getByRole, queryByRole, line } = card(initial, { held: true, problem: "unconfirmed" });
+  const { getByRole, queryByRole, line } = card(initial, {
+    held: true,
+    waiting: true,
+    problem: "unconfirmed",
+    quote: () => null,
+    total: null,
+  });
   assert.ok(getByRole("alert"));
   assert.ok(getByRole("button", { name: "重试" }));
   assert.equal(queryByRole("button", { name: "暂不生成" }), null);

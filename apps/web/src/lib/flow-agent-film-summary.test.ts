@@ -83,7 +83,24 @@ test("the summary counts what is really in the film", () => {
     [2, 1, "Calm_Woman", "Warm piano", true],
   );
   assert.deepEqual(summary.overrun, []);
-  assert.deepEqual(summarizeFilm(voiced(6)).overrun, ["a"]);
+  assert.deepEqual(summarizeFilm(voiced(6)).overrun, [
+    { nodeId: "a", title: "a", wholeClip: true },
+  ]);
+  const short = edited(voiced(2), { shots: [{ nodeId: "a", trimEnd: 5 }, { nodeId: "b" }] });
+  const cut = {
+    ...short,
+    timeline: {
+      ...short.timeline!,
+      shots: [{ nodeId: "a", trimEnd: 1 }].map((shot) => ({
+        ...short.timeline!.shots[0],
+        ...shot,
+      })),
+    },
+  };
+  assert.deepEqual(
+    summarizeFilm(cut).overrun.map(({ wholeClip }) => wholeClip),
+    [false],
+  );
   assert.deepEqual(filmSuggestions(summary), ["faster", "male", "captionsOff"]);
   assert.deepEqual(filmSuggestions({ ...summary, voiceId: "Elegant_Man", captions: false }), [
     "faster",

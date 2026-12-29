@@ -13,7 +13,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ApiError } from "@/lib/api";
 import { getDesktopAiNeed, showApiKeyToast } from "@/lib/api-keys";
 import { refreshDesktopBalance } from "@/lib/desktop-account";
 import { isFilmRun } from "@/lib/flow-agent-film-summary";
@@ -23,6 +22,7 @@ import {
   createFlowAgentRequest,
   type FlowAgentRunRequest,
   type FlowGenerationMode,
+  flowApprovalRejected,
   prepareFlowAgentRun,
 } from "@/lib/flow-agent-run";
 import { flowTopUp, flowTopUpSnapshot } from "@/lib/flow-agent-top-up";
@@ -226,15 +226,9 @@ export function useFlowAgentRun({
     }
   }, [accepted, resolveStart, topUp]);
   const start = useCallback(async () => {
-    if (
-      !request?.proposal ||
-      accepted ||
-      waiting ||
-      flow.conflict ||
-      filmTurn() ||
-      startedHere.current.has(request.id)
-    )
-      return;
+    if (!request?.proposal || accepted || startedHere.current.has(request.id)) return;
+    const replay = hold.current?.command;
+    if (!replay && (waiting || flow.conflict || filmTurn())) return;
     if (
       !hold.current &&
       findChangedFlowAgentNodes(flow.readDocument(), request.proposal.expectedRevisions)
@@ -243,16 +237,23 @@ export function useFlowAgentRun({
       return;
     }
     topUp.clear(request.id);
-    if (!server) return execution.start();
-    if (!feed?.list?.enabled || posting.current || !plan?.canRun || plan.totalMicroUsd === null)
-      return;
+    if (!server && !replay) return execution.start();
+    if (!feed || posting.current) return;
+    if (!replay && (!feed.list?.enabled || !plan?.canRun || plan.totalMicroUsd === null)) return;
     posting.current = true;
     setStarting(true);
     setProblem(null);
     const key = request.id;
     let confirmed = false;
-    let uncertain = !!hold.current?.command;
+    let uncertain = !!replay;
     try {
+      if (replay) {
+        confirmed = await feed.approve(replay, () => true, true);
+        uncertain = !confirmed;
+        if (!confirmed) setProblem("unconfirmed");
+        return;
+      }
+      if (!plan || plan.totalMicroUsd === null || !feed.list) return;
       if (!(await flow.save())) return;
       const saved = flow.readDocument();
       const current = planNodeFlowGroupExecution(saved, request, { billingEnabled });
@@ -268,7 +269,7 @@ export function useFlowAgentRun({
         setProblem("changed");
         return;
       }
-      const command = held?.command ?? {
+      const command: FlowApproval = {
         projectId: feed.projectId,
         approvalId: crypto.randomUUID(),
         groupId: key,
@@ -285,7 +286,7 @@ export function useFlowAgentRun({
       confirmed = await feed.approve(command, () => flow.readDocument() === saved);
       uncertain = false;
     } catch (error) {
-      if (error instanceof ApiError && error.status && error.status < 500 && error.status !== 408) {
+      if (flowApprovalRejected(error, !!replay)) {
         uncertain = false;
         const need = getDesktopAiNeed(error.code);
         if (need && need !== "cloudBalance") showApiKeyToast(need);
@@ -325,7 +326,11 @@ export function useFlowAgentRun({
       flow.conflict ||
       !canAutoGenerate("automatic", autoStart, availableMicroUsd)
     ) {
-      if (plan.totalMicroUsd !== autoStart) setProblem("changed");
+      if (
+        plan.totalMicroUsd !== autoStart ||
+        canAutoGenerate("automatic", autoStart, availableMicroUsd)
+      )
+        setProblem("changed");
       resolveStart(request.id, false);
     } else void start();
   }, [
@@ -340,6 +345,8 @@ export function useFlowAgentRun({
     feed?.list?.enabled,
   ]);
 
+  const resume = useRef(start);
+  resume.current = start;
   useEffect(() => {
     if (!request?.proposal || !plan || waiting || accepted || !feed?.list) return;
     const intent = topUp.read();
@@ -372,7 +379,9 @@ export function useFlowAgentRun({
       !canAutoGenerate("automatic", intent.total, availableMicroUsd)
     )
       return;
-    if (topUp.clear(id)) void start();
+    void topUp.claim(id).then((claimed) => {
+      if (claimed) void resume.current();
+    });
   }, [
     request,
     plan,
@@ -388,7 +397,6 @@ export function useFlowAgentRun({
     filmBusy,
     media.busy,
     availableMicroUsd,
-    start,
   ]);
 
   const recharge = () => {

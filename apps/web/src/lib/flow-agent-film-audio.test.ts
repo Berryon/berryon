@@ -4,16 +4,17 @@ import {
   createNodeFlowDocument,
   type NodeFlowDocument,
   nodeFlowDocumentSchema,
-  resolveNodeFlowAudioRequest,
 } from "@repo/shared";
-import { z } from "zod";
 import {
   applyFilmValues,
   describeFilmFailure,
   type FilmAudioItem,
   type FilmValues,
   filmAudioItems,
-  filmAudioRequestKey,
+  filmItemValues,
+  filmMediaMarks,
+  matchesFilmApproval,
+  matchesFilmItem,
   revertFilmAudio,
   runFilmAudio,
   sumFilmAudio,
@@ -68,15 +69,65 @@ test("items name the clip and add up to the price", () => {
   assert.equal(sumFilmAudio(filmAudioItems(document, nodeIds, false)), null);
 });
 
-test("a request key is a stable UUID that ignores the price and changes with the attempt", async () => {
+test("approved items stop matching when the text, the voice, the clip or the price changes", () => {
   const { document, nodeIds } = place(base(), values);
-  const node = document.nodes.find(({ id }) => id === nodeIds[4])!;
-  const { input } = resolveNodeFlowAudioRequest(document, node);
-  const key = await filmAudioRequestKey("p", node.id, input, 0);
-  assert.ok(z.uuid().safeParse(key).success);
-  assert.equal(await filmAudioRequestKey("p", node.id, { ...input, approvedMicroUsd: 1 }, 0), key);
-  assert.notEqual(await filmAudioRequestKey("p", node.id, input, 1), key);
-  assert.notEqual(await filmAudioRequestKey("q", node.id, input, 0), key);
+  const [item] = filmAudioItems(document, nodeIds, true);
+  const change = (update: (value: NodeFlowDocument) => NodeFlowDocument) =>
+    update(structuredClone(document));
+  const node = (value: NodeFlowDocument) => value.nodes.find(({ id }) => id === item.nodeId)!;
+  assert.equal(matchesFilmApproval(document, item, true), true);
+  assert.equal(matchesFilmApproval(document, { ...item, microUsd: 1 }, true), false);
+  const changed = [
+    change((value) => {
+      node(value).draft.prompt = "Other";
+      return value;
+    }),
+    change((value) => {
+      Object.assign(node(value).draft.audio!, { voiceId: "Wise_Woman" });
+      return value;
+    }),
+    change((value) => {
+      const [first, second] = value.timeline!.shots;
+      [first.voiceoverNodeId, second.voiceoverNodeId] = [
+        second.voiceoverNodeId,
+        first.voiceoverNodeId,
+      ];
+      return value;
+    }),
+    change((value) => ({ ...value, nodes: value.nodes.filter(({ id }) => id !== item.nodeId) })),
+  ];
+  for (const value of changed) assert.equal(matchesFilmItem(value, item), false);
+  const restored = filmItemValues(filmAudioItems(document, nodeIds, true), false);
+  assert.deepEqual(restored, values);
+});
+
+test("a media mark tells a later take from the one that failed", () => {
+  const saved = new Map<string, string>();
+  const windowed = globalThis as { window?: unknown };
+  const before = windowed.window;
+  windowed.window = {
+    localStorage: {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => saved.set(key, value),
+    },
+  };
+  try {
+    const marks = filmMediaMarks("owner", "project");
+    const { document, nodeIds } = place(base(), values);
+    const media = (id: string) => ({
+      ...document,
+      nodes: document.nodes.map((node) =>
+        node.id === nodeIds[0] ? { ...node, media: { id, url: `https://cdn.test/${id}` } } : node,
+      ),
+    });
+    assert.equal(marks.renewed(media("old"), nodeIds[0]), false);
+    marks.save(media("old"), nodeIds);
+    assert.equal(marks.renewed(media("old"), nodeIds[0]), false);
+    assert.equal(marks.renewed(media("new"), nodeIds[0]), true);
+    assert.equal(filmMediaMarks("other", "project").renewed(media("new"), nodeIds[0]), false);
+  } finally {
+    windowed.window = before;
+  }
 });
 
 test("voices run three at a time beside the music, and one failure leaves the rest alone", async () => {
@@ -91,13 +142,14 @@ test("voices run three at a time beside the music, and one failure leaves the re
       if (kind === "music") {
         await new Promise((resolve) => setTimeout(resolve, 2));
         musicBesideVoice = voices > 0;
-        return;
+        return undefined;
       }
       voices += 1;
       most = Math.max(most, voices);
       await new Promise((resolve) => setTimeout(resolve, 8));
       voices -= 1;
       if (text === "Line c") throw failure(502, "TTS_FAILED");
+      return undefined;
     },
   });
   assert.equal(most, 3);
@@ -130,6 +182,7 @@ test("an empty balance stops further requests and Stop marks the rest as stopped
     generate: async () => {
       controller.abort();
       controller.signal.throwIfAborted();
+      return undefined;
     },
   });
   assert.deepEqual(new Set(stopped.map(({ state }: FilmAudioItem) => state)), new Set(["stopped"]));

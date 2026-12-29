@@ -246,6 +246,7 @@ function VoiceRow({
 }
 
 const PROBLEM_NOTES = {
+  paused: "flowAgent.film.paused",
   unconfirmed: "groupExecution.unconfirmed",
   changed: "flowAgent.run.recheck",
   failed: "flowAgent.film.startFailed",
@@ -306,7 +307,14 @@ function FilmApproval({
   };
 
   let primary: ReactNode = null;
-  if (starting || waiting)
+  if (held && !starting) {
+    if (!disabled)
+      primary = (
+        <FlowAgentCardButton primary onClick={() => void film.approve()}>
+          {t("flowAgent.run.retry")}
+        </FlowAgentCardButton>
+      );
+  } else if (starting || waiting)
     primary = (
       <Shimmer role="status" className="text-xs text-muted-foreground">
         {t(starting ? "flowAgent.run.starting" : "flowAgent.run.syncing")}
@@ -321,7 +329,7 @@ function FilmApproval({
   else if (pressable)
     primary = (
       <FlowAgentCardButton primary onClick={() => void film.approve()}>
-        {held ? t("flowAgent.run.retry") : t("flowAgent.run.approve", { cost }).trim()}
+        {t("flowAgent.run.approve", { cost }).trim()}
       </FlowAgentCardButton>
     );
   const replacesMusic = lines.length === 0 && summarizeFilm(document).hasMusic;
@@ -526,8 +534,7 @@ function StepRow({
   );
 }
 
-const settled = ({ state }: FilmAudioItem) =>
-  state === "done" || state === "failed" || state === "stopped";
+const settled = ({ state }: FilmAudioItem) => state !== "queued" && state !== "active";
 
 function FilmProgress({ film }: { film: FlowAgentFilmController }) {
   const { t } = useTranslation("nodeFlow");
@@ -565,6 +572,7 @@ function FilmProgress({ film }: { film: FlowAgentFilmController }) {
     done: "done",
     failed: "failed",
     stopped: "failed",
+    detached: "done",
   } as const;
   const cutStatus = voices.some((item) => !settled(item)) ? "afterVoice" : "afterMusic";
   return (

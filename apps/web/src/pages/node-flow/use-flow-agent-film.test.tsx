@@ -68,8 +68,11 @@ function setup({
   balance = 1_000_000,
   mode = "manual" as FlowGenerationMode,
   approve = async (_command: FlowApproval) => true,
+  assets = new Map<string, string>(),
   generate = async (_text: string, _key: string) => {},
   refresh = async () => {},
+  save = async () => true,
+  purchase = async () => false,
   proposal,
   start = film(),
 }: {
@@ -77,14 +80,18 @@ function setup({
   balance?: number;
   mode?: FlowGenerationMode;
   approve?: (command: FlowApproval) => Promise<boolean>;
+  assets?: Map<string, string>;
   generate?: (text: string, key: string) => Promise<void>;
   refresh?: () => Promise<void>;
+  save?: () => Promise<boolean>;
+  purchase?: () => Promise<boolean>;
   proposal?: RequestFilmAudioAction;
   start?: NodeFlowDocument;
 } = {}) {
   let document = start;
   let runs: FlowRunView[] = [];
   let occupied = false;
+  let dirty = false;
   const lock = { current: false };
   const history = createNodeFlowHistory();
   const sent: FlowApproval[] = [];
@@ -109,17 +116,21 @@ function setup({
           document,
           readDocument: () => document,
           save: async () => {
-            document = { ...document, revision: document.revision + 1 };
-            return true;
+            const saved = await save();
+            dirty = !saved;
+            if (saved) document = { ...document, revision: document.revision + 1 };
+            return saved;
           },
           conflict: false,
+          dirty,
+          saving: false,
         },
         editor: {
           commit,
           undo: () => {
             document = history.undo(document);
           },
-          undoGroup: history.currentGroup(),
+          undoSteps: history.undoSteps,
           setAudioPending: history.setAudioPending,
           updateNode: (id, update, generated) =>
             commit(
@@ -152,7 +163,7 @@ function setup({
             reports.push({ results: report.nodes.map(({ result }) => result), continued }),
         } as unknown as FlowAgentRunController,
         services: {
-          purchase: async () => false,
+          purchase,
           seconds: async () => undefined,
           generate: async (input, key, _owner, signal): Promise<NodeFlowVoiceoverAsset> => {
             paid.push({ text: input.text, key });
@@ -162,8 +173,10 @@ function setup({
                 signal?.addEventListener("abort", () => reject(signal.reason)),
               ),
             ]);
+            const assetId = assets.get(key) ?? `asset-${assets.size}`;
+            assets.set(key, assetId);
             return {
-              assetId: `asset-${input.text}`,
+              assetId,
               url: `https://cdn.test/${encodeURIComponent(input.text)}.mp3`,
               title: "tts",
               mimeType: "audio/mpeg",
@@ -184,6 +197,11 @@ function setup({
     history,
     topUp,
     read: () => document,
+    commit,
+    undo: () => {
+      document = history.undo(document);
+      hook.rerender();
+    },
     audio: () => document.nodes.filter(({ type }) => type === "audio"),
     set: (next: { balance?: number; runs?: FlowRunView[]; occupied?: boolean }) => {
       balance = next.balance ?? balance;
@@ -499,4 +517,415 @@ test("a confirmed start never brings the approval back when the status check fai
   assert.equal(result.current.proposal, null);
   assert.equal(result.current.problem, null);
   assert.equal(audio().length, 3);
+});
+
+const spoken = (document: NodeFlowDocument) =>
+  document.nodes.filter(({ type }) => type === "audio");
+
+test("a retry after a lost response, a reload or another tab asks for the same take", async () => {
+  const assets = new Map<string, string>();
+  const keys: string[] = [];
+  let lost = true;
+  let document = film();
+  for (let tab = 0; tab < 3; tab += 1) {
+    const page = setup({
+      start: document,
+      assets,
+      generate: async (_text, key) => {
+        keys.push(key);
+        assets.set(key, assets.get(key) ?? `asset-${assets.size}`);
+        if (lost) throw new Error("connection lost");
+      },
+    });
+    await act(async () => {
+      await page.result.current.requestVoice("b", "Hello");
+    });
+    document = page.read();
+    page.unmount();
+    lost = tab === 0;
+  }
+  assert.equal(new Set(keys).size, 1);
+  assert.equal(assets.size, 1);
+  lost = false;
+  const later = setup({ start: document, assets });
+  await act(async () => {
+    await later.result.current.requestVoice("b", "Hello");
+  });
+  assert.equal(assets.size, 2);
+  assert.equal(spoken(later.read()).length, 1);
+});
+
+test("an exhausted key moves on by itself, in every tab to the same next key", async () => {
+  const placed = setup({
+    generate: async () => {
+      throw new Error("connection lost");
+    },
+  });
+  await act(async () => {
+    await placed.result.current.requestVoice("b", "Hello");
+  });
+  const start = placed.read();
+  const [spent] = placed.paid.map(({ key }) => key);
+  const used: string[][] = [];
+  for (let tab = 0; tab < 2; tab += 1) {
+    const page = setup({
+      start,
+      generate: async (_text, key) => {
+        if (key === spent) throw new ApiError("spent", "TTS_ATTEMPTS_EXHAUSTED", undefined, 429);
+      },
+    });
+    await act(async () => {
+      await page.result.current.requestVoice("b", "Hello");
+    });
+    used.push(page.paid.map(({ key }) => key));
+    assert.ok(page.audio()[0].media);
+    page.unmount();
+  }
+  assert.equal(used[0].length, 2);
+  assert.deepEqual(used[0], used[1]);
+});
+
+for (const server of [false, true])
+  test(`undo at any moment never sends text that was not approved (server=${server})`, async () => {
+    const old = setup();
+    act(() => void old.result.current.submit(request({ music: undefined })));
+    await act(async () => old.result.current.approve());
+    const start = { ...old.read(), revision: 0 };
+    cleanup();
+    for (const moment of ["purchase", "save", "send", "last-save"]) {
+      let page: ReturnType<typeof setup> | undefined;
+      let saves = 0;
+      const at = (now: string) => {
+        if (now !== moment || !page) return;
+        page.undo();
+        page.undo();
+      };
+      const action = request({
+        music: undefined,
+        toolCallId: moment,
+        expectedRevision: getFlowAgentFilmRevision(start),
+        lines: [{ nodeId: "a", text: "A brand new line" }],
+      });
+      page = setup({
+        server,
+        start,
+        purchase: async () => {
+          at("purchase");
+          return false;
+        },
+        save: async () => {
+          saves += 1;
+          at(saves === 1 ? "save" : "last-save");
+          return true;
+        },
+        approve: async () => {
+          at("send");
+          return true;
+        },
+        generate: async () => at("send"),
+      });
+      const { result, paid, sent, read } = page;
+      page.commit((value) => ({ ...value, viewport: { x: 1, y: 1, zoom: 1 } }));
+      act(() => void result.current.submit(action));
+      await act(async () => result.current.approve());
+      assert.ok(paid.every(({ text }) => text === "A brand new line"));
+      const [voice] = spoken(read());
+      if (server) assert.equal(sent.length, 1);
+      else assert.equal(paid.length, 1);
+      assert.equal(voice.draft.prompt, "A brand new line", moment);
+      if (!server) assert.equal(voice.media?.id, "asset-0");
+      cleanup();
+    }
+  });
+
+test("an edit during the first save shows the card again and pays nothing", async () => {
+  for (const server of [false, true]) {
+    let page: ReturnType<typeof setup> | undefined;
+    page = setup({
+      server,
+      save: async () => {
+        page?.commit((value) => ({
+          ...value,
+          nodes: value.nodes.map((node) =>
+            node.type === "audio"
+              ? { ...node, draft: { ...node.draft, prompt: "Somebody else" } }
+              : node,
+          ),
+        }));
+        return true;
+      },
+    });
+    const { result, paid, sent } = page;
+    act(() => void result.current.submit(request()));
+    await act(async () => result.current.approve());
+    assert.deepEqual([paid.length, sent.length], [0, 0]);
+    assert.equal(result.current.problem, "changed");
+    assert.equal(result.current.proposal?.values.lines[0].text, "One");
+    assert.equal(page.audio().length, 0);
+    cleanup();
+  }
+});
+
+test("a retry never sends other text or another price than the failure card shows", async () => {
+  let failures = 1;
+  const page = setup({
+    generate: async (text) => {
+      if (text === "Two" && failures-- > 0) throw new Error("connection lost");
+    },
+  });
+  const { result, paid } = page;
+  act(() => void result.current.submit(request({ music: undefined })));
+  await act(async () => result.current.approve());
+  const [record] = result.current.records;
+  const [failed] = result.current.failedItems(record);
+  act(() => {
+    page.commit((value) => ({
+      ...value,
+      nodes: value.nodes.map((node) =>
+        node.id === failed.nodeId
+          ? { ...node, draft: { ...node.draft, prompt: "Something longer than before" } }
+          : node,
+      ),
+    }));
+    page.rerender();
+  });
+  const before = paid.length;
+  await act(async () => result.current.retry(record.id));
+  assert.equal(paid.length, before);
+  assert.deepEqual(result.current.proposal?.values.lines, [{ nodeId: "b", text: "Two" }]);
+  assert.equal(result.current.total, LINE);
+  await act(async () => result.current.approve());
+  assert.equal(paid.at(-1)?.text, "Two");
+  assert.equal(result.current.failedItems(result.current.records[0]).length, 0);
+});
+
+test("audio whose node disappeared is kept and can be put in the film for free", async () => {
+  let page: ReturnType<typeof setup> | undefined;
+  page = setup({
+    generate: async (text) => {
+      if (text === "Two")
+        page?.commit((value) => ({
+          ...value,
+          nodes: value.nodes.filter(({ draft }) => draft.prompt !== "Two"),
+          timeline: {
+            ...value.timeline!,
+            shots: value.timeline!.shots.map(({ voiceoverNodeId, ...shot }) =>
+              shot.nodeId === "b" || !voiceoverNodeId ? shot : { ...shot, voiceoverNodeId },
+            ),
+          },
+        }));
+    },
+  });
+  const { result, paid, reports } = page;
+  act(() => void result.current.submit(request({ music: undefined })));
+  await act(async () => result.current.approve());
+  const [record] = result.current.records;
+  assert.deepEqual(
+    record.items.map(({ state }) => state),
+    ["done", "detached"],
+  );
+  assert.equal(record.cost, 2 * LINE);
+  assert.deepEqual(reports[0].results, ["succeeded", "failed"]);
+  const before = paid.length;
+  await act(async () => result.current.putInFilm(record.id));
+  assert.equal(paid.length, before);
+  assert.ok(result.current.records[0].items.every(({ state }) => state === "done"));
+  const shot = page.read().timeline?.shots.find(({ nodeId }) => nodeId === "b");
+  const voice = page.read().nodes.find(({ id }) => id === shot?.voiceoverNodeId);
+  assert.equal(voice?.media?.id, record.items[1].asset?.id);
+});
+
+test("a failed last save is shown and saving again generates nothing", async () => {
+  let saves = 0;
+  const { result, paid } = setup({
+    save: async () => {
+      saves += 1;
+      return saves !== 2;
+    },
+  });
+  act(() => void result.current.submit(request()));
+  await act(async () => result.current.approve());
+  assert.equal(result.current.records[0].unsaved, true);
+  assert.ok(window.localStorage.length > 0);
+  const clips = () =>
+    Array.from({ length: window.localStorage.length }, (_, index) =>
+      window.localStorage.key(index),
+    ).filter((key) => key?.startsWith("node-flow-audio:"));
+  assert.equal(clips().length, 1);
+  await act(async () => result.current.saveAgain());
+  assert.equal(result.current.records[0].unsaved, false);
+  assert.equal(clips().length, 0);
+  assert.equal(paid.length, 3);
+});
+
+test("undoing the result never touches an edit the user made in between", async () => {
+  let page: ReturnType<typeof setup> | undefined;
+  const move = () =>
+    page?.commit((value) => ({
+      ...value,
+      nodes: value.nodes.map((node) =>
+        node.id === "c" ? { ...node, position: { x: 9, y: 9 } } : node,
+      ),
+    }));
+  page = setup({ start: { ...film() }, generate: async () => void move() });
+  const { result, read, history } = page;
+  act(() => void result.current.submit(request({ music: undefined })));
+  await act(async () => result.current.approve());
+  page.rerender();
+  assert.equal(result.current.canUndo(result.current.records[0]), false);
+  act(() => result.current.undo(result.current.records[0]));
+  assert.equal(read().nodes.find(({ id }) => id === "c")?.position.x, 9);
+  while (history.undoSteps()[0] === undefined) act(() => page?.undo());
+  assert.equal(result.current.canUndo(result.current.records[0]), true);
+  act(() => result.current.undo(result.current.records[0]));
+  assert.equal(spoken(read()).length, 0);
+});
+
+test("a lost approval can be settled although the film can no longer be priced", async () => {
+  let calls = 0;
+  const page = setup({
+    server: true,
+    approve: async () => {
+      calls += 1;
+      if (calls === 1) throw new Error("offline");
+      if (calls === 2) throw new ApiError("slow down", "RATE_LIMITED", undefined, 429);
+      throw new ApiError("changed", "FLOW_CHANGED", undefined, 409);
+    },
+  });
+  const { result, sent, lock } = page;
+  act(() => void result.current.submit(request()));
+  await act(async () => result.current.approve());
+  act(() => {
+    page.commit((value) => ({
+      ...value,
+      nodes: value.nodes.filter(({ id }) => id !== "a" && id !== "b"),
+      timeline: { ...value.timeline!, shots: [{ nodeId: "c" }] },
+    }));
+    page.rerender();
+  });
+  assert.equal(result.current.total, null);
+  await act(async () => result.current.approve());
+  assert.equal(result.current.held, true);
+  assert.equal(result.current.problem, "unconfirmed");
+  await act(async () => result.current.approve());
+  assert.equal(result.current.held, false);
+  assert.equal(lock.current, false);
+  assert.deepEqual(sent[0], sent[2]);
+});
+
+test("an automatic start that does not happen falls back to the card with a reason", async () => {
+  const { result, paid } = setup({ mode: "automatic", purchase: async () => true });
+  act(() => void result.current.submit(request()));
+  await waitFor(() => assert.equal(result.current.problem, "paused"));
+  assert.ok(result.current.proposal);
+  assert.equal(paid.length, 0);
+});
+
+test("server audio that was not attached is offered for the film instead of a success", async () => {
+  const page = setup({ server: true });
+  const { result, sent, audio, set } = page;
+  act(() => void result.current.submit(request({ music: undefined })));
+  await act(async () => result.current.approve());
+  const steps = audio().map(({ id }, index) => ({
+    nodeId: id,
+    phase: "succeeded",
+    attached: index === 0,
+    receipt: {
+      kind: "audio",
+      nodeId: id,
+      media: { id: `made-${index}`, url: `https://cdn.test/${index}.mp3`, duration: 2 },
+    },
+    errorCode: null,
+    charged: LINE,
+    reserved: 0,
+  }));
+  page.commit((value) => ({
+    ...value,
+    nodes: value.nodes.map((node) =>
+      node.id === steps[0].nodeId ? { ...node, media: steps[0].receipt.media } : node,
+    ),
+  }));
+  act(() =>
+    set({
+      runs: [
+        {
+          id: "run",
+          agent: { titles: {}, continued: false },
+          sequence: 1,
+          approvalId: sent[0].approvalId,
+          groupId: sent[0].groupId,
+          status: "completed",
+          reason: null,
+          total: 2 * LINE,
+          version: 1,
+          projectedRevision: null,
+          steps,
+        } as unknown as FlowRunView,
+      ],
+    }),
+  );
+  assert.deepEqual(
+    result.current.records[0].items.map(({ state }) => state),
+    ["done", "detached"],
+  );
+  await act(async () => result.current.putInFilm("run"));
+  assert.ok(audio().some(({ media }) => media?.id === "made-1"));
+});
+
+test("after a reload a failed new take stays failed until a later take replaces the sound", async () => {
+  const run = (nodeId: string): FlowRunView => ({
+    id: "run",
+    agent: { titles: {}, continued: false },
+    sequence: 1,
+    approvalId: "approval",
+    groupId: "flow-agent:old:call",
+    status: "failed",
+    reason: null,
+    total: LINE,
+    version: 1,
+    projectedRevision: null,
+    steps: [
+      {
+        nodeId,
+        phase: "failed",
+        attached: false,
+        receipt: null,
+        errorCode: "TTS_FAILED",
+        charged: 0,
+        reserved: 0,
+      },
+    ],
+  });
+  const first = setup();
+  act(
+    () =>
+      void first.result.current.submit(request({ music: undefined, lines: [request().lines[0]] })),
+  );
+  await act(async () => first.result.current.approve());
+  const recorded = { ...first.read(), revision: 0 };
+  const [{ id }] = first.audio();
+  first.unmount();
+  const states: string[] = [];
+  for (const failing of [true, false]) {
+    const second = setup({
+      start: recorded,
+      assets: new Map([
+        ["x", "x"],
+        ["y", "y"],
+      ]),
+      generate: async () => {
+        if (failing) throw new Error("connection lost");
+      },
+    });
+    await act(async () => {
+      await second.result.current.requestVoice("a", "Another line");
+    });
+    const saved = second.read();
+    second.unmount();
+    const reloaded = setup({ start: { ...saved, revision: 0 } });
+    act(() => reloaded.set({ runs: [run(id)] }));
+    states.push(reloaded.result.current.records[0].items[0].state);
+    reloaded.unmount();
+  }
+  assert.deepEqual(states, ["failed", "done"]);
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test, { after, afterEach } from "node:test";
-import { createNodeFlowDocument, type NodeFlowDocument } from "@repo/shared";
+import { createNodeFlowDocument, flowNodeToken, type NodeFlowDocument } from "@repo/shared";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 import type { FilmAudioItem } from "@/lib/flow-agent-film-audio";
 import type { FilmRecord, FlowAgentFilmController } from "@/pages/node-flow/use-flow-agent-film";
@@ -85,6 +85,8 @@ function result(item: FilmRecord, overrides: Partial<FlowAgentFilmController> = 
     undo: () => calls.push("undo"),
     retry: async () => void calls.push("retry"),
     acceptFailure: () => calls.push("accept"),
+    putInFilm: async () => void calls.push("place"),
+    saveAgain: async () => void calls.push("save"),
     ...overrides,
   } as unknown as FlowAgentFilmController;
   const view = render(
@@ -97,6 +99,7 @@ function result(item: FilmRecord, overrides: Partial<FlowAgentFilmController> = 
         disabled={false}
         onPlay={() => calls.push("play")}
         onSuggest={(prompt) => calls.push(prompt)}
+        onAsk={(prompt) => calls.push(prompt)}
       />
     </I18nextProvider>,
   );
@@ -126,8 +129,22 @@ test("the result states what is in the film, what it cost and what to do next", 
 
 test("a voice longer than its clip gets one warning with the shot title", () => {
   const { summary } = record();
-  const { getByRole } = result(record({ summary: { ...summary, overrun: ["镜头3"] } }));
+  const overrun = [{ nodeId: "clip", title: "镜头3", wholeClip: true }];
+  const { getByRole, queryByRole, calls, unmount } = result(
+    record({ summary: { ...summary, overrun } }),
+  );
   assert.equal(getByRole("alert").textContent, "「镜头3」的旁白比画面长，结尾会被截断。");
+  fireEvent.click(getByRole("button", { name: /把旁白改短/ }));
+  fireEvent.click(getByRole("button", { name: /续写画面/ }));
+  assert.equal(calls.length, 2);
+  for (const message of calls) assert.ok(message.includes(flowNodeToken("clip", "镜头3")));
+  assert.ok(queryByRole("alert"));
+  unmount();
+  const trimmed = result(
+    record({ summary: { ...summary, overrun: [{ ...overrun[0], wholeClip: false }] } }),
+  );
+  assert.ok(trimmed.getByRole("alert"));
+  assert.equal(trimmed.queryByRole("button", { name: /续写画面/ }), null);
 });
 
 test("a failed line says the film still works and retries only that line", () => {
@@ -200,4 +217,32 @@ test("each report finds its own result, even when the same audio was made twice"
   assert.deepEqual([...reloaded.keys()], ["m2"]);
   const images = { ...report, nodes: [{ nodeId: "clip", title: "", result: "failed" as const }] };
   assert.equal(matchFilmRecords([{ id: "m", report: images }], [first], document).size, 0);
+});
+
+test("audio that is ready but not placed or not saved can be recovered without paying", () => {
+  const unplaced = result(record({ items: [line("v1", "done"), line("v2", "detached")] }));
+  assert.match(unplaced.getByRole("alert").textContent ?? "", /「拉花」的旁白已生成/);
+  fireEvent.click(unplaced.getByRole("button", { name: "放进成片" }));
+  unplaced.unmount();
+  const unsaved = result(record({ unsaved: true }));
+  assert.ok(unsaved.getByText("成片 · 16.0 秒"));
+  fireEvent.click(unsaved.getByRole("button", { name: "重试保存" }));
+  assert.deepEqual([unplaced.calls, unsaved.calls], [["place"], ["save"]]);
+});
+
+test("a failed new take stays failed after a reload although the old sound is still there", () => {
+  const recorded = {
+    ...document,
+    nodes: document.nodes.map((node) =>
+      node.id === "v1" ? { ...node, media: { id: "old", url: "https://cdn.test/old.mp3" } } : node,
+    ),
+  };
+  const report = {
+    type: "flow_run" as const,
+    nodes: [{ nodeId: "v1", title: "", result: "failed" as const }],
+  };
+  const state = (renewed: boolean) =>
+    matchFilmRecords([{ id: "m", report }], [], recorded, () => renewed).get("m")?.items[0].state;
+  assert.equal(state(false), "failed");
+  assert.equal(state(true), "done");
 });

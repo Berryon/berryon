@@ -269,7 +269,7 @@ function OpenDrawer({
     return report ? [{ id: message.id, report }] : [];
   });
   const filmResults = filmAudio
-    ? matchFilmRecords(filmReports, filmAudio.records, flow)
+    ? matchFilmRecords(filmReports, filmAudio.records, flow, filmAudio.renewed)
     : new Map<string, FilmRecord>();
   const looseResults = filmAudio?.records.filter(
     (record) => !record.quiet && ![...filmResults.values()].includes(record),
@@ -287,6 +287,7 @@ function OpenDrawer({
         disabled={locked || working || filmBusy || run.running || !!run.media?.busy}
         onPlay={onPlayFilm}
         onSuggest={pickStarter}
+        onAsk={(prompt) => void chat.send(prompt, { withoutSelection: true })}
       />
     ) : null;
 

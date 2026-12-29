@@ -1,5 +1,6 @@
 import {
   canonicalFlowValue,
+  type NodeFlowAudioDraft,
   type NodeFlowAudioInput,
   type NodeFlowDocument,
   type NodeFlowNode,
@@ -7,6 +8,7 @@ import {
   type RequestFilmAudioAction,
   resolveNodeFlowAudioRequest,
 } from "@repo/shared";
+import { z } from "zod";
 import {
   applyFilmAudio,
   type FilmAudioRequest,
@@ -40,6 +42,12 @@ export function applyFilmValues(
   return { ...applied, document: setNodeFlowTimelineCaptions(applied.document, values.captions) };
 }
 
+export interface FilmAudioAsset {
+  id: string;
+  url: string;
+  duration?: number;
+}
+
 export interface FilmAudioItem {
   nodeId: string;
   clipId: string | null;
@@ -47,9 +55,17 @@ export interface FilmAudioItem {
   title: string;
   text: string;
   microUsd: number | null;
-  state: "queued" | "active" | "done" | "failed" | "stopped";
+  state: "queued" | "active" | "done" | "failed" | "stopped" | "detached";
+  audio?: NodeFlowAudioDraft;
+  input?: NodeFlowAudioInput;
+  signature?: string;
+  asset?: FilmAudioAsset;
   code?: string;
   uncharged?: boolean;
+}
+
+export function filmItemKey({ kind, clipId, nodeId }: FilmAudioItem) {
+  return kind === "music" ? "music" : `voice:${clipId ?? nodeId}`;
 }
 
 export function filmAudioItems(
@@ -65,6 +81,9 @@ export function filmAudioItems(
     const node = nodes.get(nodeId);
     if (node?.type !== "audio") return [];
     const clipId = clips.get(nodeId) ?? null;
+    const request = requestOf(document, node, billingEnabled);
+    const { approvedMicroUsd: _price, ...payload } = request?.input ?? {};
+    const music = document.timeline?.audio?.musicNodeId === nodeId;
     return [
       {
         nodeId,
@@ -72,18 +91,50 @@ export function filmAudioItems(
         kind: node.draft.audio?.mode === "music" ? "music" : "voice",
         title: nodes.get(clipId ?? "")?.title || node.title,
         text: node.draft.prompt.trim(),
-        microUsd: billingEnabled ? priceOf(document, node) : null,
+        microUsd: billingEnabled ? (request?.microUsd ?? null) : null,
         state: "queued",
+        audio: node.draft.audio,
+        input: request?.input,
+        signature: canonicalFlowValue([payload, clipId, music]),
       },
     ];
   });
 }
 
-function priceOf(document: NodeFlowDocument, node: NodeFlowNode) {
+export function matchesFilmItem(document: NodeFlowDocument, item: FilmAudioItem) {
+  const [current] = filmAudioItems(document, [item.nodeId], true);
+  return !!current && !!item.signature && current.signature === item.signature;
+}
+
+export function matchesFilmApproval(
+  document: NodeFlowDocument,
+  item: FilmAudioItem,
+  billingEnabled: boolean,
+) {
+  const [current] = filmAudioItems(document, [item.nodeId], billingEnabled);
+  return matchesFilmItem(document, item) && current?.microUsd === item.microUsd;
+}
+
+export function filmItemValues(items: readonly FilmAudioItem[], captions: boolean): FilmValues {
+  const values: FilmValues = { lines: [], captions };
+  for (const { audio, clipId, text } of items) {
+    if (audio?.mode === "voice" && clipId) {
+      const { mode: _mode, ...voice } = audio;
+      values.voice = voice;
+      values.lines = [...values.lines, { nodeId: clipId, text }];
+    } else if (audio?.mode === "music") {
+      const { mode: _mode, ...music } = audio;
+      values.music = { ...music, description: text };
+    }
+  }
+  return values;
+}
+
+function requestOf(document: NodeFlowDocument, node: NodeFlowNode, billingEnabled: boolean) {
   try {
-    return resolveNodeFlowAudioRequest(document, node).microUsd;
+    return resolveNodeFlowAudioRequest(document, node, billingEnabled);
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -94,22 +145,39 @@ export function sumFilmAudio(items: readonly Pick<FilmAudioItem, "microUsd">[]):
   );
 }
 
-export async function filmAudioRequestKey(
-  scope: string,
-  nodeId: string,
-  input: NodeFlowAudioInput,
-  attempt: number,
-): Promise<string> {
-  const { approvedMicroUsd: _price, ...payload } = input;
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(canonicalFlowValue([scope, nodeId, payload, attempt])),
-  );
-  const bytes = new Uint8Array(digest).slice(0, 16);
-  bytes[6] = (bytes[6] & 0x0f) | 0x80;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+const MAX_MARKS = 300;
+const marksSchema = z.record(z.string(), z.string().nullable());
+
+export function filmMediaMarks(ownerId: string | undefined, projectId: string) {
+  const key = `flow-film-media:${JSON.stringify([ownerId, projectId])}`;
+  const read = () => {
+    try {
+      const saved = marksSchema.safeParse(JSON.parse(window.localStorage.getItem(key) ?? "{}"));
+      return saved.success ? saved.data : {};
+    } catch {
+      return {};
+    }
+  };
+  return {
+    save(document: NodeFlowDocument, nodeIds: readonly string[]) {
+      const media = new Map(document.nodes.map((node) => [node.id, node.media?.id ?? null]));
+      const marks = Object.entries(read()).filter(([id]) => !nodeIds.includes(id));
+      for (const id of nodeIds) marks.push([id, media.get(id) ?? null]);
+      try {
+        window.localStorage.setItem(
+          key,
+          JSON.stringify(Object.fromEntries(marks.slice(-MAX_MARKS))),
+        );
+      } catch {
+        return;
+      }
+    },
+    renewed(document: NodeFlowDocument, nodeId: string) {
+      const media = document.nodes.find((node) => node.id === nodeId)?.media?.id;
+      const mark = read()[nodeId];
+      return !!media && mark !== undefined && mark !== media;
+    },
+  };
 }
 
 const AUDIO_CHARGE_UNKNOWN = new Set(["AUDIO_SUBMIT_UNKNOWN"]);
@@ -132,7 +200,7 @@ export async function runFilmAudio(
     onChange,
   }: {
     signal: AbortSignal;
-    generate: (item: FilmAudioItem) => Promise<void>;
+    generate: (item: FilmAudioItem) => Promise<Partial<FilmAudioItem> | undefined>;
     onChange: (items: FilmAudioItem[]) => void;
   },
 ): Promise<FilmAudioItem[]> {
@@ -147,8 +215,7 @@ export async function runFilmAudio(
     if (broke) return update(item.nodeId, { state: "failed", ...broke });
     update(item.nodeId, { state: "active", code: undefined, uncharged: undefined });
     try {
-      await generate(item);
-      update(item.nodeId, { state: "done" });
+      update(item.nodeId, { state: "done", ...(await generate(item)) });
     } catch (error) {
       if (signal.aborted) return update(item.nodeId, { state: "stopped" });
       const failure = describeFilmFailure(error);

@@ -213,3 +213,11 @@ test("a stale balance during a 402 never displays a zero or negative shortfall",
   assert.ok(blocked.getByRole("button", { name: "Top up and continue" }));
   assert.doesNotMatch(blocked.container.textContent ?? "", /\$/);
 });
+
+test("a held approval can always be sent again, whatever happened to the plan", () => {
+  const plan = { canRun: false, totalMicroUsd: null, steps: [], reasons: ["empty"] };
+  const held = card({ held: true, waiting: true, problem: "unconfirmed", plan });
+  fireEvent.click(held.getByRole("button", { name: "Retry" }));
+  assert.deepEqual(held.calls, ["approve"]);
+  assert.equal(held.queryByRole("button", { name: "Not now" }), null);
+});

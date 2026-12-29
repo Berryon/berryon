@@ -398,3 +398,44 @@ test("a 402 refreshes the balance, closing recharge refreshes again and the inte
   hook.rerender();
   assert.equal(feed.sent.length, 1);
 });
+
+test("a held approval is replayed as it was even when the plan can no longer be priced", async () => {
+  const sent: FlowApproval[] = [];
+  const answers: Array<() => boolean> = [
+    () => {
+      throw new Error("offline");
+    },
+    () => {
+      throw new ApiError("Slow down", "RATE_LIMITED", undefined, 429);
+    },
+    () => {
+      throw new ApiError("Changed", "FLOW_CHANGED", undefined, 409);
+    },
+  ];
+  const feed = {
+    projectId,
+    list: { enabled: true, revision: 0, runs: [] },
+    refresh: async () => {},
+    approve: async (input: FlowApproval) => {
+      sent.push(structuredClone(input));
+      return answers[sent.length - 1]();
+    },
+  };
+  const { result, document, rerender } = setup({}, feed);
+  act(() => void result.current.submit(request()));
+  await act(async () => result.current.approve());
+  assert.equal(result.current.held, true);
+  document.nodes.splice(0);
+  document.edges.splice(0);
+  feed.list = { ...feed.list, enabled: false, revision: 99 };
+  rerender();
+  await act(async () => result.current.approve());
+  assert.equal(result.current.held, true, "a refused retry says nothing about the first one");
+  assert.equal(result.current.problem, "unconfirmed");
+  await act(async () => result.current.approve());
+  assert.equal(sent.length, 3);
+  assert.deepEqual(sent[0], sent[2]);
+  assert.equal(result.current.held, false);
+  assert.equal(result.current.problem, "changed");
+  assert.equal(result.current.occupied(), false);
+});

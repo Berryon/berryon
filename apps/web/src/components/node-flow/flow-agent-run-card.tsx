@@ -174,7 +174,14 @@ export function FlowAgentRunCard({
   else if (!plan.canRun || !priced) note = t("flowAgent.run.blocked");
 
   let primary: ReactNode = null;
-  if (run.starting || run.waiting)
+  if (run.held && !run.starting) {
+    if (!disabled && !working)
+      primary = (
+        <FlowAgentCardButton primary onClick={() => void run.approve()}>
+          {t("flowAgent.run.retry")}
+        </FlowAgentCardButton>
+      );
+  } else if (run.starting || run.waiting)
     primary = (
       <Shimmer role="status" className="text-xs text-muted-foreground">
         {t(run.starting ? "flowAgent.run.starting" : "flowAgent.run.syncing")}
