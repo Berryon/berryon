@@ -41,15 +41,6 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-      - name: Get pnpm store directory
-        id: pnpm-store
-        shell: bash
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: pnpm-store-${{ runner.os }}-
       - name: Install dependencies
         timeout-minutes: 5
         run: pnpm install --frozen-lockfile --prefer-offline
@@ -57,7 +48,7 @@ jobs:
       - run: pnpm --filter @repo/desktop test
 
   build:
-    needs: verify
+    if: github.repository == 'Berryon/berryon' && github.event_name != 'release'
     strategy:
       fail-fast: false
       matrix:
@@ -87,15 +78,6 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-      - name: Get pnpm store directory
-        id: pnpm-store
-        shell: bash
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: pnpm-store-${{ runner.os }}-
       - name: Install dependencies
         timeout-minutes: 5
         run: pnpm install --frozen-lockfile --prefer-offline
@@ -222,7 +204,7 @@ jobs:
           retention-days: 7
 
   publish:
-    needs: build
+    needs: [verify, build]
     if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/desktop-v')) || (github.event_name == 'workflow_dispatch' && inputs.publish == true)
     runs-on: ubuntu-latest
     permissions:
