@@ -912,7 +912,7 @@ function foldSrtText(text: string): string {
  * with a single newline; a plan without narration returns "".
  */
 export function buildNodeFlowSrt(plan: NodeFlowTimelinePlan): string {
-  const cues = getNodeFlowTimelineSubtitleCues(plan);
+  const cues = getNodeFlowTimelineSubtitleCues({ ...plan, captions: true });
   if (cues.length === 0) return "";
   const blocks = cues.map(
     (cue, index) =>

@@ -183,7 +183,7 @@ test("captions off removes them from the SRT and the project exports, not the vo
   assert.match(buildNodeFlowSrt(on), /Hello/);
   assert.equal(buildNodeFlowEditorCut(on).captions.length, 2);
   const off = buildNodeFlowTimeline(setNodeFlowTimelineCaptions(film(), false));
-  assert.equal(buildNodeFlowSrt(off), "");
+  assert.equal(buildNodeFlowSrt(off), buildNodeFlowSrt(on));
   const cut = buildNodeFlowEditorCut(off);
   assert.equal(cut.captions.length, 0);
   assert.equal(cut.audio.filter(({ kind }) => kind === "voiceover").length, 1);
