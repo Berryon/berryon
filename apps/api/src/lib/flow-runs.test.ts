@@ -33,6 +33,7 @@ import {
   approveFlowRun,
   type FlowCheckpoint,
   listFlowRuns,
+  startFlowSweep,
   stopFlowRun,
 } from "./flow-runs";
 import {
@@ -246,6 +247,25 @@ it("canary starts runs for admin accounts only and still finishes accepted ones"
     await expect(start()).rejects.toMatchObject({ code: "FLOW_CHANGED" });
   } finally {
     authAdminUserIds.splice(authAdminUserIds.indexOf(f.owner), 1);
+  }
+});
+it("the sweep speeds up when the switch is set after it starts", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  const sweep = startFlowSweep();
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await fixture();
+    const admitted = () => db.select().from(generationTasks);
+    env.FLOW_SERVER_RUNS = "false";
+    vi.advanceTimersByTime(2500);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(await admitted()).toHaveLength(0);
+    env.FLOW_SERVER_RUNS = "canary";
+    vi.advanceTimersByTime(2500);
+    await vi.waitFor(async () => expect(await admitted()).toHaveLength(1), 4000);
+  } finally {
+    await sweep();
+    vi.useRealTimers();
   }
 });
 it.each(["before", "after"] as const)(

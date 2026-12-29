@@ -767,6 +767,8 @@ export async function advanceFlowRun(checkpoint?: Checkpoint) {
 }
 
 const SWEEP_LANES = 4;
+const SWEEP_INTERVAL_MS = 2500;
+const DISABLED_SWEEP_TICKS = 12;
 
 export async function reclaimDesktopFlowLeases() {
   if (!isSelfHostMode() || env.DB_DRIVER !== "pglite") return;
@@ -795,7 +797,12 @@ export function startFlowSweep() {
         running = undefined;
       });
   }
-  const timer = setInterval(tick, env.FLOW_SERVER_RUNS === "false" ? 30000 : 2500);
+  let skipped = 0;
+  const timer = setInterval(() => {
+    if (env.FLOW_SERVER_RUNS === "false" && ++skipped < DISABLED_SWEEP_TICKS) return;
+    skipped = 0;
+    tick();
+  }, SWEEP_INTERVAL_MS);
   timer.unref();
   tick();
   const stop = async () => {
