@@ -29,9 +29,9 @@ Déposez une photo du casque sur la toile. Demandez trois éclairages à **l’a
 
 **Summer Swing**　▶ [Voir le film de 5 secondes](https://berryon.ai/home-v2/studio/ball.mp4) · [Créez votre première vidéo](../node-flow/quickstart.md)
 
-Gardez le regard du batteur en gros plan pendant **1,25 seconde**. Passez au plan large pendant **3,75 secondes** pour la frappe. Reliez les nœuds de texte, d’image et de vidéo, vérifiez l’ordre des plans dans le storyboard et ajustez le montage sur la piste chronologique. Ajoutez des sous-titres ou une voix off et exportez le MP4 dans votre navigateur.
+Gardez le regard du batteur en gros plan pendant **1,25 seconde**. Passez au plan large pendant **3,75 secondes** pour la frappe. Reliez les nœuds de texte, d’image et de vidéo, ou demandez à l’agent d’ajouter un plan, puis ajustez les coupes dans l’éditeur de film. Ajoutez des sous-titres ou une voix off et exportez le MP4 dans votre navigateur.
 
-![Nœuds et montage des deux plans de Summer Swing](../assets/oss/video-canvas.webp)
+![Texte, image clé et deux plans vidéo de Summer Swing reliés sur la toile vidéo](../assets/oss/video-canvas.webp)
 
 ## Premiers pas
 

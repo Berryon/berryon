@@ -29,9 +29,9 @@ Start with a single photo of a pair of headphones. Ask the **Design Agent** for 
 
 **Summer Swing**　▶ [Watch the 5-second film](https://berryon.ai/home-v2/studio/ball.mp4) · [Make your first video](docs/node-flow/quickstart.md)
 
-Hold on the batter’s gaze for **1.25 seconds**. Cut wide for the **3.75-second** swing. Connect the brief, keyframe and video nodes, check the cuts on the storyboard, then trim the shots on the timeline. Add captions or voiceover and export an MP4 in your browser.
+Hold on the batter’s gaze for **1.25 seconds**. Cut wide for the **3.75-second** swing. Connect the brief, keyframe and video nodes, or ask the Agent to add a shot, then trim the cuts in the film editor. Add captions or voiceover and export an MP4 in your browser.
 
-![Connected keyframe and shot nodes above the timeline with two shots for Summer Swing](docs/assets/oss/video-canvas.webp)
+![A text brief, a keyframe and two video shots for Summer Swing connected on the video canvas](docs/assets/oss/video-canvas.webp)
 
 ## Get started
 
