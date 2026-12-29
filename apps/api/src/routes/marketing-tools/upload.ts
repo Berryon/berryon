@@ -21,6 +21,7 @@ import {
 } from "../../lib/media-upload-service";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { ownMediaKeyFromUrl } from "../../lib/own-media-url";
+import { publicResources } from "../../lib/public-media-by-key";
 import {
   checkRateLimit,
   getPresignRateLimitKey,
@@ -91,6 +92,11 @@ export async function validateMarketingToolUrls({
     }
     const key = ownMediaKeyFromUrl(url);
     if (!key) return "Image URL must be a valid Berryon media resource";
+    const official = publicResources.get(key);
+    if (official) {
+      if (!official.contentType.startsWith("image/")) return invalidImage;
+      continue;
+    }
     stored.add(key);
   }
   try {
@@ -104,12 +110,12 @@ export async function validateMarketingToolUrls({
   if (stored.size) {
     const keys = [...stored];
     const rows = await db
-      .select({ key: assets.r2Key, mimeType: assets.mimeType, fileSize: assets.fileSize })
+      .select({ key: assets.r2Key, mimeType: assets.mimeType })
       .from(assets)
       .where(and(eq(assets.userId, userId), eq(assets.type, "image"), inArray(assets.r2Key, keys)))
       .unionAll(
         db
-          .select({ key: aiImages.r2Key, mimeType: aiImages.mimeType, fileSize: aiImages.fileSize })
+          .select({ key: aiImages.r2Key, mimeType: aiImages.mimeType })
           .from(aiImages)
           .where(
             and(
@@ -122,7 +128,6 @@ export async function validateMarketingToolUrls({
       );
     for (const row of rows) {
       if (!isImageMime(row.mimeType)) return invalidImage;
-      if (row.fileSize > MAX_UPLOAD_SIZE) return oversizedImage;
       if (row.key) stored.delete(row.key);
     }
     if (stored.size) return unconfirmedImage;

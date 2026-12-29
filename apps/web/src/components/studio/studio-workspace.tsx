@@ -16,6 +16,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import {
   type ComponentType,
   type ReactNode,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -413,6 +414,7 @@ export function StudioWorkspace({
   const [busyTaskIds, setBusyTaskIds] = useState<ReadonlySet<string>>(() => new Set());
   const [showAuthGate, setShowAuthGate] = useState(false);
   const [templateTask, setTemplateTask] = useState<StudioTask | null>(null);
+  const [templateOpened, setTemplateOpened] = useState(false);
 
   const submissionTrackerRef = useRef(createStudioSubmissionTracker());
   const submittingRef = useRef(false);
@@ -2208,6 +2210,7 @@ export function StudioWorkspace({
     if (remix.type === "template") {
       setSelectedDetail(null);
       setTemplateTask(task);
+      setTemplateOpened(true);
       return;
     }
 
@@ -2907,12 +2910,20 @@ export function StudioWorkspace({
   );
 
   const applyStarter = (starter: StudioStarter) => {
-    if (starter.kind === "video") {
-      const matched = videoModels.find((model) => model.id === starter.modelId);
-      if (matched) handleSelectVideoModel(matched.id);
-    } else if (starter.kind === "image") {
-      const matched = imageModels.find((model) => model.id === starter.modelId);
-      if (matched) handleSelectImageModel(matched.id);
+    const { kind: starterKind, modelId } = starter;
+    if (modelId && starterKind !== "agent") {
+      const models = starterKind === "video" ? videoModels : imageModels;
+      if (!models.some((model) => model.id === modelId)) {
+        const label = resolveStudioModelDisplayName(modelId);
+        toast.error(
+          isZh
+            ? `${label} 当前已暂停，请选择其他模型`
+            : `${label} is paused. Choose another model to continue`,
+        );
+        return;
+      }
+      if (starterKind === "video") handleSelectVideoModel(modelId);
+      else handleSelectImageModel(modelId);
     }
     handleModeChange(starter.kind);
     setPrompt(starter.prompt[locale]);
@@ -3170,17 +3181,17 @@ export function StudioWorkspace({
         onDelete={(id) => setPendingDeleteTaskId(id)}
       />
 
-      {TemplateDialog ? (
-        <TemplateDialog
-          task={templateTask}
-          locale={locale}
-          userId={userId}
-          onSubmitted={() => setTemplateTask(null)}
-          onClose={() => {
-            if (templateTask) focusStudioCard(templateTask.id);
-            setTemplateTask(null);
-          }}
-        />
+      {TemplateDialog && templateOpened ? (
+        <Suspense fallback={null}>
+          <TemplateDialog
+            task={templateTask}
+            locale={locale}
+            userId={userId}
+            onSubmitted={() => setTemplateTask(null)}
+            onClose={() => setTemplateTask(null)}
+            onRestoreFocus={focusStudioCard}
+          />
+        </Suspense>
       ) : null}
 
       <AlertDialog

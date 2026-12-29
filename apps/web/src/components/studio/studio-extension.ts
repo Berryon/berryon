@@ -15,6 +15,7 @@ export interface StudioTemplateDialogProps {
   userId: string | undefined;
   onClose: () => void;
   onSubmitted: () => void;
+  onRestoreFocus: (taskId: string) => void;
 }
 
 export interface StudioExtension {
