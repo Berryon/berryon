@@ -1,3 +1,4 @@
+import { getAvailableVideoModels, IMAGE_MODEL_LIST } from "@repo/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mockState: { rows: Array<Record<string, unknown>> | null } = { rows: null };
@@ -23,7 +24,7 @@ vi.mock("../db", () => ({
 
 import { resolveLlmProvider } from "./agent-model/llm-provider";
 import { encryptApiKey } from "./byok-crypto";
-import { getByokOverridesForUser } from "./byok-store";
+import { getByokOverridesForUser, getByokSettingsForUser } from "./byok-store";
 
 describe("byok-store cloud-mode isolation", () => {
   const originalSelfHost = process.env.SELF_HOST_MODE;
@@ -37,6 +38,20 @@ describe("byok-store cloud-mode isolation", () => {
     } else {
       process.env.SELF_HOST_MODE = originalSelfHost;
     }
+  });
+
+  it("reports model capabilities independently of configured personal keys", async () => {
+    vi.stubEnv("SELF_HOST_MODE", "true");
+    mockState.rows = [];
+    const { mediaModelProviders } = await getByokSettingsForUser("no-keys");
+    const models = [...IMAGE_MODEL_LIST, ...getAvailableVideoModels()];
+    expect(Object.keys(mediaModelProviders).sort()).toEqual(models.map(({ id }) => id).sort());
+    expect(mediaModelProviders).toMatchObject({
+      "ideogram-4.5": ["fal"],
+      "midjourney-v7": ["apimart"],
+      "nano-banana-3": ["apimart", "fal"],
+      "seedance-2.0": ["apimart", "fal"],
+    });
   });
 
   it("returns undefined without touching user_byok_keys when SELF_HOST_MODE is disabled", async () => {

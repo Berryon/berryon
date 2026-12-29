@@ -26,7 +26,7 @@ import { err, errors, ok } from "../../lib/response";
 import { isSelfHostMode } from "../../lib/self-host-mode";
 import "../../services/types";
 import { checkAIRateLimit, generationApprovalSchema } from "../ai-images/helpers";
-import { validateMarketingToolUrls } from "./task-response";
+import { validateMarketingToolUrls } from "./upload";
 
 const PRIVATE_AVATAR_REFUSED_MESSAGE =
   "These photos were rejected by the private-likeness review. Use clear, front-facing photos of people you have permission to feature, then try again.";

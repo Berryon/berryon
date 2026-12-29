@@ -12,6 +12,7 @@ vi.mock("../../lib/mock-session", () => ({
 }));
 vi.mock("./upload", () => ({
   marketingToolUploadRoute: new Hono(),
+  validateMarketingToolUrls: async () => null,
   validateMarketingToolImageUrl: async () => null,
 }));
 vi.mock("./image-to-prompt", () => ({ default: new Hono() }));

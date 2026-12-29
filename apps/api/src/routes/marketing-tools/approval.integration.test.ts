@@ -18,6 +18,7 @@ vi.mock("../../lib/apimart-private-avatar", () => ({
 }));
 vi.mock("./upload", () => ({
   marketingToolUploadRoute: new Hono(),
+  validateMarketingToolUrls: mocks.validate,
   validateMarketingToolImageUrl: mocks.validate,
 }));
 vi.mock("../../lib/media-resource-access", async (original) => ({

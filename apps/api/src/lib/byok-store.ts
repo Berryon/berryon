@@ -247,7 +247,9 @@ export async function getByokSettingsForUser(userId: string): Promise<ByokSettin
     };
   });
 
+  const { getMediaModelProviders } = await import("./image-provider-routing");
   return {
+    mediaModelProviders: getMediaModelProviders(),
     selfHostMode: selfHost,
     byokEnabled: isByokEnabled(),
     storageMode: selfHost ? getStorageMode() : "unconfigured",

@@ -25,7 +25,6 @@ import { getFeatureGuideUrl } from "./lib/feature-guide";
 import { queryClient } from "./lib/query-client";
 import { ROUTES } from "./lib/routes";
 import { ExploreDetailRoute } from "./pages/explore/explore-detail-route";
-import { HomePage } from "./pages/home";
 import { useRechargeStore } from "./stores/use-recharge-store";
 
 const LoginPage = lazy(() => import("./pages/login").then((m) => ({ default: m.LoginPage })));
@@ -45,6 +44,8 @@ const ReviewInvitePage = lazy(() =>
 );
 
 // Canvas Pages (lazy-loaded to keep tldraw out of initial bundle)
+const HomePage = lazy(() => import("./pages/home").then((m) => ({ default: m.HomePage })));
+const ToolsPage = lazy(() => import("./pages/tools").then((m) => ({ default: m.ToolsPage })));
 const ProjectsPage = lazy(() =>
   import("./pages/dashboard/projects").then((m) => ({ default: m.ProjectsPage })),
 );
@@ -165,7 +166,8 @@ const routeElements = {
   register: <Navigate to={ROUTES.LOGIN} replace />,
   contentLayout: <ContentLayout />,
   profile: loadingContent(<ProfileRoute />),
-  home: <HomePage />,
+  home: loadingContent(<HomePage />),
+  tools: loadingContent(<ToolsPage />),
   exploreDetail: loadingPage(<ExploreDetailRoute presentation="page" />),
   appLayout: <AppLayout />,
   projects: loadingContent(<ProjectsPage />),
@@ -233,16 +235,6 @@ function App() {
   }, [switching, cacheOwner, owner, leavePreviousFlow]);
   if (leavePreviousFlow) return <Navigate to={ROUTES.HOME} replace />;
   if (switching && cacheOwner) return <LoadingScreen />;
-
-  if (
-    env.VITE_SELF_HOST_MODE &&
-    env.VITE_LOCAL_AUTO_LOGIN &&
-    matchPath(ROUTES.HOME, location.pathname) &&
-    !session
-  ) {
-    if (isPending || isRefetching) return <LoadingScreen />;
-    return <Navigate to={ROUTES.LOGIN} state={{ from: location }} replace />;
-  }
 
   const locationState = location.state as { backgroundLocation?: Location } | null;
   const backgroundLocation = locationState?.backgroundLocation;

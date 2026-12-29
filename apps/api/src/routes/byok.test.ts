@@ -18,6 +18,7 @@ import { createByokRoute } from "./byok";
 
 function makeResponse(overrides: Partial<ByokSettingsResponse> = {}): ByokSettingsResponse {
   return {
+    mediaModelProviders: {},
     selfHostMode: true,
     byokEnabled: true,
     storageMode: "s3-compatible",
