@@ -13,7 +13,9 @@ import { enterHeavyQueue } from "../../../scripts/heavy-queue.mjs";
 const QUEUE_FROM_FILE_COUNT = 50;
 const EARLY_GC_FLAGS = ["--max-semi-space-size=8"];
 const WEB_ROOT = resolve(import.meta.dirname, "..");
-const targets = process.argv.slice(2).filter((arg) => !arg.startsWith("-"));
+const related = process.argv.includes("--related");
+const changedFiles = process.argv.slice(2).filter((arg) => !/^--(?:related|list)$/.test(arg));
+const targets = related ? [] : process.argv.slice(2).filter((arg) => !arg.startsWith("-"));
 
 const SERIAL_CONTENT_PATTERN =
   /changeLanguage|i18next\.init|mock\.timers|mock\.method|createServer|\bglobalThis\b|\bprocess\.env\b|happy-dom|HTMLMediaElement\.prototype/;
@@ -51,6 +53,24 @@ function resolveTargets(targets) {
     for (const file of found) files.add(file);
   }
   return [...files].sort();
+}
+
+async function resolveRelated(changed) {
+  const started = Date.now();
+  const selection = await import("./related-tests.mjs").then(
+    ({ selectRelatedTests }) => selectRelatedTests({ root: resolve(WEB_ROOT, "../.."), changed }),
+    (error) => ({ all: true, reason: error.message }),
+  );
+  const seconds = ((Date.now() - started) / 1000).toFixed(1);
+  const all = discoverTestFiles();
+  if (selection.all) {
+    console.log(`[web:test] Running all ${all.length} test files: ${selection.reason}`);
+    return all;
+  }
+  console.log(
+    `[web:test] ${selection.length} of ${all.length} test files relate to ${changed.length} changed files (${seconds}s)`,
+  );
+  return selection;
 }
 
 function classifyFile(relPath) {
@@ -117,7 +137,19 @@ function runNodeTest(label, extraArgs, files, extraEnv = {}, serial = false) {
 }
 
 async function main() {
-  const all = targets.length ? resolveTargets(targets) : discoverTestFiles();
+  const all = related
+    ? await resolveRelated(changedFiles)
+    : targets.length
+      ? resolveTargets(targets)
+      : discoverTestFiles();
+  if (process.argv.includes("--list")) {
+    console.log(all.join("\n"));
+    return;
+  }
+  if (related && !all.length) {
+    console.log("✓ [web:test] no test files relate to the changed files");
+    return;
+  }
   const lanes = { pure: [], dom: [], "serial-node": [], "serial-dom": [], isolated: [] };
   for (const file of all) lanes[classifyFile(file)].push(file);
   const { pure, dom, isolated } = lanes;
