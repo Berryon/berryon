@@ -12,7 +12,9 @@ hours and has no `analytics_reported_at`.
 - The claim commits before the request because GA4 cannot deduplicate a repeated event. An error
   releases the claim. A crash between the two loses one event, which is better than counting twice.
 - A signed-in POST stores the browser's GA client and session IDs on the user, so a task that
-  finishes later is credited to the visit that started it. Impersonated sessions are ignored.
+  finishes later is credited to the visit that started it. A POST without GA cookies clears the
+  stored IDs, so blocking or deleting the cookies also stops server reports. Impersonated sessions
+  are ignored.
 - Users without GA cookies are not reported. The table remains the complete record, and GA4 is
   only used to split results by traffic source.
 - `berryon` provider rows place a logo on an existing image. They are not generations.
