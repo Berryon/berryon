@@ -36,24 +36,24 @@ RUN pnpm --version || (sleep 3 && pnpm --version) || (sleep 8 && pnpm --version)
 WORKDIR /app
 
 # Workspace manifests first so the dependency layer survives source changes.
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
-COPY patches ./patches
-COPY packages/shared/package.json ./packages/shared/package.json
-COPY packages/generation-core/package.json ./packages/generation-core/package.json
-COPY apps/api/package.json ./apps/api/package.json
+COPY --link pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY --link patches ./patches
+COPY --link packages/shared/package.json ./packages/shared/package.json
+COPY --link packages/generation-core/package.json ./packages/generation-core/package.json
+COPY --link apps/api/package.json ./apps/api/package.json
 
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm config set store-dir /pnpm/store && \
     pnpm install --frozen-lockfile --prod --filter "@repo/api..."
 
 # Copy only runtime sources needed by @repo/api (no apps/web, docs, or tests).
-COPY packages/shared/src ./packages/shared/src
-COPY packages/shared/tsconfig.json ./packages/shared/tsconfig.json
-COPY packages/generation-core/src ./packages/generation-core/src
-COPY packages/generation-core/tsconfig.json ./packages/generation-core/tsconfig.json
-COPY apps/api/src ./apps/api/src
-COPY apps/api/drizzle ./apps/api/drizzle
-COPY apps/api/tsconfig.json ./apps/api/tsconfig.json
+COPY --link packages/shared/src ./packages/shared/src
+COPY --link packages/shared/tsconfig.json ./packages/shared/tsconfig.json
+COPY --link packages/generation-core/src ./packages/generation-core/src
+COPY --link packages/generation-core/tsconfig.json ./packages/generation-core/tsconfig.json
+COPY --link apps/api/src ./apps/api/src
+COPY --link apps/api/drizzle ./apps/api/drizzle
+COPY --link apps/api/tsconfig.json ./apps/api/tsconfig.json
 
 ARG SENTRY_RELEASE=""
 ARG GIT_COMMIT_SHA=""
