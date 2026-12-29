@@ -89,7 +89,12 @@ it("replays a lost reply once with the same payer, then recovers from the stored
     if (url === "/tasks/status") {
       send({
         tasks: [
-          { id: "remote", status: state, results: [{ url: `${origin}/out`, width: 1, height: 1 }] },
+          {
+            id: "remote",
+            status: state,
+            chargedMicroUsd: 12_500,
+            results: [{ url: `${origin}/out`, width: 1, height: 1 }],
+          },
         ],
       });
       return;
@@ -217,6 +222,7 @@ it("replays a lost reply once with the same payer, then recovers from the stored
     });
     const result = await repo.getTaskById(task.id);
     expect(result?.status).toBe("succeeded");
+    expect(result?.chargedMicroUsd).toBe(12_500);
     const [output] = await db
       .select()
       .from(aiImages)

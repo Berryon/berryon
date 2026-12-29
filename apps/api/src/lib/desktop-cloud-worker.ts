@@ -253,6 +253,11 @@ export async function runDesktopCloudTask(
       task,
       task.type === "image_generate" ? { images, durationMs } : { video: images[0], durationMs },
     );
+    if (result.chargedMicroUsd != null)
+      await db
+        .update(tasks)
+        .set({ chargedMicroUsd: result.chargedMicroUsd })
+        .where(eq(tasks.id, task.id));
     return { status: "succeeded" };
   } catch (error) {
     if (signal?.aborted || !(error instanceof DesktopCloudError) || error.transient)
