@@ -16,6 +16,7 @@ import { getDesktopAiNeed, showApiKeyToast } from "@/lib/api-keys";
 import {
   buildFlowAgentRunReport,
   type FlowAgentRunRequest,
+  type FlowGenerationMode,
   prepareFlowAgentRun,
 } from "@/lib/flow-agent-run";
 import { findChangedFlowAgentNodes } from "@/lib/node-flow-agent-graph";
@@ -49,16 +50,16 @@ export function useFlowAgentRun({
     const prepared = prepareFlowAgentRun(flow.readDocument(), restored, {
       title: t("flowAgent.run.title"),
       billingEnabled,
-      autoBudgetMicroUsd: null,
+      mode: "manual",
     });
     if ("request" in prepared)
       setRequest({ ...prepared.request, id: flowProposalKey(restored), proposal: restored });
   }, [restored, request, flow, billingEnabled, t]);
   const [report, setReport] = useState<FlowAgentRunReport | null>(null);
   const [finished, setFinished] = useState<FlowAgentRunReport | null>(null);
-  const [autoStart, setAutoStart] = useState(false);
-  const [autoBudgetMicroUsd, setAutoBudget] = useState<number | null>(null);
-  const budget = useRef<number | null>(null);
+  const [autoStart, setAutoStart] = useState<number | null>(null);
+  const [mode, setMode] = useState<FlowGenerationMode>("manual");
+  const seen = useRef(new Set<string>());
   const onResult = useCallback(
     ({ outcome, steps }: NodeFlowGroupExecutionRunnerResult) => {
       if (!request) return;
@@ -95,14 +96,12 @@ export function useFlowAgentRun({
   const accepted = serverRuns.find((r) => r.groupId === request?.id);
   const server = !!(feed?.list?.enabled || request?.proposal);
   const running =
-    execution.view.phase === "running" || autoStart || starting || serverRuns.some(flowRunActive);
-  const live = useRef({ running, availableMicroUsd });
-  live.current = { running, availableMicroUsd };
-
-  const setAutoBudgetMicroUsd = (value: number | null) => {
-    budget.current = value;
-    setAutoBudget(value);
-  };
+    execution.view.phase === "running" ||
+    autoStart !== null ||
+    starting ||
+    serverRuns.some(flowRunActive);
+  const live = useRef({ running, availableMicroUsd, mode });
+  live.current = { running, availableMicroUsd, mode };
 
   const media = useFlowAgentMedia({
     flow,
@@ -111,36 +110,34 @@ export function useFlowAgentRun({
     availableMicroUsd,
     onReport: setReport,
     onFinished: setFinished,
-    reserve: (total) => {
-      if (hold.current || budget.current === null || total > budget.current) return false;
-      setAutoBudgetMicroUsd(budget.current - total);
-      return true;
-    },
+    mode: hold.current ? "manual" : mode,
   });
 
   const submit = (action: RequestFlowRunAction) => {
     if (live.current.running || hold.current || (feed && !feed.list))
       return { error: "Nothing was requested. An earlier request is still running." };
+    const key = flowProposalKey(action);
+    if (seen.current.has(key) || serverRuns.some((r) => r.groupId === key))
+      return { error: "This proposal was already requested." };
     const prepared = prepareFlowAgentRun(flow.readDocument(), action, {
       title: t("flowAgent.run.title"),
       billingEnabled,
-      availableMicroUsd: feed?.list?.enabled ? undefined : live.current.availableMicroUsd,
-      autoBudgetMicroUsd: budget.current,
+      availableMicroUsd: live.current.availableMicroUsd,
+      mode: live.current.mode,
     });
     if ("error" in prepared) return prepared;
     const { state, totalMicroUsd } = prepared.receipt;
     setProblem(null);
-    if (feed?.list?.enabled) {
-      prepared.request.id = flowProposalKey(action);
-      prepared.request.proposal = action;
-    }
-    if (state === "started" && budget.current !== null) {
+    seen.current.add(key);
+    prepared.request.id = key;
+    if (feed?.list?.enabled) prepared.request.proposal = action;
+    if (state === "started" && totalMicroUsd !== null) {
       live.current.running = true;
       if (prepared.request.proposal) {
-        hold.current = { key: prepared.request.id, amount: totalMicroUsd ?? 0 };
+        hold.current = { key, amount: totalMicroUsd };
         prepared.receipt.state = "awaiting_approval";
-      } else setAutoBudgetMicroUsd(budget.current - (totalMicroUsd ?? 0));
-      setAutoStart(true);
+      }
+      setAutoStart(totalMicroUsd);
     }
     setRequest(prepared.request);
     return prepared;
@@ -153,10 +150,6 @@ export function useFlowAgentRun({
     if (held?.key === key) {
       hold.current = null;
       if (confirmed) startedHere.current.add(key);
-      if (confirmed && budget.current !== null) {
-        budget.current = Math.max(0, budget.current - held.amount);
-        setAutoBudget(budget.current);
-      }
     }
     if (confirmed) ignored.current = key;
     if (confirmed) setRequest((current) => (current?.id === key ? null : current));
@@ -191,7 +184,7 @@ export function useFlowAgentRun({
         !current?.canRun ||
         digest !== (await flowPlanDigest(current)) ||
         findChangedFlowAgentNodes(saved, request.proposal.expectedRevisions) ||
-        (held && held.amount > 0 && plan.totalMicroUsd !== held.amount) ||
+        (held && plan.totalMicroUsd !== held.amount) ||
         JSON.stringify(flowRunCaps(current)) !== JSON.stringify(flowRunCaps(plan))
       ) {
         setProblem("changed");
@@ -209,7 +202,7 @@ export function useFlowAgentRun({
         caps: flowRunCaps(plan),
         total: plan.totalMicroUsd,
       };
-      hold.current = { key, amount: held?.amount ?? 0, command };
+      hold.current = { key, amount: plan.totalMicroUsd, command };
       uncertain = true;
       confirmed = await feed.approve(command, () => flow.readDocument() === saved);
       uncertain = false;
@@ -228,11 +221,18 @@ export function useFlowAgentRun({
     }
   }, [server, execution, feed, request, accepted, plan, flow, billingEnabled, resolveStart]);
   useEffect(() => {
-    if (!autoStart || !request || plan?.groupId !== request.id) return;
-    setAutoStart(false);
-    if (!plan.canRun) resolveStart(request.id, false);
-    else void start();
-  }, [autoStart, plan, request, start, resolveStart]);
+    if (autoStart === null || !request || plan?.groupId !== request.id) return;
+    setAutoStart(null);
+    if (
+      !plan.canRun ||
+      plan.totalMicroUsd !== autoStart ||
+      availableMicroUsd === undefined ||
+      availableMicroUsd < autoStart
+    ) {
+      if (plan.totalMicroUsd !== autoStart) setProblem("changed");
+      resolveStart(request.id, false);
+    } else void start();
+  }, [autoStart, plan, request, start, resolveStart, availableMicroUsd]);
 
   return {
     media,
@@ -274,8 +274,9 @@ export function useFlowAgentRun({
     takeReport: () => setReport(null),
     finished,
     takeFinished: () => setFinished(null),
-    autoBudgetMicroUsd,
-    setAutoBudgetMicroUsd,
+    mode,
+    setMode,
+    availableMicroUsd,
     billingEnabled,
   };
 }

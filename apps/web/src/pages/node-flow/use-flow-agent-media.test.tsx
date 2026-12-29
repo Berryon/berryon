@@ -22,7 +22,7 @@ afterEach(() => {
   globalThis.fetch = original;
 });
 after(() => dom.restore());
-function setup(budget: number | null = null, fail = false) {
+function setup(automatic = false, fail = false) {
   const doc = createNodeFlowDocument();
   const projectId = crypto.randomUUID();
   const reports: FlowAgentRunReport[] = [];
@@ -99,11 +99,8 @@ function setup(budget: number | null = null, fail = false) {
       useFlowAgentMedia({
         flow: flow as never,
         billingEnabled: true,
-        reserve: (total) => {
-          if (budget === null || budget < total) return false;
-          budget -= total;
-          return true;
-        },
+        mode: automatic ? "automatic" : "manual",
+        availableMicroUsd: 500000,
         onReport: (r) => reports.push(r),
       }),
     { wrapper: ({ children }) => <I18nextProvider i18n={i18n}>{children}</I18nextProvider> },
@@ -114,14 +111,13 @@ function setup(budget: number | null = null, fail = false) {
     action,
     reports,
     doc,
-    remaining: () => budget,
     changePrice: () => {
       price += 1;
     },
   };
 }
 test("refreshes the full price and charges once per item under double approval", async () => {
-  const { result, action, paid, reports, changePrice } = setup(239999);
+  const { result, action, paid, reports, changePrice } = setup();
   await act(async () => {
     await result.current.submit(action);
   });
@@ -139,16 +135,15 @@ test("refreshes the full price and charges once per item under double approval",
   assert.equal(result.current.batch, null);
   assert.equal(reports.length, 0);
 });
-test("automatic budget covers the total once, reports only requested continuation or failure", async () => {
+test("automatic mode pays for the edits once, reports only requested continuation or failure", async () => {
   for (const fail of [true, false]) {
-    const { result, action, paid, reports, remaining, unmount } = setup(250000, fail);
+    const { result, action, paid, reports, unmount } = setup(true, fail);
     if (!fail) action.followUp = "Compare both clips";
     await act(async () => {
       await result.current.submit(action);
     });
     await waitFor(() => assert.equal(reports.length, 1));
     assert.deepEqual(paid, [120000, 120000]);
-    assert.equal(remaining(), 10000);
     assert.equal(reports[0]?.followUp, action.followUp);
     assert.deepEqual(
       reports[0]?.nodes.map((r) => r.result),
@@ -172,11 +167,10 @@ test("swapping media before approval blocks submission", async () => {
   assert.deepEqual(paid, []);
 });
 
-test("a stopped turn cannot consume a session budget while a video is being priced", async () => {
-  const { result, action, paid, remaining } = setup(500000);
+test("a stopped turn cannot start an edit while a video is being priced", async () => {
+  const { result, action, paid } = setup(true);
   const response = await result.current.submit(action, () => false);
   assert.ok("error" in response);
-  assert.equal(remaining(), 500000);
   assert.deepEqual(paid, []);
   assert.equal(result.current.batch, null);
 });

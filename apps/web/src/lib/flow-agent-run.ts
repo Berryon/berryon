@@ -14,6 +14,22 @@ import {
 } from "./node-flow-group-execution";
 import type { NodeFlowGroupExecutionStepOutcome } from "./node-flow-group-execution-runner";
 
+export type FlowGenerationMode = "manual" | "automatic";
+
+export function canAutoGenerate(
+  mode: FlowGenerationMode,
+  total: number | null,
+  available?: number,
+) {
+  return (
+    mode === "automatic" &&
+    total !== null &&
+    available !== undefined &&
+    Number.isFinite(available) &&
+    total <= available
+  );
+}
+
 export interface FlowAgentRunRequest extends NodeFlowExecutionTarget {
   proposal?: RequestFlowRunAction;
   followUp?: string;
@@ -58,7 +74,7 @@ export function prepareFlowAgentRun(
     title: string;
     billingEnabled: boolean;
     availableMicroUsd?: number;
-    autoBudgetMicroUsd: number | null;
+    mode: FlowGenerationMode;
   },
 ): { request: FlowAgentRunRequest; receipt: FlowAgentRunReceipt } | { error: string } {
   const changed = findChangedFlowAgentNodes(document, action.expectedRevisions);
@@ -74,7 +90,10 @@ export function prepareFlowAgentRun(
     }),
   };
   const plan = planNodeFlowGroupExecution(document, request, options);
-  if (!plan?.canRun || (options.billingEnabled && plan.totalMicroUsd === null)) {
+  if (
+    !plan ||
+    plan.reasons.some((reason) => reason !== "insufficientBalance" && reason !== "unknownCost")
+  ) {
     const missing = missingSources(document, request);
     const reasons = (plan?.reasons ?? ["unknownCost" as const]).map((reason) => REASONS[reason]);
     const hint = missing.length ? ` Without media: ${missing.join(", ")}. Include them too.` : "";
@@ -82,9 +101,7 @@ export function prepareFlowAgentRun(
   }
   const totalMicroUsd = options.billingEnabled ? plan.totalMicroUsd : null;
   const automatic =
-    totalMicroUsd !== null &&
-    options.autoBudgetMicroUsd !== null &&
-    totalMicroUsd <= options.autoBudgetMicroUsd;
+    plan.canRun && canAutoGenerate(options.mode, totalMicroUsd, options.availableMicroUsd);
   return {
     request,
     receipt: {

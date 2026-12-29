@@ -110,28 +110,23 @@ test("dismissing a request spends nothing", () => {
   assert.deepEqual(paid, []);
 });
 
-test("an automatic budget is reduced by the price and never exceeded", async () => {
+test("switching modes never submits a pending proposal or replays a started one", async () => {
   const { result, paid } = setup();
-  let price = 0;
+  assert.equal(result.current.mode, "manual");
+  act(() => void result.current.submit(request()));
+  act(() => result.current.setMode("automatic"));
+  assert.equal(paid.length, 0);
+  act(() => result.current.dismiss());
+  const next = request({ toolCallId: "new" });
   act(() => {
-    const quote = result.current.submit(request());
-    price = "receipt" in quote ? quote.receipt.totalMicroUsd! : 0;
-    result.current.dismiss();
-  });
-  act(() => result.current.setAutoBudgetMicroUsd(price + 1));
-  act(() => {
-    const first = result.current.submit(request({ toolCallId: "first" }));
+    const first = result.current.submit(next);
     assert.equal("receipt" in first && first.receipt.state, "started");
-    const second = result.current.submit(request({ toolCallId: "second" }));
-    assert.match("error" in second ? second.error : "", /still running/);
+    assert.ok("error" in result.current.submit(request({ toolCallId: "race" })));
   });
-  assert.equal(result.current.autoBudgetMicroUsd, 1);
   await waitFor(() => assert.equal(result.current.running, false));
-  assert.equal(paid.length, 2);
-  act(() => {
-    const next = result.current.submit(request({ toolCallId: "next", regenerate: true }));
-    assert.equal("receipt" in next && next.receipt.state, "awaiting_approval");
-  });
+  act(() => result.current.setMode("manual"));
+  act(() => result.current.setMode("automatic"));
+  assert.ok("error" in result.current.submit(next));
   assert.equal(paid.length, 2);
 });
 
@@ -172,7 +167,7 @@ test("a run stopped before submission stays on the card without calling the Agen
   assert.ok(result.current.request);
 });
 
-test("an uncertain server start holds the grant, replays the same command and debits exactly once", async () => {
+test("an uncertain server start holds the approval, replays the same command and debits exactly once", async () => {
   const sent: FlowApproval[] = [];
   const feed = {
     projectId,
@@ -185,7 +180,7 @@ test("an uncertain server start holds the grant, replays the same command and de
     },
   };
   const { result, paid } = setup({}, feed);
-  act(() => result.current.setAutoBudgetMicroUsd(100_000_000));
+  act(() => result.current.setMode("automatic"));
   act(() => {
     const ack = result.current.submit(
       request({ regenerate: true, automaticRedo: true, followUp: "Next" }),
@@ -194,7 +189,6 @@ test("an uncertain server start holds the grant, replays the same command and de
   });
   await waitFor(() => assert.equal(result.current.problem, "unconfirmed"));
   assert.equal(result.current.held, true);
-  assert.equal(result.current.autoBudgetMicroUsd, 100_000_000);
   assert.ok("error" in result.current.submit(request({ toolCallId: "race" })));
   await act(async () => {
     await Promise.all([result.current.approve(), result.current.approve()]);
@@ -205,12 +199,11 @@ test("an uncertain server start holds the grant, replays the same command and de
   assert.equal(result.current.startedHere("flow-agent:other"), false);
   assert.deepEqual(sent[0].baselines, { a: null, b: null });
   assert.equal(sent[0].proposal?.automaticRedo, true);
-  assert.equal(result.current.autoBudgetMicroUsd, 100_000_000 - sent[0].total);
   assert.equal(result.current.held, false);
   assert.equal(result.current.report, null);
   assert.deepEqual(paid, []);
 });
-test("an unaccepted purchase leaves the grant intact and never falls back to browser generation", async () => {
+test("an unaccepted purchase never falls back to browser generation", async () => {
   const feed = {
     projectId,
     list: { enabled: true, revision: 0, runs: [] },
@@ -218,16 +211,15 @@ test("an unaccepted purchase leaves the grant intact and never falls back to bro
     approve: async () => false,
   };
   const { result, paid } = setup({}, feed);
-  act(() => result.current.setAutoBudgetMicroUsd(100_000_000));
+  act(() => result.current.setMode("automatic"));
   act(() => void result.current.submit(request()));
   await waitFor(() => assert.equal(result.current.running, false));
   assert.equal(result.current.held, false);
-  assert.equal(result.current.autoBudgetMicroUsd, 100_000_000);
   assert.ok(result.current.request);
   assert.deepEqual(paid, []);
 });
 
-test("a second tab restores a proposal without auto-starting, even with an available grant", async () => {
+test("a second tab restores a proposal without auto-starting, even in automatic mode", async () => {
   let sends = 0;
   const feed = {
     projectId,
@@ -239,17 +231,16 @@ test("a second tab restores a proposal without auto-starting, even with an avail
     },
   };
   const { result, paid } = setup({}, feed);
-  act(() => result.current.setAutoBudgetMicroUsd(100_000_000));
+  act(() => result.current.setMode("automatic"));
   assert.ok(result.current.request);
   assert.equal(sends, 0);
   await act(async () => {
     await result.current.approve();
   });
   assert.equal(sends, 1);
-  assert.equal(result.current.autoBudgetMicroUsd, 100_000_000);
   assert.deepEqual(paid, []);
 });
-test("a lost response reconciles a held budget once from the feed without submitting again", async () => {
+test("a lost response reconciles a held approval once from the feed without submitting again", async () => {
   let command: FlowApproval | undefined;
   const runs: unknown[] = [];
   const feed = {
@@ -262,7 +253,7 @@ test("a lost response reconciles a held budget once from the feed without submit
     },
   };
   const { result, rerender } = setup({}, feed);
-  act(() => result.current.setAutoBudgetMicroUsd(100_000_000));
+  act(() => result.current.setMode("automatic"));
   act(() => void result.current.submit(request()));
   await waitFor(() => assert.equal(result.current.problem, "unconfirmed"));
   assert.ok(command);
@@ -274,7 +265,6 @@ test("a lost response reconciles a held budget once from the feed without submit
   });
   rerender();
   rerender();
-  assert.equal(result.current.autoBudgetMicroUsd, 100_000_000 - command.total);
   assert.equal(result.current.held, false);
   assert.equal(result.current.request, null);
   assert.equal(result.current.report, null);

@@ -127,12 +127,14 @@ export const nodeFlowAi = {
       unfinished_one: "{{count}} not finished",
       unfinished_other: "{{count}} not finished",
     },
-    budget: {
-      label: "Before generating",
-      ask: "Ask every time",
-      askShort: "Ask before generating",
-      auto: "Auto up to {{cost}}",
-      left: "Auto · {{cost}} left",
+    mode: {
+      label: "Generation mode, {{mode}}",
+      manual: { short: "Manual", title: "Manual", hint: "Ask me before each generation" },
+      automatic: {
+        short: "Automatic",
+        title: "Automatic",
+        hint: "Generate without asking, charged to your balance",
+      },
     },
     runStatus: {
       cancelled: "Stopped",

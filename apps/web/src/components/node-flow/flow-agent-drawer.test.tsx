@@ -37,7 +37,7 @@ const originalFetch = globalThis.fetch;
 const run = {
   request: null,
   report: null,
-  autoBudgetMicroUsd: null,
+  mode: "manual",
   billingEnabled: true,
   takeReport: () => {},
   awaitingNodeIds: () => new Set(),

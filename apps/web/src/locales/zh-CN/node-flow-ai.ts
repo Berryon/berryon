@@ -125,12 +125,10 @@ export const nodeFlowAi = {
       unfinished_one: "{{count}} 个未完成",
       unfinished_other: "{{count}} 个未完成",
     },
-    budget: {
-      label: "生成之前",
-      ask: "每次都先问我",
-      askShort: "生成前确认",
-      auto: "自动生成，最多 {{cost}}",
-      left: "自动 · 剩 {{cost}}",
+    mode: {
+      label: "生成方式，{{mode}}",
+      manual: { short: "手动", title: "手动生成", hint: "每次生成前先问我" },
+      automatic: { short: "自动", title: "自动生成", hint: "不再询问，直接从余额扣费" },
     },
     runStatus: {
       cancelled: "已停止",

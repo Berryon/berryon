@@ -2,6 +2,7 @@ import type { FlowAgentRunReceipt, FlowAgentRunReport, RequestFlowMediaAction } 
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type MediaProposal, mediaSource, prepareFlowMedia } from "@/lib/flow-agent-media";
+import { canAutoGenerate, type FlowGenerationMode } from "@/lib/flow-agent-run";
 import { getNodeFlowRun, isNodeFlowRunActive } from "@/lib/node-flow";
 import type { NodeFlowRunOutcome } from "./use-node-flow";
 import type { NodeFlowEditor } from "./use-node-flow-editor";
@@ -15,7 +16,7 @@ interface Batch extends MediaProposal {
 type Options = Pick<NodeFlowGroupExecutionArgs, "flow" | "availableMicroUsd"> & {
   billingEnabled: boolean;
   recordImageEdit?: NodeFlowEditor["recordImageEdit"];
-  reserve: (total: number) => boolean;
+  mode: FlowGenerationMode;
   onReport: (report: FlowAgentRunReport) => void;
   onFinished?: (report: FlowAgentRunReport) => void;
 };
@@ -125,7 +126,7 @@ export function useFlowAgentMedia(options: Options) {
     if (!valid(proposal))
       return { error: "Source changed or insufficient balance. Nothing was requested." };
     const total = proposal.totalMicroUsd;
-    const automatic = total !== null && live.current.reserve(total);
+    const automatic = canAutoGenerate(live.current.mode, total, live.current.availableMicroUsd);
     if (automatic) void start(proposal, controller.signal);
     else update({ ...proposal, phase: "pending" });
     return {

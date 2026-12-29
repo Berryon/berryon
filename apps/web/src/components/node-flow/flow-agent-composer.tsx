@@ -1,8 +1,9 @@
 import {
+  ArrowsClockwiseIcon,
   AtIcon,
   CheckIcon,
   CursorIcon,
-  HandCoinsIcon,
+  HandPalmIcon,
   PlusIcon,
   XIcon,
 } from "@phosphor-icons/react";
@@ -35,7 +36,6 @@ import {
 } from "@/components/canvas/chat-composer-editor";
 import { ComposerReferenceDisplays } from "@/components/canvas/chat-composer-reference-node";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useCostLabel } from "@/lib/billing-display";
 import { flowAgentPicture } from "@/lib/flow-agent-steps";
 import type { FlowAgentRunController } from "@/pages/node-flow/use-flow-agent-run";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -47,14 +47,11 @@ import {
 import type { FlowAgentDraft } from "./use-flow-agent-queue";
 import { FLOW_AGENT_UPLOAD_ACCEPT, type useFlowAgentUploads } from "./use-flow-agent-uploads";
 
-const AUTO_BUDGETS = [1_000_000, 5_000_000, 20_000_000];
+const modeIcons = { manual: HandPalmIcon, automatic: ArrowsClockwiseIcon };
 const MAX_REFERENCES = 8;
 const UPLOAD_PREFIX = "upload:";
 
-type Budget = Pick<
-  FlowAgentRunController,
-  "autoBudgetMicroUsd" | "setAutoBudgetMicroUsd" | "billingEnabled" | "held"
->;
+type GenerationMode = Pick<FlowAgentRunController, "mode" | "setMode" | "billingEnabled" | "held">;
 
 const draftKey = (projectId: string) => `berryon-chat-draft:${projectId}`;
 
@@ -91,7 +88,7 @@ export function FlowAgentComposer({
   onStop,
 }: {
   projectId: string;
-  run: Budget;
+  run: GenerationMode;
   document: NodeFlowDocument;
   selectedIds: readonly string[];
   working: boolean;
@@ -311,7 +308,7 @@ export function FlowAgentComposer({
           }
           end={
             <>
-              {run.billingEnabled ? <BudgetChip run={run} /> : null}
+              {run.billingEnabled ? <GenerationModeChip run={run} /> : null}
               <AgentSendButton
                 working={working}
                 disabled={disabled || uploading || !draft.trim()}
@@ -327,31 +324,21 @@ export function FlowAgentComposer({
   );
 }
 
-function BudgetChip({ run }: { run: Budget }) {
+function GenerationModeChip({ run }: { run: GenerationMode }) {
   const { t } = useTranslation("nodeFlow");
-  const exactLabel = useCostLabel();
-  const costLabel = (amount: number) =>
-    amount % 1_000_000 === 0 ? `$${(amount / 1_000_000).toFixed(2)}` : exactLabel(amount);
   const [open, setOpen] = useState(false);
   const panelWidth = useAgentPanelWidth();
-  const { autoBudgetMicroUsd: budget } = run;
-  const options = [null, ...AUTO_BUDGETS];
-  const choose = (amount: number | null) => {
-    run.setAutoBudgetMicroUsd(amount);
-    setOpen(false);
-  };
+  const CurrentIcon = modeIcons[run.mode];
   return (
     <Popover open={open && !run.held} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <AgentComposerChip
-          icon={<HandCoinsIcon className="h-3.5 w-3.5 shrink-0" />}
+          icon={<CurrentIcon className="h-3.5 w-3.5 shrink-0" />}
           disabled={run.held}
-          aria-label={t("flowAgent.budget.label")}
+          aria-label={t("flowAgent.mode.label", { mode: t(`flowAgent.mode.${run.mode}.short`) })}
           style={{ maxWidth: Math.min(220, panelWidth - 164) }}
         >
-          {budget === null
-            ? t("flowAgent.budget.askShort")
-            : t("flowAgent.budget.left", { cost: costLabel(budget) })}
+          {t(`flowAgent.mode.${run.mode}.short`)}
         </AgentComposerChip>
       </PopoverTrigger>
       <PopoverContent
@@ -362,23 +349,26 @@ function BudgetChip({ run }: { run: Budget }) {
         style={{ zIndex: 300 }}
         className="w-[min(280px,calc(100vw-24px))] rounded-[18px] border-border/80 bg-popover/95 p-1.5 shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl"
       >
-        <p className="px-2.5 pb-1.5 pt-2 text-xs text-muted-foreground">
-          {t("flowAgent.budget.label")}
-        </p>
-        {options.map((amount) => {
-          const checked = amount === null ? budget === null : budget === amount;
+        {(["manual", "automatic"] as const).map((mode) => {
+          const checked = run.mode === mode;
+          const Icon = modeIcons[mode];
           return (
             <button
-              key={amount ?? "ask"}
+              key={mode}
               type="button"
               aria-pressed={checked}
-              onClick={() => choose(amount)}
-              className="flex h-9 w-full items-center justify-between gap-3 rounded-[10px] px-2.5 text-left text-[13px] text-foreground transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"
+              onClick={() => {
+                run.setMode(mode);
+                setOpen(false);
+              }}
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] text-foreground transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden aria-pressed:bg-accent"
             >
-              <span className="truncate">
-                {amount === null
-                  ? t("flowAgent.budget.ask")
-                  : t("flowAgent.budget.auto", { cost: costLabel(amount) })}
+              <Icon className="size-4 shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{t(`flowAgent.mode.${mode}.title`)}</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  {t(`flowAgent.mode.${mode}.hint`)}
+                </span>
               </span>
               {checked ? <CheckIcon className="h-4 w-4 shrink-0" /> : null}
             </button>
