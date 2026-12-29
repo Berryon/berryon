@@ -11,6 +11,7 @@ import {
   type VideoModelConfig,
   type VideoResolution,
 } from "@repo/shared";
+import { isDesktopCloud } from "./desktop-cloud-session";
 import { isSelfHostMode } from "./self-host-mode";
 
 type CatalogVideoEntry = NonNullable<ReturnType<typeof resolveCatalogVideoModel>>["model"];
@@ -35,7 +36,7 @@ export function resolveApiCatalogVideoEntry(
   modelId: string,
   tariffs?: PricingTariffSnapshot | null,
 ): { model: CatalogVideoEntry; available: boolean } | null {
-  if (isSelfHostMode() || !isCatalogVideoModelId(modelId)) return null;
+  if ((isSelfHostMode() && !isDesktopCloud()) || !isCatalogVideoModelId(modelId)) return null;
   return resolveCatalogVideoModel(modelId, tariffs) ?? null;
 }
 

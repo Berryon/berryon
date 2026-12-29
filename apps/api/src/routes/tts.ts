@@ -1,3 +1,4 @@
+import { isDesktopCloud, keyRequiredCode } from "../lib/desktop-cloud-session";
 /**
  * POST /api/tts/generate checks durable replay, budget and estimated storage before fal
  * Kokoro. It stores audio under the caller's R2 prefix, then locks the owner to recheck
@@ -293,6 +294,13 @@ export const ttsRoute = new Hono().post(
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
 
+    if (isDesktopCloud())
+      return err(
+        c,
+        503,
+        "This feature is unavailable on Berryon Cloud",
+        "CLOUD_FEATURE_UNAVAILABLE",
+      );
     const userByok = await getByokOverridesForUser(session.user.id);
     const input = c.req.valid("json");
     const { approvedMicroUsd } = input;
@@ -310,7 +318,7 @@ export const ttsRoute = new Hono().post(
         c,
         422,
         mediaKeyRequiredMessage(provider),
-        ERROR_CODES.MEDIA_KEY_REQUIRED,
+        keyRequiredCode(ERROR_CODES.MEDIA_KEY_REQUIRED),
         undefined,
         { provider },
       );

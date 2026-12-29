@@ -1,3 +1,4 @@
+import { isDesktopCloud } from "./desktop-cloud-session";
 /**
  * Replicate keeps Qwen-Image-Layered warm for the synchronous route. fal.ai cold starts
  * can take minutes. See https://replicate.com/qwen/qwen-image-layered.
@@ -25,7 +26,9 @@ let client: Replicate | null = null;
 let clientToken: string | null = null;
 
 function getReplicateApiToken(): string | undefined {
-  const token = process.env.REPLICATE_API_TOKEN || env.REPLICATE_API_TOKEN;
+  const token = isDesktopCloud()
+    ? undefined
+    : process.env.REPLICATE_API_TOKEN || env.REPLICATE_API_TOKEN;
   const trimmed = token?.trim();
   return trimmed ? trimmed : undefined;
 }

@@ -27,6 +27,7 @@ export function cloudError(code: string, status?: number) {
     case "CLIENT_OUTDATED":
       return new DesktopCloudError("CLOUD_FEATURE_UNAVAILABLE");
     case "PRICE_CHANGED":
+      if (cache) cache.time = 0;
       return new DesktopCloudError(code, 409);
   }
   if (status === 401 || (status === 403 && !code))

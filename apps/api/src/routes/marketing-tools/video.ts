@@ -13,6 +13,7 @@ import {
   reviewPrivateAvatar,
 } from "../../lib/apimart-private-avatar";
 import { getBalanceMicroUsd } from "../../lib/balance-service";
+import { isDesktopCloud } from "../../lib/desktop-cloud-session";
 import {
   GenerationTaskSubmissionError,
   replayPrivateAvatarTask,
@@ -83,6 +84,13 @@ export default new Hono()
 
       const { approvedMicroUsd, ...data } = c.req.valid("json");
       const idempotencyKey = c.req.header("idempotency-key");
+      if (isDesktopCloud())
+        return err(
+          c,
+          503,
+          "This feature is unavailable on Berryon Cloud",
+          "CLOUD_FEATURE_UNAVAILABLE",
+        );
       const privateAvatarRequestHash = createHash("sha256")
         .update(JSON.stringify(data, Object.keys(data).sort()))
         .digest("hex");

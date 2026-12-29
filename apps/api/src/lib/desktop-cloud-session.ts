@@ -11,7 +11,9 @@ export interface DesktopCloudSession {
   appVersion: string;
 }
 type Session = Readonly<DesktopCloudSession> | null;
-type Route = Pick<DesktopCloudSession, "aiSource" | "accountId">;
+type Route = Pick<DesktopCloudSession, "aiSource" | "accountId"> & {
+  mediaProviders?: { fal: boolean; apimart: boolean };
+};
 const listeners = new Set<(session: Session) => void>();
 const routes = new AsyncLocalStorage<Route>();
 let current: Session = null;

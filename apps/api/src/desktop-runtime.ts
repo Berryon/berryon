@@ -9,10 +9,24 @@ import { getRequestListener } from "@hono/node-server";
 import { Hono } from "hono";
 import { closeDatabase, initDatabase } from "./db";
 import { runMigrations } from "./db/migrate";
+import {
+  desktopAiStatus,
+  desktopRoute,
+  setDesktopCloudSession,
+  withDesktopRoute,
+} from "./lib/desktop-cloud-session";
 import { createDesktopSecurityMiddleware, MIN_DESKTOP_TOKEN_LENGTH } from "./lib/desktop-security";
 import { ensureLocalStorageRoot, inferMimeFromPath } from "./lib/local-storage";
 import { closeRealtimeBus } from "./lib/realtime-bus";
 import { DesktopWorkerControl } from "./worker/loop";
+
+export {
+  type DesktopAiSource,
+  type DesktopCloudSession,
+  getDesktopCloudSession,
+  onDesktopCloudSessionChange,
+  setDesktopCloudSession,
+} from "./lib/desktop-cloud-session";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const defaultMigrationsFolder = path.resolve(__dirname, "../drizzle");
@@ -257,6 +271,7 @@ export async function startDesktopRuntime(
       { cleanupAbandonedMediaUploads },
       { getDefaultR2Service },
       { startFlowSweep, reclaimDesktopFlowLeases },
+      { startDeliverableSweep },
     ] = await Promise.all([
       import("./index"),
       import("./auth-admin-ids"),
@@ -266,6 +281,7 @@ export async function startDesktopRuntime(
       import("./lib/media-upload-cleanup"),
       import("./middleware/services"),
       import("./lib/flow-runs"),
+      import("./routes/agent/deliverables/continuation"),
     ]);
 
     await initializeAuthAdminUserIds();
@@ -273,6 +289,11 @@ export async function startDesktopRuntime(
     const hostApp = new Hono();
     hostApp.use("*", createDesktopSecurityMiddleware());
 
+    hostApp.use("/api/*", (_c, next) => withDesktopRoute(desktopRoute(), next));
+    hostApp.get("/api/desktop/ai-status", (c) => {
+      c.header("Cache-Control", "no-store");
+      return c.json(desktopAiStatus());
+    });
     hostApp.all("/api/*", (c) => apiApp.fetch(c.req.raw));
     hostApp.all("/media/*", (c) => apiApp.fetch(c.req.raw));
     hostApp.all("/media", (c) => apiApp.fetch(c.req.raw));
@@ -411,10 +432,6 @@ export async function startDesktopRuntime(
           NODE_ENV: process.env.NODE_ENV ?? "production",
           STORAGE_DRIVER: "fs",
           LOCAL_STORAGE_ROOT: mediaDir,
-          FAL_KEY: process.env.FAL_KEY,
-          APIMART_API_KEY: process.env.APIMART_API_KEY,
-          APIMART_BASE_URL: process.env.APIMART_BASE_URL,
-          REPLICATE_API_TOKEN: process.env.REPLICATE_API_TOKEN,
           GENERATION_WORKER_CONCURRENCY: process.env.GENERATION_WORKER_CONCURRENCY,
           GENERATION_WORKER_POLL_INTERVAL_MS: process.env.GENERATION_WORKER_POLL_INTERVAL_MS,
           GENERATION_TASK_HEARTBEAT_INTERVAL_MS: process.env.GENERATION_TASK_HEARTBEAT_INTERVAL_MS,
@@ -448,6 +465,10 @@ export async function startDesktopRuntime(
 
     if (shouldRunWorker) await reclaimDesktopFlowLeases();
     const flowSweep = shouldRunWorker ? startFlowSweep() : undefined;
+    const deliverables =
+      shouldRunWorker && process.env.AGENT_DELIVERABLE_SKILLS_ENABLED === "true"
+        ? startDeliverableSweep(() => desiredRunning && !closed)
+        : undefined;
 
     const pauseWorker = async () => {
       desiredRunning = false;
@@ -481,8 +502,10 @@ export async function startDesktopRuntime(
     const shutdown = async () => {
       if (closed) return;
       closed = true;
+      setDesktopCloudSession(null);
       clearRestartTimer();
       if (questionRecoveryTimer) clearInterval(questionRecoveryTimer);
+      if (deliverables) clearInterval(deliverables);
       if (uploadCleanupTimer) clearInterval(uploadCleanupTimer);
       shutdownController.abort();
       desktopControl.resume();
