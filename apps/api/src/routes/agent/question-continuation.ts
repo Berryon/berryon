@@ -12,6 +12,7 @@ import { resolveAgentImageDataUrl } from "../../lib/agent-image-resolver";
 import { designEvalModelFetch } from "../../lib/agent-model/design-eval-limits";
 import { settleAgentRunChargeSafely } from "../../lib/agent-run-billing";
 import { getByokOverridesForUser } from "../../lib/byok-store";
+import { resumeDesktopRun } from "../../lib/desktop-ai-routing";
 import { appLogger } from "../../lib/logger";
 import { getDefaultAIService } from "../../middleware/services";
 import { createAgentQuestionLifecycle, questionClearance } from "./agent-question-context";
@@ -128,6 +129,16 @@ async function reconcileInterruptedAnswer(stored: StoredAgentQuestion, stream: R
 }
 
 export async function continueAgentQuestion(
+  scope: AgentQuestionScope,
+  stream: RuntimeStream,
+  aiService: RunMastraAgentRuntimeParams["aiService"],
+  clearanceSessionId?: string | null,
+) {
+  return resumeDesktopRun(scope.runId, () =>
+    resumeQuestion(scope, stream, aiService, clearanceSessionId),
+  );
+}
+async function resumeQuestion(
   scope: AgentQuestionScope,
   stream: RuntimeStream,
   aiService: RunMastraAgentRuntimeParams["aiService"],

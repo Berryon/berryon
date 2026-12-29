@@ -8,6 +8,7 @@ import sharp from "sharp";
 import { z } from "zod";
 import { env } from "../../env";
 import { recordAgentRunUsage } from "../../lib/agent-run-usage";
+import { isDesktopCloud } from "../../lib/desktop-cloud-session";
 import { buildAssistantActionSegments } from "./assistant-action-segments";
 import { selectInspiration } from "./inspiration";
 import { pinsForEdit } from "./pin-prompt";
@@ -586,7 +587,10 @@ export const handleWebSearch: AgentToolHandler = async (tool, stream, ctx) => {
     );
   } else if (!researchEnabled) {
     releaseBudgetIfUnused();
-    fail("WEB_SEARCH_UNAVAILABLE", "Web search is not configured.");
+    fail(
+      isDesktopCloud() ? "CLOUD_FEATURE_UNAVAILABLE" : "WEB_SEARCH_UNAVAILABLE",
+      "Web search is not configured.",
+    );
   } else if (ctx.abortSignal?.aborted) {
     releaseBudgetIfUnused();
     fail("WEB_SEARCH_CANCELLED", "Web search was cancelled.");

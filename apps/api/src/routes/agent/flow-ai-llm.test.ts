@@ -2,6 +2,7 @@ import { type FlowTextGenerateRequest, MAX_UPLOAD_SIZE } from "@repo/shared";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { env } from "../../env";
+import { setDesktopCloudSession } from "../../lib/desktop-cloud-session";
 import * as r2 from "../../lib/r2";
 import {
   createDefaultFlowAiExecutor,
@@ -193,6 +194,53 @@ describe("Flow text provider requests", () => {
   });
 
   afterEach(() => vi.unstubAllGlobals());
+
+  it("uses the Cloud streaming tool protocol instead of saved keys", async () => {
+    vi.stubEnv("DESKTOP_MODE", "true");
+    setDesktopCloudSession({
+      apiOrigin: "https://cloud.test",
+      token: "session",
+      accountId: "a",
+      aiSource: "cloud",
+      appVersion: "1",
+    });
+    try {
+      send.mockResolvedValueOnce(
+        streamEvent({
+          id: "chunk",
+          created: 1,
+          model: "berryon-agent",
+          object: "chat.completion.chunk",
+          choices: [
+            {
+              index: 0,
+              finish_reason: "tool_calls",
+              delta: {
+                role: "assistant",
+                tool_calls: [
+                  {
+                    index: 0,
+                    type: "function",
+                    id: "call",
+                    function: { name: toolName, arguments: JSON.stringify(result) },
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      );
+      await expect(executor.generateText(input, openai)).resolves.toEqual(result);
+      expect(send.mock.calls[0][0]).toBe(
+        "https://cloud.test/api/_cloud/desktop/llm/v1/chat/completions",
+      );
+      expect(body()).toMatchObject({ model: "berryon-agent", stream: true });
+      expect(send).toHaveBeenCalledTimes(1);
+    } finally {
+      setDesktopCloudSession(null);
+      vi.unstubAllEnvs();
+    }
+  });
 
   it("attaches Anthropic base64 and URL blocks in order after the text", async () => {
     const withLocal = createDefaultFlowAiExecutor({

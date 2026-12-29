@@ -14,6 +14,7 @@ import {
 } from "../../lib/agent-model/llm-provider";
 import { createOpenAIResponsesAdapter } from "../../lib/agent-model/openai-responses-adapter";
 import type { AgentModelToolInputSchema } from "../../lib/agent-model/types";
+import { desktopClient } from "../../lib/desktop-cloud-client";
 import { isDesktopMode } from "../../lib/desktop-security";
 import { prepareImage } from "../../lib/image-processing";
 import { mediaResourceKey } from "../../lib/media-resource-access";
@@ -144,6 +145,7 @@ export const FLOW_TEXT_TOOL_SCHEMA = {
 type ResolvedTransport =
   | {
       kind: "openai";
+      cloudFetch?: typeof fetch;
       vendor: "openai" | "deepseek";
       apiKey: string;
       baseURL: string;
@@ -165,6 +167,7 @@ export function resolveFlowLlmTransport(overrides?: FlowLlmCredentials): Resolve
   const vendor = choice.vendor === "deepseek" ? "deepseek" : "openai";
   return {
     kind: "openai",
+    ...(choice.source === "cloud" ? { cloudFetch: desktopClient().llmFetch } : {}),
     vendor,
     apiKey: choice.apiKey,
     baseURL: choice.baseURL || OFFICIAL_ENDPOINTS[vendor].baseURL,
@@ -252,7 +255,10 @@ async function callDeepSeekVision(client: OpenAI, input: VisionToolInput) {
 }
 
 async function callStructuredTool(input: TextToolInput | VisionToolInput): Promise<unknown> {
-  const safeBaseUrl = assertSafeCustomBaseUrl(input.transport.baseURL);
+  const cloudFetch = input.transport.kind === "openai" ? input.transport.cloudFetch : undefined;
+  const safeBaseUrl = cloudFetch
+    ? input.transport.baseURL
+    : assertSafeCustomBaseUrl(input.transport.baseURL);
   const { vision } = input;
 
   try {
@@ -305,7 +311,8 @@ async function callStructuredTool(input: TextToolInput | VisionToolInput): Promi
       apiKey: input.transport.apiKey,
       baseURL: safeBaseUrl,
       timeout: FLOW_LLM_TIMEOUT_MS,
-      maxRetries: FLOW_LLM_MAX_RETRIES,
+      fetch: cloudFetch,
+      maxRetries: cloudFetch ? 0 : FLOW_LLM_MAX_RETRIES,
     });
     if (vision && input.transport.vendor === "deepseek") {
       return await callDeepSeekVision(client, input);
@@ -324,7 +331,7 @@ async function callStructuredTool(input: TextToolInput | VisionToolInput): Promi
     const tokenBudget = usesMaxCompletionTokens(input.transport.model)
       ? { max_completion_tokens: 4096 }
       : { max_tokens: 4096 };
-    const response = await client.chat.completions.create({
+    const params: OpenAI.Chat.ChatCompletionCreateParamsNonStreaming = {
       model: input.transport.model,
       ...tokenBudget,
       messages: [{ role: "system", content: input.systemPrompt }, ...messages],
@@ -339,7 +346,10 @@ async function callStructuredTool(input: TextToolInput | VisionToolInput): Promi
         },
       ],
       tool_choice: { type: "function", function: { name: input.toolName } },
-    });
+    };
+    const response = cloudFetch
+      ? await client.chat.completions.stream({ ...params, stream: true }).finalChatCompletion()
+      : await client.chat.completions.create(params);
     const choice = response.choices[0];
     if (choice?.finish_reason === "length") {
       throw new Error(`Model response for ${input.toolName} was truncated at token limit`);
@@ -352,6 +362,7 @@ async function callStructuredTool(input: TextToolInput | VisionToolInput): Promi
     }
     return JSON.parse(call.function.arguments);
   } catch (error) {
+    if (cloudFetch) throw error;
     if (isUpstreamAuthFailure(error)) {
       throw new FlowLlmAuthError();
     }
@@ -391,7 +402,8 @@ function buildTextSystemPrompt(
 }
 
 function canRetryWithoutImages(transport: ResolvedTransport, error: unknown): boolean {
-  if (transport.kind !== "openai" || error instanceof FlowLlmAuthError) return false;
+  if (transport.kind !== "openai" || transport.cloudFetch || error instanceof FlowLlmAuthError)
+    return false;
   const status = (error as { status?: unknown } | null)?.status;
   if (transport.vendor === "openai") return status === 400 || status === 422;
   if (typeof status === "number")
