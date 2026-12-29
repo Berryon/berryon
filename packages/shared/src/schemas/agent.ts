@@ -12,9 +12,11 @@ import {
 } from "./generation-task";
 import { mediaReferenceSchema } from "./media-reference";
 import {
+  editFilmActionSchema,
   editFlowActionSchema,
   flowAgentEditResultSchema,
   flowAgentRunReportSchema,
+  requestFilmAudioActionSchema,
   requestFlowMediaActionSchema,
   requestFlowRunActionSchema,
 } from "./node-flow-agent";
@@ -258,6 +260,8 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
   editFlowActionSchema,
   requestFlowRunActionSchema,
   requestFlowMediaActionSchema,
+  editFilmActionSchema,
+  requestFilmAudioActionSchema,
 ]);
 
 // --- Action status schema (SSE action_status events) ---

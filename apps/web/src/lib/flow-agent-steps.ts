@@ -1,4 +1,10 @@
-import type { FlowAgentRunReport, FlowRunView, NodeFlowDocument, NodeFlowNode } from "@repo/shared";
+import {
+  type FlowAgentRunReport,
+  type FlowRunView,
+  isFlowAudio,
+  type NodeFlowDocument,
+  type NodeFlowNode,
+} from "@repo/shared";
 import { getNodeFlowRun } from "./node-flow";
 
 export type FlowAgentStepKind = "reference" | "keyframe" | "image" | "video";
@@ -80,7 +86,7 @@ export function flowAgentServerItems(document: NodeFlowDocument, run: FlowRunVie
   return run.steps.map((step) =>
     flowAgentItem(document, step.nodeId, PHASE_STATES[step.phase], {
       title: run.agent?.titles[step.nodeId],
-      result: step.receipt?.results[0]?.url,
+      result: isFlowAudio(step.receipt) ? step.receipt.media?.url : step.receipt?.results[0]?.url,
     }),
   );
 }

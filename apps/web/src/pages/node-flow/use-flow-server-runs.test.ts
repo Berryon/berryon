@@ -101,7 +101,8 @@ test("only a proven result revision can be folded into a dirty editor", () => {
   local.nodes = [];
   local.groups = [];
   assert.equal(rebaseFlowResults(base, local, document, [run])?.nodes.length, 0);
-  assert.equal(run.steps[0].receipt?.results.length, 1);
+  const saved = run.steps[0].receipt;
+  assert.equal(saved && "results" in saved && saved.results.length, 1);
 });
 
 test("a 409 against a server projection retries the local change at the new revision with one attachment", async () => {

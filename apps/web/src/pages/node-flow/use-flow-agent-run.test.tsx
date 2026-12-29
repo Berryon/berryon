@@ -218,7 +218,8 @@ test("an uncertain server start holds the approval, replays the same command and
   assert.equal(result.current.startedHere(sent[0].groupId), true);
   assert.equal(result.current.startedHere("flow-agent:other"), false);
   assert.deepEqual(sent[0].baselines, { a: null, b: null });
-  assert.equal(sent[0].proposal?.automaticRedo, true);
+  const { proposal } = sent[0];
+  assert.equal(proposal?._type === "request_flow_run" && proposal.automaticRedo, true);
   assert.equal(result.current.held, false);
   assert.equal(result.current.report, null);
   assert.deepEqual(paid, []);

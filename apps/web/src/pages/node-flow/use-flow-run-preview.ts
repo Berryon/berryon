@@ -1,4 +1,9 @@
-import type { FlowRunView, GenerationTaskSummary, NodeFlowDocument } from "@repo/shared";
+import {
+  type FlowRunView,
+  type GenerationTaskSummary,
+  isFlowAudio,
+  type NodeFlowDocument,
+} from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { quietApi, unwrap } from "@/lib/api";
@@ -54,7 +59,8 @@ export function useFlowRunPreview(
         ...run,
         steps: run.steps.map((step) => {
           const { receipt } = step;
-          if (!receipt?.results.some((result) => measured[result.mediaId])) return step;
+          if (!receipt || isFlowAudio(receipt)) return step;
+          if (!receipt.results.some((result) => measured[result.mediaId])) return step;
           const results = receipt.results.map((result) => ({
             ...measured[result.mediaId],
             ...result,

@@ -644,3 +644,26 @@ test("undo and redo keep an in-flight audio owner and retain the completed clip 
   assert.deepEqual(back.nodes[0].media, media);
   assert.equal(back.nodes[0].title, "Track");
 });
+
+test("undoing a new film take brings the old sound back and later undo steps keep the new one", () => {
+  const history = createNodeFlowHistory();
+  const node = createNodeFlowNode("audio", { x: 0, y: 0 }, { id: "a", title: "Voice" });
+  const old = { id: "old", url: "https://cdn.test/old.mp3" };
+  const media = { id: "new", url: "https://cdn.test/new.mp3" };
+  const before = { ...createNodeFlowDocument(), nodes: [{ ...node, media: old }] };
+  const approved = { ...before, nodes: [{ ...node, title: "Take 2", media: old }] };
+  history.record(before, approved, "film-audio:one");
+  const moved = {
+    ...approved,
+    nodes: [{ ...approved.nodes[0], position: { x: 80, y: 0 } }],
+  };
+  history.record(approved, moved);
+  const done = { ...moved, nodes: [{ ...moved.nodes[0], media }] };
+  history.absorbLayout(moved, done);
+  const unmoved = history.undo(done);
+  assert.equal(unmoved.nodes[0].position.x, 0);
+  assert.equal(unmoved.nodes[0].media?.id, "new");
+  const original = history.undo(unmoved);
+  assert.equal(original.nodes[0].media?.id, "old");
+  assert.equal(history.redo(original).nodes[0].media?.id, "new");
+});
