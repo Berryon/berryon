@@ -13,6 +13,7 @@ import {
   flowRunCaps,
   type GenerationTaskStatusUpdate,
   type GenerationTaskSummary,
+  isFlowAudio,
   planNodeFlowGroupExecution,
   VIDEO_UPSCALE_MODEL,
   type VideoToolInput,
@@ -862,6 +863,8 @@ it("approves, lists, stops and shares a flow across a desktop restart", async ()
   expect(await view()).toMatchObject({
     nodes: [{ media: expect.any(String) }, { media: expect.any(String) }],
   });
-  for (const step of (await list()).runs[0].steps)
-    expect(new URL(step.receipt!.results[0].url).origin).toBe(origin);
+  for (const { receipt } of (await list()).runs[0].steps) {
+    if (!receipt || isFlowAudio(receipt)) throw new Error("Expected a finished take");
+    expect(new URL(receipt.results[0].url).origin).toBe(origin);
+  }
 }, 70000);

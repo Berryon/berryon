@@ -140,6 +140,7 @@ export async function approveFlowRun(userId: string, input: FlowApproval) {
       return prior.id;
     }
     const { proposal, baselines } = input;
+    if (proposal && proposal._type !== "request_flow_run") reject("FLOW_INVALID_INPUT", 400);
     if (proposal) {
       if (proposal.projectId !== projectId || groupId !== flowProposalKey(proposal))
         reject("FLOW_CHANGED");

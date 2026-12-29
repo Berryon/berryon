@@ -308,7 +308,7 @@ it.each(["edit", "delete", "move"])("preserves %s while a paid step settles", as
   const run = await f.read();
   const stored = await f.stored();
   expect(run.status).toBe(change === "move" ? "completed" : "review");
-  expect(run.steps[0].receipt?.results).toHaveLength(1);
+  expect(run.steps[0].receipt).toMatchObject({ results: [expect.anything()] });
   if (change === "delete") {
     expect(stored.nodes.some((n) => n.id === "a")).toBe(false);
     expect(run.steps[0].attached).toBe(false);
