@@ -396,7 +396,7 @@ describe("film tools", () => {
     const music = { description: "Soft strings" };
     await call("request_film_audio", { lines: [{ shot: "n1", text: "Go" }], music });
     expect(last()).toMatchObject({
-      voice: { model: "minimax-speech-2.8", voiceId: "Wise_Woman", speed: 1 },
+      voice: { model: "minimax-speech-2.8", voiceId: "Calm_Woman", speed: 1 },
       music: { ...music, durationSeconds: 13, instrumental: true },
     });
     for (const [length, durationSeconds] of [

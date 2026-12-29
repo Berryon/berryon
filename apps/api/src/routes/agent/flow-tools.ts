@@ -259,7 +259,7 @@ export const flowToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "run_nodes",
     description:
-      "Ask to generate image and video nodes. Only for an explicit request to generate, never as a follow-up to building or editing. The canvas prices the request and shows the user an approval card; nothing is generated or charged until they approve, unless they set an automatic budget that covers it. Dependencies between the listed nodes run in order, so list a reference, its keyframes and their videos together when the user wants all of them. Nodes that already have a result are skipped unless regenerate is true.",
+      "Ask to generate image and video nodes. Only for an explicit request to generate, never as a follow-up to building or editing. The canvas prices the request and shows the user an approval card; nothing is generated or charged until they approve, unless they turned on automatic generation. Dependencies between the listed nodes run in order, so list a reference, its keyframes and their videos together when the user wants all of them. Nodes that already have a result are skipped unless regenerate is true.",
     inputSchema: z.object({
       nodeIds: z.array(z.string().min(1).max(64)).min(1).max(50).describe("Node ids such as n3."),
       regenerate: z
@@ -298,7 +298,7 @@ export const flowToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "request_film_audio",
     description:
-      "Propose paid voiceovers and music for the current cut in one approval card. Send only changed lines or music. To change voice, send the affected lines with their exact text. This ends your turn. Generation waits for approval or an automatic budget.",
+      "Propose paid voiceovers and music for the current cut in one approval card. Send only changed lines or music. To change voice, send the affected lines with their exact text. This ends your turn. Generation waits for approval unless the user turned on automatic generation.",
     inputSchema: audioInput,
     execution: "client",
     mutatesCanvas: true,
@@ -478,10 +478,8 @@ export function flowRunNotice(
     if (media)
       return chinese
         ? "已在自动预算内开始编辑，结果会放在新节点里。"
-        : "Editing has started within your automatic budget. Results will appear in new nodes.";
-    return chinese
-      ? "已在自动预算内开始生成。"
-      : "Generation has started within your automatic budget.";
+        : "Editing has started. Results will appear in new nodes.";
+    return chinese ? "已在自动预算内开始生成。" : "Generation has started.";
   }
   if (media)
     return chinese
@@ -516,7 +514,7 @@ export function describeFlowAcknowledgement(
   const canvas = `Current canvas: ${graph.describe()}`;
   if (error) return `[${toolName}] Error: ${error}\n${canvas}`;
   if ((toolName === "edit_media" || toolName === "request_film_audio") && result.run)
-    return `[${toolName}] ${result.run.state === "started" ? "Started within the automatic budget" : "Waiting for approval"}. No finished result yet.`;
+    return `[${toolName}] ${result.run.state === "started" ? "Started automatically" : "Waiting for approval"}. No finished result yet.`;
   return `[${toolName}] Applied. New node ids: ${graph.describeCreated(result.created)}. ${canvas}`;
 }
 
