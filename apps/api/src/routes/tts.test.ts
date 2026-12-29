@@ -571,3 +571,26 @@ it.each([0, 5])(
     expect(await getBalanceMicroUsd(id)).toBe(0);
   },
 );
+
+it("returns byte-identical MP3 success and replay bodies with the stored duration", async () => {
+  const { post, download } = await setup();
+  const frame = Buffer.alloc(417);
+  frame.writeUInt32BE(0xfffb9000);
+  download.mockResolvedValueOnce(
+    new Response(Buffer.concat(Array(100).fill(frame)), {
+      headers: { "content-type": "audio/mpeg" },
+    }),
+  );
+  const initial = await post();
+  expect(initial.status).toBe(200);
+  const body = await initial.text();
+  expect(JSON.parse(body)).toMatchObject({
+    success: true,
+    data: { durationSeconds: 3, mimeType: "audio/mpeg" },
+  });
+  const replay = await post();
+  expect(replay.status).toBe(200);
+  expect(await replay.text()).toBe(body);
+  expect(mocks.subscribe).toHaveBeenCalledOnce();
+  expect(download).toHaveBeenCalledOnce();
+});

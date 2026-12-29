@@ -98,7 +98,7 @@ function eventSummary(
         detail:
           event.payload._type === "request_flow_run"
             ? event.payload.nodeIds.join(", ")
-            : event.payload.lines.map(({ text }) => text).join(" "),
+            : event.payload.lines.map(({ text }) => text).join(" ") || null,
         status: null,
       };
     case "suggestion":
