@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { after, afterEach } from "node:test";
 import { createNodeFlowDocument } from "@repo/shared";
+import fc from "fast-check";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 
 const dom = installDomTestGlobals();
@@ -79,6 +80,8 @@ const png = (name: string) => new File([PNG], name, { type: "image/png" });
 
 test("files chosen during an upload join it, and cancel keeps the finished ones", async () => {
   let confirmed = 0;
+  const savedSizes: number[] = [];
+  const firstSave = Promise.withResolvers<void>();
   globalThis.XMLHttpRequest = Request as never;
   globalThis.Image = class {
     naturalWidth = 90;
@@ -88,11 +91,20 @@ test("files chosen during an upload join it, and cancel keeps the finished ones"
       queueMicrotask(() => this.onload());
     }
   } as never;
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const { pathname } = new URL(
       input instanceof globalThis.Request ? input.url : String(input),
       "http://localhost",
     );
+    if (pathname === `/api/projects/${projectId}` && init?.method === "PATCH") {
+      const { canvasData } = JSON.parse(String(init.body));
+      savedSizes.push(canvasData.nodes.length);
+      await firstSave.promise;
+      return Response.json({
+        success: true,
+        data: { id: projectId, userId: ownerId, name: "Coffee" },
+      });
+    }
     if (pathname === "/api/user/me")
       return Response.json({ success: true, data: { id: ownerId, balanceMicroUsd: 5_000_000 } });
     if (pathname.endsWith("/presign"))
@@ -149,7 +161,12 @@ test("files chosen during an upload join it, and cancel keeps the finished ones"
   await choose(png("b.png"), png("c.png"));
   assert.match(status(), /Uploading 1 of 3: a\.png/);
   await act(async () => Request.sent[0].finish());
+  await waitFor(() => assert.equal(nodes(), 1));
+  assert.match(status(), /a\.png/);
+  assert.equal(Request.sent.length, 1);
+  await act(async () => firstSave.resolve());
   await waitFor(() => assert.equal(Request.sent.length, 2));
+  assert.deepEqual(savedSizes, [1]);
   assert.equal(Request.sent[1].file.name, "b.png");
   assert.match(status(), /Uploading 2 of 3: b\.png/);
   assert.equal(nodes(), 1);
@@ -161,10 +178,23 @@ test("files chosen during an upload join it, and cancel keeps the finished ones"
   assert.equal(find("[data-flow-upload-status]"), null);
   assert.equal(nodes(), 1);
 
-  await choose(png("d.png"));
-  await waitFor(() => assert.equal(Request.sent.length, 3));
-  await act(async () => Request.sent[2].finish());
-  await waitFor(() => assert.equal(nodes(), 2));
-  assert.equal(confirmed, 2);
-  assert.equal(find("[data-flow-upload-status]"), null);
+  await fc.assert(
+    fc.asyncProperty(fc.integer({ min: 1, max: 4 }), async (count) => {
+      const start = confirmed;
+      const offset = Request.sent.length;
+      await choose(...Array.from({ length: count }, (_, i) => png(`clip-${start + i}.png`)));
+      for (let i = 0; i < count; i++) {
+        await waitFor(() => assert.equal(Request.sent.length, offset + i + 1));
+        await act(async () => Request.sent[offset + i].finish());
+      }
+      await waitFor(() => assert.equal(find("[data-flow-upload-status]"), null));
+      assert.equal(nodes(), start + count);
+      assert.equal(confirmed, start + count);
+      assert.deepEqual(
+        savedSizes.slice(start),
+        Array.from({ length: count }, (_, i) => start + i + 1),
+      );
+    }),
+    { numRuns: 3, seed: 42, endOnFailure: true },
+  );
 });

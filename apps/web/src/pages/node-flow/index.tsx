@@ -359,7 +359,7 @@ function NodeFlowEditor({
     queue: true,
     onSettled: uploads.settle,
     scopeKey: ownerId && !locked ? `${ownerId}:${projectId}` : null,
-    onUploaded: (asset, { file }) => {
+    onUploaded: async (asset, { file }) => {
       const live = uploadLive.current;
       const batch = uploads.find(file);
       if (!live.mounted || !batch) return;
@@ -387,16 +387,17 @@ function NodeFlowEditor({
       if (existing) {
         if (!live.editor.updateNode(existing.id, { media, size: undefined }))
           throw new Error(t("assets.uploadNotApplied"));
-        return;
+      } else {
+        const position = batch.position;
+        const node = live.editor.addNode(type, position ?? undefined, [], media, asset.title);
+        if (!node) throw new Error(t("assets.uploadNotApplied"));
+        if (position)
+          batch.position = {
+            x: position.x + getNodeFlowNodeSize(node).width + 100,
+            y: position.y,
+          };
       }
-      const position = batch.position;
-      const node = live.editor.addNode(type, position ?? undefined, [], media, asset.title);
-      if (!node) throw new Error(t("assets.uploadNotApplied"));
-      if (position)
-        batch.position = {
-          x: position.x + getNodeFlowNodeSize(node).width + 100,
-          y: position.y,
-        };
+      if (!(await flow.save())) throw new Error(t("assets.uploadSaveFailed"));
     },
   });
   const handleFiles = async (files: FileList) => {

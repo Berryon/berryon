@@ -523,6 +523,7 @@ export const nodeFlow = {
     loadFailed: "Images could not be loaded.",
     uploadFailed: "The uploaded image could not be used.",
     uploadWait: "A file is already uploading to this node. Wait for it to finish, then try again.",
+    uploadSaveFailed: "Your file is in Assets. Retry saving the canvas before you leave.",
     uploadNotApplied:
       "The file was uploaded to your assets, but the canvas changed. Choose it from Assets to use it.",
     empty: "No images yet. Upload an image to start.",
