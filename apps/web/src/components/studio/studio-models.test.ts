@@ -979,7 +979,11 @@ describe("studio-models full registry", () => {
     assert.equal(formatStudioUsd(null), null);
     assert.equal(formatStudioUsd(0), null);
     assert.equal(formatStudioUsd(18_000), "$0.018");
-    assert.equal(formatStudioUsd(40_320), "$0.04");
+    assert.equal(formatStudioUsd(20_000), "$0.02");
+    assert.equal(formatStudioUsd(22_500), "$0.023");
+    assert.equal(formatStudioUsd(40_320), "$0.041");
+    assert.equal(formatStudioUsd(99_900), "$0.10");
+    assert.equal(formatStudioUsd(681_600), "$0.69");
     assert.equal(formatStudioUsd(1_517_908), "$1.52");
     assert.equal(
       countStudioVideoPayloadRefs({
