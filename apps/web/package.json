@@ -6,7 +6,7 @@
   "scripts": {
     "typecheck": "react-router typegen && tsc -p tsconfig.typecheck.json --checkers 1 --incremental --tsBuildInfoFile .turbo/typecheck/tsbuildinfo && tsc -p tsconfig.node.json --checkers 1 --incremental --tsBuildInfoFile .turbo/typecheck/node.tsbuildinfo",
     "dev": "portless run --name berryon react-router dev",
-    "build": "react-router typegen && tsc --noEmit && corepack pnpm@12.5.1 build:bundle",
+    "build": "corepack pnpm@12.5.1 --filter @repo/api typecheck && corepack pnpm@12.5.1 typecheck && corepack pnpm@12.5.1 build:bundle",
     "preview": "vite preview --outDir build/client",
     "lint": "biome check .",
     "i18n:check": "../../scripts/check-web-i18n.sh",

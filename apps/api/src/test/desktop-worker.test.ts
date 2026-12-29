@@ -1,6 +1,6 @@
 import { type ChildProcess, fork } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -17,12 +17,15 @@ import {
   VIDEO_UPSCALE_MODEL,
   type VideoToolInput,
 } from "@repo/shared";
+import { build } from "esbuild";
 import sharp from "sharp";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
+import manifest from "../../package.json" with { type: "json" };
 
 const token = "desktop-worker-test-token";
 const apiKey = "fake-apimart-key";
 let root: string;
+let bundle: string;
 let child: ChildProcess;
 let logs = "";
 let origin: string;
@@ -173,12 +176,32 @@ function message(timeout = 10000) {
   return once(child, "message", { signal: AbortSignal.timeout(timeout) }).then(([value]) => value);
 }
 
+async function bundleWorkerForFastRestarts() {
+  const parent = path.resolve(import.meta.dirname, "../../.turbo");
+  await mkdir(parent, { recursive: true });
+  bundle = await mkdtemp(path.join(parent, "desktop-worker-"));
+  await build({
+    entryPoints: [path.join(import.meta.dirname, "desktop-worker.ts")],
+    outdir: bundle,
+    outExtension: { ".js": ".mjs" },
+    bundle: true,
+    splitting: true,
+    sourcemap: true,
+    platform: "node",
+    format: "esm",
+    target: "node24",
+    external: Object.keys(manifest.dependencies).filter((name) => !name.startsWith("@repo/")),
+    logLevel: "error",
+  });
+}
+
 async function boot(flowRuns = false) {
-  child = fork(new URL("./desktop-worker.ts", import.meta.url), [root, token, baseUrl], {
-    execArgv: ["--import", "tsx"],
+  child = fork(path.join(bundle, "desktop-worker.mjs"), [root, token, baseUrl], {
+    execArgv: ["--enable-source-maps"],
     silent: true,
     env: {
       PATH: process.env.PATH,
+      NODE_COMPILE_CACHE: path.join(bundle, "cache"),
       ...(flowRuns && { FLOW_SERVER_RUNS: "true" }),
       GENERATION_WORKER_POLL_INTERVAL_MS: "50",
       GENERATION_TASK_HEARTBEAT_INTERVAL_MS: "250",
@@ -236,6 +259,7 @@ beforeAll(async () => {
   const address = provider.address();
   if (!address || typeof address === "string") throw new Error("No provider port");
   baseUrl = `http://127.0.0.1:${address.port}`;
+  await bundleWorkerForFastRestarts();
   await boot();
   await configureProvider();
   projectId = (await api<{ id: string }>("projects", { name: "Desktop worker" })).id;
@@ -259,7 +283,7 @@ afterAll(async () => {
     }
   } finally {
     child?.kill("SIGKILL");
-    if (root) await rm(root, { recursive: true, force: true });
+    for (const dir of [root, bundle]) if (dir) await rm(dir, { recursive: true, force: true });
   }
 });
 

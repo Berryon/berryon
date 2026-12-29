@@ -11,6 +11,7 @@ import { join, relative, resolve } from "node:path";
 import { enterHeavyQueue } from "../../../scripts/heavy-queue.mjs";
 
 const QUEUE_FROM_FILE_COUNT = 50;
+const EARLY_GC_FLAGS = ["--max-old-space-size=768", "--max-semi-space-size=8"];
 const WEB_ROOT = resolve(import.meta.dirname, "..");
 const targets = process.argv.slice(2).filter((arg) => !arg.startsWith("-"));
 
@@ -77,6 +78,7 @@ function runNodeTest(label, extraArgs, files, extraEnv = {}, serial = false) {
     const child = spawn(
       process.execPath,
       [
+        ...EARLY_GC_FLAGS,
         "--import",
         "tsx",
         "--import",

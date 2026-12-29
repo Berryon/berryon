@@ -1,9 +1,10 @@
-import { register } from "node:module";
+import { registerHooks } from "node:module";
 import { resolve } from "node:path";
 import { mock, test } from "node:test";
 import { pathToFileURL } from "node:url";
+import { resolve as resolveFresh } from "./fresh-modules-loader.mjs";
 
-register("./fresh-modules-loader.mjs", import.meta.url);
+registerHooks({ resolve: resolveFresh });
 
 const baseline = Object.getOwnPropertyDescriptors(globalThis);
 const env = { ...process.env };

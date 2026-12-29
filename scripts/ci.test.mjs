@@ -184,7 +184,13 @@ test("typechecks reuse Turbo results locally and always run from scratch in CI",
 
 test("every TypeScript package exposes the shared typecheck task", () => {
   const { packages } = discoverWorkspace();
-  for (const path of ["apps/api", "apps/web", "packages/shared", "packages/generation-core"]) {
+  for (const path of [
+    "apps/api",
+    "apps/desktop",
+    "apps/web",
+    "packages/shared",
+    "packages/generation-core",
+  ]) {
     assert.ok(packages.find((pkg) => pkg.path === path)?.scripts.typecheck, path);
   }
 });

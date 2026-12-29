@@ -61,3 +61,20 @@ test("files sharing a worker start with fresh modules, mocks, env, timers and gl
   expect(fresh).toEqual({ numPassedTests: 4, numFailedTests: 0 });
   expect(runShared(files, []).numFailedTests).toBeGreaterThan(0);
 });
+
+test("mocks from finished files are released", () => {
+  const holdAndCheck = `import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
+const shared = process as unknown as { mocks?: WeakRef<object>[] };
+const earlier = shared.mocks ?? [];
+shared.mocks = [...earlier, new WeakRef(vi.fn(() => state))];
+test("holds no mock from an earlier file", async () => {
+  await new Promise((done) => setTimeout(done, 20));
+  setFlagsFromString("--expose-gc");
+  runInNewContext("gc")();
+  expect(earlier.filter((mock) => mock.deref())).toEqual([]);
+});`;
+  const pair = { "a.test.ts": holdAndCheck, "b.test.ts": holdAndCheck };
+  const fresh = runShared(pair, [join(import.meta.dirname, "fresh-file-setup.ts")]);
+  expect(fresh).toEqual({ numPassedTests: 2, numFailedTests: 0 });
+});

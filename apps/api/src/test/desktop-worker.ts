@@ -1,5 +1,13 @@
+import path from "node:path";
 import { MockAgent, setGlobalDispatcher } from "undici";
 import { startDesktopRuntime } from "../desktop-runtime";
+
+const FLOW_SWEEP_MS = 2500;
+const every = globalThis.setInterval;
+globalThis.setInterval = Object.assign(
+  (run: () => void, ms?: number) => every(run, ms === FLOW_SWEEP_MS ? 100 : ms),
+  every,
+);
 
 const local = new MockAgent();
 local.disableNetConnect();
@@ -17,6 +25,7 @@ globalThis.fetch = (input, init) => {
 
 const runtime = await startDesktopRuntime({
   dataDir: process.argv[2],
+  migrationsFolder: path.resolve(import.meta.dirname, "../../drizzle"),
   preferredPort: 0,
   betterAuthSecret: "desktop-worker-test-auth-secret-12345678",
   byokEncryptionKey: "desktop-worker-test-byok-secret-12345678",
