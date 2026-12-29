@@ -15,7 +15,12 @@ import Minimax from "@lobehub/icons/es/Minimax";
 import NanoBanana from "@lobehub/icons/es/NanoBanana";
 import OpenAI from "@lobehub/icons/es/OpenAI";
 import Volcengine from "@lobehub/icons/es/Volcengine";
-import { getCatalogVideoModel, isCatalogVideoModelId } from "@repo/shared";
+import {
+  type AIModel,
+  type BuiltInVideoModel,
+  getCatalogVideoModel,
+  isCatalogVideoModelId,
+} from "@repo/shared";
 import { type ComponentType, createElement } from "react";
 
 interface IconSet {
@@ -92,11 +97,12 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "kling-v4-image": { Mono: Kling, Color: Kling.Color },
   "seedance-v1.5-pro": { Mono: Volcengine, Color: Volcengine.Color },
   "seedance-2.6": { Mono: Volcengine, Color: Volcengine.Color },
+  "seedance-2.6-flash": { Mono: Volcengine, Color: Volcengine.Color },
   "seedance-2.5": { Mono: Volcengine, Color: Volcengine.Color },
   "seedance-2-5-flash": { Mono: Volcengine, Color: Volcengine.Color },
   "seedance-2.0": { Mono: Volcengine, Color: Volcengine.Color },
   "seedance-2.0-fast": { Mono: Volcengine, Color: Volcengine.Color },
-};
+} satisfies Record<AIModel | BuiltInVideoModel, IconSet>;
 
 const CATALOG_ICON_PREFIXES: readonly [RegExp, IconSet][] = [
   [/^(seedance|seedream|doubao)/i, { Mono: Volcengine, Color: Volcengine.Color }],

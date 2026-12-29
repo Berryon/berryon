@@ -29,9 +29,9 @@ Empieza con una foto de los auriculares. Pide al **agente de diseño** tres prop
 
 **Summer Swing**　▶ [Ver el corto de 5 segundos](https://berryon.ai/home-v2/studio/ball.mp4) · [Crea tu primer vídeo](../node-flow/quickstart.md)
 
-Mantén la mirada del bateador en primer plano durante **1,25 segundos**. Pasa a un plano general de **3,75 segundos** para el bateo. Conecta los nodos de texto, imagen y vídeo, comprueba el orden en el guion gráfico y ajusta los cortes en la línea de tiempo. Añade subtítulos o voz en off y exporta un MP4 desde el navegador.
+Mantén la mirada del bateador en primer plano durante **1,25 segundos**. Pasa a un plano general de **3,75 segundos** para el bateo. Conecta los nodos de texto, imagen y vídeo, o pide al agente que añada un plano, y ajusta los cortes en el editor de película. Añade subtítulos o voz en off y exporta un MP4 desde el navegador.
 
-![Nodos y línea de tiempo con los dos planos de Summer Swing](../assets/oss/video-canvas.webp)
+![Texto, fotograma clave y dos planos de vídeo de Summer Swing conectados en el lienzo de vídeo](../assets/oss/video-canvas.webp)
 
 ## Primeros pasos
 

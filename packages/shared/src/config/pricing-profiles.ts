@@ -45,6 +45,7 @@ export type PricingProfileId =
   | "video-veo"
   | "video-seedance"
   | "video-seedance-2-6"
+  | "video-seedance-2-6-flash"
   | Seedance25PricingProfileId
   | "video-seedance-2"
   | "video-seedance-2-fast"
@@ -460,6 +461,15 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       "720p": durationMicroUsdFromList(0.25272, SEEDANCE_2_5_DURATIONS),
       "1080p": durationMicroUsdFromList(0.62208, SEEDANCE_2_5_DURATIONS),
       "4k": durationMicroUsdFromList(1.01088, SEEDANCE_2_5_DURATIONS),
+    },
+  },
+  "video-seedance-2-6-flash": {
+    id: "video-seedance-2-6-flash",
+    baseMicroUsd: listUsd(0.10152),
+    resolutionDurationMicroUsdMatrix: {
+      "480p": durationMicroUsdFromList(0.04992, SEEDANCE_2_5_DURATIONS),
+      "720p": durationMicroUsdFromList(0.10152, SEEDANCE_2_5_DURATIONS),
+      "1080p": durationMicroUsdFromList(0.20408, SEEDANCE_2_5_DURATIONS),
     },
   },
   // APIMart Gold list prices checked 2026-11-17:

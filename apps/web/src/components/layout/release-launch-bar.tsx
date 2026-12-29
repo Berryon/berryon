@@ -1,5 +1,5 @@
 import { ArrowRight } from "@phosphor-icons/react";
-import { type ComponentType, useCallback, useEffect, useState } from "react";
+import { type ComponentType, useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { RELEASE_BAR_SLIDE_MS } from "@/components/layout/release-bar-rotation";
@@ -178,7 +178,7 @@ export function ReleaseLaunchBarView({
 }
 
 function useLaunchBarHeight(fixed: boolean, count: number) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!fixed) return;
     document.documentElement.style.setProperty("--launch-bar-height", count > 0 ? "40px" : "0px");
     return () => {

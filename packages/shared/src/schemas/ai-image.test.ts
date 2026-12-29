@@ -352,3 +352,40 @@ describe("animated GIF image generation", () => {
     );
   });
 });
+
+describe("Seedance 2.6 family public video requests", () => {
+  const request = {
+    model: "seedance-2.6-flash",
+    prompt: "A fox crosses a sunlit forest",
+    duration: 5,
+    aspectRatio: "16:9",
+  } as const;
+  const images = (count: number) =>
+    Array.from({ length: count }, (_, index) => `https://img.berryon.ai/ref-${index}.png`);
+
+  it.each([
+    ["seedance-2.6", 30],
+    ["seedance-2.6-flash", 10],
+  ] as const)("accepts %s with %i reference images and rejects one more", (model, limit) => {
+    const parse = (count: number) =>
+      marketingVideoGenerateSchema.safeParse({
+        ...request,
+        model,
+        videoInputMode: "reference",
+        referenceImages: images(count),
+      }).success;
+    expect(parse(limit)).toBe(true);
+    expect(parse(limit + 1)).toBe(false);
+  });
+
+  it("rejects reference clips and unsupported durations", () => {
+    for (const extra of [
+      { referenceVideos: ["https://img.berryon.ai/clip.mp4"] },
+      { referenceAudios: ["https://img.berryon.ai/voice.mp3"] },
+      { duration: 3 },
+      { duration: 31 },
+    ]) {
+      expect(marketingVideoGenerateSchema.safeParse({ ...request, ...extra }).success).toBe(false);
+    }
+  });
+});

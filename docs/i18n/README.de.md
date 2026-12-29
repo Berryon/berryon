@@ -29,9 +29,9 @@ Lege ein Foto des Kopfhörers auf die Leinwand. Lass den **Design-Agenten** drei
 
 **Summer Swing**　▶ [5-Sekunden-Film ansehen](https://berryon.ai/home-v2/studio/ball.mp4) · [Dein erstes Video erstellen](../node-flow/quickstart.md)
 
-Zeige **1,25 Sekunden** lang den Blick des Schlagmanns. Wechsle für den Schwung **3,75 Sekunden** in die Totale. Verbinde Text-, Bild- und Videoknoten, prüfe die Reihenfolge im Storyboard und schneide die Szenen auf der Zeitleiste. Ergänze Untertitel oder eine Tonspur und exportiere den Film im Browser als MP4.
+Zeige **1,25 Sekunden** lang den Blick des Schlagmanns. Wechsle für den Schwung **3,75 Sekunden** in die Totale. Verbinde Text-, Bild- und Videoknoten oder lass den Agenten eine Einstellung ergänzen und schneide die Szenen dann im Filmeditor. Ergänze Untertitel oder eine Tonspur und exportiere den Film im Browser als MP4.
 
-![Verbundene Knoten und beide Einstellungen von Summer Swing auf der Zeitleiste](../assets/oss/video-canvas.webp)
+![Textbeschreibung, Keyframe und zwei Videoeinstellungen von Summer Swing, auf der Video-Leinwand verbunden](../assets/oss/video-canvas.webp)
 
 ## Erste Schritte
 

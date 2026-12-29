@@ -53,6 +53,7 @@ export const VIDEO_MODEL_PRICING_MAP: Partial<Record<VideoModel, ModelPricingBin
   "kling-v3-pro": { profileId: "video-kling" },
   "seedance-v1.5-pro": { profileId: "video-seedance" },
   "seedance-2.6": { profileId: "video-seedance-2-6" },
+  "seedance-2.6-flash": { profileId: "video-seedance-2-6-flash" },
   "seedance-2.0": { profileId: "video-seedance-2" },
   ...SEEDANCE_2_5_PRICING_BINDINGS,
   "seedance-2.0-fast": { profileId: "video-seedance-2-fast" },

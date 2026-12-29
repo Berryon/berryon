@@ -972,4 +972,56 @@ describe("APIMart catalog video template", () => {
       image_urls: ["https://img.example/ref-1.png", "https://img.example/ref-2.png"],
     });
   });
+
+  it("maps Seedance 2.6 Flash text, one frame, two frames, and references to seedance-2-6-flash", () => {
+    const base = {
+      model: "seedance-2.6-flash",
+      prompt: "A fox crosses a sunlit forest",
+      duration: 8,
+      aspectRatio: "16:9",
+    } as const;
+    const body = {
+      model: "seedance-2-6-flash",
+      prompt: base.prompt,
+      duration: 8,
+      generate_audio: true,
+    };
+    for (const resolution of ["480p", "720p", "1080p"] as const) {
+      expect(buildApimartVideoGenerationBody({ ...base, resolution, audio: false })).toEqual({
+        ...body,
+        size: "16:9",
+        resolution,
+        generate_audio: false,
+      });
+    }
+
+    const startImageUrl = "https://img.example/start.png";
+    const endImageUrl = "https://img.example/end.png";
+    expect(buildApimartVideoGenerationBody(base, { startImageUrl })).toEqual({
+      ...body,
+      size: "adaptive",
+      resolution: "720p",
+      image_with_roles: [{ url: startImageUrl, role: "first_frame" }],
+    });
+    expect(buildApimartVideoGenerationBody(base, { startImageUrl, endImageUrl })).toEqual({
+      ...body,
+      size: "adaptive",
+      resolution: "720p",
+      image_with_roles: [
+        { url: startImageUrl, role: "first_frame" },
+        { url: endImageUrl, role: "last_frame" },
+      ],
+    });
+
+    const referenceImageUrls = Array.from(
+      { length: 10 },
+      (_, index) => `https://img.example/ref-${index}.png`,
+    );
+    expect(
+      buildApimartVideoGenerationBody(
+        { ...base, videoInputMode: "reference" },
+        { referenceImageUrls },
+      ),
+    ).toEqual({ ...body, size: "16:9", resolution: "720p", image_urls: referenceImageUrls });
+  });
 });
