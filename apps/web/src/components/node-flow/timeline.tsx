@@ -25,6 +25,7 @@ import {
   buildNodeFlowTimeline,
   type NodeFlowTimelinePlan,
   removeNodeFlowTimelineShot,
+  setNodeFlowTimelineCaptions,
   updateNodeFlowTimelineShot,
 } from "@/lib/node-flow-timeline";
 import { isEditableKeyboardTarget } from "@/lib/overlay-keyboard";
@@ -127,7 +128,7 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
     uploadMusicFile,
   } = useTimelineData(props);
   const [musicOpen, setMusicOpen] = useState(false);
-  const [subtitles, setSubtitles] = useState(true);
+  const subtitles = plan.captions !== false;
   const cut = useMemo(() => filmCut(plan), [plan]);
   const output = useMemo(() => (subtitles ? cut : filmCut(cut, false)), [cut, subtitles]);
   const { shots, totalSeconds } = cut;
@@ -399,7 +400,7 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
                 locked={locked}
                 commit={commit}
                 subtitles={subtitles}
-                onSubtitles={setSubtitles}
+                onSubtitles={(value) => commit((doc) => setNodeFlowTimelineCaptions(doc, value))}
                 musicSelected={musicSelected}
                 source={source}
                 voiceover={

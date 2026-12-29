@@ -6,8 +6,16 @@ import {
   type NodeFlowRunRecord,
   nodeFlowDocumentSchema,
 } from "../schemas/node-flow";
-import { type RequestFlowRunAction, requestFlowRunActionSchema } from "../schemas/node-flow-agent";
+import {
+  type RequestFilmAudioAction,
+  type RequestFlowRunAction,
+  requestFilmAudioActionSchema,
+  requestFlowRunActionSchema,
+} from "../schemas/node-flow-agent";
+import { type FlowAudioReceipt, isFlowAudio } from "./node-flow-audio";
+import { fitFilmToVoices } from "./node-flow-film";
 import type { NodeFlowGroupExecutionPlan } from "./node-flow-group-execution";
+import { getNodeFlowBaseline } from "./node-flow-group-execution";
 import { getNodeFlowRun, isNodeFlowRunActive } from "./node-flow-input";
 
 function hash(value: string): string {
@@ -36,19 +44,38 @@ export function getFlowAgentNodeRevision(node: NodeFlowNode): string {
   );
 }
 
+export function getFlowAgentFilmRevision(document: NodeFlowDocument): string {
+  const clips = document.nodes
+    .filter((node) => node.type === "video")
+    .map((node) => [node.id, node.media?.id ?? null]);
+  return hash(canonicalFlowValue([document.timeline ?? null, clips]));
+}
+
 export function flowProposalKey(action: Pick<RequestFlowRunAction, "runId" | "toolCallId">) {
   return `flow-agent:${action.runId}:${action.toolCallId}`;
 }
 export function flowRegenerationBaselines(doc: NodeFlowDocument, ids: readonly string[]) {
-  return Object.fromEntries(ids.map((id) => [id, getNodeFlowRun(doc, id)?.id ?? null]));
+  return Object.fromEntries(ids.map((id) => [id, getNodeFlowBaseline(doc, id)]));
 }
+
+export type FlowProposal = RequestFlowRunAction | RequestFilmAudioAction;
+export const flowProposalSchema = z.discriminatedUnion("_type", [
+  requestFlowRunActionSchema,
+  requestFilmAudioActionSchema,
+]);
+export function flowProposalNodeIds(input: { proposal?: FlowProposal; nodeIds?: string[] }) {
+  return input.proposal?._type === "request_flow_run" ? input.proposal.nodeIds : input.nodeIds;
+}
+
+export type FlowStepReceipt = NodeFlowRunRecord | FlowAudioReceipt;
 
 const money = z.number().int().nonnegative();
 export const approveFlowRunSchema = z.strictObject({
   projectId: z.uuid(),
   approvalId: z.uuid(),
   groupId: z.string().min(1).max(1024),
-  proposal: requestFlowRunActionSchema.optional(),
+  proposal: flowProposalSchema.optional(),
+  nodeIds: z.array(z.string().min(1).max(128)).min(1).max(50).optional(),
   baselines: z.record(z.string(), z.string().nullable()).optional(),
   revision: z.number().int().nonnegative(),
   seen: z.number().int().nonnegative(),
@@ -93,14 +120,14 @@ export interface FlowRunView {
     nodeId: string;
     phase: FlowStepPhase;
     attached: boolean;
-    receipt: NodeFlowRunRecord | null;
+    receipt: FlowStepReceipt | null;
     errorCode: string | null;
     charged: number | null;
     reserved: number;
   }[];
 }
 export interface FlowRunList {
-  proposal?: RequestFlowRunAction;
+  proposal?: FlowProposal;
   enabled: boolean;
   revision: number;
   runs: FlowRunView[];
@@ -179,9 +206,20 @@ export function flowStepMatches(base: NodeFlowDocument, live: NodeFlowDocument, 
   return same(nodeId);
 }
 
-export function attachFlowResults(doc: NodeFlowDocument, receipts: NodeFlowRunRecord[]) {
+export function attachFlowResults(doc: NodeFlowDocument, receipts: FlowStepReceipt[]) {
   let next = doc;
   for (const run of receipts) {
+    if (isFlowAudio(run)) {
+      next = {
+        ...next,
+        nodes: next.nodes.map((node) =>
+          node.id === run.nodeId && node.type === "audio" && run.media
+            ? { ...node, media: run.media }
+            : node,
+        ),
+      };
+      continue;
+    }
     const node = next.nodes.find((n) => n.id === run.nodeId);
     if (
       !node ||
@@ -227,5 +265,5 @@ export function attachFlowResults(doc: NodeFlowDocument, receipts: NodeFlowRunRe
     const parsed = nodeFlowDocumentSchema.safeParse({ ...next, nodes, runs });
     if (parsed.success) next = parsed.data;
   }
-  return next;
+  return receipts.some(isFlowAudio) ? fitFilmToVoices(next) : next;
 }

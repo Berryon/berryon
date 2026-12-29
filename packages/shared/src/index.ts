@@ -78,11 +78,14 @@ export * from "./schemas/moodboard";
 export * from "./schemas/node-flow";
 export * from "./schemas/node-flow-agent";
 export * from "./schemas/node-flow-ai";
+export * from "./schemas/node-flow-audio";
 export * from "./schemas/order";
 export const FLORENCE_OCR_ENDPOINT = "fal-ai/florence-2-large/ocr-with-region";
 
 export * from "./lib/flow-node-token";
 export * from "./lib/flow-runs";
+export * from "./lib/node-flow-audio";
+export * from "./lib/node-flow-film";
 export * from "./lib/node-flow-group-execution";
 export * from "./lib/node-flow-input";
 export * from "./lib/node-flow-references";

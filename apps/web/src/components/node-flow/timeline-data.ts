@@ -122,12 +122,7 @@ export function useTimelineData({
             musicName: null,
           });
         const node = doc.nodes.find((n) => n.type === "audio" && `node:${n.id}` === value);
-        return node?.media?.url
-          ? setNodeFlowTimelineAudio(doc, {
-              musicUrl: node.media.url,
-              musicName: node.title || t("timeline.untitledAudio"),
-            })
-          : doc;
+        return node?.media?.url ? setNodeFlowTimelineAudio(doc, { musicNodeId: node.id }) : doc;
       }),
     );
   };
@@ -158,9 +153,11 @@ export function useTimelineData({
       ? [{ id: `node:${node.nodeId}`, title: node.title || t("timeline.untitledAudio"), url }]
       : [];
   });
-  const current = audio.musicUrl
-    ? (tracks.find((item) => item.url === audio.musicUrl)?.id ?? null)
-    : audio.musicTrack;
+  const current = audio.musicNodeId
+    ? `node:${audio.musicNodeId}`
+    : audio.musicUrl
+      ? (tracks.find((item) => item.url === audio.musicUrl)?.id ?? null)
+      : audio.musicTrack;
   return {
     plan,
     beginChange,
