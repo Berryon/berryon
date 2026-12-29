@@ -8,7 +8,7 @@ import {
   VideoCameraIcon,
   WaveformIcon,
 } from "@phosphor-icons/react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   BarButton,
@@ -33,7 +33,7 @@ export interface NodeFlowToolbarProps {
   onToolChange: (tool: NodeFlowPointerTool) => void;
   onAdd: (type: NodeFlowAddType) => void;
   onUpload: () => void;
-  uploading: boolean;
+  above?: ReactNode;
   disabled: boolean;
   labelled: boolean;
   stacked: boolean;
@@ -71,6 +71,7 @@ export function NodeFlowToolbar(props: NodeFlowToolbarProps) {
       label={pointer("label")}
       hiddenOnPhone={props.hiddenOnPhone}
       raised={props.stacked}
+      above={props.above}
     >
       <SplitSegment
         active
@@ -116,7 +117,7 @@ export function NodeFlowToolbar(props: NodeFlowToolbarProps) {
         t("workbench.uploadShort"),
         t("workbench.upload"),
         UploadSimpleIcon,
-        props.uploading ? () => undefined : props.onUpload,
+        props.onUpload,
       )}
     </CanvasToolbarNav>
   );

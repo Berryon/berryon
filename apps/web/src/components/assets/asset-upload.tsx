@@ -21,7 +21,12 @@ import {
   selectRetryableUploadFailures,
 } from "@/lib/upload-failures";
 import { cn } from "@/lib/utils";
-import { type AssetUploadBatch, createAssetUploadGuard } from "./asset-upload-guard";
+import {
+  type AssetUploadBatch,
+  type AssetUploadProgress,
+  createAssetUploadGuard,
+} from "./asset-upload-guard";
+import { putAssetFile } from "./asset-upload-request";
 
 type UploadedAsset = {
   id: string;
@@ -38,7 +43,12 @@ interface UseAssetUploadOptions {
   scopeKey?: string | null;
   /** Upload into a team library instead of the caller's personal library. */
   teamId?: string;
-  onUploaded?: (asset: UploadedAsset, meta: { deduplicated: boolean }) => void | Promise<void>;
+  onUploaded?: (
+    asset: UploadedAsset,
+    meta: { deduplicated: boolean; file: File },
+  ) => void | Promise<void>;
+  queue?: boolean;
+  onSettled?: (file: File) => void;
   /** i18n fallback key used when a transport error has no server message. */
   fallbackErrorKey?: string;
 }
@@ -122,7 +132,7 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
   guard.sync(options?.scopeKey);
   const [uploadState, setUploadState] = useState<{
     batch: AssetUploadBatch;
-    progress: Readonly<{ completed: number; total: number }>;
+    progress: Readonly<AssetUploadProgress>;
   } | null>(null);
   const [uploadFailures, setUploadFailures] = useState(createEmptyUploadFailures);
   const retryAccept = useRef<string | undefined>(undefined);
@@ -133,17 +143,23 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
 
   const uploadFiles = useCallback(
     async (files: File[], batchAccept?: string) => {
-      const batch = guard.start(options?.scopeKey, files.length);
+      const items = files.map((file) => ({ file, accept: batchAccept }));
+      const running = options?.queue ? guard.append(options.scopeKey, items) : null;
+      if (running) {
+        setUploadState({ batch: running, progress: guard.progress(running) });
+        return;
+      }
+      const batch = guard.start(options?.scopeKey, items);
       if (!batch) return;
       retryAccept.current = batchAccept;
       const uploadApi = options?.scopeKey === undefined ? api : quietApi;
       let attemptedUpload = false;
-      setUploadState({ batch, progress: { completed: 0, total: batch.total } });
+      setUploadState({ batch, progress: guard.progress(batch) });
       // Every round starts clean; only this round's catch failures are retryable afterwards.
       setUploadFailures(clearUploadFailures());
       const failures: File[] = [];
       try {
-        for (const inputFile of files) {
+        for (const { file: inputFile, accept: itemAccept } of batch.items) {
           if (!guard.isCurrent(batch)) return;
           try {
             const image = await normalizeImageFile(inputFile);
@@ -155,7 +171,7 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
             // A replacement target may narrow the surface allowlist for this batch only.
             if (
               !fileMatchesAccept(file, options?.accept) ||
-              (batchAccept && !fileMatchesAccept(file, batchAccept))
+              (itemAccept && !fileMatchesAccept(file, itemAccept))
             ) {
               toast.error(`${file.name}: ${i18n.t("canvas:errors.uploadUnsupportedType")}`);
               continue;
@@ -204,10 +220,12 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
             const presignData = presignJson.data;
 
             if (!guard.isCurrent(batch)) return;
-            const uploadResponse = await fetch(presignData.uploadUrl, {
-              method: "PUT",
-              body: file,
-              headers: { "Content-Type": file.type },
+            const uploadResponse = await putAssetFile(presignData.uploadUrl, file, {
+              signal: batch.controller.signal,
+              onSent: (share) => {
+                const progress = guard.send(batch, share);
+                if (progress) setUploadState({ batch, progress });
+              },
             });
             if (!guard.isCurrent(batch)) return;
             if (!uploadResponse.ok) {
@@ -272,7 +290,7 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
               (confirmJson.data as { deduplicated?: unknown }).deduplicated === true;
             await options?.onUploaded?.(
               { ...confirmJson.data, width, height, duration },
-              { deduplicated },
+              { deduplicated, file: inputFile },
             );
             if (!guard.isCurrent(batch)) return;
             if (deduplicated) toast.info(i18n.t("nodeFlow:library.uploadDeduplicated"));
@@ -283,10 +301,13 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
             let error: { code?: string; message?: string } | undefined;
             if (err instanceof ApiError) error = err;
             else if (err instanceof Error && err.message !== "Failed to fetch") error = err;
-            toast.error(
-              uploadErrorMessage(error, options?.fallbackErrorKey ?? "canvas:errors.uploadFailed"),
+            const message = uploadErrorMessage(
+              error,
+              options?.fallbackErrorKey ?? "canvas:errors.uploadFailed",
             );
+            toast.error(options?.queue ? `${inputFile.name}: ${message}` : message);
           } finally {
+            options?.onSettled?.(inputFile);
             const progress = guard.complete(batch);
             if (progress) setUploadState({ batch, progress });
           }
@@ -307,6 +328,9 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
         if (guard.isCurrent(batch)) {
           guard.finish(batch);
           setUploadState(null);
+        } else if (batch.cancelled && attemptedUpload) {
+          qc.invalidateQueries({ queryKey: ["assets"] });
+          qc.invalidateQueries({ queryKey: ["asset-usage"] });
         }
       }
     },
@@ -314,13 +338,19 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
   );
 
   const handleFiles = useCallback(
-    async (files: FileList, batchAccept?: string) => uploadFiles(Array.from(files), batchAccept),
+    async (files: ArrayLike<File>, batchAccept?: string) =>
+      uploadFiles(Array.from(files), batchAccept),
     [uploadFiles],
   );
 
   const openFilePicker = useCallback(() => {
-    if (guard.canStart(options?.scopeKey)) inputRef.current?.click();
-  }, [guard, options?.scopeKey]);
+    if (guard.canStart(options?.scopeKey, options?.queue)) inputRef.current?.click();
+  }, [guard, options?.scopeKey, options?.queue]);
+
+  const cancelUpload = useCallback(() => {
+    guard.cancel();
+    setUploadState(null);
+  }, [guard]);
 
   const isUploading = uploadState !== null && guard.isCurrent(uploadState.batch);
   const uploadProgress = isUploading ? uploadState.progress : null;
@@ -337,6 +367,7 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
     accept: options?.accept,
     isUploading,
     uploadProgress,
+    cancelUpload,
     failedFiles,
     retryFailed,
   };

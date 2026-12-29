@@ -18,7 +18,8 @@ import {
   selectRetryableUploadFailures,
 } from "../../lib/upload-failures";
 import { fileMatchesAccept } from "./asset-upload";
-import { createAssetUploadGuard } from "./asset-upload-guard";
+import { type AssetUploadProgress, createAssetUploadGuard } from "./asset-upload-guard";
+import type { putAssetFile } from "./asset-upload-request";
 
 const source = readFileSync(new URL("./asset-upload.tsx", import.meta.url), "utf8");
 const hook = transformSync(
@@ -42,12 +43,15 @@ function deferred() {
 type Options = {
   scopeKey?: string | null;
   accept?: string;
+  queue?: boolean;
+  onSettled?: (file: File) => void;
   onUploaded?: (asset: { id: string; width: number; height: number }) => Promise<void>;
 };
 type UploadHook = {
   handleFiles: (files: FileList, batchAccept?: string) => Promise<void>;
   isUploading: boolean;
-  uploadProgress: Readonly<{ completed: number; total: number }> | null;
+  uploadProgress: Readonly<AssetUploadProgress> | null;
+  cancelUpload: () => void;
   openFilePicker: () => void;
   inputRef: { current: { click: () => void } | null };
 };
@@ -75,8 +79,8 @@ function harness(
   const errors: string[] = [];
   const transports: string[] = [];
   const globalErrors: string[] = [];
-  const progress: Array<{ completed: number; total: number } | null> = [];
-  const puts: RequestInit[] = [];
+  const progress: Array<AssetUploadProgress | null> = [];
+  const puts: ({ file: File } & Parameters<typeof putAssetFile>[2])[] = [];
   const confirmations: Array<Record<string, unknown>> = [];
   const infos: string[] = [];
   const states: unknown[] = [];
@@ -167,7 +171,7 @@ function harness(
         (value: unknown) => {
           states[index] = value;
           if (index === 1) {
-            const state = value as { progress: { completed: number; total: number } } | null;
+            const state = value as { progress: AssetUploadProgress } | null;
             progress.push(state ? { ...state.progress } : null);
           }
         },
@@ -195,8 +199,8 @@ function harness(
     MAX_ASSET_VIDEO_SIZE,
     api: client("api"),
     quietApi: client("quiet"),
-    fetch: (_url: string, init: RequestInit) => {
-      puts.push(init);
+    putAssetFile: (_url: string, file: File, init: Parameters<typeof putAssetFile>[2]) => {
+      puts.push({ file, ...init });
       return stage("put", { ok: true });
     },
     getAudioDuration: () => stage("audioMetadata", 1),
@@ -369,14 +373,13 @@ test("legacy uploads remain binary and progress counts failed files before conti
   assert.equal(progress.total, 2);
   h.release.resolve();
   await result;
-  assert.equal(h.puts[0].body, good);
-  assert.equal(h.puts[0].method, "PUT");
+  assert.equal(h.puts[0].file, good);
   assert.deepEqual(h.errors, ["Unsupported file"]);
   assert.deepEqual(h.successes, ["toast.uploaded"]);
   assert.deepEqual(h.progress, [
-    { completed: 0, total: 2 },
-    { completed: 1, total: 2 },
-    { completed: 2, total: 2 },
+    { completed: 0, total: 2, fraction: 0, fileName: "bad.png", processing: false },
+    { completed: 1, total: 2, fraction: 3 / 11, fileName: "image.png", processing: false },
+    { completed: 2, total: 2, fraction: 1, fileName: "image.png", processing: false },
     null,
   ]);
   assert.equal(h.render().uploadProgress, null);
@@ -395,7 +398,7 @@ test("video uploads keep metadata and callback dimensions in the existing pipeli
       },
     })
     .handleFiles(files(video));
-  assert.equal(h.puts[0].body, video);
+  assert.equal(h.puts[0].file, video);
   assert.equal(h.confirmations[0].duration, 5);
   assert.equal(received[0].width, 1280);
   assert.equal(received[0].height, 720);
@@ -405,13 +408,13 @@ test("video uploads keep metadata and callback dimensions in the existing pipeli
 test("a stale batch cannot finish or increment progress for the new scope's batch", () => {
   const guard = createAssetUploadGuard();
   guard.sync("alice");
-  const old = guard.start("alice", 2)!;
+  const old = guard.start("alice", [{ file: image() }, { file: image() }])!;
   guard.sync("bob");
-  const next = guard.start("bob", 1)!;
+  const next = guard.start("bob", [{ file: image() }])!;
   guard.finish(old);
   assert.equal(guard.complete(old), null);
   assert.equal(guard.isCurrent(next), true);
-  assert.deepEqual(guard.complete(next), { completed: 1, total: 1 });
+  assert.equal(guard.complete(next)?.completed, 1);
 });
 
 test("confirm deduplicated reuse keeps the asset callback and shows the info toast", async () => {
@@ -474,4 +477,83 @@ test("a batch cannot widen the surface's allowed types", async () => {
   await h.render({ accept: "image/*" }).handleFiles(files(mp3), "audio/*");
   assert.deepEqual(h.calls, ["normalize"]);
   assert.equal(h.errors.length, 1);
+});
+
+const named = (name: string) => new File([png], name, { type: "image/png" });
+
+test("a queueing upload reports bytes and takes more files with their own accept rule", async () => {
+  const h = harness("put");
+  const settled: string[] = [];
+  const upload = h.render({
+    scopeKey: "alice",
+    queue: true,
+    onSettled: (file) => settled.push(file.name),
+  });
+  const result = upload.handleFiles(files(named("a.png")));
+  await h.reached.promise;
+  h.puts[0].onSent(0.5);
+  assert.equal(h.render().uploadProgress?.fraction, 0.5);
+  await upload.handleFiles(files(named("b.png")), "image/*");
+  await upload.handleFiles(files(named("c.png")), "video/*");
+  assert.equal(h.render().uploadProgress?.total, 3);
+  h.puts[0].onSent(1);
+  assert.equal(h.render().uploadProgress?.processing, true);
+  h.release.resolve();
+  await result;
+  assert.deepEqual(settled, ["a.png", "b.png", "c.png"]);
+  assert.deepEqual(
+    h.puts.map(({ file }) => file.name),
+    ["a.png", "b.png"],
+  );
+  assert.deepEqual(h.errors, ["c.png: canvas:errors.uploadUnsupportedType"]);
+  assert.equal(h.render().isUploading, false);
+});
+
+test("one failed file is named and the rest still upload", async () => {
+  const h = harness(undefined, "bad.png");
+  await h
+    .render({ scopeKey: "alice", queue: true })
+    .handleFiles(files(named("a.png"), named("bad.png"), named("c.png")));
+  assert.deepEqual(h.errors, ["bad.png: Unsupported file"]);
+  assert.equal(h.confirmations.length, 2);
+});
+
+test("cancelling mid-file aborts it, keeps finished files and allows a new batch at once", async () => {
+  const h = harness("put");
+  const uploaded: string[] = [];
+  const options = {
+    scopeKey: "alice",
+    queue: true,
+    onUploaded: async (asset: { id: string }) => {
+      uploaded.push(asset.id);
+    },
+  };
+  const upload = h.render(options);
+  const result = upload.handleFiles(files(named("a.png"), named("b.png")));
+  await h.reached.promise;
+  upload.cancelUpload();
+  assert.equal(h.puts[0].signal.aborted, true);
+  assert.equal(h.render().uploadProgress, null);
+  await h.render().handleFiles(files(named("c.png")));
+  h.release.resolve();
+  await result;
+  assert.deepEqual(
+    h.puts.map(({ file }) => file.name),
+    ["a.png", "c.png"],
+  );
+  assert.deepEqual(uploaded, ["confirmed-asset"]);
+  assert.deepEqual(h.errors, []);
+  assert.equal(h.render().isUploading, false);
+});
+
+test("a scope change aborts the running request", async () => {
+  const h = harness("put");
+  const result = h.render({ scopeKey: "alice" }).handleFiles(files(image()));
+  await h.reached.promise;
+  assert.equal(h.puts[0].signal.aborted, false);
+  h.render({ scopeKey: "bob" });
+  assert.equal(h.puts[0].signal.aborted, true);
+  h.release.resolve();
+  await result;
+  assert.deepEqual(h.errors, []);
 });

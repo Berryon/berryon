@@ -15,10 +15,12 @@ const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 const originalFetch = globalThis.fetch;
 const originalImage = globalThis.Image;
+const originalRequest = globalThis.XMLHttpRequest;
 afterEach(cleanup);
 after(() => {
   globalThis.fetch = originalFetch;
   globalThis.Image = originalImage;
+  globalThis.XMLHttpRequest = originalRequest;
   dom.restore();
 });
 
@@ -35,6 +37,20 @@ test("a failed upload adds nothing and its retry adds one node with the uploaded
       queueMicrotask(() => this.onload());
     }
   } as never;
+  globalThis.XMLHttpRequest = class {
+    status = 200;
+    upload = {};
+    onload = () => {};
+    onloadend = () => {};
+    open() {}
+    setRequestHeader() {}
+    send() {
+      queueMicrotask(() => {
+        this.onload();
+        this.onloadend();
+      });
+    }
+  } as never;
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = input instanceof Request ? input.url : String(input);
     if (url.endsWith("/presign")) {
@@ -47,7 +63,6 @@ test("a failed upload adds nothing and its retry adds one node with the uploaded
         data: { uploadUrl: "https://storage.test/put", key: "k", uploadId: "u" },
       });
     }
-    if (url.includes("storage.test")) return new Response(null, { status: 200 });
     active--;
     return Response.json({
       success: true,

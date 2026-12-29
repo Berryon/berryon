@@ -16,41 +16,45 @@ interface UploadBatch {
   projectId: string;
   target: Pick<NodeFlowNode, "id" | "type" | "media" | "resultPreview"> | null;
   position: { x: number; y: number } | null;
-  cancelled: boolean;
 }
 
 /** Uploads may finish in the library after their original canvas context disappears. */
-export function createNodeFlowUploadBatch() {
-  let current: UploadBatch | null = null;
+export function createNodeFlowUploads() {
+  let batches: (UploadBatch & { files: Set<File> })[] = [];
+  const replacing = (nodeId: string) => batches.some(({ target }) => target?.id === nodeId);
+  const find = (file: File) => batches.find(({ files }) => files.has(file));
   return {
-    start(input: Omit<UploadBatch, "cancelled">) {
-      if (current) return null;
-      current = { ...input, target: structuredClone(input.target), cancelled: false };
-      return current;
+    start(input: UploadBatch, files: readonly File[]) {
+      if (input.target && replacing(input.target.id)) return null;
+      const batch = { ...input, target: structuredClone(input.target), files: new Set(files) };
+      batches.push(batch);
+      return batch;
     },
     sync(ownerId: string | null, projectId: string) {
-      if (current && (current.ownerId !== ownerId || current.projectId !== projectId))
-        current.cancelled = true;
-    },
-    current() {
-      return current;
-    },
-    canApply(locked: boolean, target?: NodeFlowNode) {
-      if (!current || current.cancelled || locked) return false;
-      if (!current.target) return true;
-      return (
-        target?.id === current.target.id &&
-        target.type === current.target.type &&
-        target.media?.id === current.target.media?.id &&
-        target.media?.url === current.target.media?.url &&
-        JSON.stringify(target.resultPreview) === JSON.stringify(current.target.resultPreview)
+      batches = batches.filter(
+        (batch) => batch.ownerId === ownerId && batch.projectId === projectId,
       );
     },
-    finish(batch: UploadBatch) {
-      if (current === batch) current = null;
+    find,
+    replacing,
+    canApply(file: File, locked: boolean, target?: NodeFlowNode) {
+      const batch = find(file);
+      if (!batch || locked) return false;
+      if (!batch.target) return true;
+      return (
+        target?.id === batch.target.id &&
+        target.type === batch.target.type &&
+        target.media?.id === batch.target.media?.id &&
+        target.media?.url === batch.target.media?.url &&
+        JSON.stringify(target.resultPreview) === JSON.stringify(batch.target.resultPreview)
+      );
+    },
+    settle(file: File) {
+      find(file)?.files.delete(file);
+      batches = batches.filter(({ files }) => files.size > 0);
     },
     cancel() {
-      if (current) current.cancelled = true;
+      batches = [];
     },
   };
 }
