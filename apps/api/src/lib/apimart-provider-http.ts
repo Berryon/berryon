@@ -34,6 +34,8 @@ export type ProviderFetchInit = {
 
 export type ProviderFetch = (url: string, init?: ProviderFetchInit) => Promise<Response>;
 
+const MIN_UPLOAD_BYTES_PER_MS = 16;
+
 let proxyDispatcher: EnvHttpProxyAgent | undefined;
 let proxyDispatcherInitialized = false;
 
@@ -90,12 +92,18 @@ function isAbortLike(error: unknown): boolean {
   return false;
 }
 
+function uploadAllowanceMs(body: ProviderFetchInit["body"]): number {
+  let bytes = 0;
+  if (typeof body === "string") bytes = body.length;
+  else for (const [, value] of body ?? []) bytes += typeof value === "string" ? 0 : value.size;
+  return bytes / MIN_UPLOAD_BYTES_PER_MS;
+}
+
 /**
- * Fetch with a per-request ceiling and an overall task deadline. The timer
- * only guards the headers; the body read is guarded by readTimedResponseBody /
- * readTimedResponseJson, which race the read and physically abort the stream
- * on timeout. A provider that sends headers and then stalls the body can
- * therefore never hold the worker forever.
+ * Fetch with a per-request ceiling and an overall task deadline. Inline media extends the ceiling
+ * so a self-hosted server on a slow uplink can finish sending it. The timer only guards the
+ * headers; readTimedResponseBody / readTimedResponseJson guard the body read and abort a stream
+ * that stalls after its headers.
  */
 export async function fetchWithTimeout(
   fetchFn: ProviderFetch,
@@ -110,7 +118,7 @@ export async function fetchWithTimeout(
 
   const controller = new AbortController();
   const requestDeadlineMs = Math.min(
-    Date.now() + Math.max(0, budget.requestTimeoutMs),
+    Date.now() + Math.max(0, budget.requestTimeoutMs) + uploadAllowanceMs(init.body),
     budget.deadlineMs,
   );
   const timeoutMs = Math.max(0, requestDeadlineMs - Date.now());

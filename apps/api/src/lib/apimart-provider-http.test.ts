@@ -113,6 +113,31 @@ describe("APIMart provider HTTP timeouts", () => {
     ).rejects.toThrow(ApimartTimeoutError);
   });
 
+  it("gives a large inline upload time to finish but keeps the task deadline", async () => {
+    const small = { ...budget(Date.now() + 60_000), requestTimeoutMs: 1 };
+    const send: ProviderFetch = (_url, init) =>
+      new Promise((resolve, reject) => {
+        const timer = setTimeout(() => resolve(new Response("{}")), 40);
+        init?.signal?.addEventListener("abort", () => {
+          clearTimeout(timer);
+          reject(new DOMException("aborted", "AbortError"));
+        });
+      });
+    const upload = { method: "POST", body: "a".repeat(16 * 1_000) };
+    await expect(fetchWithTimeout(send, "https://provider.example/x", {}, small)).rejects.toThrow(
+      ApimartTimeoutError,
+    );
+    await expect(
+      fetchWithTimeout(send, "https://provider.example/x", upload, small),
+    ).resolves.toBeDefined();
+    await expect(
+      fetchWithTimeout(send, "https://provider.example/x", upload, {
+        ...small,
+        deadlineMs: Date.now() + 5,
+      }),
+    ).rejects.toThrow(ApimartTimeoutError);
+  });
+
   it("parses a JSON body through the timed read", async () => {
     const fetchFn: ProviderFetch = async () =>
       new Response(JSON.stringify({ code: 200, data: [{ task_id: "t-1" }] }), {
