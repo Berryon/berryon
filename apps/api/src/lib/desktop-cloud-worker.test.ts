@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import { closeDatabase, db, initDatabase } from "../db";
 import { runMigrations } from "../db/migrate";
-import { aiImages, balanceLedger, desktopTaskRoutes, user } from "../db/schema";
+import { aiImages, balanceLedger, desktopTaskRoutes, generationTasks, user } from "../db/schema";
 import { getDefaultAIService } from "../middleware/services";
 import { startWorker } from "../worker";
 import { setDesktopCloudSession } from "./desktop-cloud-session";
@@ -232,7 +232,12 @@ it("replays a lost reply once with the same payer, then recovers from the stored
     expect((await repo.getTaskById(cancelled.id))?.status).toBe("cancelled");
     state = "succeeded";
     expired = true;
-    await submit();
+    const paid = await submit();
+    expect(await run()).toMatchObject({ status: "retryable" });
+    await db
+      .update(generationTasks)
+      .set({ createdAt: new Date(Date.now() - 61 * 60_000) })
+      .where(eq(generationTasks.id, paid.id));
     expect(await run()).toMatchObject({ status: "failed", errorCode: "CLOUD_OUTPUT_EXPIRED" });
     for (const code of ["PRICE_CHANGED", "INSUFFICIENT_BALANCE"]) {
       error = code;

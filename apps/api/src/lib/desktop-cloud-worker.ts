@@ -88,6 +88,7 @@ async function stage(
     JSON.stringify(body, (_k, v) => (typeof v === "string" ? (urls.get(v) ?? v) : v)),
   ) as typeof body;
 }
+const MISSING_OUTPUT_RETRY_MS = 60 * 60_000;
 const extensions = new Map([
   ["image/jpeg", "jpg"],
   ["image/gif", "gif"],
@@ -116,8 +117,10 @@ async function download(
     credentials: "omit",
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
-  if ([403, 404, 410].includes(response.status))
-    throw new DesktopCloudError("CLOUD_OUTPUT_EXPIRED", 422);
+  if ([403, 404, 410].includes(response.status)) {
+    const retry = Date.now() - task.createdAt.getTime() < MISSING_OUTPUT_RETRY_MS;
+    throw new DesktopCloudError("CLOUD_OUTPUT_EXPIRED", 422, retry);
+  }
   if (!response.ok || !response.body) throw new DesktopCloudError("CLOUD_UNREACHABLE", 503, true);
   const mimeType = output.mimeType ?? response.headers.get("content-type")?.split(";")[0] ?? "";
   const ext = extensions.get(mimeType);
