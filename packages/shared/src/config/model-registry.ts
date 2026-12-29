@@ -16,6 +16,7 @@ import {
   MUSE_VIDEO_2_PROMPT_MAX_LENGTH,
   MUSE_VIDEO_2_RESOLUTION,
 } from "../lib/muse-video-2";
+import { PIXVERSE_DURATIONS, PIXVERSE_RATIOS, PIXVERSE_RESOLUTIONS } from "../lib/pixverse-v7";
 import type {
   AspectRatio,
   ImageSize,
@@ -74,6 +75,7 @@ export interface VideoModelConfig {
   provider: AIProvider;
   supportedDurations: number[];
   supportedAspectRatios: VideoAspectRatio[];
+  referenceModeAspectRatios?: VideoAspectRatio[];
   /** Optional aspect ratios specific to first/last-frame mode (e.g. MAGI-2 drops 21:9 and adds auto). */
   imageModeAspectRatios?: VideoAspectRatio[];
   supportedResolutions?: VideoResolution[];
@@ -559,6 +561,21 @@ export const VIDEO_MODEL_REGISTRY: Record<BuiltInVideoModel, VideoModelConfig> =
     maxReferenceImages: 30,
     publicMaxReferenceImages: 30,
   },
+  "pixverse-v7": {
+    id: "pixverse-v7",
+    name: "PixVerse V7",
+    provider: "apimart",
+    supportedDurations: PIXVERSE_DURATIONS,
+    defaultDuration: 5,
+    supportedAspectRatios: [...PIXVERSE_RATIOS],
+    referenceModeAspectRatios: ["auto", ...PIXVERSE_RATIOS],
+    supportedResolutions: [...PIXVERSE_RESOLUTIONS],
+    supportsFirstFrame: true,
+    supportsAudio: true,
+    maxReferenceImages: 30,
+    publicMaxReferenceImages: 30,
+    promptMaxLength: 20000,
+  },
   "seedance-2.6-flash": {
     id: "seedance-2.6-flash",
     name: "Seedance 2.6 Flash",
@@ -741,9 +758,14 @@ export function resolvePublicVideoMaxReferenceImages(
 
 /** Valid aspect ratios for the given video model and public input mode. */
 export function resolveVideoAspectRatiosForMode(
-  model: Pick<VideoModelConfig, "supportedAspectRatios" | "imageModeAspectRatios">,
+  model: Pick<
+    VideoModelConfig,
+    "supportedAspectRatios" | "imageModeAspectRatios" | "referenceModeAspectRatios"
+  >,
   mode: PublicVideoInputTab,
 ): VideoAspectRatio[] {
+  if (mode === "reference" && model.referenceModeAspectRatios?.length)
+    return model.referenceModeAspectRatios;
   if (mode === "image" && model.imageModeAspectRatios?.length) {
     return model.imageModeAspectRatios;
   }

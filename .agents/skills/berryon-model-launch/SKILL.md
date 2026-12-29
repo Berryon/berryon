@@ -74,8 +74,10 @@ Design and Flow:
 
 ## 9. Land both repositories
 
-- [ ] Merge the shared half upstream first: schemas, registry, pricing, API adapter, icons, copy and campaign.
-- [ ] Add the Cloud half to the sync pull request: runtime adapter, landing page, changelog, and the audit inventory, examples, baseline and parity in the `billing-audit` scripts. The sync checks fail when one of these is missing.
+- [ ] Merge the shared half upstream first: schemas, registry, pricing, API adapter, icons, Studio entry, copy and campaign.
+- [ ] Prepare the Cloud half: runtime adapter, landing page, changelog, and the audit inventory, examples, baseline and parity in the `billing-audit` scripts. The sync checks fail when one of these is missing.
+- [ ] Repeat the route in the Cloud copies of `marketing-routes.ts` and its test, and add the page to the curated models in `navigation.ts`. The sync skips these files.
+- [ ] Put the sync and the Cloud half in one pull request from its own branch. Create the sync commits with the `sync-upstream.mjs` script. The automatic sync overwrites its own branch, so do not add commits there.
 - [ ] Publish only after the sync merges, then run one real generation in each workspace where paid runs are authorized. Compare the supplier charge with the quote.
 
 ## 10. Verify and hand off

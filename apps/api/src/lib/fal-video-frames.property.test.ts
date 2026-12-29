@@ -60,6 +60,12 @@ it("preserves order and count in explicit reference mode", () => {
           videoInputMode: "reference",
         });
         expect(request.endpoint).toBe(FAL_VIDEO_R2V_MAP[model]);
+        if (model === "pixverse-v7") {
+          expect(request.input.image_references).toEqual(
+            referenceImageUrls.map((image_url, i) => ({ image_url, ref_name: `Image${i + 1}` })),
+          );
+          return;
+        }
         const key =
           model === "happy-horse" || model.startsWith("seedance-")
             ? "image_urls"

@@ -408,8 +408,16 @@ export function useGenerationHandlers({
       if (useAIStore.getState().projectId !== projectId) return false;
       setPrompt("");
 
+      const submittedRatio = clampCanvasVideoAspectRatio({
+        modelId: currentVideoModel.id,
+        videoInputMode: videoInputMode,
+        referenceCount: limitedReferenceImages.length,
+        aspectRatio: videoAspectRatio,
+      });
+      const storedRatio =
+        currentVideoModel.id === "pixverse-v7" ? submittedRatio : videoAspectRatio;
       const { width: placeholderWidth, height: placeholderHeight } =
-        getVideoPlaceholderDimensions(videoAspectRatio);
+        getVideoPlaceholderDimensions(storedRatio);
       const anchorShapeIds = getSelectedImageIds(selection);
       const reusableDraft =
         selection.type === "single-placeholder" && selection.mediaType === "video"
@@ -438,12 +446,7 @@ export function useGenerationHandlers({
           projectId: projectId ?? "",
           prompt: enhancePrompt(currentPrompt),
           model: currentVideoModel.id,
-          aspectRatio: clampCanvasVideoAspectRatio({
-            modelId: currentVideoModel.id,
-            videoInputMode: videoInputMode,
-            referenceCount: limitedReferenceImages.length,
-            aspectRatio: videoAspectRatio,
-          }),
+          aspectRatio: submittedRatio,
           duration: videoDuration,
           ...canvasVideoInputs(videoInputMode, limitedReferenceImages),
           moodboardId: activeMoodboardId || undefined,
@@ -459,7 +462,7 @@ export function useGenerationHandlers({
       if (draftStillExists) {
         shapeId = draftStillExists.id;
         resizePlaceholderShape(editor, draftStillExists.id, {
-          aspectRatio: videoAspectRatio,
+          aspectRatio: storedRatio,
           mediaType: "video",
         });
         const draftMeta = draftStillExists.meta as ImageMeta | undefined;
@@ -474,7 +477,7 @@ export function useGenerationHandlers({
               prompt: currentPrompt,
               modelId: currentVideoModel.id,
               modelName: currentVideoModel.name,
-              aspectRatio: videoAspectRatio,
+              aspectRatio: storedRatio,
               imageSize: "1K",
               duration: videoDuration,
               resolution: requestResolution,
@@ -494,7 +497,7 @@ export function useGenerationHandlers({
         shapeId = createPlaceholderShape(editor, {
           taskId: task.id,
           outputIndex: 0,
-          aspectRatio: videoAspectRatio,
+          aspectRatio: storedRatio,
           modelId: currentVideoModel.id,
           modelName: currentVideoModel.name,
           prompt: currentPrompt,

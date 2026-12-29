@@ -60,6 +60,8 @@ export function buildVideoDescription(): string {
         if (isCatalogVideoModelId(model.id)) {
           return `${model.id}: durations ${model.supportedDurations.join("/")} seconds; name ${model.name}; text-to-video only; aspect ratios ${model.supportedAspectRatios.join(", ")}; resolutions ${model.supportedResolutions?.join(", ") ?? "720p"}; max ${model.maxReferenceImages ?? 0} reference images; native audio toggle.`;
         }
+        if (model.id === "pixverse-v7")
+          return `${model.id}: durations ${model.supportedDurations.join("/")} seconds; aspect ratios ${model.supportedAspectRatios.join(", ")}; auto only for references; resolutions 480p, 720p, 1080p, 2k; audio toggle; first frame or up to 30 reference images (@Image1, @Image2). No last frame or reference clips.`;
         return model.id === MAGI_2_MODEL_ID
           ? `${model.id}: durations ${model.supportedDurations.join("/")} seconds; text and reference aspect ratios 16:9, 9:16, 1:1, 4:3, 3:4, 21:9; image-to-video uses auto or those ratios except 21:9; 1080p only; max 10 reference images, 5 reference videos, and 5 reference audio clips; audio can be turned off at the same price. Do not offer video editing, extension, or intermediate keyframes.`
           : isHappyWanModel(model.id)

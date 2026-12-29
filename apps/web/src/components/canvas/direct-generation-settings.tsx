@@ -106,6 +106,7 @@ export function DirectGenerationSettings({
     ? clampVideoParamsForModel(directVideoModel, {
         videoAspectRatio: directVideoAspectRatio,
         videoInputMode: directVideoInputMode,
+        referenceCount,
         videoDuration: directVideoDuration,
         videoResolution: directVideoResolution,
       })
@@ -293,7 +294,7 @@ export function DirectGenerationSettings({
                 setVideoResolution: (resolution: VideoResolution) =>
                   setDirectVideoResolution(resolution, projectId),
                 videoInputMode:
-                  directVideoInputMode === undefined
+                  directVideoInputMode === undefined && directVideoModel.id !== "pixverse-v7"
                     ? undefined
                     : clampedDirectVideo.videoInputMode,
                 referenceCount,

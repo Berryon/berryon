@@ -234,11 +234,25 @@ export const VIDEO_MODEL_META: Record<StudioBuiltInVideoModel, StudioVideoModelM
     defaultResolution: "480p",
     defaultRatio: "9:16",
   },
+  "pixverse-v7": {
+    shortName: "PixVerse V7",
+    accent: "sky",
+    group: "motion",
+    order: 4,
+    badge: { en: "Up to 2K", "zh-CN": "最高 2K" },
+    tagline: {
+      en: "3–45s · First frame or up to 30 reference images · Optional audio",
+      "zh-CN": "3–45 秒 · 支持首帧或最多 30 张参考图 · 音频可选",
+    },
+    defaultDuration: 5,
+    defaultResolution: "720p",
+    defaultRatio: "9:16",
+  },
   "magi-2": {
     shortName: "MAGI-2",
     accent: "mint",
     group: "recommended",
-    order: 4,
+    order: 5,
     badge: { en: "1080p Audio", "zh-CN": "1080p 原声" },
     tagline: {
       en: "1080p native audio commercials, start/end frames & video/audio refs",
@@ -252,7 +266,7 @@ export const VIDEO_MODEL_META: Record<StudioBuiltInVideoModel, StudioVideoModelM
     shortName: "Seedance 2.6",
     accent: "gold",
     group: "cinematic",
-    order: 5,
+    order: 6,
     badge: { en: "Flagship 4K", "zh-CN": "旗舰 4K" },
     tagline: {
       en: "Flagship lighting & motion up to 4K with start/end frames",
@@ -266,7 +280,7 @@ export const VIDEO_MODEL_META: Record<StudioBuiltInVideoModel, StudioVideoModelM
     shortName: "Kling 4.5",
     accent: "sky",
     group: "cinematic",
-    order: 6,
+    order: 7,
     badge: { en: "3–45s Audio", "zh-CN": "长镜头原声" },
     tagline: {
       en: "3–45s continuous shots with native audio & start/end frames",
@@ -281,7 +295,7 @@ export const VIDEO_MODEL_META: Record<StudioBuiltInVideoModel, StudioVideoModelM
     shortName: "Seedance 2.6 Flash",
     accent: "sky",
     group: "fast",
-    order: 7,
+    order: 8,
     badge: { en: "2.6 for Less", "zh-CN": "2.6 低价版" },
     tagline: {
       en: "Lower-cost Seedance 2.6 with 480p–1080p, start/end frames & 10 refs",
@@ -295,7 +309,7 @@ export const VIDEO_MODEL_META: Record<StudioBuiltInVideoModel, StudioVideoModelM
     shortName: "Seedance Fast",
     accent: "sky",
     group: "fast",
-    order: 8,
+    order: 9,
     badge: { en: "Low Cost", "zh-CN": "极速低价" },
     tagline: {
       en: "Low-cost smooth camera motion & start/end frame animation",
@@ -309,7 +323,7 @@ export const VIDEO_MODEL_META: Record<StudioBuiltInVideoModel, StudioVideoModelM
     shortName: "Seedance 2.5 Flash",
     accent: "sky",
     group: "fast",
-    order: 9,
+    order: 10,
     badge: { en: "Flash", "zh-CN": "疾速成片" },
     tagline: {
       en: "Fast Seedance 2.5 generation with audio toggle",
@@ -323,7 +337,7 @@ export const VIDEO_MODEL_META: Record<StudioBuiltInVideoModel, StudioVideoModelM
     shortName: "Seedance 2.5",
     accent: "gold",
     group: "cinematic",
-    order: 10,
+    order: 11,
     badge: { en: "Cinema", "zh-CN": "电影运镜" },
     tagline: {
       en: "Rich cinema lighting and dynamic subject consistency",
@@ -337,7 +351,7 @@ export const VIDEO_MODEL_META: Record<StudioBuiltInVideoModel, StudioVideoModelM
     shortName: "Seedance 2.0",
     accent: "gold",
     group: "cinematic",
-    order: 11,
+    order: 12,
     badge: { en: "1080p", "zh-CN": "1080p 均衡" },
     tagline: {
       en: "Balanced 480p–1080p generation with start/end frames",
@@ -351,7 +365,7 @@ export const VIDEO_MODEL_META: Record<StudioBuiltInVideoModel, StudioVideoModelM
     shortName: "MiniMax H3",
     accent: "mint",
     group: "cinematic",
-    order: 12,
+    order: 13,
     badge: { en: "2K Sharp", "zh-CN": "2K 超清" },
     tagline: {
       en: "768p / 2K crisp video with start/end frames & references",
@@ -365,7 +379,7 @@ export const VIDEO_MODEL_META: Record<StudioBuiltInVideoModel, StudioVideoModelM
     shortName: "Veo 3.1 Fast",
     accent: "sky",
     group: "fast",
-    order: 13,
+    order: 14,
     badge: { en: "Google Veo", "zh-CN": "Veo 极速" },
     tagline: {
       en: "Fast Google Veo 3.1 text-to-video in 16:9 & 9:16",
@@ -378,7 +392,7 @@ export const VIDEO_MODEL_META: Record<StudioBuiltInVideoModel, StudioVideoModelM
     shortName: "Veo 3.1",
     accent: "sky",
     group: "cinematic",
-    order: 14,
+    order: 15,
     badge: { en: "Google Veo", "zh-CN": "Veo 旗舰" },
     tagline: {
       en: "Full Google Veo 3.1 realism for commercial shots",
@@ -391,7 +405,7 @@ export const VIDEO_MODEL_META: Record<StudioBuiltInVideoModel, StudioVideoModelM
     shortName: "Grok Video 1.5",
     accent: "peach",
     group: "motion",
-    order: 15,
+    order: 16,
     badge: { en: "1–15s", "zh-CN": "1–15s 灵活" },
     tagline: {
       en: "1–15s flexible clips with 480p/720p/1080p & 3:2/2:3 ratios",
@@ -405,7 +419,7 @@ export const VIDEO_MODEL_META: Record<StudioBuiltInVideoModel, StudioVideoModelM
     shortName: "Kling 3.0 Pro",
     accent: "violet",
     group: "cinematic",
-    order: 16,
+    order: 17,
     badge: { en: "Classic Pro", "zh-CN": "经典专业" },
     tagline: {
       en: "3–15s reliable camera motion and character control",
@@ -418,7 +432,7 @@ export const VIDEO_MODEL_META: Record<StudioBuiltInVideoModel, StudioVideoModelM
     shortName: "Happy Horse",
     accent: "peach",
     group: "motion",
-    order: 17,
+    order: 18,
     badge: { en: "720p/1080p", "zh-CN": "流畅动作" },
     tagline: {
       en: "3–15s smooth action scenes with reference images",
@@ -432,7 +446,7 @@ export const VIDEO_MODEL_META: Record<StudioBuiltInVideoModel, StudioVideoModelM
     shortName: "SeedDance 1.5",
     accent: "sky",
     group: "fast",
-    order: 18,
+    order: 19,
     badge: { en: "Legacy", "zh-CN": "经典版" },
     tagline: {
       en: "4–12s classic SeedDance generation with audio toggle",
@@ -895,7 +909,7 @@ export function usesFrameDrivenVideoAspectRatio(
   return (
     composerMode === "frames" &&
     hasStartFrame &&
-    ["kling-v4.5-preview", "seedance-2.6", "seedance-2.6-flash"].includes(model.id)
+    ["kling-v4.5-preview", "seedance-2.6", "seedance-2.6-flash", "pixverse-v7"].includes(model.id)
   );
 }
 
@@ -1105,7 +1119,15 @@ export function resolveStudioVideoRatios(
   model: StudioVideoModelSpec,
   composerMode: StudioVideoComposerMode,
   hasFrames: boolean,
+  hasReferenceImages: boolean,
 ): readonly VideoAspectRatio[] {
+  if (
+    composerMode === "reference" &&
+    hasReferenceImages &&
+    model.config.referenceModeAspectRatios?.length
+  ) {
+    return model.config.referenceModeAspectRatios;
+  }
   if (model.id === MAGI_2_MODEL_ID) {
     return magi2AspectRatios(composerMode === "frames" && hasFrames ? "image" : "text");
   }
@@ -1401,6 +1423,17 @@ export function buildStudioVideoPayload(input: {
   }
 
   let aspectRatio = input.aspectRatio;
+  if (
+    input.model.config.referenceModeAspectRatios &&
+    !resolveStudioVideoRatios(
+      input.model,
+      input.composerMode,
+      useFrames,
+      Boolean(referenceImages?.length),
+    ).includes(aspectRatio)
+  ) {
+    aspectRatio = input.model.defaultRatio;
+  }
   if (input.model.id === MAGI_2_MODEL_ID) {
     aspectRatio = clampMagi2AspectRatio({
       mode: useFrames ? "image" : "text",

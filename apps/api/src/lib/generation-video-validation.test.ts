@@ -33,7 +33,7 @@ import { resolveAgentVideoModel } from "../routes/agent/generation-model-prefere
 import { buildVideoDescription } from "../routes/agent/tool-registry-models";
 import { buildAgentTools } from "../routes/agent/tools";
 import generateRoute from "../routes/ai-images/generate";
-import videoRoute from "../routes/ai-images/video";
+import videoRoute, { prepareFlowVideoGeneration } from "../routes/ai-images/video";
 import { MockAIService } from "../test/mocks";
 import { compileGenerationContext } from "./generation-context-compiler";
 import {
@@ -1443,3 +1443,39 @@ describe("catalog video model runtime contract", () => {
     );
   });
 });
+
+it("validates PixVerse auto before task creation even when the request bypasses the public schema", () => {
+  const input = { model: "pixverse-v7", prompt: "go", aspectRatio: "auto", duration: 5 } as const;
+  expect(() => assertVideoGenerationParameters(input)).toThrow(/auto/);
+  expect(() =>
+    assertVideoGenerationParameters({
+      ...input,
+      videoInputMode: "reference",
+      referenceImages: ["https://example.com/a.png"],
+    }),
+  ).not.toThrow();
+});
+
+it.each(["pixverse-v7", "seedance-2.6"] as const)(
+  "keeps moodboard images out of %s first frames",
+  (model) => {
+    const referenceImages = ["https://example.com/frame.png"];
+    const prepare = prepareFlowVideoGeneration({
+      projectId: "00000000-0000-4000-8000-000000000001",
+      model,
+      prompt: "go",
+      aspectRatio: "16:9",
+      duration: 5,
+      videoInputMode: "first-frame",
+      referenceImages,
+    });
+    expect(
+      prepare({
+        id: "board",
+        name: "Board",
+        styleSummary: "soft",
+        referenceImages: ["https://example.com/extra.png"],
+      }).request.referenceImages,
+    ).toEqual(referenceImages);
+  },
+);

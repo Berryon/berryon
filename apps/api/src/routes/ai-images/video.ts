@@ -63,7 +63,10 @@ export function prepareFlowVideoGeneration(data: GenerateVideo) {
     );
   }
 
-  const usesFrames = videoInputMode === "start-end" || Boolean(startImage || endImage);
+  const usesFrames =
+    videoInputMode === "first-frame" ||
+    videoInputMode === "start-end" ||
+    Boolean(startImage || endImage);
   assertVideoGenerationParameters(data, undefined, { skipPauseCheck: true });
   return (moodboardContext: MoodboardContext | null) => {
     const compiled = compileGenerationContext({

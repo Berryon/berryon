@@ -29,7 +29,9 @@ import {
   NANO_BANANA_3_MODEL_ID,
   nanoBanana3MaxImagesForSize,
   resolveImageOutputCount,
+  resolveVideoAspectRatiosForMode,
   resolveVideoDuration,
+  VIDEO_MODEL_REGISTRY,
   validateGifAnimationBudget,
   validateGifFrameDimensions,
   validateGptImage2Dimensions,
@@ -136,6 +138,7 @@ export interface ImageParamsWish {
 }
 
 export interface VideoParamsWish {
+  referenceCount?: number;
   videoAspectRatio?: VideoAspectRatio;
   videoInputMode?: VideoInputMode;
   videoDuration?: number;
@@ -374,10 +377,19 @@ export function clampVideoParamsForModel(
   videoResolution: VideoResolution | undefined;
   videoInputMode: VideoInputMode;
 } {
+  const hasReferences = (wish.referenceCount ?? 0) > 0;
+  const videoInputMode = clampVideoInputModeForModel(
+    model,
+    wish.videoInputMode ?? (model.id === "pixverse-v7" && hasReferences ? "reference" : undefined),
+  );
+  const ratios = resolveVideoAspectRatiosForMode(
+    model,
+    videoInputMode === "reference" && hasReferences ? "reference" : "text",
+  );
   const videoAspectRatio =
-    wish.videoAspectRatio && model.supportedAspectRatios.includes(wish.videoAspectRatio)
+    wish.videoAspectRatio && ratios.includes(wish.videoAspectRatio)
       ? wish.videoAspectRatio
-      : (model.supportedAspectRatios[0] as VideoAspectRatio);
+      : model.supportedAspectRatios[0];
 
   const videoDuration = resolveVideoDuration(model, wish.videoDuration);
 
@@ -400,8 +412,6 @@ export function clampVideoParamsForModel(
     }
   }
 
-  const videoInputMode = clampVideoInputModeForModel(model, wish.videoInputMode);
-
   return { videoAspectRatio, videoDuration, videoResolution, videoInputMode };
 }
 
@@ -411,6 +421,13 @@ export function clampCanvasVideoAspectRatio(input: {
   referenceCount: number;
   aspectRatio: VideoAspectRatio;
 }): VideoAspectRatio {
+  if (input.modelId === "pixverse-v7") {
+    const ratios = resolveVideoAspectRatiosForMode(
+      VIDEO_MODEL_REGISTRY[input.modelId],
+      input.videoInputMode === "reference" && input.referenceCount > 0 ? "reference" : "text",
+    );
+    return ratios.includes(input.aspectRatio) ? input.aspectRatio : "16:9";
+  }
   if (input.modelId !== MAGI_2_MODEL_ID) return input.aspectRatio;
   return clampMagi2AspectRatio({
     mode: magi2CanvasMode({

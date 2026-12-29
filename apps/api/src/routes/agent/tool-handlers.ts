@@ -586,7 +586,21 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
         { modelId: model },
       );
     }
-    const supportedAspectRatios = modelConfig.supportedAspectRatios;
+    const imageCount = selectedReferences.images.length;
+    const videoInputMode =
+      tool.input.videoInputMode === "first-frame"
+        ? "first-frame"
+        : model !== "pixverse-v7"
+          ? undefined
+          : tool.input.videoInputMode === "reference" || imageCount > 1
+            ? "reference"
+            : imageCount === 1
+              ? "first-frame"
+              : undefined;
+    const supportedAspectRatios =
+      videoInputMode === "reference" && imageCount > 0
+        ? (modelConfig.referenceModeAspectRatios ?? modelConfig.supportedAspectRatios)
+        : modelConfig.supportedAspectRatios;
     const defaultAspectRatio = supportedAspectRatios.includes("16:9")
       ? "16:9"
       : supportedAspectRatios[0];
@@ -678,6 +692,7 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
       brandContext: ctx.brandContext,
       moodboardContext: ctx.moodboardContext,
       referenceLimit: maxReferenceImages,
+      firstFrame: videoInputMode === "first-frame",
     });
 
     await verifyImageEditBeforeSubmit(tool, ctx);
@@ -695,6 +710,7 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
           aspectRatio,
           model,
           duration,
+          ...(videoInputMode && { videoInputMode }),
           referenceImages: compiled.referenceImages,
           ...(resolution === undefined ? {} : { resolution }),
           ...(audio === undefined ? {} : { audio }),

@@ -23,6 +23,7 @@ export const STATIC_MARKETING_PATHS = [
   "/sketch-to-image",
   "/grok-imagine-video",
   "/seedance-2-6",
+  "/pixverse-v7",
   "/seedance-2-6-flash",
   "/seedance-2-5-flash",
   "/seedance-2-5-flash-vs-2-5",

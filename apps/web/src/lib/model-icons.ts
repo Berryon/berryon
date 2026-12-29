@@ -14,6 +14,7 @@ import Midjourney from "@lobehub/icons/es/Midjourney";
 import Minimax from "@lobehub/icons/es/Minimax";
 import NanoBanana from "@lobehub/icons/es/NanoBanana";
 import OpenAI from "@lobehub/icons/es/OpenAI";
+import PixVerse from "@lobehub/icons/es/PixVerse";
 import Volcengine from "@lobehub/icons/es/Volcengine";
 import {
   type AIModel,
@@ -97,6 +98,7 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "kling-v4-image": { Mono: Kling, Color: Kling.Color },
   "seedance-v1.5-pro": { Mono: Volcengine, Color: Volcengine.Color },
   "seedance-2.6": { Mono: Volcengine, Color: Volcengine.Color },
+  "pixverse-v7": { Mono: PixVerse, Color: PixVerse.Color },
   "seedance-2.6-flash": { Mono: Volcengine, Color: Volcengine.Color },
   "seedance-2.5": { Mono: Volcengine, Color: Volcengine.Color },
   "seedance-2-5-flash": { Mono: Volcengine, Color: Volcengine.Color },

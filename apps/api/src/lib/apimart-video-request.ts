@@ -5,6 +5,7 @@ import {
   buildHappyWanApimartBody,
   buildMagi2ApimartBody,
   buildMuseVideo2ApimartBody,
+  buildPixVerseApimartBody,
   isCatalogVideoModelId,
   isHappyWanModel,
   MAGI_2_MODEL_ID,
@@ -80,6 +81,7 @@ const APIMART_VIDEO_MODEL_CONFIGS: Record<BuiltInVideoModel, ApimartVideoModelCo
     defaultDuration: 5,
     useImageWithRoles: true,
   },
+  "pixverse-v7": { model: "pixverse-v7", aspectRatioField: "aspect_ratio" },
   "seedance-2.6-flash": {
     model: "seedance-2-6-flash",
     aspectRatioField: "size",
@@ -171,6 +173,7 @@ export interface ApimartVideoGenerationBody {
   audio?: boolean;
   generate_audio?: boolean;
   generation_type?: "frame" | "reference" | "text_to_video" | "first_frame" | "video_to_video";
+  image_references?: Array<{ url: string; ref_name: string }>;
   image_urls?: string[];
   image_with_roles?: Array<{ url: string; role: "first_frame" | "last_frame" | "reference_image" }>;
   first_frame_image?: string;
@@ -388,6 +391,7 @@ export function buildApimartVideoGenerationBody(
     throw new Error("Video frames cannot be combined with reference mode or reference clips");
   }
   if (
+    params.model === "pixverse-v7" ||
     params.model === MAGI_2_MODEL_ID ||
     params.model === MUSE_VIDEO_2_MODEL_ID ||
     isHappyWanModel(params.model)
@@ -402,6 +406,7 @@ export function buildApimartVideoGenerationBody(
       startImage: media.startImageUrl,
       endImage: media.endImageUrl,
     };
+    if (params.model === "pixverse-v7") return buildPixVerseApimartBody(input);
     if (params.model === MAGI_2_MODEL_ID) return buildMagi2ApimartBody(input);
     if (params.model === MUSE_VIDEO_2_MODEL_ID) return buildMuseVideo2ApimartBody(input);
     return buildHappyWanApimartBody(input);

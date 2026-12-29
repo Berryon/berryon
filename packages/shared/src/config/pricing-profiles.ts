@@ -9,6 +9,7 @@ import {
   KLING_LONG_IMAGE_REFERENCE_USD,
 } from "../lib/kling-long-image";
 import { NANO_BANANA_3_LIST_USD, NANO_BANANA_3_REFERENCE_LIST_USD } from "../lib/nano-banana-3";
+import { PIXVERSE_DURATIONS } from "../lib/pixverse-v7";
 import type { AspectRatio, ImageQuality, ImageSize, VideoResolution } from "../schemas/ai-image";
 import { usdToMicroUsd } from "./billing";
 import { BERRYON_USAGE_MARKUP_RATE } from "./pricing";
@@ -45,6 +46,7 @@ export type PricingProfileId =
   | "video-veo"
   | "video-seedance"
   | "video-seedance-2-6"
+  | "video-pixverse-v7"
   | "video-seedance-2-6-flash"
   | Seedance25PricingProfileId
   | "video-seedance-2"
@@ -461,6 +463,16 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       "720p": durationMicroUsdFromList(0.25272, SEEDANCE_2_5_DURATIONS),
       "1080p": durationMicroUsdFromList(0.62208, SEEDANCE_2_5_DURATIONS),
       "4k": durationMicroUsdFromList(1.01088, SEEDANCE_2_5_DURATIONS),
+    },
+  },
+  "video-pixverse-v7": {
+    id: "video-pixverse-v7",
+    baseMicroUsd: listUsd(0.071),
+    resolutionDurationMicroUsdMatrix: {
+      "480p": durationMicroUsdFromList(0.036, PIXVERSE_DURATIONS),
+      "720p": durationMicroUsdFromList(0.071, PIXVERSE_DURATIONS),
+      "1080p": durationMicroUsdFromList(0.142, PIXVERSE_DURATIONS),
+      "2k": durationMicroUsdFromList(0.267, PIXVERSE_DURATIONS),
     },
   },
   "video-seedance-2-6-flash": {
