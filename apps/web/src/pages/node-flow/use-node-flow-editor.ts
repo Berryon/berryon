@@ -882,6 +882,7 @@ export function useNodeFlowEditor(
     canUndo: history.canUndo(),
     canRedo: history.canRedo(),
     undoGroup: history.currentGroup(),
+    undoSteps: history.undoSteps,
     graph,
   };
 }

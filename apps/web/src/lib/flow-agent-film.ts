@@ -167,6 +167,7 @@ export function applyFilmAudio(
   const nodeIds: string[] = [];
   const nodes = new Map(next.nodes.map((node) => [node.id, node]));
 
+  const shots: NodeFlowTimelineShot[] = [...next.timeline.shots];
   const put = (
     current: string | undefined,
     anchor: NodeFlowNode,
@@ -175,7 +176,14 @@ export function applyFilmAudio(
     audio: NodeFlowAudioDraft,
   ) => {
     const existing = current ? nodes.get(current) : undefined;
-    const reusable = existing?.type === "audio" && existing.draft.audio?.mode === audio.mode;
+    const uses =
+      shots.filter((shot) => shot.voiceoverNodeId === current).length +
+      (next.timeline?.audio?.musicNodeId === current ? 1 : 0);
+    const reusable =
+      existing?.type === "audio" &&
+      existing.draft.audio?.mode === audio.mode &&
+      uses === 1 &&
+      !nodeIds.includes(existing.id);
     const node = reusable
       ? { ...existing, draft: { ...existing.draft, prompt, audio } }
       : createNodeFlowNode("audio", { x: 0, y: 0 }, { id: createId(), title, prompt, audio });
@@ -192,7 +200,6 @@ export function applyFilmAudio(
     return node.id;
   };
 
-  const shots: NodeFlowTimelineShot[] = [...next.timeline.shots];
   for (const { nodeId, text } of lines) {
     const index = shots.findIndex((shot) => shot.nodeId === nodeId);
     const clip = nodes.get(nodeId);

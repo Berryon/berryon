@@ -667,3 +667,38 @@ test("undoing a new film take brings the old sound back and later undo steps kee
   assert.equal(original.nodes[0].media?.id, "old");
   assert.equal(history.redo(original).nodes[0].media?.id, "new");
 });
+
+test("while audio is being made, undo cannot change what was approved or where it goes", () => {
+  const history = createNodeFlowHistory();
+  const clip = createNodeFlowNode("video", { x: 0, y: 0 }, { id: "clip" });
+  const media = { id: "old", url: "https://cdn.test/old.mp3" };
+  const voice = createNodeFlowNode("audio", { x: 0, y: 0 }, { id: "a", prompt: "Old", media });
+  const bound = (voiceoverNodeId?: string) => ({
+    shots: [{ nodeId: "clip", ...(voiceoverNodeId && { voiceoverNodeId }) }],
+    transition: "cut" as const,
+  });
+  const before = { ...createNodeFlowDocument(), nodes: [clip, voice], timeline: bound() };
+  const spoken = { ...before, timeline: bound("a") };
+  history.record(before, spoken);
+  const renewed = {
+    ...spoken,
+    nodes: [clip, { ...voice, draft: { ...voice.draft, prompt: "New" } }],
+  };
+  history.record(spoken, renewed, "film-audio:one");
+  history.setAudioPending("a", true);
+  assert.equal(history.undo(renewed), renewed);
+  const moved = {
+    ...renewed,
+    nodes: [{ ...clip, position: { x: 40, y: 0 } }, renewed.nodes[1]],
+  };
+  history.record(renewed, moved);
+  const unmoved = history.undo(moved);
+  assert.equal(unmoved.nodes[0].position.x, 0);
+  assert.equal(history.undo(unmoved), unmoved);
+  history.setAudioPending("a", false);
+  const old = history.undo(unmoved);
+  assert.equal(old.nodes[1].draft.prompt, "Old");
+  assert.deepEqual(history.undoSteps(), [undefined]);
+  history.setAudioPending("a", true);
+  assert.equal(history.undo(old), old);
+});

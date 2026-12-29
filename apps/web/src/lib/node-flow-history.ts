@@ -1,4 +1,5 @@
 import {
+  canonicalFlowValue,
   type NodeFlowDocument,
   type NodeFlowGroup,
   type NodeFlowNode,
@@ -23,6 +24,11 @@ type GraphSnapshot = Pick<NodeFlowDocument, "nodes" | "edges"> & {
 };
 
 export const FILM_AUDIO_STEP = "film-audio:";
+
+function audioBindings(timeline: NodeFlowTimeline | undefined, id: string) {
+  const clips = timeline?.shots.filter((shot) => shot.voiceoverNodeId === id) ?? [];
+  return [clips.map(({ nodeId }) => nodeId).sort(), timeline?.audio?.musicNodeId === id];
+}
 
 /**
  * Polling updates to runs preserve undo and redo stacks. Restoring an older graph or timeline
@@ -66,6 +72,9 @@ export function createNodeFlowHistory() {
       const previous = target.nodes.find((node) => node.id === id);
       if (!live || previous?.type !== "audio" || previous.media?.url !== live.media?.url)
         return null;
+      const frozen = (node: NodeFlowNode, timeline: NodeFlowTimeline | undefined) =>
+        canonicalFlowValue([node.draft, audioBindings(timeline, id)]);
+      if (frozen(previous, target.timeline) !== frozen(live, document.timeline)) return null;
     }
     const mergedNodes = target.nodes.map((node) => {
       const live = liveNodesById.get(node.id);
@@ -266,7 +275,8 @@ export function createNodeFlowHistory() {
       group = undefined;
       return restored;
     },
-    currentGroup: () => (past.length > 0 ? group : undefined),
+    currentGroup: () => past.at(-1)?.step,
+    undoSteps: () => past.map((entry) => entry.step).reverse(),
     canUndo: () => past.length > 0,
     canRedo: () => future.length > 0,
   };

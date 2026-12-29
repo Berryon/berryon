@@ -141,3 +141,37 @@ test("deleting an audio node removes its binding", () => {
   assert.equal(pruned.timeline?.audio?.musicNodeId, undefined);
   assert.ok(pruned.timeline?.shots.every((shot) => !shot.voiceoverNodeId));
 });
+
+test("clips that share a voice get their own node, whichever lines are renewed", () => {
+  const first = ok(applyFilmAudio(base(), request, titles));
+  const shared = {
+    ...first.document,
+    timeline: {
+      ...first.document.timeline!,
+      shots: first.document.timeline!.shots.map((shot) => ({
+        ...shot,
+        voiceoverNodeId: first.nodeIds[0],
+      })),
+      audio: { ...first.document.timeline!.audio!, musicNodeId: first.nodeIds[0] },
+    },
+  };
+  for (const ids of [["a"], ["a", "b"], ["c", "b", "a"]]) {
+    const next = ok(
+      applyFilmAudio(
+        shared,
+        { voice: request.voice, lines: ids.map((nodeId) => ({ nodeId, text: `New ${nodeId}` })) },
+        titles,
+      ),
+    );
+    nodeFlowDocumentSchema.parse(next.document);
+    assert.equal(new Set(next.nodeIds).size, ids.length);
+    const nodes = new Map(next.document.nodes.map((node) => [node.id, node]));
+    for (const shot of next.document.timeline!.shots)
+      assert.equal(
+        nodes.get(shot.voiceoverNodeId!)?.draft.prompt,
+        ids.includes(shot.nodeId) ? `New ${shot.nodeId}` : request.lines[0].text,
+      );
+    const music = nodes.get(next.document.timeline!.audio!.musicNodeId!);
+    assert.equal(music?.draft.prompt, request.lines[0].text);
+  }
+});
