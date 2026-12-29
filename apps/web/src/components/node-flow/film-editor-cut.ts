@@ -29,6 +29,20 @@ export function clock(seconds: number, precise = false) {
     (precise ? `.${pad(ticks % 100)}` : "")
   );
 }
+const MAX_STRIP_FRAMES = 60;
+
+export function stripFrames(width: number, height: number, aspect: number, duration: number) {
+  const cell = height * Math.min(16 / 9, Math.max(9 / 16, aspect || 16 / 9));
+  const count = Math.max(1, Math.ceil(width / cell));
+  const samples = Math.min(MAX_STRIP_FRAMES, count);
+  const firstCell = (sample: number) => Math.ceil((sample * count) / samples);
+  const times = Array.from({ length: samples }, (_, i) => {
+    const left = firstCell(i) * cell;
+    const right = Math.min(width, firstCell(i + 1) * cell);
+    return ((left + right) / 2 / width) * duration;
+  });
+  return { width: cell, count, times, firstCell };
+}
 export function frameAt(shots: Shot[], time: number) {
   let start = 0;
   for (const [index, shot] of shots.entries()) {
