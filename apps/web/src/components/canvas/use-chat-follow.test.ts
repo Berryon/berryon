@@ -25,6 +25,15 @@ test("a scroll request jumps to the newest message and resumes following", () =>
   act(() => result.current.jumpToBottom());
   assert.equal(scroller.scrollTop, 900);
   assert.equal(result.current.isFollowEnabled, true);
-  act(() => result.current.updateFollowEnabled(false));
+  const at = (scrollTop: number, scrollHeight = 900) =>
+    act(() => result.current.followScroll({ scrollTop, scrollHeight, clientHeight: 400 }));
+  at(500);
+  at(500, 1400);
+  assert.equal(result.current.isFollowEnabled, true, "new content alone keeps following");
+  at(300, 1400);
+  assert.equal(result.current.isFollowEnabled, false, "scrolling up stops following");
+  at(600, 1400);
   assert.equal(result.current.isFollowEnabled, false);
+  at(1000, 1400);
+  assert.equal(result.current.isFollowEnabled, true);
 });

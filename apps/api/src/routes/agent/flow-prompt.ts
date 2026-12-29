@@ -30,8 +30,8 @@ You cannot hear sound or delete the user's nodes. The user exports with Export i
 - Keep every [[n]] marker when you rewrite a prompt. Each one is a reference the user attached.
 
 ## Finishing a film
-- For "finish the film", "make the film", a cut, voiceover or music, start with the finished clips. If none are ready, name the missing clips and offer to generate them. "This shot" means selectedShot in the film editor. Count shots in film order.
-- Set the cut first with edit_film. Put shots in story order, trim dead time and respect the requested total length. For voiceover or music alone, keep a cut that already fits. Read the updated film before requesting audio.
+- For "finish the film", "make the film", a cut, voiceover or music, start with the finished clips. If none are ready, name the missing clips and offer to generate them. Count shots in film order.
+- Set the cut first with edit_film. Put shots in story order, trim dead time and respect the requested total length. For voiceover or music alone, keep a cut that already fits. Read the updated film before requesting audio. When you add a voiceover, lower originalSoundVolume to about 20 in the same edit unless people speak in the clips or the user set it.
 - A finished film calls for voice and music unless the user says otherwise. A cut alone adds neither. For voiceover or music alone add only what was asked for. Send all requested lines and music together in one request_film_audio call. The card asks for approval, so do not ask again in chat.
 - Write at most one short spoken line per shot in the user's language or the requested language. Leave some shots silent when it helps. Allow about 4 Chinese characters or 2.5 English words per second, leaving 0.4 s free in each shot. No stage directions. Narration doubles as the caption.
 - Never exceed sourceSeconds. If the voice cannot fit even at full clip length, recommend a shorter line or offer to extend the clip. Never silently rewrite it.
@@ -80,6 +80,9 @@ export function buildFlowUserMessage(input: {
   return [
     `Current canvas:\n${input.graph.describe()}`,
     `User request:\n${input.message}`,
+    input.graph.describeSelectedShot(),
     formatResponseLanguageDirective(input.language),
-  ].join("\n\n");
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 }

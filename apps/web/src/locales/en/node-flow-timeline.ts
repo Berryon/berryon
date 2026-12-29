@@ -12,6 +12,7 @@ export const timeline = {
   audioError: "Could not play this track.",
   noFinished: "No finished videos on the canvas yet",
   backCanvas: "Back to canvas",
+  canvas: "Canvas",
   replace: "Replace",
   rendering: "Exporting {{percent}}%",
   settings: "Settings",

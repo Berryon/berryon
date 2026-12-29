@@ -87,13 +87,13 @@ function card(values: FilmValues = initial, overrides: Partial<FlowAgentFilmCont
 }
 
 test("the card shows each line, the voice by name and the exact price", () => {
-  const { getByText, getByRole, calls, queryByText } = card();
+  const { getByText, getByRole, calls } = card();
   assert.ok(getByText("待确认旁白和音乐"));
   assert.ok(getByText("清晨六点，店里还很安静。"));
   assert.ok(getByText("2.6s"));
   assert.ok(getByText("沉静女声"));
   assert.ok(getByText("改文字不收费"));
-  assert.equal(queryByText("试听"), null);
+  assert.ok(getByText("试听"));
   fireEvent.click(getByRole("button", { name: "生成 $0.0777" }));
   assert.deepEqual(calls, ["approve"]);
 });
@@ -107,7 +107,7 @@ test("the price follows the text while typing, Enter keeps it and Escape does no
   fireEvent.keyDown(field(), { key: "Escape" });
   assert.deepEqual(values().lines, initial.lines);
   assert.ok(getByRole("button", { name: "生成 $0.0777" }));
-  assert.equal(window.document.activeElement, line("镜头2"));
+  assert.ok(window.document.activeElement === line("镜头2"));
   fireEvent.click(line("镜头2"));
   type("早安。");
   fireEvent.keyDown(field(), { key: "Enter" });
@@ -156,8 +156,12 @@ test("music can be edited or left out, and captions can be switched off", () => 
   assert.ok(queryByText("待确认旁白"));
 });
 
-test("a short balance shows the shared top-up card", () => {
-  const { getByText, getByRole, calls } = card(initial, { availableMicroUsd: 8_000 });
+test("a short balance keeps the lines and offers a top-up instead", () => {
+  const { getByText, getByRole, queryByRole, line, calls } = card(initial, {
+    availableMicroUsd: 8_000,
+  });
+  assert.ok(line("镜头2"));
+  assert.ok(!queryByRole("button", { name: /^生成 / }));
   assert.ok(getByText("还差 $0.07"));
   fireEvent.click(getByRole("button", { name: "充值并继续" }));
   assert.deepEqual(calls, ["recharge"]);

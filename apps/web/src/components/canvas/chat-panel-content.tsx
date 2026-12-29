@@ -122,8 +122,10 @@ export function ChatPanelContent({
   const visibleAgentEvents = getVisibleAgentEvents(agentEvents, chatHistory.length > 0);
   const modeContent = CHAT_MODE_CONTENT[chatComposerMode];
   const hasChatContent = chatHistory.length > 0 || visibleAgentEvents.length > 0;
-  const { scrollRef, contentRef, isFollowEnabled, updateFollowEnabled, jumpToBottom } =
-    useChatFollow(hasChatContent, chatScrollRequest);
+  const { scrollRef, contentRef, isFollowEnabled, followScroll, jumpToBottom } = useChatFollow(
+    hasChatContent,
+    chatScrollRequest,
+  );
 
   const catalog = useSkillCatalog(!hasChatContent && chatComposerMode === "agent");
   const starterKeys = modeContent.starterPromptKeys.filter((key) => {
@@ -165,8 +167,7 @@ export function ChatPanelContent({
   const handleScroll = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const isAtBottom = isChatAtBottom(el);
-    updateFollowEnabled(isAtBottom);
+    followScroll(el);
 
     if (el.scrollTop <= LOAD_OLDER_THRESHOLD) {
       pendingOlderAnchorRef.current = { scrollHeight: el.scrollHeight, scrollTop: el.scrollTop };
@@ -174,7 +175,7 @@ export function ChatPanelContent({
         onLoadOlder();
       }
     }
-    if (isAtBottom && hasNewerMessages && !isLoadingNewer) {
+    if (isChatAtBottom(el) && hasNewerMessages && !isLoadingNewer) {
       onLoadNewer();
     }
   }, [
@@ -185,7 +186,7 @@ export function ChatPanelContent({
     onLoadNewer,
     onLoadOlder,
     scrollRef,
-    updateFollowEnabled,
+    followScroll,
   ]);
 
   const handleStarterPrompt = (prompt: string) => {

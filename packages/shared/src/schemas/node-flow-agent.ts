@@ -239,6 +239,7 @@ export type RequestFilmAudioAction = z.infer<typeof requestFilmAudioActionSchema
 
 export const flowAgentRunReceiptSchema = z.object({
   state: z.enum(["awaiting_approval", "started"]),
+  automatic: z.boolean().optional(),
   nodeIds: z.array(nodeRefSchema).min(1).max(50),
   totalMicroUsd: z.number().int().nonnegative().nullable(),
 });

@@ -13,12 +13,23 @@ export function useChatFollow(hasContent: boolean, scrollRequest: number) {
   const contentRef = useRef<HTMLDivElement>(null);
   const lastScrollRequestRef = useRef(scrollRequest);
   const followRef = useRef(false);
+  const lastTopRef = useRef(0);
   const [isFollowEnabled, setIsFollowEnabled] = useState(false);
 
   const updateFollowEnabled = useCallback((enabled: boolean) => {
     followRef.current = enabled;
     setIsFollowEnabled(enabled);
   }, []);
+
+  const followScroll = useCallback(
+    (el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "clientHeight">) => {
+      const movedUp = el.scrollTop < lastTopRef.current;
+      lastTopRef.current = el.scrollTop;
+      if (isChatAtBottom(el)) updateFollowEnabled(true);
+      else if (movedUp) updateFollowEnabled(false);
+    },
+    [updateFollowEnabled],
+  );
 
   const jumpToBottom = useCallback(() => {
     const el = scrollRef.current;
@@ -37,6 +48,7 @@ export function useChatFollow(hasContent: boolean, scrollRequest: number) {
       }
     });
     observer.observe(content);
+    observer.observe(el);
     return () => observer.disconnect();
   }, [hasContent]);
 
@@ -49,5 +61,5 @@ export function useChatFollow(hasContent: boolean, scrollRequest: number) {
     updateFollowEnabled(true);
   }, [scrollRequest, hasContent, updateFollowEnabled]);
 
-  return { scrollRef, contentRef, isFollowEnabled, updateFollowEnabled, jumpToBottom };
+  return { scrollRef, contentRef, isFollowEnabled, followScroll, jumpToBottom };
 }

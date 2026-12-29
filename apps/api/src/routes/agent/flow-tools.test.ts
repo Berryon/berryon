@@ -196,7 +196,7 @@ describe("flow tools", () => {
       "Ready. It starts once you approve.",
     );
     expect(reply(null, "Run it")).toBe("Generation starts once you approve.");
-    expect(flowRunReply("确认后就开始。", "started", "生成镜头")).toContain("自动预算");
+    expect(flowRunReply("确认后就开始。", "started", "生成镜头")).toBe("已开始生成。");
   });
 });
 
@@ -268,6 +268,7 @@ function filmTools(voice?: NodeFlowVoice) {
       musicVolume: 0.5,
       shotAudioVolume: 0.2,
       duckMusic: true,
+      music: "Warm piano",
       voice,
       shots: nodes
         .slice(0, 3)
@@ -316,6 +317,14 @@ describe("film tools", () => {
       },
     });
     expect(record).not.toHaveBeenCalled();
+  });
+
+  it("leaves the music level alone while the film has no music", async () => {
+    const { call, graph, last } = filmTools();
+    delete graph.film?.music;
+    await call("edit_film", { musicVolume: 0, originalSoundVolume: 20 });
+    expect(last()).toMatchObject({ edit: { shotAudioVolume: 0.2 } });
+    expect(last()).not.toHaveProperty("edit.musicVolume");
   });
 
   it("removes only explicit shots and can reorder or add finished videos", async () => {

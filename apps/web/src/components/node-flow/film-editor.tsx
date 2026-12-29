@@ -55,7 +55,7 @@ export function FilmAgentHeader({ onBack }: { onBack: () => void }) {
         onClick={onBack}
       >
         <ArrowLeftIcon className="text-muted-foreground" />
-        <span className="truncate">{t("timeline.backCanvas")}</span>
+        <span className="truncate">{t("timeline.canvas")}</span>
       </Button>
       <ProjectBalance compact />
     </div>

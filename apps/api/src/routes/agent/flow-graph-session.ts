@@ -132,6 +132,13 @@ export class FlowGraphSession {
     };
   }
 
+  describeSelectedShot(): string | undefined {
+    const film = this.graph.film;
+    const index = film?.shots.findIndex(({ nodeId }) => nodeId === film.selectedNodeId) ?? -1;
+    if (!film || index < 0) return;
+    return `The user has shot ${index + 1} of ${film.shots.length} (${this.alias(film.shots[index].nodeId)}) selected in the film editor. A shot change that names no other shot, such as "shorter", is for this shot only. Leave the length and order of every other shot as they are.`;
+  }
+
   describeIds(ids: readonly string[]): string {
     return ids.map((id) => this.alias(id)).join(", ");
   }

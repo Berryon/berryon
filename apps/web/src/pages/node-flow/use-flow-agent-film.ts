@@ -573,6 +573,7 @@ export function useFlowAgentFilm({
     return {
       receipt: {
         state: automatic && !next.server ? "started" : "awaiting_approval",
+        ...(automatic && { automatic }),
         nodeIds: [...new Set(clips.length || !first ? clips : [first])],
         totalMicroUsd: amount,
       },

@@ -1,16 +1,7 @@
-import {
-  listTtsVoices,
-  type NodeFlowVoice,
-  TTS_MODEL_IDS,
-  type TtsModelId,
-  type TtsVoiceList,
-} from "@repo/shared";
+import { listTtsVoices, type NodeFlowVoice, TTS_MODEL_IDS, type TtsVoiceList } from "@repo/shared";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 export type NodeFlowVoiceGender = "female" | "male";
-export type NodeFlowVoiceKey = `${TtsModelId}:${string}`;
-
-export const NODE_FLOW_VOICE_SAMPLES: Partial<Record<NodeFlowVoiceKey, string>> = {};
 
 const FEMALE = new Set([
   "af_heart",
@@ -47,6 +38,7 @@ export function nodeFlowVoiceGender(voiceId: string): NodeFlowVoiceGender | null
   return FEMALE.has(voiceId) ? "female" : "male";
 }
 
-export function nodeFlowVoiceSample({ model, voiceId }: NodeFlowVoice) {
-  return NODE_FLOW_VOICE_SAMPLES[`${model}:${voiceId}`];
+export function nodeFlowVoiceSample({ model, voiceId }: NodeFlowVoice, language = "en") {
+  if (model !== "minimax-speech-2.8") return;
+  return `/audio/voices/${language.startsWith("zh") ? "zh" : "en"}/${voiceId}.mp3`;
 }

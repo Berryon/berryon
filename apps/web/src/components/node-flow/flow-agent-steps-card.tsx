@@ -298,6 +298,15 @@ export function FlowAgentNote({
   );
 }
 
+export function useShortfallLabel(remaining?: number, available?: number) {
+  const { t } = useTranslation("nodeFlow");
+  const costLabel = useCostLabel();
+  const shortfall = remaining !== undefined && available !== undefined ? remaining - available : 0;
+  return shortfall > 0
+    ? t("flowAgent.run.shortfall", { amount: costLabel(shortfall).replace(/(\.\d{2})0$/, "$1") })
+    : t("flowAgent.run.balance");
+}
+
 export function FlowAgentBalanceCard({
   remaining,
   available,
@@ -322,12 +331,7 @@ export function FlowAgentBalanceCard({
   disabled?: boolean;
 }) {
   const { t } = useTranslation("nodeFlow");
-  const costLabel = useCostLabel();
-  const shortfall = remaining !== undefined && available !== undefined ? remaining - available : 0;
-  const label =
-    shortfall > 0
-      ? t("flowAgent.run.shortfall", { amount: costLabel(shortfall).replace(/(\.\d{2})0$/, "$1") })
-      : t("flowAgent.run.balance");
+  const label = useShortfallLabel(remaining, available);
   return (
     <section
       aria-label={label}

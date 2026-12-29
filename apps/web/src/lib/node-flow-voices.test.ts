@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import test from "node:test";
+import { ttsVoiceIdsForModel } from "@repo/shared";
 import { voices as en } from "@/locales/en/node-flow-voices";
 import { voices as zh } from "@/locales/zh-CN/node-flow-voices";
-import { listCuratedVoices, nodeFlowVoiceGender, nodeFlowVoiceLabel } from "./node-flow-voices";
+import {
+  listCuratedVoices,
+  nodeFlowVoiceGender,
+  nodeFlowVoiceLabel,
+  nodeFlowVoiceSample,
+} from "./node-flow-voices";
 
 test("every curated voice has its own name in both languages", () => {
   const ids = listCuratedVoices().map(({ id }) => id);
@@ -21,6 +29,16 @@ test("the gender agrees with the name people read", () => {
     const name = zh[id as keyof typeof zh];
     if (/[女男]声/.test(name)) assert.equal(gender, name.includes("女声") ? "female" : "male", id);
   }
+});
+
+test("every offered sample exists", () => {
+  const speech = { model: "minimax-speech-2.8", speed: 1 } as const;
+  for (const voiceId of ttsVoiceIdsForModel(speech.model))
+    for (const language of ["zh-CN", "en"]) {
+      const path = nodeFlowVoiceSample({ ...speech, voiceId }, language);
+      assert.ok(existsSync(join(import.meta.dirname, "../../public", String(path))), path);
+    }
+  assert.equal(nodeFlowVoiceSample({ model: "kokoro", voiceId: "af_heart", speed: 1 }), undefined);
 });
 
 test("an unknown voice keeps the name it came with", () => {

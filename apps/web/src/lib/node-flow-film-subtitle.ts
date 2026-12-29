@@ -22,6 +22,7 @@ const CJK_RE =
   /[\u1100-\u11FF\u2E80-\u303F\u3040-\u30FF\u3100-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFFEF]/;
 // Punctuation that must not start a line / must not end a line.
 const NO_LINE_START = new Set("，。！？、；：）」』】》〉”’…—·,.!?;:)]}%".split(""));
+const CJK_PAUSE = new Set("，。！？、；：");
 const NO_LINE_END = new Set("（「『【《〈“‘([{".split(""));
 
 let graphemeSegmenter: Intl.Segmenter | null | undefined;
@@ -69,6 +70,36 @@ function breakCandidates(chars: string[]): number[] {
   return candidates;
 }
 
+let wordSegmenter: Intl.Segmenter | null | undefined;
+
+function wordBoundaries(chars: string[]): Set<number> {
+  if (wordSegmenter === undefined)
+    wordSegmenter =
+      typeof Intl.Segmenter === "function"
+        ? new Intl.Segmenter("zh", { granularity: "word" })
+        : null;
+  const starts = new Set(
+    wordSegmenter ? Array.from(wordSegmenter.segment(chars.join("")), ({ index }) => index) : [],
+  );
+  const boundaries = new Set<number>();
+  let offset = 0;
+  for (const [index, char] of chars.entries()) {
+    if (starts.has(offset)) boundaries.add(index);
+    offset += char.length;
+  }
+  return boundaries;
+}
+
+function breakTiers(chars: string[]): number[][] {
+  const candidates = breakCandidates(chars);
+  const words = wordBoundaries(chars);
+  return [
+    candidates.filter((index) => CJK_PAUSE.has(chars[index - 1] as string)),
+    candidates.filter((index) => words.has(index)),
+    candidates,
+  ];
+}
+
 function normalizeText(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
@@ -98,16 +129,18 @@ function wrapAtSize(
 ): { lines: string[]; fits: boolean } {
   if (measure(text, fontSize) <= maxWidth) return { lines: [text], fits: true };
   const chars = splitGraphemes(text);
-  const candidates = breakCandidates(chars);
   let best: { lines: string[]; widest: number } | null = null;
-  for (const index of candidates) {
-    const left = chars.slice(0, index).join("").trim();
-    const right = chars.slice(index).join("").trim();
-    if (!left || !right) continue;
-    const widest = Math.max(measure(left, fontSize), measure(right, fontSize));
-    if (!best || widest < best.widest) best = { lines: [left, right], widest };
+  for (const candidates of breakTiers(chars)) {
+    best = null;
+    for (const index of candidates) {
+      const left = chars.slice(0, index).join("").trim();
+      const right = chars.slice(index).join("").trim();
+      if (!left || !right) continue;
+      const widest = Math.max(measure(left, fontSize), measure(right, fontSize));
+      if (!best || widest < best.widest) best = { lines: [left, right], widest };
+    }
+    if (best && best.widest <= maxWidth) return { lines: best.lines, fits: true };
   }
-  if (best && best.widest <= maxWidth) return { lines: best.lines, fits: true };
   if (best) return { lines: best.lines, fits: false };
   // No break opportunity (one long unbroken token): split at the character nearest the middle.
   const middle = Math.ceil(chars.length / 2);

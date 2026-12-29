@@ -15,7 +15,7 @@ import {
 import { AgentMessageErrorCard } from "@/components/canvas/agent-message-error-card";
 import { AgentPanelFrame } from "@/components/canvas/agent-panel-frame";
 import { CHAT_MODE_CONTENT } from "@/components/canvas/chat-mode-content";
-import { isChatAtBottom, useChatFollow } from "@/components/canvas/use-chat-follow";
+import { useChatFollow } from "@/components/canvas/use-chat-follow";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { getApiKeyNeed } from "@/lib/api-keys";
 import { flowAgentFocus } from "@/lib/flow-agent-steps";
@@ -215,8 +215,10 @@ function OpenDrawer({
   const filmReady = !working || settledFilm.current === filmId;
 
   const hasContent = messages.length > 0 || !!error || requestShown;
-  const { scrollRef, contentRef, isFollowEnabled, updateFollowEnabled, jumpToBottom } =
-    useChatFollow(hasContent, scrollRequest);
+  const { scrollRef, contentRef, isFollowEnabled, followScroll, jumpToBottom } = useChatFollow(
+    hasContent,
+    scrollRequest,
+  );
   useEffect(() => {
     if (!loadingHistory) requestScroll();
   }, [loadingHistory, requestScroll]);
@@ -288,6 +290,11 @@ function OpenDrawer({
       />
     ) : null;
 
+  const hasFilmResult = (runId: string) =>
+    !!filmAudio?.records.some(
+      ({ key, undone }) => !undone && key.startsWith(`${flowAgentUndoGroup(runId)}:`),
+    );
+
   let request: ChatMessage | undefined;
   const requests = messages.map((message) => {
     const previous = request;
@@ -346,7 +353,7 @@ function OpenDrawer({
     body = (
       <AgentEmptyState title={t("flowAgent.continueTitle")}>
         <ul className="mt-4 space-y-2">
-          {flowAgentSuggestions(flow).map(({ key, node }) => {
+          {flowAgentSuggestions(flow, !!film).map(({ key, node }) => {
             const title =
               node?.title || (node ? t(`media.${node.type === "video" ? "video" : "image"}`) : "");
             return (
@@ -398,7 +405,7 @@ function OpenDrawer({
       <div className="relative min-h-0 flex-1">
         <div
           ref={scrollRef}
-          onScroll={(event) => updateFollowEnabled(isChatAtBottom(event.currentTarget))}
+          onScroll={(event) => followScroll(event.currentTarget)}
           className="h-full overflow-y-auto px-4 py-4"
         >
           <div ref={contentRef} aria-live="polite" className="space-y-3">
@@ -411,7 +418,7 @@ function OpenDrawer({
                 !working && !locked && !!runId && editor.undoGroup === flowAgentUndoGroup(runId);
               const filmEdit =
                 message.role === "assistant"
-                  ? chat.filmEdits.find((edit) => edit.runId === runId)
+                  ? chat.filmEdits.find((edit) => edit.runId === runId && !hasFilmResult(runId))
                   : undefined;
               const bubble = (
                 <FlowAgentMessage

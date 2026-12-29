@@ -40,6 +40,7 @@ import {
   FlowAgentCardButton,
   FlowAgentNote,
   FlowAgentThumbnail,
+  useShortfallLabel,
 } from "./flow-agent-steps-card";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 
@@ -212,8 +213,8 @@ function VoiceRow({
   disabled: boolean;
   onChange: (voice: NodeFlowVoice) => void;
 }) {
-  const { t } = useTranslation("nodeFlow");
-  const sample = nodeFlowVoiceSample(voice);
+  const { t, i18n } = useTranslation("nodeFlow");
+  const sample = nodeFlowVoiceSample(voice, i18n.resolvedLanguage);
   return (
     <SettingRow icon={MicrophoneIcon} className="pr-0">
       <Select
@@ -269,28 +270,6 @@ function FilmApproval({
   const focusNext = useRef<string | null>(null);
   const { values } = proposal;
   const { billingEnabled, availableMicroUsd, problem, starting, held, waiting } = film;
-  const unaffordable =
-    problem === "balance" ||
-    (film.total !== null && availableMicroUsd !== undefined && film.total > availableMicroUsd);
-  if (
-    billingEnabled &&
-    unaffordable &&
-    film.total !== null &&
-    !held &&
-    !starting &&
-    !waiting &&
-    problem !== "changed"
-  )
-    return (
-      <FlowAgentBalanceCard
-        remaining={film.total}
-        available={availableMicroUsd}
-        onRecharge={film.recharge}
-        onCancel={film.dismiss}
-        disabled={disabled}
-      />
-    );
-
   const typed = draft?.text.replace(/\s*\n\s*/g, " ").trim() ?? "";
   const effective = draft ? withText(values, draft.target, typed) : values;
   const { lines, voice, music } = values;
@@ -298,11 +277,18 @@ function FilmApproval({
   const empty = !speaks && !effective.music;
   const total = empty ? null : film.quote(effective);
   const fixed = disabled || held || starting;
+  const short =
+    billingEnabled &&
+    total !== null &&
+    !held &&
+    problem !== "changed" &&
+    (problem === "balance" || (availableMicroUsd !== undefined && total > availableMicroUsd));
+  const shortfall = useShortfallLabel(total ?? undefined, availableMicroUsd);
   const speed = voice?.speed;
   let title = "flowAgent.film.title";
   if (lines.length === 0) title = "flowAgent.film.titleMusic";
   else if (!music) title = "flowAgent.film.titleVoice";
-  let note = problem ? t(PROBLEM_NOTES[problem]) : "";
+  let note = problem && !short ? t(PROBLEM_NOTES[problem]) : "";
   if (!note && !empty && billingEnabled && total === null) note = t("flowAgent.run.blocked");
   const cost = billingEnabled && total !== null ? formatFilmCost(total) : "";
   const pressable = !disabled && !empty && (!billingEnabled || total !== null);
@@ -325,6 +311,12 @@ function FilmApproval({
       <Shimmer role="status" className="text-xs text-muted-foreground">
         {t(starting ? "flowAgent.run.starting" : "flowAgent.run.syncing")}
       </Shimmer>
+    );
+  else if (short)
+    primary = (
+      <FlowAgentCardButton primary disabled={disabled} onClick={film.recharge}>
+        {t("flowAgent.run.topUp")}
+      </FlowAgentCardButton>
     );
   else if (pressable)
     primary = (
@@ -353,6 +345,14 @@ function FilmApproval({
       footer={
         <>
           {note ? <FlowAgentNote alert>{note}</FlowAgentNote> : null}
+          {short ? (
+            <p role="status" className="mb-2 flex items-baseline gap-2 text-[13px] leading-5">
+              <span className="font-medium">{shortfall}</span>
+              <span className="text-xs text-muted-foreground">
+                {t("flowAgent.run.startAfterTopUp")}
+              </span>
+            </p>
+          ) : null}
           <div className="flex min-h-8 flex-wrap items-center justify-end gap-1.5">
             {hint ? (
               <span className="mr-auto text-xs leading-5 text-muted-foreground">{hint}</span>
@@ -489,6 +489,7 @@ function FilmApproval({
           <SettingRow icon={ClosedCaptioningIcon} className="pr-3">
             <span className="min-w-0 flex-1 truncate">{t("flowAgent.film.captionLine")}</span>
             <Switch
+              className="data-[state=checked]:bg-foreground"
               checked={values.captions}
               disabled={fixed}
               aria-label={t("flowAgent.film.captionLine")}

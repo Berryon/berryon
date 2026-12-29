@@ -21,6 +21,13 @@ function canvas(nodes: [NodeFlowNode["type"], string][], edges: [string, string]
 const summary = (...input: Parameters<typeof canvas>) =>
   flowAgentSuggestions(canvas(...input)).map(({ key, node }) => (node ? `${key}:${node.id}` : key));
 
+test("the film editor suggests film work", () => {
+  assert.deepEqual(
+    flowAgentSuggestions(canvas([["video", "clip"]]), true).map(({ key }) => key),
+    ["finishFilm", "tightenFilm", "filmMusic"],
+  );
+});
+
 test("a film with a character gets checks, a scene change and an ending", () => {
   assert.deepEqual(
     summary(

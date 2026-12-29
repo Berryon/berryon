@@ -194,6 +194,8 @@ test("each report finds its own result, even when the same audio was made twice"
   const matched = matchFilmRecords(reports, [first, second], document);
   assert.equal(matched.get("m1"), first);
   assert.equal(matched.get("m2"), second);
+  const undone = { ...document, nodes: document.nodes.filter(({ type }) => type !== "audio") };
+  assert.equal(matchFilmRecords([reports[0]], [first], undone).get("m1"), first);
   const reloaded = matchFilmRecords(reports, [], document);
   assert.deepEqual([...reloaded.keys()], ["m2"]);
   const images = { ...report, nodes: [{ nodeId: "clip", title: "", result: "failed" as const }] };

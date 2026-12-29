@@ -183,7 +183,7 @@ const audioInput = z.strictObject({
     .enum(TTS_VOICES_MINIMAX.map(({ id }) => id))
     .nullish()
     .describe(
-      "Omit to keep the film's voice. For a new voice choose " +
+      "Omit to keep the film's voice, or to use Calm_Woman for a first voiceover. When the user or the film calls for another one choose " +
         TTS_VOICES_MINIMAX.map(({ id }) => `${id} (${voiceTones[id]})`).join(", "),
     ),
   speed: z.number().min(TTS_SPEED_MIN).max(TTS_SPEED_MAX).nullish(),
@@ -477,9 +477,9 @@ export function flowRunNotice(
   if (state === "started") {
     if (media)
       return chinese
-        ? "已在自动预算内开始编辑，结果会放在新节点里。"
+        ? "已开始编辑，结果会放在新节点里。"
         : "Editing has started. Results will appear in new nodes.";
-    return chinese ? "已在自动预算内开始生成。" : "Generation has started.";
+    return chinese ? "已开始生成。" : "Generation has started.";
   }
   if (media)
     return chinese
@@ -500,7 +500,7 @@ export function flowRunReply(
   const notice = flowRunNotice(state, language, media);
   const said = typeof note === "string" ? note.replace(/[<>]/gu, " ").trim() : "";
   if (!said) return notice;
-  if (state === "awaiting_approval" && SAYS_APPROVAL.test(said)) return said;
+  if (SAYS_APPROVAL.test(said)) return state === "started" ? notice : said;
   return `${said}\n\n${notice}`;
 }
 
@@ -547,7 +547,7 @@ function resolveFilmEdit(graph: FlowGraphSession, input: z.infer<typeof filmInpu
     if (!shots.has(alias)) return { error: `Unknown shot "${alias}" in the current film.` };
   }
   const edit: FlowFilmEdit = withoutNulls(settings);
-  if (musicVolume != null) edit.musicVolume = musicVolume / 100;
+  if (musicVolume != null && film.music) edit.musicVolume = musicVolume / 100;
   if (originalSoundVolume != null) edit.shotAudioVolume = originalSoundVolume / 100;
   if (removeVoice?.some((alias) => removed.has(alias)))
     return { error: "Only remove voices from shots kept in the film." };

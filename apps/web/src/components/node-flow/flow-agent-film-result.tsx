@@ -58,8 +58,8 @@ export function matchFilmRecords(
       newest = false;
       continue;
     }
-    if (!report.nodes.every(({ nodeId }) => audio.has(nodeId))) continue;
     const record = [...open].findLast((item) => nodeKey(item.report) === nodeKey(report));
+    if (!record && !report.nodes.every(({ nodeId }) => audio.has(nodeId))) continue;
     if (record) {
       open.delete(record);
       matched.set(id, record);

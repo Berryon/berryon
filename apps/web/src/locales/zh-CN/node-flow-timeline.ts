@@ -11,6 +11,7 @@ export const timeline = {
   audioError: "无法播放此音轨。",
   noFinished: "画布上还没有已完成的视频",
   backCanvas: "返回画布",
+  canvas: "返回画布",
   replace: "替换",
   rendering: "正在导出 {{percent}}%",
   settings: "设置",

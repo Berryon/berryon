@@ -398,7 +398,9 @@ export function buildMastraTools(input: {
                       input.finishWithMessage?.(
                         flowRunReply(
                           prepared.action.tool.input.note,
-                          acknowledgement.flowResult.run.state,
+                          acknowledgement.flowResult.run.automatic
+                            ? "started"
+                            : acknowledgement.flowResult.run.state,
                           input.request.responseLanguage ?? input.emitCtx.userMessage,
                           toolSpec.name === "edit_media",
                         ),

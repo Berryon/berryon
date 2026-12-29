@@ -196,6 +196,7 @@ export function useFlowAgentRun({
     prepared.request.proposal = action;
     prepared.request.server = !!feed?.list?.enabled;
     if (state === "started" && totalMicroUsd !== null) {
+      prepared.receipt.automatic = true;
       live.current.running = true;
       if (prepared.request.server) {
         hold.current = { key, amount: totalMicroUsd };
