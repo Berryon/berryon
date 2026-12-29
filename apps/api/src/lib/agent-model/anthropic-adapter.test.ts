@@ -123,7 +123,12 @@ describe("createAnthropicMessagesAdapter", () => {
           name: "move_shape",
           description: "Move one shape",
           strict: true,
-          input_schema: BASE_REQUEST.tools[0].inputSchema,
+          input_schema: {
+            type: "object",
+            properties: { shapeId: { type: "string" } },
+            required: ["shapeId"],
+            additionalProperties: false,
+          },
         },
       ],
       tool_choice: { type: "auto", disable_parallel_tool_use: true },

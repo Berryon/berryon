@@ -320,7 +320,7 @@ export function typecheckArgs(names, ci = Boolean(process.env.CI)) {
   ];
 }
 
-async function runStaticSlice(files, scope, workspace, base) {
+async function runFastChecks(files, scope, workspace, base) {
   const { rootScripts, byPath } = workspace;
   const hasRoot = (name) => Object.hasOwn(rootScripts, name);
   const fastTasks = [];
@@ -477,8 +477,11 @@ async function runStaticSlice(files, scope, workspace, base) {
   }
 
   await runParallel(fastTasks);
+}
 
-  // Stage 2: Non-DB unit test suites (run after typechecks so latency-sensitive specs are not CPU-starved)
+// Runs after the typechecks, so that latency-sensitive specs are not CPU-starved.
+async function runUnitSuites(files, scope, workspace) {
+  const { byPath } = workspace;
   const smallUnitTasks = [];
   let heavyUnitTask = null;
 
@@ -653,16 +656,24 @@ async function runWebSlice(files, scope, workspace, extraEnv = {}) {
   const hasRoot = (name) => Object.hasOwn(rootScripts, name);
 
   const related = scope.global ? [] : files.filter((file) => !DOC_ONLY_FILE.test(file));
-  await runCommand(
-    "web:test",
-    ["--filter", "@repo/web", "test:run", ...(related.length ? ["--related", ...related] : [])],
-    { env: extraEnv },
-  );
+  const tasks = [
+    () =>
+      runCommand(
+        "web:test",
+        ["--filter", "@repo/web", "test:run", ...(related.length ? ["--related", ...related] : [])],
+        { env: extraEnv },
+      ),
+  ];
+  if (scope.web_build) {
+    tasks.push(() =>
+      runCommand("web:build", ["--filter", "@repo/web", "build:bundle"], {
+        env: { NODE_ENV: "production" },
+      }),
+    );
+  }
+  await runParallel(tasks);
 
   if (scope.web_build) {
-    await runCommand("web:build", ["--filter", "@repo/web", "build:bundle"], {
-      env: { NODE_ENV: "production" },
-    });
     const postBuild = [];
     if (scope.web_interactions) {
       postBuild.push(() =>
@@ -772,27 +783,31 @@ async function main() {
   if (command === "release") {
     await runReleaseChecks(files, scope, workspace);
   } else if (slice === "static") {
-    if (scope.run_static) await runStaticSlice(files, scope, workspace, base);
+    if (scope.run_static) {
+      await runFastChecks(files, scope, workspace, base);
+      await runUnitSuites(files, scope, workspace);
+    }
   } else if (slice === "database") {
     if (scope.run_api_db) await runDatabaseSlice(files, scope, workspace);
   } else if (slice === "web") {
     if (scope.run_web) await runWebSlice(files, scope, workspace);
   } else if (slice === "all") {
-    // Run static (lint/tsc/unit) first for fast fail and clean CPU budget, then run DB + Web concurrently.
-    if (scope.run_static) await runStaticSlice(files, scope, workspace, base);
-    const heavySlices = [];
+    // Keep browser checks behind the bundle and unit suites while database tests run.
+    if (scope.run_static) await runFastChecks(files, scope, workspace, base);
     const bothHeavy = scope.run_api_db && scope.run_web;
+    const heavySlices = [];
     if (scope.run_api_db) {
       heavySlices.push(() =>
         runDatabaseSlice(files, scope, workspace, bothHeavy ? { API_TEST_WORKERS: "4" } : {}),
       );
     }
-    if (scope.run_web) {
-      heavySlices.push(() =>
-        runWebSlice(files, scope, workspace, bothHeavy ? { WEB_TEST_CONCURRENCY: "4" } : {}),
-      );
-    }
-    if (heavySlices.length) await runParallel(heavySlices);
+    heavySlices.push(async () => {
+      if (scope.run_static) await runUnitSuites(files, scope, workspace);
+      if (scope.run_web) {
+        await runWebSlice(files, scope, workspace, bothHeavy ? { WEB_TEST_CONCURRENCY: "4" } : {});
+      }
+    });
+    await runParallel(heavySlices);
   } else {
     throw new Error(`Unknown slice: ${slice}`);
   }

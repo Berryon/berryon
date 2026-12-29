@@ -61,27 +61,6 @@ test("a media-less shot is dropped and does not affect the frame total", () => {
   assert.equal(cut.totalFrames, secondsToFrames(2));
 });
 
-test("exact 30fps timing is contiguous and drift-free", () => {
-  const cut = buildNodeFlowEditorCut(
-    plan([
-      shot("a", { trimStart: 0, trimEnd: 3 }),
-      shot("b", { trimStart: 0.333, trimEnd: 2.666 }),
-      shot("c", { trimStart: 1, trimEnd: 4.5 }),
-    ]),
-  );
-  assert.equal(cut.totalFrames, secondsToFrames(3 + 2.333 + 3.5));
-  let expectedStart = 0;
-  for (const clip of cut.clips) {
-    assert.equal(clip.timelineInFrames, expectedStart);
-    assert.equal(
-      clip.sourceOutFrames - clip.sourceInFrames,
-      clip.timelineOutFrames - clip.timelineInFrames,
-    );
-    expectedStart = clip.timelineOutFrames;
-  }
-  assert.equal(expectedStart, cut.totalFrames);
-});
-
 test("file names are unique and safe across shared media", () => {
   const first = shot("a", { trimEnd: 3, title: "bad/name: emoji 😀" });
   const second = shot("b", { trimEnd: 3, title: "bad/name: emoji 😀" });

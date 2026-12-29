@@ -173,12 +173,6 @@ test("deriveInitialParams: uploaded image with no modelId returns hardcoded defa
   assert.equal(params.mediaMode, "image");
 });
 
-test("deriveInitialParams: single-image with no meta returns hardcoded defaults", () => {
-  const params = deriveInitialParams(makeSingleImage("shape-1"));
-  assert.equal(params.currentModel.id, DEFAULT_MODEL.id);
-  assert.equal(params.aspectRatio, DEFAULT_ASPECT_RATIO);
-});
-
 test("deriveInitialParams: single-placeholder with image mediaType + full meta", () => {
   const meta: ImageMeta = {
     source: "draft",

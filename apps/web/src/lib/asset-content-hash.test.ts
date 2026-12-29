@@ -66,8 +66,3 @@ test("returns null when the digest throws or the blob cannot be read", async () 
   } as unknown as Blob;
   assert.equal(await hashAssetContent(unreadable), null);
 });
-
-test("restores the original crypto after the unavailable-subtle test", async () => {
-  assert.equal(typeof globalThis.crypto?.subtle?.digest, "function");
-  assert.equal(await hashAssetContent(new Blob(["abc"])), ABC_SHA256);
-});

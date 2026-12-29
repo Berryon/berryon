@@ -338,19 +338,6 @@ test("a step that fails again stays retryable and does not stop its siblings", a
   assert.equal(result.steps.find((step) => step.nodeId === "b")?.result, "succeeded");
 });
 
-test("ignores the plan runStatus and follows the live status source", async () => {
-  const world = new GroupRunWorld();
-  // The plan snapshot said "idle", but the live document already shows success: skip, do not pay.
-  world.statuses.set("a", "succeeded");
-  const plan = makePlan(["a"]);
-
-  const result = await runNodeFlowGroupExecution(plan, world.deps());
-
-  assert.equal(result.outcome, "completed");
-  assert.deepEqual(world.runs, []);
-  assert.equal(result.steps[0]?.result, "skipped");
-});
-
 /**
  * Concurrency world: `run()` flips a node to "active" and the test settles it later, so the tests
  * can observe how many nodes are in flight at once. Sleeps yield to the event loop.

@@ -24,19 +24,14 @@ test("PNG bytes named angel.jpg normalize MIME without changing the file content
   assert.deepEqual(new Uint8Array(await normalized.arrayBuffer()), bytes);
 });
 
-test("JPEG, WebP and both GIF signatures override incorrect or absent MIME and extensions", async () => {
+test("file signatures determine the MIME and matching files keep their identity", async () => {
   for (const { type, header } of formats) {
-    for (const claimedType of ["", "application/octet-stream", "image/png"]) {
+    for (const claimedType of ["", "application/octet-stream", type]) {
       const file = new File([new Uint8Array(header)], "unrelated.txt", { type: claimedType });
-      assert.equal((await normalizeImageFile(file))?.type, type);
+      const normalized = await normalizeImageFile(file);
+      assert.equal(normalized?.type, type);
+      if (claimedType === type) assert.equal(normalized, file);
     }
-  }
-});
-
-test("a matching canonical MIME returns the same File", async () => {
-  for (const { type, header } of formats) {
-    const file = new File([new Uint8Array(header)], "image", { type });
-    assert.equal(await normalizeImageFile(file), file);
   }
 });
 

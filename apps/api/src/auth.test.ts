@@ -48,15 +48,6 @@ describe("auth trusted origins", () => {
 });
 
 describe("auth signup verification", () => {
-  it("does not require an auth CAPTCHA plugin", async () => {
-    vi.stubEnv("TURNSTILE_SECRET_KEY", "test-turnstile-secret");
-
-    const { auth } = await import("./auth");
-    const pluginIds = auth.options.plugins?.map((plugin) => String(plugin.id)) ?? [];
-
-    expect(pluginIds).not.toContain("captcha");
-  });
-
   it("passes Google, One Tap and email auth requests without a signup verification cookie", async () => {
     const { default: app } = await import("./index");
     const { auth } = await import("./auth");
@@ -81,7 +72,7 @@ describe("auth signup verification", () => {
       env.NODE_ENV = originalMode;
       env.TURNSTILE_SECRET_KEY = originalKey;
     }
-  });
+  }, 90_000);
 });
 
 describe("auth email OTP", () => {

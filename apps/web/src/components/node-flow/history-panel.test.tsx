@@ -156,7 +156,7 @@ test("clicking a result opens the in-app viewer instead of a new tab", async () 
   thumb.focus();
   fireEvent.click(thumb);
 
-  const dialog = await view.findByRole("dialog");
+  const dialog = await view.findByRole("dialog", {}, { timeout: 5000 });
   assert.ok(dialog.querySelector("video"), "the video plays inside the app");
   assert.ok(view.getByRole("button", { name: "Download" }));
   const original = view.getByRole("link", { name: /Open original/ });

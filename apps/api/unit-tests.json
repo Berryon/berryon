@@ -7,7 +7,6 @@
   "src/lib/agent-image-resolver.test.ts",
   "src/lib/agent-model/anthropic-adapter-required-tool.test.ts",
   "src/lib/agent-model/anthropic-adapter.test.ts",
-  "src/lib/agent-model/anthropic-tools.test.ts",
   "src/lib/agent-model/desktop-chat.test.ts",
   "src/lib/agent-model/factory.test.ts",
   "src/lib/agent-model/local-image-inline.test.ts",

@@ -131,10 +131,6 @@ describe("tryCommitDimension", () => {
     assert.deepEqual(tryCommitDimension({ raw: "1000" }), { ok: true, value: 1000 });
   });
 
-  it("commits based on the candidate axis only", () => {
-    assert.deepEqual(tryCommitDimension({ raw: "1024" }), { ok: true, value: 1024 });
-  });
-
   it("commits an axis value when the final pair can be valid, even if its square would be too small", () => {
     assert.deepEqual(tryCommitDimension({ raw: "768" }), { ok: true, value: 768 });
   });

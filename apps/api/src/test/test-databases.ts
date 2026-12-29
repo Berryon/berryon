@@ -51,6 +51,12 @@ async function stamp(admin: Admin, name: string, digest: string) {
   await admin`COMMENT ON DATABASE ${admin(name)} IS ${admin.unsafe(`'${digest}'`)}`;
 }
 
+async function createWorkerDatabase(admin: Admin, name: string, digest: string) {
+  await admin`CREATE DATABASE ${admin(name)} TEMPLATE ${admin(template)}`;
+  await admin`ALTER DATABASE ${admin(name)} SET synchronous_commit = off`;
+  await stamp(admin, name, digest);
+}
+
 async function withTemplateLock<T>(work: (admin: Admin) => Promise<T>) {
   const admin = adminConnection();
   try {
@@ -144,8 +150,7 @@ export async function workerUrl(project: string, poolId: string, digest: string)
     if ((await describeDb(admin, template))?.fingerprint !== digest)
       throw new Error("Test schema changed during this run");
     if (existing) await admin`DROP DATABASE ${admin(name)}`;
-    await admin`CREATE DATABASE ${admin(name)} TEMPLATE ${admin(template)}`;
-    await stamp(admin, name, digest);
+    await createWorkerDatabase(admin, name, digest);
   });
   return urlFor(name);
 }
@@ -169,8 +174,7 @@ export async function prepareWorkerUrls(
       const existing = await describeDb(admin, name);
       if (existing?.fingerprint !== digest) {
         if (existing) await admin`DROP DATABASE ${admin(name)}`;
-        await admin`CREATE DATABASE ${admin(name)} TEMPLATE ${admin(template)}`;
-        await stamp(admin, name, digest);
+        await createWorkerDatabase(admin, name, digest);
       }
       urls[poolId] = urlFor(name);
     }
