@@ -1,7 +1,7 @@
-import { billingEnabled, useCostLabel } from "@/lib/billing-display";
+import { useBillingEnabled, useCostLabel } from "@/lib/billing-display";
 
 export function useCanvasCost() {
-  return createCanvasCost(billingEnabled, useCostLabel());
+  return createCanvasCost(useBillingEnabled(), useCostLabel());
 }
 
 export function createCanvasCost(enabled: boolean, label: (microUsd: number) => string) {

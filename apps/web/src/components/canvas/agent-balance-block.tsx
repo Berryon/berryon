@@ -1,14 +1,14 @@
 import { WalletIcon } from "@phosphor-icons/react";
 import { ERROR_CODES } from "@repo/shared";
 import { useTranslation } from "react-i18next";
-import { billingEnabled } from "@/lib/billing-display";
+import { isBillingEnabled } from "@/lib/billing-display";
 import type { MessageRunState } from "@/stores/agent-store-types";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
 
 /** A run the Agent stopped because a paid tool call exceeded the prepaid balance. */
 export function isBalanceBlockedRun(run: Pick<MessageRunState, "status" | "reason"> | undefined) {
   return (
-    billingEnabled &&
+    isBillingEnabled() &&
     run?.status === "blocked" &&
     run.reason?.code === ERROR_CODES.INSUFFICIENT_BALANCE
   );

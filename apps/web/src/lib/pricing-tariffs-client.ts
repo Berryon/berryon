@@ -10,6 +10,8 @@ import {
 } from "@repo/shared";
 import { useEffect, useSyncExternalStore } from "react";
 import { env } from "../env";
+import { isBillingEnabled, useBillingEnabled } from "./billing-mode";
+import { isDesktopCloud, selectDesktopCloud, useDesktopAccountStore } from "./desktop-account";
 
 export const WEB_PRICING_TARIFFS_TTL_MS = 60_000;
 
@@ -17,7 +19,15 @@ let nextRefreshAfterMs = 0;
 let inFlightFetch: Promise<PricingTariffSnapshot | null> | null = null;
 const promoListeners = new Set<() => void>();
 let promoVersion = 0;
+let sourceVersion = 0;
 let runtime: (QuoteRuntimeOptions & { version: number }) | undefined;
+
+useDesktopAccountStore.subscribe((state, previous) => {
+  if (selectDesktopCloud(state) === selectDesktopCloud(previous)) return;
+  sourceVersion++;
+  nextRefreshAfterMs = 0;
+  for (const listener of promoListeners) listener();
+});
 
 export function resetWebPricingTariffsClientForTests(): void {
   nextRefreshAfterMs = 0;
@@ -30,7 +40,7 @@ export async function refreshWebPricingTariffs(options?: {
   nowMs?: number;
   fetchImpl?: typeof fetch;
 }): Promise<PricingTariffSnapshot | null> {
-  if (typeof window === "undefined" || env.VITE_SELF_HOST_MODE) return null;
+  if (typeof window === "undefined" || !isBillingEnabled()) return null;
   const nowMs = options?.nowMs ?? Date.now();
   if (!options?.force) {
     if (inFlightFetch) return inFlightFetch;
@@ -56,7 +66,7 @@ export async function refreshWebPricingTariffs(options?: {
         ? null
         : pricingTariffSnapshotSchema.parse(payload.data.tariffs);
     setActivePricingTariffs(parsed);
-    nextRefreshAfterMs = nowMs + WEB_PRICING_TARIFFS_TTL_MS;
+    if (parsed || !isDesktopCloud()) nextRefreshAfterMs = nowMs + WEB_PRICING_TARIFFS_TTL_MS;
     return parsed;
   }
   const request = load().catch(() => getActivePricingTariffs());
@@ -78,7 +88,7 @@ function subscribe(listener: () => void) {
 }
 
 function currentRuntime() {
-  const version = getPricingTariffStoreVersion() + promoVersion;
+  const version = getPricingTariffStoreVersion() + promoVersion + sourceVersion;
   if (runtime?.version !== version) {
     runtime = { version, tariffs: getActivePricingTariffs(), nowMs: Date.now() };
   }
@@ -94,8 +104,9 @@ export function usePricingTariffVersion(): number {
 }
 
 export function usePricingTariffsBootstrap(): void {
+  const enabled = useBillingEnabled();
   useEffect(() => {
-    if (env.VITE_SELF_HOST_MODE) return;
+    if (!enabled) return;
     let pollTimer: ReturnType<typeof setTimeout>;
     let promoTimer: ReturnType<typeof setTimeout>;
     let stopped = false;
@@ -148,5 +159,5 @@ export function usePricingTariffsBootstrap(): void {
       unsubscribe();
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, []);
+  }, [enabled]);
 }

@@ -12,6 +12,7 @@ import { env } from "@/env";
 import { useUserMe } from "@/hooks/use-user-me";
 import { clearAdminQueryCache } from "@/lib/admin-query-cache";
 import { authClient, useSession } from "@/lib/auth-client";
+import { getAccountInitials, useDesktopAccount } from "@/lib/desktop-account";
 import { getFeatureGuideUrl } from "@/lib/feature-guide";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -58,6 +59,7 @@ export function AppSidebar({
   const navigationState = mobile ? MOBILE_SIDEBAR_NAVIGATION_STATE : undefined;
 
   const { data: userData } = useUserMe();
+  const desktopAccount = useDesktopAccount();
 
   const handleInternalNavigation = () => {
     onRequestClose?.();
@@ -75,13 +77,15 @@ export function AppSidebar({
     navigate(ROUTES.LOGIN);
   };
 
-  const userInitials =
-    session?.user.name
-      ?.split(" ")
-      .map((name) => name[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2) || "U";
+  const berryonUser = desktopAccount?.user;
+  const userInitials = berryonUser
+    ? getAccountInitials(berryonUser)
+    : session?.user.name
+        ?.split(" ")
+        .map((name) => name[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2) || "U";
   const canUseVideo = canUseVideoWorkspace(userData);
   const navGroups = buildSidebarNavGroups({
     t: (key) => t(key),
@@ -268,8 +272,12 @@ export function AppSidebar({
             expanded={isExpanded}
             mobile={mobile}
             userInitials={userInitials}
-            userName={session?.user.name}
-            userEmail={session?.user.email}
+            userName={berryonUser ? berryonUser.name || berryonUser.email : session?.user.name}
+            userEmail={berryonUser ? berryonUser.email : session?.user.email}
+            balance={
+              desktopAccount?.aiSource === "cloud" ? desktopAccount.balanceMicroUsd : undefined
+            }
+            onOpenBalance={() => openSettingsModal("billing")}
             onBeforeAction={mobile ? onRequestClose : undefined}
             onBeforeModalAction={mobile ? onBeforeModalAction : undefined}
             isAdmin={userData?.isAdmin === true}

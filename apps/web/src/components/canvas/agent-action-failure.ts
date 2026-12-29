@@ -1,4 +1,5 @@
 import { ERROR_CODES } from "@repo/shared";
+import { getDesktopAiNeed } from "@/lib/api-keys";
 
 /**
  * What a failed Agent action can honestly offer next.
@@ -14,6 +15,7 @@ export type AgentActionFailureCta =
   | { kind: "none" };
 
 export function getAgentActionFailureCta(errorCode: string | undefined): AgentActionFailureCta {
+  if (getDesktopAiNeed(errorCode)) return { kind: "add-key" };
   switch (errorCode) {
     case ERROR_CODES.LLM_KEY_REQUIRED:
     case ERROR_CODES.MEDIA_KEY_REQUIRED:

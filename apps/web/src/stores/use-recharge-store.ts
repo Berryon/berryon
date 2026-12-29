@@ -1,4 +1,6 @@
 import { create } from "zustand";
+import { env } from "@/env";
+import { runAiStep } from "@/lib/api-keys";
 import { acknowledgeFirstPurchase } from "@/lib/first-purchase-policy";
 import type {
   FirstCreationAnalyticsContext,
@@ -80,5 +82,9 @@ export function openRechargeDialog(
   firstCreationUserId?: string,
   analyticsContext?: FirstCreationAnalyticsContext,
 ) {
+  if (env.VITE_DESKTOP_MODE) {
+    void runAiStep("topUp");
+    return;
+  }
   useRechargeStore.getState().open(reason, firstCreationUserId, analyticsContext);
 }

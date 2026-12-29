@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useEditor } from "tldraw";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { useSession } from "@/lib/auth-client";
-import { billingEnabled, useCostLabel } from "@/lib/billing-display";
+import { useBillingEnabled, useCostLabel } from "@/lib/billing-display";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import { createPlaceholderShape, getVideoPlaceholderDimensions } from "@/lib/image-assets";
@@ -102,6 +102,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
   const projectId = useAIStore((s) => s.projectId);
   const { t } = useTranslation("canvas");
   const costLabel = useCostLabel();
+  const billingEnabled = useBillingEnabled();
   const [isGenerating, setIsGenerating] = useState(false);
 
   // VideoIcon params -- local state

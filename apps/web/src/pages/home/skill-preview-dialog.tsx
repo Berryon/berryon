@@ -14,7 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { AppLanguage } from "@/i18n/config";
-import { billingEnabled } from "@/lib/billing-display";
+import { useBillingEnabled } from "@/lib/billing-display";
 import { skillPreviewMedia } from "@/lib/skill-preview-media";
 import { cn } from "@/lib/utils";
 import { posterStyles } from "@/site/data/poster-styles";
@@ -374,6 +374,7 @@ function SkillPreviewBody({
   onUse: (skill: AgentSkillCatalogEntry, title: string) => void;
 }) {
   const { t } = useTranslation("projects");
+  const billingEnabled = useBillingEnabled();
   const [sampleIndex, setSampleIndex] = useState(0);
 
   const samples = resolveSkillPreviewSamples(skill, locale);

@@ -20,7 +20,7 @@ import {
   nodeFlowRunMediaType,
   videoEditDuration,
 } from "@repo/shared";
-import { env } from "@/env";
+import { isBillingEnabled } from "@/lib/billing-mode";
 
 export {
   getNodeFlowInputs,
@@ -222,7 +222,7 @@ export function createNodeFlowSubmission(
   projectId: string,
   id: string = crypto.randomUUID(),
 ): NodeFlowSubmission {
-  const run = buildNodeFlowSubmission(document, nodeId, projectId, id, !env.VITE_SELF_HOST_MODE);
+  const run = buildNodeFlowSubmission(document, nodeId, projectId, id, isBillingEnabled());
   assertNodeFlowCapacity(beginNodeFlowRun(document, run));
   return run;
 }

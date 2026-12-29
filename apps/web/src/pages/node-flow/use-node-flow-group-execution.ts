@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { refreshDesktopBalance } from "@/lib/desktop-account";
 import { getNodeFlowRun } from "@/lib/node-flow";
 import {
   checkNodeFlowGroupStep,
@@ -318,6 +319,7 @@ export function useNodeFlowGroupExecution({
     (id: string, state: GroupRunState) => {
       if (runs.current.get(id) === state) runs.current.delete(id);
       void queryClient.invalidateQueries({ queryKey: ["user", "me"] });
+      refreshDesktopBalance();
     },
     [queryClient],
   );

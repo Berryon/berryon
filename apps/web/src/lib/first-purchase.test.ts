@@ -33,7 +33,8 @@ function harness(
   runInNewContext(code, {
     module,
     require(name: string) {
-      if (name === "./billing-display") return { billingEnabled };
+      if (name === "./billing-display") return { isBillingEnabled: () => billingEnabled };
+      if (name === "@/env") return { env: { VITE_DESKTOP_MODE: false } };
       if (name === "./api") {
         return {
           ApiError: Error,

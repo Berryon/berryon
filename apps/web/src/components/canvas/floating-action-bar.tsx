@@ -16,7 +16,7 @@ import { useGenerationHandlers } from "@/hooks/use-generation-handlers";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import { useMoodboardDetail } from "@/hooks/use-moodboards";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
-import { billingEnabled } from "@/lib/billing-display";
+import { useBillingEnabled } from "@/lib/billing-display";
 import { getDockedPanelCover } from "@/lib/canvas-reveal";
 import {
   clampGifFrameCount,
@@ -89,6 +89,7 @@ export function FloatingActionBar({
 }: FloatingActionBarProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
+  const billingEnabled = useBillingEnabled();
   const tariffVersion = usePricingTariffVersion();
   const editMode = useAIStore((s) => s.editMode);
   const inpaintTarget = useAIStore((s) => s.inpaintTarget);

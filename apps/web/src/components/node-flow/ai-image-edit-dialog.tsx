@@ -27,7 +27,7 @@ import {
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { billingEnabled, useCostLabel } from "@/lib/billing-display";
+import { useBillingEnabled, useCostLabel } from "@/lib/billing-display";
 import { uploadInpaintMask } from "@/lib/generation-task-submissions";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import type { NodeFlowImageEditSource } from "@/lib/node-flow-image-edit-types";
@@ -73,6 +73,7 @@ export function FlowImageEditDialog({
   const { t } = useTranslation("nodeFlow");
   const { t: canvasText } = useTranslation("canvas");
   const costLabel = useCostLabel();
+  const billingEnabled = useBillingEnabled();
   const promptId = useId();
   const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);

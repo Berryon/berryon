@@ -51,10 +51,11 @@ import type { NodeFlowPointerTool } from "@/components/node-flow/workbench-toolb
 import { Button } from "@/components/ui/button";
 import { env } from "@/env";
 import { useSaveFromCanvas } from "@/hooks/use-assets";
+import { useBalance } from "@/hooks/use-balance";
 import { useProject } from "@/hooks/use-projects";
 import { useUserMe } from "@/hooks/use-user-me";
 import { useSession } from "@/lib/auth-client";
-import { billingEnabled } from "@/lib/billing-display";
+import { useBillingEnabled } from "@/lib/billing-display";
 import { canConnectNodeFlow, getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
 import { getNodeFlowActivity } from "@/lib/node-flow-activity";
 import { resolveNodeFlowBranchSourceIds } from "@/lib/node-flow-branch";
@@ -143,8 +144,10 @@ function NodeFlowEditor({
   migrated: boolean;
 }) {
   const { t } = useTranslation(["nodeFlow", "canvas"]);
+  const billingEnabled = useBillingEnabled();
   const navigate = useNavigate();
   const { data: account } = useUserMe();
+  const balance = useBalance(account);
   const paused = !canUseVideoWorkspace(account);
   const { data: session, isPending: sessionPending } = useSession();
   const ownerId = !sessionPending && session?.user.id ? session.user.id : null;
@@ -202,7 +205,7 @@ function NodeFlowEditor({
     flow,
     groupId: executionGroupId,
     onReconfirm: (id) => setExecutionGroupId((current) => current ?? id),
-    availableMicroUsd: billingEnabled ? account?.balanceMicroUsd : undefined,
+    availableMicroUsd: billingEnabled ? balance : undefined,
     billingEnabled,
   });
   const groupExecution = useServerGroupExecution(
@@ -216,7 +219,7 @@ function NodeFlowEditor({
     feed,
     recordImageEdit: editor.recordImageEdit,
     flow,
-    availableMicroUsd: billingEnabled ? account?.balanceMicroUsd : undefined,
+    availableMicroUsd: billingEnabled ? balance : undefined,
     billingEnabled,
   });
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
@@ -971,7 +974,7 @@ function NodeFlowEditor({
           }}
           groupId={executionGroupId}
           document={flow.document}
-          availableMicroUsd={billingEnabled ? account?.balanceMicroUsd : undefined}
+          availableMicroUsd={billingEnabled ? balance : undefined}
           billingEnabled={billingEnabled}
           ownedActiveNodeIds={groupExecution.ownedActiveNodeIds}
           execution={groupExecution.view}

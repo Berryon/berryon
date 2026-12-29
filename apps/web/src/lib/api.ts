@@ -65,6 +65,10 @@ async function apiFetch(
     // 401/UNAUTHORIZED is silently thrown — route guards (AppLayout/CanvasLayout)
     // detect the missing session and redirect to /login, so a toast would be redundant.
     // Other errors show a toast.
+    if (errorCode === "PRICE_CHANGED") {
+      errorCode = "QUOTE_CHANGED";
+      errorMessage = i18n.t("common:errors.priceChanged");
+    }
     if (errorCode === "QUOTE_CHANGED") {
       void refreshWebPricingTariffs({ force: true });
     }

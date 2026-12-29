@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { billingEnabled } from "@/lib/billing-display";
+import { isBillingEnabled } from "@/lib/billing-display";
 import type { MarketingPrompt, MarketingToolPage } from "../../data";
 import { futureArtSlug } from "../../data/future-art";
 import { isFixedStyleMarketingTool } from "../../data/internal-tool-prompts";
@@ -152,7 +152,7 @@ export function MarketingToolComposer({
   const isUploadOnlyTool = isFixedStyleTool || isCharacterSheet;
   const referenceImageCount = referenceImage ? 1 : 0;
   const estimatedMicroUsd =
-    billingEnabled && isUploadOnlyTool
+    isBillingEnabled() && isUploadOnlyTool
       ? estimateMarketingToolMicroUsd(selectedPrompt, { referenceImageCount })
       : null;
   const example =

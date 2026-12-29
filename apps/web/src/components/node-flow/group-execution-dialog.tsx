@@ -1,6 +1,7 @@
 import type { FlowRunView, NodeFlowDocument } from "@repo/shared";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,7 +10,9 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { getApiKeyCopy, getDesktopAiNeed } from "@/lib/api-keys";
 import { useCostLabel } from "@/lib/billing-display";
+import { selectDesktopCloud, useDesktopAccountStore } from "@/lib/desktop-account";
 import {
   collectNodeFlowGroupExecutionRecoveryNodeIds,
   type NodeFlowGroupExecutionPlan,
@@ -111,6 +114,7 @@ export function NodeFlowGroupExecutionDialog({
 }: NodeFlowGroupExecutionDialogProps) {
   const { t } = useTranslation("nodeFlow");
   const costLabel = useCostLabel();
+  const desktopCloud = useDesktopAccountStore(selectDesktopCloud);
   const tariffVersion = usePricingTariffVersion();
   const plan = useMemo(
     () =>
@@ -180,6 +184,7 @@ export function NodeFlowGroupExecutionDialog({
       tariffVersion,
     ],
   );
+  const pausedNeed = getDesktopAiNeed(serverRun?.reason);
   const phase = execution.phase;
   const running = phase === "running";
   // Preflight blockers describe whether a run may start; they go stale as soon as it starts (e.g.
@@ -336,6 +341,11 @@ export function NodeFlowGroupExecutionDialog({
                     </li>
                   ))}
                 </ul>
+                {desktopCloud && plan.reasons.includes("insufficientBalance") ? (
+                  <div className="mt-2 flex">
+                    <AddApiKeyButton need="cloudBalance" className="h-7" />
+                  </div>
+                ) : null}
               </div>
             ) : null}
             {failedNotStarted ? (
@@ -357,9 +367,17 @@ export function NodeFlowGroupExecutionDialog({
             {serverRun?.status === "stopping" && (
               <p role="status">{t("groupExecution.stopping")}</p>
             )}
-            {serverRun?.status === "review" && serverRun.reason === "INSUFFICIENT_BALANCE" && (
-              <p role="alert">{t("groupExecution.insufficientBalance")}</p>
-            )}
+            {serverRun?.status === "review" &&
+              (pausedNeed ? (
+                <div role="alert" className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="min-w-0 flex-1 basis-48">
+                    {getApiKeyCopy(pausedNeed).message}
+                  </span>
+                  <AddApiKeyButton need={pausedNeed} />
+                </div>
+              ) : serverRun.reason === "INSUFFICIENT_BALANCE" ? (
+                <p role="alert">{t("groupExecution.insufficientBalance")}</p>
+              ) : null)}
             {!running &&
               serverRun?.steps.some(
                 (step) => step.receipt?.status === "succeeded" && !step.attached,

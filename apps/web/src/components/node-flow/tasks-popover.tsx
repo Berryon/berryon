@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Shimmer } from "@/components/ui/shimmer";
 import { useGenerationTaskCreatedAt } from "@/hooks/use-flow-history";
-import { billingEnabled, useCostLabel } from "@/lib/billing-display";
+import { useBillingEnabled, useCostLabel } from "@/lib/billing-display";
 import { getNodeFlowInputs, isNodeFlowNodeLocked } from "@/lib/node-flow";
 import { previewNodeFlowRequest } from "@/lib/node-flow-quote";
 import {
@@ -108,6 +108,7 @@ function RetryTask({ node, lifecycle, disabled }: { disabled?: boolean } & NodeF
   const ui = useOptionalNodeFlowUI();
   const { t } = useTranslation("nodeFlow");
   const price = useCostLabel();
+  const billingEnabled = useBillingEnabled();
   const run = lifecycle.run;
   if (
     !ui ||

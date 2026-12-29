@@ -3,7 +3,7 @@ import { type AgentMessageErrorSegment, isPaywallError } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
 import { getApiKeyCopy, getApiKeyNeed } from "@/lib/api-keys";
-import { billingEnabled } from "@/lib/billing-display";
+import { useBillingEnabled } from "@/lib/billing-display";
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
@@ -28,6 +28,7 @@ export function AgentMessageErrorCard({
   onRetry?: () => void;
 }) {
   const { t } = useTranslation("canvas");
+  const billingEnabled = useBillingEnabled();
   const isWorking = useAgentStore((state) => state.isWorking);
   const kind = ERROR_KIND_KEYS[error.code ?? ""] ?? "runtime";
   const keyNeed = getApiKeyNeed(error.code);
@@ -61,7 +62,7 @@ export function AgentMessageErrorCard({
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
         {keyNeed ? <AddApiKeyButton need={keyNeed} /> : null}
-        {billingEnabled && isPaywallError(error.code) ? (
+        {!keyNeed && billingEnabled && isPaywallError(error.code) ? (
           <button
             type="button"
             onClick={() => openRechargeDialog("insufficient_balance")}

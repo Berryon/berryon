@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ApiError } from "@/lib/api";
+import { getDesktopAiNeed, showApiKeyToast } from "@/lib/api-keys";
 import {
   buildFlowAgentRunReport,
   type FlowAgentRunRequest,
@@ -215,7 +216,9 @@ export function useFlowAgentRun({
     } catch (error) {
       if (error instanceof ApiError && error.status && error.status < 500 && error.status !== 408) {
         uncertain = false;
-        setProblem(error.code === "INSUFFICIENT_BALANCE" ? "balance" : "changed");
+        const need = getDesktopAiNeed(error.code);
+        if (need && need !== "cloudBalance") showApiKeyToast(need);
+        else setProblem(need || error.code === "INSUFFICIENT_BALANCE" ? "balance" : "changed");
       } else setProblem("unconfirmed");
     } finally {
       if (!uncertain) resolveStart(key, confirmed);

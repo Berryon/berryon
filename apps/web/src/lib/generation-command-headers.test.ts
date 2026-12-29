@@ -206,7 +206,7 @@ test("editing commands preserve their keys and carry the approved ceiling only f
       "./generation-task-submissions.ts",
       {
         "@/i18n": { i18n: { t: (key: string) => key } },
-        "@/lib/billing-display": { billingEnabled },
+        "@/lib/billing-display": { isBillingEnabled: () => billingEnabled },
         "@/lib/api": { api: { api: { "ai-images": endpoints } } },
         "@/lib/generation-command-headers": load("./generation-command-headers.ts", {
           "@/env": { env: {} },

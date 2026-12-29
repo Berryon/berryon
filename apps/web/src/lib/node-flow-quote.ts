@@ -5,14 +5,14 @@ import {
   previewNodeFlowRequest as preview,
   quoteNodeFlowRequest as quote,
 } from "@repo/shared";
-import { env } from "@/env";
+import { isBillingEnabled } from "@/lib/billing-mode";
 export function quoteNodeFlowRequest(request: NodeFlowSubmission["request"]) {
-  return quote(request, !env.VITE_SELF_HOST_MODE);
+  return quote(request, isBillingEnabled());
 }
 export function previewNodeFlowRequest(
   document: NodeFlowDocument,
   node: NodeFlowNode,
   useFrozenRequest = false,
 ) {
-  return preview(document, node, useFrozenRequest, !env.VITE_SELF_HOST_MODE);
+  return preview(document, node, useFrozenRequest, isBillingEnabled());
 }

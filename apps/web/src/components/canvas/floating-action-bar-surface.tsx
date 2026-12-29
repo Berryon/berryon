@@ -27,7 +27,7 @@ import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { MentionItem } from "@/hooks/use-mention-items";
 import type { SelectionState } from "@/hooks/use-selection-state";
-import { billingEnabled, useCostLabel } from "@/lib/billing-display";
+import { useBillingEnabled, useCostLabel } from "@/lib/billing-display";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import type { CanvasQuickEditMode } from "./canvas-remix";
 import { QUICK_EDIT_CHIP_KEYS } from "./floating-action-bar-utils";
@@ -212,6 +212,7 @@ export function FloatingActionBarSurface({
 }: FloatingActionBarSurfaceProps) {
   const { t } = useTranslation("canvas");
   const costLabel = useCostLabel();
+  const billingEnabled = useBillingEnabled();
   const isInpaintMode = editMode === "inpaint";
   const showStartEndFrames = isVideo && videoInputMode === "start-end";
   const showReferenceImageRow = !showStartEndFrames && !(isRemixMode && refImages.length === 0);

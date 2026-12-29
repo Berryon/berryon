@@ -11,6 +11,7 @@ import { byokSettingsQuery, useApiKeyStatus } from "@/hooks/use-api-key-status";
 import { useCreateProject } from "@/hooks/use-projects";
 import { useSkillCatalog } from "@/hooks/use-skill-catalog";
 import { getApiKeyReadiness, showApiKeyToast } from "@/lib/api-keys";
+import { useDesktopAccount } from "@/lib/desktop-account";
 import { createPendingGenerationDraft, type GenerationParams } from "@/lib/generation-params";
 import { readHomeAgentDraft, resolveHomeLaunch, saveHomeAgentDraft } from "@/lib/home-agent-draft";
 import { normalizeImageFile } from "@/lib/image-upload-file";
@@ -62,7 +63,12 @@ export function HomePageContent({
   const catalog = useSkillCatalog(isAuthenticated);
   const createProject = useCreateProject();
   const queryClient = useQueryClient();
-  const apiKeys = useApiKeyStatus(selfHostMode && isAuthenticated);
+  const desktopAccount = useDesktopAccount();
+  const usesOwnKeys =
+    !desktopAccount ||
+    desktopAccount.aiSource === "byok" ||
+    (desktopAccount.aiSource === null && !desktopAccount.required);
+  const apiKeys = useApiKeyStatus(selfHostMode && isAuthenticated && usesOwnKeys);
   const submittingRef = useRef(false);
   const [isPreparing, setIsPreparing] = useState(false);
   const pendingProjectRef = useRef<string | null>(null);
@@ -291,10 +297,10 @@ export function HomePageContent({
     submittingRef.current = true;
     setIsPreparing(true);
     try {
-      if (selfHostMode && action === "create") {
+      if (selfHostMode && action === "create" && desktopAccount?.aiSource !== "cloud") {
         const settings = await queryClient.fetchQuery(byokSettingsQuery).catch(() => null);
         if (settings && !getApiKeyReadiness(settings.providers).chat) {
-          showApiKeyToast("chat");
+          showApiKeyToast(desktopAccount?.aiSource === null ? "source" : "chat");
           return;
         }
       }

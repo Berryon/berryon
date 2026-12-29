@@ -39,6 +39,7 @@ export const app = {
     mobileMenuDescription: "打开作品、余额及账户操作。",
     openCommerceCenter: "打开余额与计费",
     balance: "余额",
+    balanceUnknown: "暂时无法获取",
     addBalance: "充值",
     more: "更多",
     settings: "设置",

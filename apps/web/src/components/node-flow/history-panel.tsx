@@ -14,8 +14,8 @@ import {
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Shimmer } from "@/components/ui/shimmer";
-import { env } from "@/env";
 import { useFlowHistory, useHistoryUserId } from "@/hooks/use-flow-history";
+import { useBillingEnabled } from "@/lib/billing-display";
 import {
   getHistoryTaskResults,
   getHistoryTaskTitle,
@@ -102,6 +102,7 @@ export function NodeFlowHistoryPanel(props: NodeFlowHistoryPanelProps) {
 
 function ScopedHistoryPanel(props: NodeFlowHistoryPanelProps) {
   const { t } = useTranslation("nodeFlow");
+  const billingEnabled = useBillingEnabled();
   const history = useFlowHistory(props.projectId, props.open);
   const ui = useOptionalNodeFlowUI();
   // What is on the canvas right now is the truth for "added": deleting the node frees the result.
@@ -226,7 +227,7 @@ function ScopedHistoryPanel(props: NodeFlowHistoryPanelProps) {
                   <ArrowsOutSimpleIcon />
                 </Button>
                 {task &&
-                  !env.VITE_SELF_HOST_MODE &&
+                  billingEnabled &&
                   task.reservationStatus === "consumed" &&
                   task.reservedMicroUsd > 0 && (
                     <span className="pointer-events-none absolute top-1 left-1 hidden rounded-md bg-background/90 px-1 text-[11px] group-hover:block group-focus-within:block">

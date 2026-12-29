@@ -21,11 +21,14 @@ import { useUpdateProfile } from "@/hooks/use-profile";
 import { canWriteAccount, userMeQueryKey, useUserMe } from "@/hooks/use-user-me";
 import { api } from "@/lib/api";
 import { accountRequest, useSession } from "@/lib/auth-client";
+import { useDesktopAccount } from "@/lib/desktop-account";
+import { BerryonAccountCard } from "../berryon-account-card";
 import { isValidProfileWebsiteInput } from "./account-profile-validation";
 import { useAccountDraft } from "./use-account-draft";
 
 export function AccountTab({ selfHostMode = env.VITE_SELF_HOST_MODE }: { selfHostMode?: boolean }) {
   const { data: session, refetch: refetchSession } = useSession();
+  const desktopAccount = useDesktopAccount();
   const queryClient = useQueryClient();
   const { t } = useTranslation("settings");
   const [saveStatus, setSaveStatus] = useState<"idle" | "success" | "error">("idle");
@@ -184,8 +187,45 @@ export function AccountTab({ selfHostMode = env.VITE_SELF_HOST_MODE }: { selfHos
     setTimeout(() => setSaveStatus("idle"), 3000);
   };
 
+  const timezoneField = (
+    <div className="space-y-2">
+      <Label>{t("account.timezone")}</Label>
+      <Select
+        value={profile?.timezone ?? "UTC"}
+        onValueChange={(v: string) => updateTz.mutate(v)}
+        disabled={!canWrite || updateTz.isPending}
+      >
+        <SelectTrigger className="max-w-xs bg-background">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent className="max-h-72">
+          {timezones.map((tz) => (
+            <SelectItem key={tz} value={tz}>
+              {tz}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p className="text-xs text-muted-foreground">{t("account.timezoneHint")}</p>
+    </div>
+  );
+  if (desktopAccount?.required) {
+    return (
+      <div className="space-y-6">
+        <BerryonAccountCard account={desktopAccount} />
+        {timezoneField}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
+      {desktopAccount ? (
+        <section className="space-y-3">
+          <CardTitle>{t("berryonAccount.title")}</CardTitle>
+          <BerryonAccountCard account={desktopAccount} />
+        </section>
+      ) : null}
       <section className="space-y-6">
         <div className="space-y-3">
           <div className="flex items-center gap-2">
@@ -253,26 +293,7 @@ export function AccountTab({ selfHostMode = env.VITE_SELF_HOST_MODE }: { selfHos
             </>
           )}
 
-          <div className="space-y-2">
-            <Label>{t("account.timezone")}</Label>
-            <Select
-              value={profile?.timezone ?? "UTC"}
-              onValueChange={(v: string) => updateTz.mutate(v)}
-              disabled={!canWrite || updateTz.isPending}
-            >
-              <SelectTrigger className="max-w-xs bg-background">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="max-h-72">
-                {timezones.map((tz) => (
-                  <SelectItem key={tz} value={tz}>
-                    {tz}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">{t("account.timezoneHint")}</p>
-          </div>
+          {timezoneField}
 
           <div className="flex items-center gap-3">
             <Button onClick={handleSave} disabled={!canWrite || isSaving || !name.trim()}>

@@ -17,7 +17,7 @@ export {
 } from "@repo/shared";
 
 import { quoteNodeFlowVideo as quote } from "@repo/shared";
-import { env } from "@/env";
+import { isBillingEnabled } from "@/lib/billing-mode";
 export function quoteNodeFlowVideo(input: Parameters<typeof quote>[0]) {
-  return env.VITE_SELF_HOST_MODE ? 0 : quote(input);
+  return !isBillingEnabled() ? 0 : quote(input);
 }
