@@ -6,6 +6,7 @@ import {
   isAllowedExternalUrl,
   isSameDesktopOrigin,
   isTrustedIpcSender,
+  parseAiSource,
   validateDesktopSettingsPatch,
   type WebRequestSessionLike,
 } from "./security";
@@ -13,6 +14,8 @@ import {
 describe("desktop security helpers", () => {
   it("allows only https and mailto external URLs", () => {
     expect(isAllowedExternalUrl("https://berryon.ai/docs")).toBe(true);
+    expect(isAllowedExternalUrl("https://berryon.ai/app?tab=billing")).toBe(true);
+    expect(isAllowedExternalUrl("https://berryon.ai/app?tab=usage")).toBe(true);
     expect(isAllowedExternalUrl("mailto:support@berryon.ai")).toBe(true);
     expect(isAllowedExternalUrl("http://127.0.0.1:43117")).toBe(false);
     expect(isAllowedExternalUrl("file:///etc/passwd")).toBe(false);
@@ -166,6 +169,8 @@ describe("desktop security helpers", () => {
       proxyMode: "custom",
       customProxyUrl: "http://127.0.0.1:7890",
     });
+    expect([null, "cloud", "byok"].map(parseAiSource)).toEqual([null, "cloud", "byok"]);
+    expect(() => parseAiSource(undefined)).toThrow();
     expect(() => validateDesktopSettingsPatch({ proxyMode: "invalid" })).toThrow();
     expect(() => validateDesktopSettingsPatch({ customProxyUrl: "file:///etc/passwd" })).toThrow();
     expect(() => validateDesktopSettingsPatch({ allowLocalByokUrls: "yes" })).toThrow();

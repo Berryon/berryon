@@ -30,13 +30,28 @@ interface StoredSecretsFile {
   byokEncryptionKey: string;
 }
 
+interface StoredCredentialFile {
+  version: 1;
+  encrypted: boolean;
+  credential: string;
+}
+
+export interface AccountCredential {
+  token: string;
+  accountId: string;
+}
+
 const SECRETS_FILENAME = "desktop-secrets.json";
+const CREDENTIAL_FILENAME = "desktop-account.json";
 
 function generateSecret(): string {
   return crypto.randomBytes(32).toString("hex");
 }
 
-function writeSecretsAtomically(filePath: string, payload: StoredSecretsFile): void {
+function writeSecretsAtomically(
+  filePath: string,
+  payload: StoredSecretsFile | StoredCredentialFile,
+): void {
   const tmpPath = `${filePath}.tmp-${crypto.randomUUID()}`;
   try {
     writeFileSync(tmpPath, `${JSON.stringify(payload, null, 2)}\n`, {
@@ -50,6 +65,10 @@ function writeSecretsAtomically(filePath: string, payload: StoredSecretsFile): v
   }
 }
 
+function isStrongStorage(storage: SafeStorageAdapter): boolean {
+  return storage.isEncryptionAvailable() && storage.getSelectedStorageBackend?.() !== "basic_text";
+}
+
 export function loadOrCreateDesktopSecrets(
   configDir: string,
   safeStorage: SafeStorageAdapter,
@@ -57,8 +76,7 @@ export function loadOrCreateDesktopSecrets(
 ): DesktopSecrets {
   mkdirSync(configDir, { recursive: true });
   const filePath = path.join(configDir, SECRETS_FILENAME);
-  const backend = safeStorage.getSelectedStorageBackend?.();
-  const strongEncryption = safeStorage.isEncryptionAvailable() && backend !== "basic_text";
+  const strongEncryption = isStrongStorage(safeStorage);
 
   if (!reset && existsSync(filePath)) {
     const raw = JSON.parse(readFileSync(filePath, "utf8")) as StoredSecretsFile;
@@ -145,4 +163,45 @@ export async function unlockSecrets(
       }
     }
   }
+}
+
+export function saveAccountCredential(
+  configDir: string,
+  storage: SafeStorageAdapter,
+  credential: AccountCredential,
+): void {
+  const plain = JSON.stringify(credential);
+  const encrypted = storage.isEncryptionAvailable();
+  writeSecretsAtomically(path.join(configDir, CREDENTIAL_FILENAME), {
+    version: 1,
+    encrypted,
+    credential: encrypted ? storage.encryptString(plain).toString("base64") : plain,
+  });
+}
+
+export function loadAccountCredential(
+  configDir: string,
+  storage: SafeStorageAdapter,
+): AccountCredential | null {
+  const file = path.join(configDir, CREDENTIAL_FILENAME);
+  if (!existsSync(file)) return null;
+  try {
+    const raw = JSON.parse(readFileSync(file, "utf8")) as StoredCredentialFile;
+    const plain = raw.encrypted
+      ? storage.decryptString(Buffer.from(raw.credential, "base64"))
+      : raw.credential;
+    const { token, accountId } = JSON.parse(plain) as Partial<AccountCredential>;
+    if (typeof token !== "string" || !token || typeof accountId !== "string" || !accountId)
+      throw new Error("Invalid credential");
+    if (!raw.encrypted && isStrongStorage(storage))
+      saveAccountCredential(configDir, storage, { token, accountId });
+    return { token, accountId };
+  } catch {
+    console.error("Berryon could not read the saved account. Sign in again.");
+    return null;
+  }
+}
+
+export function clearAccountCredential(configDir: string): void {
+  rmSync(path.join(configDir, CREDENTIAL_FILENAME), { force: true });
 }

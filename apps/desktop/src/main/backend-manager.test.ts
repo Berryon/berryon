@@ -98,3 +98,35 @@ it("waits for the backend to apply the local endpoint setting and cleans up afte
   expect(child.listenerCount("message")).toBe(listeners);
   child.emit("exit", 0);
 });
+
+it("hands the Cloud session to the backend at start and on change", async () => {
+  vi.useFakeTimers();
+  const { params, child } = setup();
+  const session = {
+    apiOrigin: "https://api.berryon.ai",
+    token: "abc",
+    accountId: "user",
+    aiSource: "cloud" as const,
+    appVersion: "1.0.0",
+  };
+  const pending = launchBackendProcess({ ...params, cloudSession: session });
+  expect(child.postMessage).toHaveBeenCalledWith(
+    expect.objectContaining({ type: "init", cloudSession: session }),
+  );
+  child.emit("message", { type: "ready" });
+  const backend = await pending;
+  backend.setCloudSession(null);
+  expect(child.postMessage).toHaveBeenLastCalledWith({ type: "set-cloud-session", session: null });
+
+  const count = backend.countActiveGenerations();
+  child.emit("message", { type: "active-generations", count: 2 });
+  expect(await count).toBe(2);
+  const silent = backend.countActiveGenerations();
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(await silent).toBe(0);
+
+  child.emit("exit", 0);
+  child.postMessage.mockClear();
+  backend.setCloudSession(session);
+  expect(child.postMessage).not.toHaveBeenCalled();
+});

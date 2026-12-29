@@ -1,8 +1,15 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
-import { loadOrCreateDesktopSecrets, type SafeStorageAdapter, unlockSecrets } from "./secrets";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  clearAccountCredential,
+  loadAccountCredential,
+  loadOrCreateDesktopSecrets,
+  type SafeStorageAdapter,
+  saveAccountCredential,
+  unlockSecrets,
+} from "./secrets";
 
 describe("desktop secrets", () => {
   const dirs: string[] = [];
@@ -106,6 +113,45 @@ it("keeps denied secrets on quit and retry and backs them up before explicit res
     expect(await unlockSecrets(dir, storage, async () => "reset")).not.toEqual(original);
     expect(readdirSync(dir)).toHaveLength(2);
   } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it("stores the account like the other secrets and never logs a broken one", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "berryon-account-key-"));
+  const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  try {
+    const file = path.join(dir, "desktop-account.json");
+    const credential = { token: "secret-token", accountId: "user" };
+    const weak: SafeStorageAdapter = {
+      isEncryptionAvailable: () => false,
+      encryptString: () => {
+        throw new Error("unavailable");
+      },
+      decryptString: () => {
+        throw new Error("unavailable");
+      },
+    };
+    const strong: SafeStorageAdapter = {
+      isEncryptionAvailable: () => true,
+      encryptString: (plain) => Buffer.from(plain).reverse(),
+      decryptString: (data) => Buffer.from(data).reverse().toString(),
+    };
+    expect(loadAccountCredential(dir, strong)).toBeNull();
+    saveAccountCredential(dir, weak, credential);
+    expect(loadAccountCredential(dir, weak)).toEqual(credential);
+    expect(loadAccountCredential(dir, strong)).toEqual(credential);
+    expect(readFileSync(file, "utf8")).not.toContain("secret-token");
+    expect(loadAccountCredential(dir, strong)).toEqual(credential);
+    expect(loadAccountCredential(dir, weak)).toBeNull();
+    writeFileSync(file, '{"version":1,"encrypted":false,"credential":"secret-token"}');
+    expect(loadAccountCredential(dir, strong)).toBeNull();
+    expect(JSON.stringify(log.mock.calls)).not.toContain("secret-token");
+    clearAccountCredential(dir);
+    clearAccountCredential(dir);
+    expect(readdirSync(dir)).toEqual([]);
+  } finally {
+    log.mockRestore();
     rmSync(dir, { recursive: true, force: true });
   }
 });

@@ -1,6 +1,8 @@
 import { contextBridge, ipcRenderer } from "electron";
 import type {
   BerryonDesktopBridge,
+  DesktopAccountState,
+  DesktopAiSource,
   DesktopSettingsPatch,
   SaveFileRequest,
   UpdateStatusEvent,
@@ -33,6 +35,26 @@ const bridge: BerryonDesktopBridge = {
       active = false;
       ipcRenderer.removeListener("desktop:update-status", handler);
     };
+  },
+  account: {
+    getState: () => ipcRenderer.invoke("desktop:account-get-state"),
+    signIn: () => ipcRenderer.invoke("desktop:account-sign-in"),
+    cancelSignIn: () => ipcRenderer.invoke("desktop:account-cancel-sign-in"),
+    signOut: () => ipcRenderer.invoke("desktop:account-sign-out"),
+    refresh: () => ipcRenderer.invoke("desktop:account-refresh"),
+    setAiSource: (source: DesktopAiSource | null) =>
+      ipcRenderer.invoke("desktop:account-set-ai-source", source),
+    openTopUp: () => ipcRenderer.invoke("desktop:account-open-top-up"),
+    openUsage: () => ipcRenderer.invoke("desktop:account-open-usage"),
+    onChange: (listener: (state: DesktopAccountState) => void) => {
+      const handler = (_ipcEvent: Electron.IpcRendererEvent, state: DesktopAccountState) => {
+        listener(state);
+      };
+      ipcRenderer.on("desktop:account-state", handler);
+      return () => {
+        ipcRenderer.removeListener("desktop:account-state", handler);
+      };
+    },
   },
 };
 
