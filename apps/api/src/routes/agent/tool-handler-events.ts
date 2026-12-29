@@ -1,4 +1,4 @@
-import { requestFlowRunActionSchema } from "@repo/shared";
+import { flowProposalSchema } from "@repo/shared";
 import type { AgentToolHandler, SSEStream } from "./tool-execution";
 
 export async function emitCanvasAction(
@@ -8,9 +8,12 @@ export async function emitCanvasAction(
   tool: Parameters<AgentToolHandler>[0],
 ): Promise<void> {
   await ctx.beforeCanvasActionDispatch?.(tool);
-  if (action._type === "request_flow_run" && ctx.flowGraph?.recordProposal) {
+  if (
+    (action._type === "request_flow_run" || action._type === "request_film_audio") &&
+    ctx.flowGraph?.recordProposal
+  ) {
     const { runId, projectId } = ctx;
-    const payload = requestFlowRunActionSchema.parse({
+    const payload = flowProposalSchema.parse({
       ...action,
       runId,
       projectId,

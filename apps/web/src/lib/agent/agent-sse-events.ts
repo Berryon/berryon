@@ -6,8 +6,10 @@ import {
   agentQuestionReceiptSchema,
   agentRunDoneSchema,
   agentSteeringAppliedSchema,
+  type EditFilmAction,
   type EditFlowAction,
   type FlowAgentEditResult,
+  type RequestFilmAudioAction,
   type RequestFlowMediaAction,
   type RequestFlowRunAction,
 } from "@repo/shared";
@@ -57,7 +59,12 @@ interface FlowResponse {
 export interface FlowAgentHost {
   projectId: string;
   execute: (
-    action: EditFlowAction | RequestFlowRunAction | RequestFlowMediaAction,
+    action:
+      | EditFilmAction
+      | RequestFilmAudioAction
+      | EditFlowAction
+      | RequestFlowRunAction
+      | RequestFlowMediaAction,
     isActive?: () => boolean,
   ) => FlowResponse | Promise<FlowResponse>;
 }
@@ -201,6 +208,8 @@ export async function processSSEEvent(
       if (!parsed.success || parsed.data._type === "message") break;
       const action = parsed.data;
       if (
+        action._type === "edit_film" ||
+        action._type === "request_film_audio" ||
         action._type === "edit_flow" ||
         action._type === "request_flow_run" ||
         action._type === "request_flow_media"
