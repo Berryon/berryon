@@ -108,6 +108,8 @@ describe("supplier pricing transparency catalog", () => {
 
   it("charges exactly the supplier list price for every cataloged model spec", () => {
     const expectedQuotes: Record<string, number> = {
+      "muse-image-2-1k": quoteImageMicroUsd({ modelId: "muse-image-2", imageSize: "1K" }).microUsd,
+      "muse-image-2-2k": quoteImageMicroUsd({ modelId: "muse-image-2", imageSize: "2K" }).microUsd,
       "image-angle": quoteFixedOperationMicroUsd("image-angle").microUsd,
       "nano-banana-2-1k": quoteImageMicroUsd({ modelId: "nano-banana-2", imageSize: "1K" })
         .microUsd,

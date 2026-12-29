@@ -224,10 +224,37 @@ function validateGifImageRequest(
   }
 }
 
+export function singleImageRequestIssue(value: {
+  model?: string;
+  imageSize?: string;
+  aspectRatio?: string;
+  numberOfImages?: number;
+  referenceImages?: readonly string[];
+  quality?: string;
+  background?: string;
+}) {
+  if (value.model !== "muse-image-2") return;
+  const model = IMAGE_MODEL_REGISTRY[value.model];
+  if ((value.numberOfImages ?? 1) !== 1) return "numberOfImages";
+  if ((value.referenceImages?.length ?? 0) > model.maxReferenceImages!) return "referenceImages";
+  if (!model.supportedSizes.some((size) => size === (value.imageSize ?? "1K"))) return "imageSize";
+  if (!model.supportedAspectRatios.some((ratio) => ratio === (value.aspectRatio ?? "1:1")))
+    return "aspectRatio";
+  if (value.quality !== undefined) return "quality";
+  if (value.background !== undefined) return "background";
+}
+
 function validateGenerateImageRequest(
   value: Omit<GenerateImageObject, "projectId">,
   ctx: z.RefinementCtx,
 ) {
+  const field = singleImageRequestIssue(value);
+  if (field)
+    ctx.addIssue({
+      code: "custom",
+      path: [field],
+      message: `Unsupported ${field} for ${value.model}`,
+    });
   validateGifImageRequest(value, ctx);
   const model = IMAGE_MODEL_REGISTRY[value.model];
   if (value.background !== undefined && !model.supportsBackground) {

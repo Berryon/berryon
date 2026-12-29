@@ -59,6 +59,7 @@ export interface ApimartImageGenerationBody {
   prompt?: string;
   task?: "upscale" | "svg";
   layer_decomposition?: boolean;
+  aspect_ratio?: string;
   size?: string;
   resolution?: string;
   n?: number;
@@ -206,7 +207,9 @@ export function buildApimartImageGenerationBody(
   }
 
   const size = getApimartSize(params, config);
-  if (size) {
+  if (params.model === "muse-image-2") {
+    if (size) body.aspect_ratio = size;
+  } else if (size) {
     body.size = size;
   }
 

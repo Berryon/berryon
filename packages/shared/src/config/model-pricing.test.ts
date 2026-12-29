@@ -221,6 +221,15 @@ describe("supplier and Cloud price matrix", () => {
   it("applies each size and paid reference per output, up to the model limit", () => {
     for (const [modelId, sizes, rate, free] of [
       [
+        "muse-image-2",
+        [
+          ["1K", 10000],
+          ["2K", 10000],
+        ],
+        0,
+        0,
+      ],
+      [
         "flux-2-pro",
         [
           ["1K", 37_500],

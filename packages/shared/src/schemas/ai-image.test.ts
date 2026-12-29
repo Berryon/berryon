@@ -3,6 +3,7 @@ import {
   angleImageSchema,
   angleOutputSize,
   generateImageSchema,
+  generateImageTaskSchema,
   generateVideoSchema,
   generateVideoTaskSchema,
   marketingPrivateAvatarVideoGenerateSchema,
@@ -388,4 +389,27 @@ describe("Seedance 2.6 family public video requests", () => {
       expect(marketingVideoGenerateSchema.safeParse({ ...request, ...extra }).success).toBe(false);
     }
   });
+});
+
+it.each(["muse-image-2"])("validates %s before submission and replay", (model) => {
+  const base = {
+    model,
+    projectId: "00000000-0000-4000-8000-000000000001",
+    prompt: "studio photo",
+    aspectRatio: "auto",
+    referenceImages: Array.from({ length: 10 }, (_, n) => referenceImage(String(n))),
+  };
+  for (const schema of [generateImageSchema, generateImageTaskSchema]) {
+    expect(schema.safeParse(base).success).toBe(true);
+    for (const invalid of [
+      { imageSize: "3K" },
+      { numberOfImages: 2 },
+      { referenceImages: [...base.referenceImages, referenceImage("extra")] },
+      { quality: "high" },
+      { outputFormat: "gif" },
+      { background: "transparent" },
+      { aspectRatio: "1:4" },
+    ])
+      expect(schema.safeParse({ ...base, ...invalid }).success).toBe(false);
+  }
 });

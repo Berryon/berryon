@@ -1,3 +1,4 @@
+import { singleImageRequestIssue } from "@repo/shared";
 /**
  * Berryon image model id → APIMart image model slug.
  *
@@ -38,6 +39,7 @@ export const APIMART_IMAGE_MODEL_CONFIGS: Record<string, ApimartModelConfig> = {
   "kling-v4-image": { model: "kling-v4-image", sendAutoSize: true },
   "flux-2-pro": { model: "flux-2-pro" },
   "flux-3-image": { model: "flux-3-image", lowerCaseResolution: true, sendAutoSize: true },
+  "muse-image-2": { model: "muse-image-2-ext" },
   "flux-3-image-klein": { model: "flux-3-image-klein", lowerCaseResolution: true },
   "gpt-image-1.5": {
     model: "gpt-image-1.5-official",
@@ -90,6 +92,8 @@ export function getApimartImageRequestError(params: {
   numberOfImages?: number;
   referenceImages?: readonly string[];
 }): string | undefined {
+  const field = singleImageRequestIssue(params);
+  if (field) return `Unsupported ${field} for ${params.model}`;
   const inputs = params.referenceImages?.length ?? 0;
   const outputs = params.numberOfImages ?? 1;
   if (params.model === "seedream-4.5" && !inputs && outputs > 1) {

@@ -39,14 +39,16 @@ describe("CompositeAIService", () => {
     const apimart = new MockAIService();
     const service = new CompositeAIService(fal, apimart);
 
-    for (const model of [
+    const models = [
       "nano-banana-pro",
       "seedream-5-lite",
       "flux-2-pro",
+      "muse-image-2",
       "flux-3-image-klein",
       "gpt-image-1.5",
       "gpt-image-2",
-    ] as const) {
+    ] as const;
+    for (const model of models) {
       await service.generateImages({
         prompt: "A studio product photo",
         model,
@@ -58,7 +60,7 @@ describe("CompositeAIService", () => {
       });
     }
 
-    expect(apimart.getGenerateCalls()).toHaveLength(6);
+    expect(apimart.getGenerateCalls().map((call) => call.model)).toEqual(models);
     expect(fal.getGenerateCalls()).toEqual([]);
   });
 

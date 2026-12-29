@@ -18,6 +18,7 @@ const APIMART_IMAGE_MODELS = [
   "seedream-5.5",
   "kling-v4-image",
   "flux-2-pro",
+  "muse-image-2",
   "flux-3-image-klein",
   "gpt-image-1.5",
   "gpt-image-2",

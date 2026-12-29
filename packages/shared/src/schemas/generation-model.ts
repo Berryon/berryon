@@ -14,6 +14,7 @@ export const aiModelSchema = z.enum([
   "kling-v4-image",
   "flux-2-pro",
   "flux-3-image",
+  "muse-image-2",
   "flux-3-image-klein",
   "ideogram-4.5",
   "gpt-image-1.5",

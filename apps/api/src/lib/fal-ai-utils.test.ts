@@ -200,6 +200,7 @@ describe("FAL image capabilities", () => {
     "seedream-5-pro",
     "seedream-5.5",
     "kling-v4-image",
+    "muse-image-2",
     "flux-3-image-klein",
   ])("rejects silently truncated %s inputs", (model) => {
     const refs = Array.from({ length: 11 }, (_, i) => `https://example.com/${i}.png`);
@@ -699,4 +700,29 @@ describe("fal image provider contracts", () => {
       images: [{ width: 512, height: 512 }],
     });
   });
+});
+
+it("maps muse-image-2 text and edit routes", () => {
+  expect(getFalEndpoint("muse-image-2")).toBe("meta/muse-image-2");
+  expect(getFalEditEndpoint("muse-image-2")).toBe("meta/muse-image-2/edit");
+  for (const imageSize of ["1K", "2K"]) {
+    for (const references of [[], ["https://example.com/a.png"]]) {
+      const input = buildFalInput("muse-image-2", "studio photo", "auto", imageSize, 1, references);
+      expect(input).toEqual({
+        prompt: "studio photo",
+        output_format: "webp",
+        ...(!references.length
+          ? {
+              image_size: {
+                width: imageSize === "1K" ? 1024 : 2048,
+                height: imageSize === "1K" ? 1024 : 2048,
+              },
+            }
+          : {}),
+        ...(references.length ? { image_urls: references } : {}),
+      });
+    }
+  }
+  expect(() => buildFalInput("muse-image-2", "studio photo", "auto", "3K", 1)).toThrow();
+  expect(() => buildFalInput("muse-image-2", "studio photo", "auto", "1K", 2)).toThrow();
 });

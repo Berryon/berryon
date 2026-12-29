@@ -946,3 +946,32 @@ describe("Nano Banana 3 editableSvg adapter support", () => {
     );
   });
 });
+
+it("maps muse-image-2 tiers and automatic ratios", () => {
+  const base = { model: "muse-image-2", prompt: "studio photo", aspectRatio: "auto" };
+  const images = Array.from({ length: 10 }, (_, n) => `https://example.com/${n}.png`);
+  for (const [imageSize, resolution] of [
+    ["1K", "1K"],
+    ["2K", "2K"],
+  ] as const) {
+    for (const refs of [[], images]) {
+      const params = { ...base, imageSize, referenceImages: refs };
+      expect(buildApimartImageGenerationBody(params)).toEqual({
+        model: "muse-image-2-ext",
+        prompt: base.prompt,
+        n: 1,
+        resolution,
+        ...(refs.length ? { image_urls: refs } : {}),
+      });
+      expect(buildApimartImageGenerationBody({ ...params, aspectRatio: "4:5" })).toMatchObject({
+        aspect_ratio: "4:5",
+      });
+    }
+  }
+  for (const invalid of [
+    { referenceImages: [...images, "https://example.com/extra.png"] },
+    { numberOfImages: 2 },
+    { imageSize: "3K" as const },
+  ])
+    expect(() => buildApimartImageGenerationBody({ ...base, ...invalid })).toThrow();
+});

@@ -29,6 +29,7 @@ export type PricingProfileId =
   | "image-flat"
   | "image-seedream-45"
   | "image-flux3"
+  | "image-muse-image-2"
   | "image-flux3-klein"
   | "image-ideogram"
   | "image-seedream-lite"
@@ -220,6 +221,11 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     id: "image-flux3",
     // ponytail: only the regular 1K price is confirmed; verify 2K/4K pricing before enabling them.
     baseMicroUsd: listUsd(0.048),
+  },
+  "image-muse-image-2": {
+    id: "image-muse-image-2",
+    baseMicroUsd: listUsd(0.01),
+    sizeMicroUsdMatrix: { "1K": listUsd(0.01), "2K": listUsd(0.01) },
   },
   "image-flux3-klein": {
     id: "image-flux3-klein",

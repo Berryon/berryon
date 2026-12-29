@@ -6,6 +6,7 @@ export const modelPageRoutes: Record<string, string> = {
   "gpt-image-2.5-sunburst": "/gpt-image-2-5",
   "gpt-image-2": "/gpt-image-2",
   "gpt-image-1.5": "/gpt-image-1-5",
+  "muse-image-2": "/muse-image-2",
   "nano-banana-3": "/nano-banana-3",
   "nano-banana-2.1": "/nano-banana-2-1",
   "nano-banana-2": "/nano-banana-2",

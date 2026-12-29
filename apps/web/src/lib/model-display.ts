@@ -15,6 +15,7 @@ type ModelDisplay = {
 };
 
 export const IMAGE_MODEL_DISPLAY = {
+  "muse-image-2": { descriptionKey: "modelDescriptions.image.muse_image_2" },
   "nano-banana-3": {
     descriptionKey: "modelDescriptions.image.nano_banana_3",
   },

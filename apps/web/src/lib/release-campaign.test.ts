@@ -99,3 +99,20 @@ test("Seedance 2.6 Flash launches with a dedicated page and an expiring new badg
     false,
   );
 });
+
+test("Meta Muse Image 2 launches for 30 days", () => {
+  const start = at("2026-12-30T00:00:00.000Z");
+  const campaign = getActiveCampaigns(start).find((c) => c.id === "2026-12-muse-image-2");
+  assert.equal(campaign?.href, "/muse-image-2");
+  assert.deepEqual(campaign.label, {
+    en: "Meta Muse Image 2",
+    "zh-CN": "Meta Muse Image 2",
+    ja: "Meta Muse Image 2",
+    ko: "Meta Muse Image 2",
+  });
+  for (const id of ["muse-image-2"]) {
+    assert.ok(!getLaunchModelIds(getActiveCampaigns(start - 1)).has(id));
+    assert.ok(getLaunchModelIds([campaign]).has(id));
+    assert.ok(!getLaunchModelIds(getActiveCampaigns(start + 30 * 86400000)).has(id));
+  }
+});

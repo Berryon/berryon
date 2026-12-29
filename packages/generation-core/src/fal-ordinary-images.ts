@@ -103,6 +103,14 @@ export const FAL_ORDINARY_IMAGE_MODEL_CONFIGS = {
     supportsNumImages: false,
     maxReferenceImages: 3,
   },
+  "muse-image-2": {
+    endpoint: "meta/muse-image-2",
+    editEndpoint: "meta/muse-image-2/edit",
+    sizeMode: "custom-dimensions",
+    supportsNumImages: false,
+    maxReferenceImages: 10,
+    defaults: { output_format: "webp" },
+  },
   "flux-3-image-klein": {
     endpoint: "blackforestlabs/flux-3/klein/text-to-image",
     editEndpoint: "blackforestlabs/flux-3/klein/edit-image",
@@ -460,6 +468,13 @@ export function buildFalOrdinaryImageSubmission(
     }
   }
   if (
+    request.model === "muse-image-2" &&
+    (!["1K", "2K"].includes(imageSize) ||
+      !FLUX3_ASPECT_RATIOS.has(aspectRatio) ||
+      request.quality !== undefined)
+  )
+    throw new Error("Unsupported Muse Image 2 settings");
+  if (
     request.model === "flux-3-image-klein" &&
     (!["1K", "2K", "4K"].includes(imageSize) || !FLUX3_ASPECT_RATIOS.has(aspectRatio))
   ) {
@@ -554,6 +569,16 @@ export function buildFalOrdinaryImageSubmission(
         input.aspect_ratio = aspectRatio;
         break;
       case "custom-dimensions":
+        if (request.model === "muse-image-2" && hasReferences && aspectRatio === "auto") {
+          const source = request.firstReferenceSize;
+          if (source) {
+            const ratio = source.width / source.height;
+            if (ratio < 0.25 || ratio > 4)
+              throw new Error("Muse Image 2 requires a reference ratio between 1:4 and 4:1");
+            input.image_size = calculateDimensions(`${source.width}:${source.height}`, imageSize);
+          }
+          break;
+        }
         if (request.model === "flux-3-image-klein" && hasReferences && aspectRatio === "auto") {
           const source = request.firstReferenceSize;
           if (source) {

@@ -83,7 +83,9 @@ export async function generateFalImages(
   const numberOfImages = params.numberOfImages ?? 1;
   const first = params.referenceImages?.[0];
   const sourceKey =
-    modelId === "flux-3-image-klein" && aspectRatio === "auto" && first
+    (modelId === "flux-3-image-klein" || modelId === "muse-image-2") &&
+    aspectRatio === "auto" &&
+    first
       ? mediaKeyFromUrl(mediaReferenceSchema.parse(first))
       : null;
   const official = sourceKey ? publicResources.get(sourceKey) : undefined;

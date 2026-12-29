@@ -57,6 +57,7 @@ test("Muse navigation and the footer open the dedicated model page in each local
 });
 
 for (const [modelId, modelName, modelHref] of [
+  ["muse-image-2", "Meta Muse Image 2", "/muse-image-2"],
   ["seedance-2.6", "Seedance 2.6", "/seedance-2-6"],
   ["pixverse-v7", "PixVerse V7", "/pixverse-v7"],
   ["seedance-2.6-flash", "Seedance 2.6 Flash", "/seedance-2-6-flash"],
