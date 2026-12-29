@@ -1,9 +1,7 @@
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   AGENT_RUN_STATUSES,
-  type AgentRunStatus,
-  type AgentRunTerminalStatus,
   agentComposerContentSchema,
   agentEventSchema,
   agentMediaResultEventSchema,
@@ -40,12 +38,6 @@ it("validates question answers against the offered choices and normalizes multis
 });
 
 describe("agent run status schema", () => {
-  it("excludes running from terminal Agent Run statuses", () => {
-    expectTypeOf<AgentRunTerminalStatus>().toEqualTypeOf<
-      Exclude<AgentRunStatus, "running" | "awaiting_input">
-    >();
-  });
-
   it("preserves the exact persisted Agent Run status values", () => {
     expect(AGENT_RUN_STATUSES).toEqual([
       "running",

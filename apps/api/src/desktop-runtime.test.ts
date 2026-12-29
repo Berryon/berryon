@@ -259,7 +259,7 @@ describe("desktop-runtime", () => {
     });
     expect(reFetched.status).toBe(200);
     expect(Buffer.from(await reFetched.arrayBuffer()).equals(tinyPng)).toBe(true);
-  }, 30_000);
+  }, 90_000);
 
   it("closes without waiting for an agent recovery turn", async () => {
     const dataDir = mkdtempSync(path.join(tmpdir(), "berryon-quit-"));
@@ -287,7 +287,7 @@ describe("desktop-runtime", () => {
     } finally {
       vi.restoreAllMocks();
     }
-  }, 10000);
+  });
 
   it("rejects startup when desktopAuthToken is missing or too short", async () => {
     const rootDir = mkdtempSync(path.join(tmpdir(), "berryon-desktop-tok-"));

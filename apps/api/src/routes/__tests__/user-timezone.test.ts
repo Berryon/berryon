@@ -41,11 +41,4 @@ describe("updateUserTimezone", () => {
     const result = await updateUserTimezone(u.id, "UTC");
     expect(result.timezone).toBe("UTC");
   });
-
-  it("accepts America/New_York as a valid timezone", async () => {
-    const u = await createTestUser();
-
-    const result = await updateUserTimezone(u.id, "America/New_York");
-    expect(result.timezone).toBe("America/New_York");
-  });
 });

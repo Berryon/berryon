@@ -93,7 +93,6 @@ const publish = (aiSource: "cloud" | "byok" | null) =>
 const press = (element: Element) =>
   act(async () => {
     fireEvent.click(element);
-    await new Promise((resolve) => setTimeout(resolve, 20));
   });
 const toasts = () => toast.getToasts().map((item) => ("title" in item ? item.title : null));
 const byokReads = () => requests.filter(({ path }) => path.endsWith("/api/byok")).length;
@@ -124,6 +123,7 @@ test("an untouched composer takes the defaults of the new source", async () => {
   assert.equal(studio.priced(), true);
   studio.type("Rain");
   await press(studio.submit());
+  await waitFor(() => assert.equal(submissions().length, 1));
   const [sent] = submissions();
   assert.match(sent.path, /video$/);
   assert.equal(typeof sent.body?.approvedMicroUsd, "number");
@@ -133,7 +133,7 @@ test("after Skip, Generate offers both sources and sends nothing", async () => {
   const studio = await open(null);
   studio.type("A quiet studio");
   await press(studio.submit());
-  assert.deepEqual(toasts(), [common.apiKeys.sourceTitle]);
+  await waitFor(() => assert.deepEqual(toasts(), [common.apiKeys.sourceTitle]));
   assert.equal(submissions().length, 0);
   assert.equal(byokReads(), 0);
   assert.equal(studio.prompt().value, "A quiet studio");
@@ -150,7 +150,7 @@ test("a Cloud refusal names its next step and never looks like an expired sessio
   ] as const) {
     failure = { status, code };
     await press(studio.submit());
-    assert.deepEqual(toasts(), [title], code);
+    await waitFor(() => assert.deepEqual(toasts(), [title], code));
     assert.equal(studio.view.container.querySelector("[data-studio-auth-gate]"), null);
     assert.equal(studio.prompt().value, "A quiet studio");
   }
@@ -194,16 +194,16 @@ test("a failed card offers its next step, and a changed price never replaces a t
     return element;
   });
   await press(card.querySelector('[data-add-api-key="topUp"]')!);
-  assert.deepEqual(desktop.calls, ["openTopUp"]);
+  await waitFor(() => assert.deepEqual(desktop.calls, ["openTopUp"]));
 
   studio.type("Half a thought");
   failure = { status: 409, code: "PRICE_CHANGED" };
   const retry = () => press(studio.view.getByRole("button", { name: "Retry" }));
   await retry();
-  assert.deepEqual(toasts(), [common.errors.priceChanged]);
+  await waitFor(() => assert.deepEqual(toasts(), [common.errors.priceChanged]));
   assert.equal(studio.prompt().value, "Half a thought");
 
   studio.type("");
   await retry();
-  assert.equal(studio.prompt().value, "Earlier prompt");
+  await waitFor(() => assert.equal(studio.prompt().value, "Earlier prompt"));
 });

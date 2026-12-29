@@ -95,35 +95,22 @@ describe("GET /api/pricing-tariffs", () => {
     expect(reader).toHaveBeenCalledTimes(1);
   });
 
-  it("returns null tariffs without calling R2 in self-host mode even for catalog=1", async () => {
-    vi.stubEnv("SELF_HOST_MODE", "true");
-    const reader = vi.fn();
-    setPricingTariffsReaderForTests(reader);
-    const res = await pricingTariffsRoute.request("/?catalog=1");
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Cache-Control")).toBe("public, max-age=300");
-    const body = (await res.json()) as {
-      success: boolean;
-      data: { tariffs: PricingTariffSnapshot | null; pricingVersion: string };
-    };
-    expect(body.data.tariffs).toBeNull();
-    expect(body.data.pricingVersion).toMatch(/^[a-f0-9]{16}$/);
-    expect(reader).not.toHaveBeenCalled();
-  });
-
-  it("returns null tariffs without calling R2 in self-host mode", async () => {
-    vi.stubEnv("SELF_HOST_MODE", "true");
-    const reader = vi.fn();
-    setPricingTariffsReaderForTests(reader);
-    const res = await pricingTariffsRoute.request("/");
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Cache-Control")).toBe("public, max-age=300");
-    const body = (await res.json()) as {
-      success: boolean;
-      data: { tariffs: PricingTariffSnapshot | null; pricingVersion: string };
-    };
-    expect(body.data.tariffs).toBeNull();
-    expect(body.data.pricingVersion).toMatch(/^[a-f0-9]{16}$/);
-    expect(reader).not.toHaveBeenCalled();
-  });
+  it.each(["/", "/?catalog=1"])(
+    "returns null tariffs without calling R2 in self-host mode for %s",
+    async (path) => {
+      vi.stubEnv("SELF_HOST_MODE", "true");
+      const reader = vi.fn();
+      setPricingTariffsReaderForTests(reader);
+      const res = await pricingTariffsRoute.request(path);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("Cache-Control")).toBe("public, max-age=300");
+      const body = (await res.json()) as {
+        success: boolean;
+        data: { tariffs: PricingTariffSnapshot | null; pricingVersion: string };
+      };
+      expect(body.data.tariffs).toBeNull();
+      expect(body.data.pricingVersion).toMatch(/^[a-f0-9]{16}$/);
+      expect(reader).not.toHaveBeenCalled();
+    },
+  );
 });

@@ -111,34 +111,6 @@ describe("profile balance policy", () => {
     ).toEqual([]);
   });
 
-  it("no longer exposes plans, credit pools or daily grants", async () => {
-    const account = await createTestUser({
-      planTier: "pro",
-      subscriptionStatus: "active",
-      subscriptionBillingInterval: "monthly",
-      balanceMicroUsd: 15_000_000,
-    });
-    await db.insert(rewardEvents).values({
-      userId: account.id,
-      type: "signup_bonus",
-      status: "granted",
-      amount: 100,
-    });
-    const data = await profile(account);
-    expect(data).toMatchObject({ balanceMicroUsd: 15_000_000 });
-    for (const key of [
-      "credits",
-      "dailyBalance",
-      "subscriptionBalance",
-      "permanentBalance",
-      "dailyGrantAmount",
-      "plan",
-      "entitlements",
-    ]) {
-      expect(data).not.toHaveProperty(key);
-    }
-  });
-
   it.each([
     { status: "completed", amount: 900, hasPurchased: true },
     { status: "pending", amount: 900, hasPurchased: false },

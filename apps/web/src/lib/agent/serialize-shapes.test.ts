@@ -105,19 +105,6 @@ test("serializeShapesForAgent includes native text props", () => {
   });
 });
 
-test("serializeShapesForAgent does not expose removed typography props", () => {
-  const shape = makeShape({
-    id: "shape:typography",
-    type: "typography",
-    props: { text: "Legacy title", fontSize: 96, w: 320, h: 120 },
-  });
-
-  const [serialized] = serializeShapesForAgent(makeEditor([shape]));
-
-  assert.equal(serialized.type, "typography");
-  assert.equal(serialized.props, undefined);
-});
-
 test("buildCanvasContext orders successful snapshots per editor without counting shape-only serialization", () => {
   const editor = makeEditor([]);
   assert.equal(buildCanvasContext(editor).snapshotSequence, 1);

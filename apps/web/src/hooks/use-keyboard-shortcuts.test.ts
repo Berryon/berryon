@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { after } from "node:test";
 import { renderHook } from "@testing-library/react";
 import type { Editor, TLShape, TLShapeId } from "tldraw";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
@@ -8,6 +8,7 @@ import { useCanvasRailStore } from "@/stores/use-canvas-rail-store";
 import { handleCanvasKeyDown, useKeyboardShortcuts } from "./use-keyboard-shortcuts";
 
 const dom = installDomTestGlobals();
+after(() => dom.restore());
 
 function setMacPlatform(isMac: boolean) {
   Object.defineProperty(globalThis.navigator, "platform", {
@@ -515,9 +516,4 @@ test("open overlay surfaces block canvas shortcuts and Shift+H/V also flips non-
   } finally {
     guard.remove();
   }
-});
-
-test("dom globals cleanup", () => {
-  dom.restore();
-  assert.ok(true);
 });

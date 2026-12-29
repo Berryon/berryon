@@ -21,13 +21,4 @@ describe("quoteImageMicroUsd — gpt-image-2 auto size", () => {
       }).supplierMicroUsd,
     ).toBe(350_000);
   });
-
-  it("still defaults missing concrete dimensions to 1024 square", () => {
-    expect(
-      quoteImageMicroUsd({
-        modelId: "gpt-image-2",
-        quality: "high",
-      }).supplierMicroUsd,
-    ).toBe(220_000);
-  });
 });

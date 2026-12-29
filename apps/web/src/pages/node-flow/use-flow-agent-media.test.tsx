@@ -233,6 +233,6 @@ test("a duplicated tab does not pay again, and even without its claim it repeats
   window.localStorage.clear();
   const unclaimed = open();
   await waitFor(() => assert.equal(unclaimed.paid.length, 2));
-  assert.deepEqual(unclaimed.made, paying.made);
+  assert.deepEqual(new Map(unclaimed.made), new Map(paying.made));
   assert.equal(new Set(paying.made.flat()).size, 4);
 });

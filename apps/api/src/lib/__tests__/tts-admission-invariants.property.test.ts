@@ -56,9 +56,10 @@ const tiers = [
 
 const initialBalanceArb = fc.constantFrom(0, 1_199, 2_400, 4_800, 12_000, SIGNUP_BONUS_MICRO_USD);
 
-it.each(tiers)(
+it.for(tiers)(
   "checks $tier heterogeneous request histories against persisted ledger, payload-hash and lease invariants",
-  async ({ tier, concurrent, perMinute, perHour, daily, billable }) => {
+  { timeout: 90_000 },
+  async ({ tier, concurrent, perMinute, perHour, daily, billable }, { signal }) => {
     vi.stubEnv("SELF_HOST_MODE", "false");
     vi.stubEnv("TTS_RATE_LIMIT_MINUTE", "3");
     vi.stubEnv("TTS_RATE_LIMIT_HOUR", "4");
@@ -74,7 +75,9 @@ it.each(tiers)(
         initialBalanceArb,
         fc.array(action, { minLength: 14, maxLength: 26 }),
         async (initial, history) => {
+          signal.throwIfAborted();
           const { id: userId } = await createTestUser({ balanceMicroUsd: initial });
+          signal.throwIfAborted();
           await db
             .update(user)
             .set({ role: tier === "admin" ? "admin" : "user", hasPurchased: tier === "paid" })
@@ -95,6 +98,7 @@ it.each(tiers)(
           const slotHash = (slot: number) => `hash-${slot}-${slotCharge(slot)}`;
 
           async function step(type: (typeof history)[number]["type"], slot: number, elapsed = 0) {
+            signal.throwIfAborted();
             if (type === "AdvanceTime") {
               time += elapsed;
               return;
@@ -117,6 +121,7 @@ it.each(tiers)(
                 }),
               );
               expect(mismatched.kind).toBe("payload-mismatch");
+              signal.throwIfAborted();
               const recharged = await db.transaction((tx) =>
                 admitTtsRequest(tx, {
                   userId,
