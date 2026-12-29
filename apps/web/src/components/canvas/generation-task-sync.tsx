@@ -1,3 +1,4 @@
+import { statusGenerationTasksSchema } from "@repo/shared";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -45,6 +46,8 @@ import {
 } from "./generation-task-sync-utils";
 import { useAgentDecompositionRecovery } from "./use-agent-decomposition-recovery";
 
+const STATUS_BATCH_SIZE = 100;
+
 export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
@@ -57,6 +60,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const chatHistoryLength = useAgentStore((state) => state.chatHistory.length);
   const previousTaskStatusesRef = useRef(new Map<string, (typeof tasks)[number]["status"]>());
   const consecutiveFailuresRef = useRef(0);
+  const recoveryRef = useRef({ projectId, requested: new Set<string>(), needsRetry: false });
   const resolvingTaskIdsRef = useRef(new Set<string>());
   // Where each timed-out placeholder sat, so a late result can return to the same slot.
   const removedPlaceholdersRef = useRef(new Map<string, Map<number, RemovedPlaceholderGeometry>>());
@@ -74,12 +78,6 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       ),
     ]),
   );
-
-  useEffect(() => {
-    const missing = chatTaskIds.filter((id) => !useGenerationTaskStore.getState().tasks.has(id));
-    if (missing.length > 0)
-      void refreshTasks(missing, { includePayload: true }).catch(console.error);
-  }, [chatTaskIds, refreshTasks]);
 
   useEffect(() => {
     void browseProjectTasks(projectId).catch((error) => {
@@ -119,9 +117,11 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       );
       isPolling = true;
       try {
-        for (let offset = 0; offset < pollableTasks.length; offset += 100) {
+        for (let offset = 0; offset < pollableTasks.length; offset += STATUS_BATCH_SIZE) {
           if (isCancelled) break;
-          await refreshTasks(pollableTasks.slice(offset, offset + 100).map((task) => task.id));
+          await refreshTasks(
+            pollableTasks.slice(offset, offset + STATUS_BATCH_SIZE).map((task) => task.id),
+          );
         }
         consecutiveFailuresRef.current = 0;
       } catch (error) {
@@ -166,37 +166,57 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   }, [pollableTaskIds, projectId, refreshTasks]);
 
   useEffect(() => {
-    const requestedTaskIds = new Set<string>();
-    const recover = () => {
+    if (recoveryRef.current.projectId !== projectId) {
+      recoveryRef.current = { projectId, requested: new Set(), needsRetry: false };
+    }
+    const recovery = recoveryRef.current;
+    const { requested } = recovery;
+    const recover = (includeChat: boolean) => {
       const store = useGenerationTaskStore.getState();
       if (store.currentProjectId !== projectId) return;
+      const missing: string[] = [];
+      const collect = (taskId: string) => {
+        if (store.tasks.has(taskId) || requested.has(taskId)) return;
+        if (!statusGenerationTasksSchema.shape.taskIds.element.safeParse(taskId).success) return;
+        requested.add(taskId);
+        missing.push(taskId);
+      };
       const shapes = editor.getCurrentPageShapes();
-      for (const binding of collectPendingGenerationBindings(shapes)) {
-        if (!store.tasks.has(binding.taskId) && !requestedTaskIds.has(binding.taskId)) {
-          requestedTaskIds.add(binding.taskId);
-          void refreshTasks([binding.taskId], { includePayload: true }).catch((error) => {
-            requestedTaskIds.delete(binding.taskId);
-            console.error("Failed to recover bound generation task", error);
-          });
-        }
-      }
+      for (const binding of collectPendingGenerationBindings(shapes)) collect(binding.taskId);
       for (const context of collectDecomposeRecovery(shapes)) {
         const existing = store.decomposeContext.get(context.taskId);
         if (existing?.placeholderShapeId !== context.placeholderShapeId) {
           store.setDecomposeContext(context.taskId, context);
         }
-        if (!store.tasks.has(context.taskId) && !requestedTaskIds.has(context.taskId)) {
-          requestedTaskIds.add(context.taskId);
-          void refreshTasks([context.taskId], { includePayload: true }).catch((error) => {
-            requestedTaskIds.delete(context.taskId);
-            console.error("Failed to recover decompose task", error);
-          });
-        }
+        collect(context.taskId);
+      }
+      if (includeChat) {
+        recovery.needsRetry = false;
+        chatTaskIds.forEach(collect);
+      }
+
+      for (let offset = 0; offset < missing.length; offset += STATUS_BATCH_SIZE) {
+        const batch = missing.slice(offset, offset + STATUS_BATCH_SIZE);
+        void refreshTasks(batch, { includePayload: true }).catch((error) => {
+          recovery.needsRetry = true;
+          for (const taskId of batch) requested.delete(taskId);
+          console.error("Failed to recover generation tasks", error);
+        });
       }
     };
-    recover();
-    return editor.store.listen(recover, { scope: "document" });
-  }, [editor, projectId, refreshTasks]);
+    const resume = () => {
+      if (recovery.needsRetry) recover(true);
+    };
+    recover(true);
+    const unsubscribe = editor.store.listen(() => recover(false), { scope: "document" });
+    window.addEventListener("online", resume);
+    window.addEventListener("focus", resume);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("online", resume);
+      window.removeEventListener("focus", resume);
+    };
+  }, [chatTaskIds, editor, projectId, refreshTasks]);
 
   useEffect(() => {
     const store = useGenerationTaskStore.getState();
