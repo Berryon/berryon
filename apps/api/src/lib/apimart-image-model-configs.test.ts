@@ -7,11 +7,21 @@ import {
 } from "./apimart-image-model-configs";
 
 describe("APIMart image model catalog", () => {
-  it("maps every Berryon image model to a unique upstream slug", () => {
+  it("deduplicates the shared FLUX 3.1 slug while keeping distinct modes", () => {
     const slugs = Object.values(APIMART_IMAGE_MODEL_CONFIGS).map((config) =>
       canonicalApimartImageSlug(config.model),
     );
-    expect(new Set(slugs).size).toBe(slugs.length);
+    expect(slugs.filter((slug, index) => slugs.indexOf(slug) !== index)).toEqual([
+      "flux-3.1-image",
+    ]);
+    expect(APIMART_IMAGE_MODEL_CONFIGS["flux-3.1-image"]).toEqual({
+      model: "flux-3.1-image",
+      fluxMode: "quality",
+    });
+    expect(APIMART_IMAGE_MODEL_CONFIGS["flux-3.1-image-fast"]).toEqual({
+      model: "flux-3.1-image",
+      fluxMode: "fast",
+    });
     expect(mappedApimartImageSlugs()).toEqual([...new Set(slugs)].sort());
     expect(mappedApimartImageSlugs()).toContain("gpt-image-2.6-flare");
     expect(mappedApimartImageSlugs()).toContain("seedream-5-0-lite");

@@ -200,6 +200,9 @@ describe("FAL image capabilities", () => {
     "seedream-5-pro",
     "seedream-5.5",
     "kling-v4-image",
+    "muse-image-2",
+    "flux-3.1-image",
+    "flux-3.1-image-fast",
     "flux-3-image-klein",
   ])("rejects silently truncated %s inputs", (model) => {
     const refs = Array.from({ length: 11 }, (_, i) => `https://example.com/${i}.png`);
@@ -601,6 +604,21 @@ describe("fal image provider contracts", () => {
     });
   });
 
+  it("labels Muse WebP output correctly when fal omits its content type", async () => {
+    const webp = await sharp({
+      create: { width: 16, height: 16, channels: 3, background: "red" },
+    })
+      .webp()
+      .toBuffer();
+    subscribe.mockResolvedValueOnce({
+      requestId: "muse",
+      data: { images: [{ url: "https://example.org/out", width: 16, height: 16 }] },
+    });
+    download.mockResolvedValueOnce(new Response(new Uint8Array(webp)));
+    const result = await generateFalImages({ model: "muse-image-2", prompt: "a red square" });
+    expect(result.images[0]?.mimeType).toBe("image/webp");
+  });
+
   it("uses catalog dimensions for Klein auto edits without reading the local bucket", async () => {
     const url = publicMediaAssets["/changelog/v0-24-0/midjourney-v7-600.webp"].url;
     const read = vi.spyOn(r2, "readR2Bytes").mockRejectedValue(new Error("Missing object"));
@@ -699,4 +717,51 @@ describe("fal image provider contracts", () => {
       images: [{ width: 512, height: 512 }],
     });
   });
+});
+
+it("maps muse-image-2 text and edit routes", () => {
+  expect(getFalEndpoint("muse-image-2")).toBe("meta/muse-image-2");
+  expect(getFalEditEndpoint("muse-image-2")).toBe("meta/muse-image-2/edit");
+  for (const imageSize of ["1K", "2K"]) {
+    for (const references of [[], ["https://example.com/a.png"]]) {
+      const input = buildFalInput("muse-image-2", "studio photo", "auto", imageSize, 1, references);
+      expect(input).toEqual({
+        prompt: "studio photo",
+        output_format: "webp",
+        ...(!references.length
+          ? {
+              image_size: {
+                width: imageSize === "1K" ? 1024 : 2048,
+                height: imageSize === "1K" ? 1024 : 2048,
+              },
+            }
+          : {}),
+        ...(references.length ? { image_urls: references } : {}),
+      });
+    }
+  }
+  expect(() => buildFalInput("muse-image-2", "studio photo", "auto", "3K", 1)).toThrow();
+  expect(() => buildFalInput("muse-image-2", "studio photo", "auto", "1K", 2)).toThrow();
+});
+
+it.each([
+  ["flux-3.1-image", "blackforestlabs/flux-3.1"],
+  ["flux-3.1-image-fast", "blackforestlabs/flux-3.1/fast"],
+])("maps %s text and edit routes", (model, root) => {
+  expect(getFalEndpoint(model)).toBe(`${root}/text-to-image`);
+  expect(getFalEditEndpoint(model)).toBe(`${root}/edit-image`);
+  for (const imageSize of ["1K", "2K", "4K"]) {
+    for (const references of [[], ["https://example.com/a.png"]]) {
+      const input = buildFalInput(model, "studio photo", "auto", imageSize, 1, references);
+      expect(input).toEqual({
+        prompt: "studio photo",
+        resolution: imageSize.toLowerCase(),
+        aspect_ratio: "auto",
+        output_format: "jpeg",
+        ...(references.length ? { image_urls: references } : {}),
+      });
+    }
+  }
+  expect(() => buildFalInput(model, "studio photo", "auto", "3K", 1)).toThrow();
+  expect(() => buildFalInput(model, "studio photo", "auto", "1K", 2)).toThrow();
 });

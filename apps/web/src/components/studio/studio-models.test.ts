@@ -9,6 +9,7 @@ import {
   klingLongImageRequestIssue,
   marketingVideoGenerateSchema,
   nanoBanana3RequestIssue,
+  resolvePublicImageMaxReferenceImages,
   VIDEO_MODEL_LIST,
   VIDEO_MODEL_REGISTRY,
 } from "@repo/shared";
@@ -199,18 +200,22 @@ describe("studio-models full registry", () => {
     }
   });
 
-  it("enforces endpoint-accurate image reference limits across all 23 image models", () => {
+  it("enforces endpoint-accurate image reference limits across all 26 image models", () => {
     for (const model of STUDIO_IMAGE_MODELS) {
-      if (model.id === "nano-banana-3") {
-        assert.equal(resolveStudioImageMaxReferenceImages(model), 14);
-      } else if (model.id === "kling-v4-long-image") {
+      if (model.id === "kling-v4-long-image") {
         assert.equal(resolveStudioImageMaxReferenceImages(model, "ecommerce"), 3);
         assert.equal(resolveStudioImageMaxReferenceImages(model, "webpage"), 2);
       } else {
+        const limit = resolvePublicImageMaxReferenceImages(model.config);
+        assert.equal(resolveStudioImageMaxReferenceImages(model), limit, model.id);
         assert.equal(
-          resolveStudioImageMaxReferenceImages(model),
-          1,
-          `Expected endpoint cap of 1 ref for ${model.id}`,
+          limit,
+          model.id === "nano-banana-3"
+            ? 14
+            : ["muse-image-2", "flux-3.1-image", "flux-3.1-image-fast"].includes(model.id)
+              ? 10
+              : 1,
+          model.id,
         );
       }
     }
@@ -891,6 +896,28 @@ describe("studio-models full registry", () => {
     assert.equal(tracker.currentKey("id-1"), null);
   });
 
+  it("keeps ten references for Muse and both FLUX 3.1 modes", () => {
+    const urls = Array.from({ length: 11 }, (_, i) => `https://img.berryon.ai/${i}.png`);
+    for (const id of ["muse-image-2", "flux-3.1-image", "flux-3.1-image-fast"] as const) {
+      const model = getStudioImageModel(id);
+      assert.equal(model.defaultSize, "1K");
+      const payload = buildStudioImagePayload({
+        model,
+        prompt: "Clouds",
+        aspectRatio: model.defaultRatio,
+        imageSize: "1K",
+        quality: model.defaultQuality,
+        numberOfImages: 1,
+        background: "auto",
+        midjourneyOptions: DEFAULT_MIDJOURNEY_OPTIONS,
+        longImage: DEFAULT_LONG_IMAGE_OPTIONS,
+        referenceImageUrls: urls,
+        approvedMicroUsd: 45000,
+      });
+      assert.deepEqual(payload.referenceImages, urls.slice(0, 10));
+    }
+  });
+
   it("quotes positive integers across ALL image models and formats studio USD cleanly", () => {
     for (const model of STUDIO_IMAGE_MODELS) {
       for (const size of model.sizes) {
@@ -932,7 +959,10 @@ describe("studio-models full registry", () => {
           );
           if (size === "8K") assert.equal(payload.numberOfImages, 1);
         } else if (model.id !== "kling-v4-long-image") {
-          assert.equal(payload.referenceImages?.length ?? 0, 1);
+          assert.equal(
+            payload.referenceImages?.length ?? 0,
+            Math.min(2, resolvePublicImageMaxReferenceImages(model.config)),
+          );
         }
       }
     }
