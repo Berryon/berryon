@@ -7,6 +7,7 @@ import {
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Shimmer } from "@/components/ui/shimmer";
+import { getApiKeyCopy, getDesktopAiNeed } from "@/lib/api-keys";
 import { useCostLabel } from "@/lib/billing-display";
 import {
   type FlowAgentItemState,
@@ -261,7 +262,9 @@ export function FlowAgentServerReport({
     FLOW_CHANGED: "flowAgent.run.changed",
   } as const;
   let note: string | undefined;
-  if (item.status === "review")
+  const need = item.status === "review" ? getDesktopAiNeed(item.reason) : null;
+  if (need) note = getApiKeyCopy(need).message;
+  else if (item.status === "review")
     note = t(paused[item.reason as keyof typeof paused] ?? "flowAgent.run.blocked");
   if (item.status === "stopped") note = t("flowAgent.runStatus.cancelled");
   const next = !item.agent?.continued && flowRunCanContinue(item.status, item.agent?.followUp);
@@ -276,6 +279,7 @@ export function FlowAgentServerReport({
         ...(errorCode && { error: errorCode }),
       }))}
       note={note}
+      need={need}
       onLocate={onLocate}
       action={
         next && !busy ? (

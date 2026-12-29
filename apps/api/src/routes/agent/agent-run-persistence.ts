@@ -10,6 +10,7 @@ import {
 } from "../../db/schema";
 import { admitAgentTurn, lockAgentChatQuota } from "../../lib/agent-chat-rate-limit";
 import { initialAgentRunBillingStatus } from "../../lib/agent-run-billing";
+import { pinRunRoute } from "../../lib/desktop-ai-routing";
 import { publishRealtimeEvent } from "../../lib/realtime-bus";
 import { supersedeProjectPendingQuestionsTx } from "./agent-question-persistence";
 import { deleteMastraQuestionCheckpoint } from "./mastra-question-storage";
@@ -237,6 +238,7 @@ export async function startAgentRun(input: StartAgentRunInput) {
       })
       .returning({ id: agentRuns.id });
 
+    await pinRunRoute(tx, agentRun.id);
     await input.onCreated?.(tx, agentRun.id);
     await tx.insert(agentEvents).values([
       {

@@ -12,7 +12,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { billingEnabled, useCostLabel } from "@/lib/billing-display";
+import { useBillingEnabled, useCostLabel } from "@/lib/billing-display";
 import { triggerBlobDownload } from "@/lib/download-utils";
 import { buildDeliveryZip, fetchSlotFile } from "./delivery-export";
 import {
@@ -40,6 +40,7 @@ export function DeliveryStatus({
 }) {
   const { t, i18n } = useTranslation("canvas");
   const costLabel = useCostLabel();
+  const billingEnabled = useBillingEnabled();
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<"zip" | "file" | "redo" | null>(null);

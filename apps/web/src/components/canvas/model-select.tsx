@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useActiveReleaseCampaigns } from "@/hooks/use-release-campaign-launch";
-import { billingEnabled, useCostLabel } from "@/lib/billing-display";
+import { useBillingEnabled, useCostLabel } from "@/lib/billing-display";
 import { getModelDescriptionKey, modelMenuName } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
 import { getLaunchModelIds } from "@/lib/release-campaign";
@@ -54,6 +54,7 @@ export function ModelOptionList({
 }: ModelOptionListProps) {
   const { t } = useTranslation("canvas");
   const costLabel = useCostLabel();
+  const billingEnabled = useBillingEnabled();
   const isVideo = mediaMode === "video";
   const availableVideoModels = useAvailableVideoModels();
   const models = modelsOverride ?? (isVideo ? availableVideoModels : IMAGE_MODELS);

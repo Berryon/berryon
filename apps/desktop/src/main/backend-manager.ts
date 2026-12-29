@@ -2,6 +2,7 @@ import { createWriteStream, existsSync, mkdirSync, renameSync, statSync } from "
 import path from "node:path";
 import type { DesktopRuntimeOptions } from "@repo/api/desktop-runtime";
 import { app, type UtilityProcess, utilityProcess } from "electron";
+import type { CloudSession } from "../shared/cloud-session";
 
 const MAX_BACKEND_LOG_BYTES = 5 * 1024 * 1024;
 
@@ -37,6 +38,8 @@ export interface StartedBackend {
   pauseWorker: () => Promise<void>;
   resumeWorker: () => void;
   setAllowLocalByok: (enabled: boolean) => Promise<void>;
+  setCloudSession: (session: CloudSession | null) => void;
+  countActiveGenerations: () => Promise<number>;
   shutdown: () => Promise<void>;
 }
 
@@ -91,6 +94,8 @@ class StartupFailure extends Error {
 interface LaunchOptions {
   confirmRestore: (date: Date) => Promise<boolean>;
   options: DesktopRuntimeOptions;
+  cloudSession?: CloudSession | null;
+  onAccountRejected?: () => void;
   logsDir: string;
   onUnexpectedExit: (code: number) => void;
 }
@@ -183,6 +188,7 @@ async function start(params: LaunchOptions, restore?: string): Promise<StartedBa
     child.postMessage({
       type: "init",
       restore,
+      cloudSession: params.cloudSession ?? null,
       options: {
         ...params.options,
         webDistDir: params.options.webDistDir ?? resources.webDistDir,
@@ -201,27 +207,34 @@ async function start(params: LaunchOptions, restore?: string): Promise<StartedBa
   });
 
   const request = (message: Record<string, unknown>, reply: string, timeoutMs: number) =>
-    new Promise<void>((resolve) => {
+    new Promise<Record<string, unknown> | undefined>((resolve) => {
       if (expectedShutdown || exited) {
-        resolve();
+        resolve(undefined);
         return;
       }
-      const finish = () => {
+      const finish = (received?: Record<string, unknown>) => {
         clearTimeout(timer);
         child.off("message", onMessage);
-        child.off("exit", finish);
-        resolve();
+        child.off("exit", onExit);
+        resolve(received);
       };
+      const onExit = () => finish();
       const onMessage = (received: Record<string, unknown>) => {
-        if (received.type === reply) finish();
+        if (received.type === reply) finish(received);
       };
       const timer = setTimeout(finish, timeoutMs);
       child.on("message", onMessage);
-      child.once("exit", finish);
+      child.once("exit", onExit);
       child.postMessage(message);
     });
 
-  const pauseWorker = () => request({ type: "pause-worker" }, "worker-paused", 10_000);
+  child.on("message", (message: Record<string, unknown>) => {
+    if (message.type === "account-rejected") params.onAccountRejected?.();
+  });
+
+  const pauseWorker = async () => {
+    await request({ type: "pause-worker" }, "worker-paused", 10_000);
+  };
 
   const resumeWorker = () => {
     if (!expectedShutdown && !exited) {
@@ -229,8 +242,18 @@ async function start(params: LaunchOptions, restore?: string): Promise<StartedBa
     }
   };
 
-  const setAllowLocalByok = (enabled: boolean) =>
-    request({ type: "set-allow-local-byok", enabled }, "allow-local-byok-updated", 3000);
+  const setAllowLocalByok = async (enabled: boolean) => {
+    await request({ type: "set-allow-local-byok", enabled }, "allow-local-byok-updated", 3000);
+  };
+
+  const setCloudSession = (session: CloudSession | null) => {
+    if (!expectedShutdown && !exited) child.postMessage({ type: "set-cloud-session", session });
+  };
+
+  const countActiveGenerations = async () => {
+    const reply = await request({ type: "count-active-generations" }, "active-generations", 2000);
+    return typeof reply?.count === "number" ? reply.count : 0;
+  };
 
   const shutdown = () =>
     new Promise<void>((resolve) => {
@@ -265,6 +288,8 @@ async function start(params: LaunchOptions, restore?: string): Promise<StartedBa
     pauseWorker,
     resumeWorker,
     setAllowLocalByok,
+    setCloudSession,
+    countActiveGenerations,
     shutdown,
   };
 }

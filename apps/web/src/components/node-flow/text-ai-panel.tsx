@@ -32,6 +32,7 @@ import { env } from "@/env";
 import { ApiError } from "@/lib/api";
 import { getApiKeyNeed, showApiKeyToast } from "@/lib/api-keys";
 import { useCostLabel } from "@/lib/billing-display";
+import { selectDesktopCloud, useDesktopAccountStore } from "@/lib/desktop-account";
 import { getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
 import { collectUpstreamNodeImages, collectUpstreamNodeTexts } from "@/lib/node-flow-agent-plan";
 import { ComposerFooter, ComposerSubmit } from "./composer-footer";
@@ -147,6 +148,7 @@ export function useTextAi({
 
   const locked = ui.disabled || isNodeFlowNodeLocked(ui.document, node.id);
   const projectId = ui.projectId ?? "";
+  const cloud = useDesktopAccountStore(selectDesktopCloud);
   const approvedMicroUsd = selfHostMode ? undefined : quoteFlowTextMicroUsd(upstreamImages.length);
 
   const mode = action && TEXT_ACTIONS[action].mode;
@@ -184,7 +186,8 @@ export function useTextAi({
         failure.message = t("refreshPrice");
       }
       setError(failure);
-      if (selfHostMode && err instanceof ApiError && getApiKeyNeed(err.code))
+      if (failure.need) showApiKeyToast(failure.need);
+      else if (selfHostMode && err instanceof ApiError && getApiKeyNeed(err.code))
         showApiKeyToast("chat");
     } finally {
       setLoading(false);
@@ -239,9 +242,11 @@ export function useTextAi({
     error: error && getAlertMessage(error, t, selfHostMode),
     missingKey: Boolean(selfHostMode && error?.missingKey),
     openSettings: Boolean(selfHostMode && error?.openSettings),
+    need: error?.need ?? null,
     shots,
     spawnShots,
     approvedMicroUsd,
+    usageBased: selfHostMode && cloud,
     canRun,
     run,
   };
@@ -310,8 +315,12 @@ export function TextAiComposer({ ai }: { ai: TextAi }) {
         />
       </ComposerPromptWell>
       {ai.error && (
-        <div role="alert" className="flex items-center gap-2 px-3.5 pt-1 text-xs text-destructive">
-          <span className="min-w-0 flex-1">{ai.error}</span>
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-2 px-3.5 pt-1 text-xs text-destructive"
+        >
+          <span className="min-w-0 flex-1 basis-48">{ai.error}</span>
+          {ai.need && <AddApiKeyButton need={ai.need} className="h-7" />}
           {ai.missingKey && <AddApiKeyButton className="h-7" />}
           {ai.openSettings && !ai.missingKey && (
             <Button
@@ -374,6 +383,9 @@ export function TextAiComposer({ ai }: { ai: TextAi }) {
           </Shimmer>
         )}
         <span className="flex-1" />
+        {ai.usageBased && (
+          <span className="text-xs text-muted-foreground">{t("textAi.usageBased")}</span>
+        )}
         <ComposerSubmit
           kind="run"
           label={price ? `${t("textAi.generate")} · ${price}` : t("textAi.generate")}

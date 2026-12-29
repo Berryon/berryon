@@ -170,13 +170,13 @@ function ToolStatusCard({
         t,
       )}
     >
-      <div className="flex min-w-0 items-start gap-2">
+      <div className="flex min-w-0 flex-wrap items-start gap-2">
         {resolvedError ? (
-          <span className="min-w-0 flex-1 whitespace-normal wrap-break-word text-destructive">
+          <span className="min-w-0 flex-1 basis-40 whitespace-normal wrap-break-word text-destructive">
             {resolvedError}
           </span>
         ) : null}
-        {keyNeed ? <AddApiKeyButton need={keyNeed} className="ml-auto h-7" /> : null}
+        {keyNeed ? <AddApiKeyButton need={keyNeed} className="h-7" /> : null}
         {event.payload.status === "error" && onRetry ? (
           <button
             type="button"

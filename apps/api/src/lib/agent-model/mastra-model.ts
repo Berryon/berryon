@@ -1,6 +1,8 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { wrapLanguageModel } from "ai";
+import { desktopClient } from "../desktop-cloud-client";
+import { isDesktopCloud } from "../desktop-cloud-session";
 import { appLogger } from "../logger";
 import { isSelfHostMode } from "../self-host-mode";
 import {
@@ -103,7 +105,9 @@ export function createMastraModel(
   env: MastraModelEnv,
   baseOptions: MastraModelOptions = {},
 ): MastraModelConfig {
-  let options = baseOptions;
+  let options = isDesktopCloud()
+    ? { ...baseOptions, fetchModel: desktopClient().llmFetch }
+    : baseOptions;
   if (isSelfHostMode() && options.resolveImageDataUrl) {
     const fetchModel = withLocalImages(options.fetchModel ?? fetch, options.resolveImageDataUrl);
     options = { ...options, fetchModel };

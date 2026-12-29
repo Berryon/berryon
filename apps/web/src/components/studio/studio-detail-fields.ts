@@ -1,5 +1,6 @@
 import { formatCostUsd } from "@repo/shared";
-import { billingEnabled } from "@/lib/billing-display";
+import { env } from "@/env";
+import { isPaidFromBalance } from "@/lib/billing-mode";
 import type { StudioTask } from "./studio-api";
 import {
   resolveStudioModelDisplayName,
@@ -38,7 +39,9 @@ export function formatUpscaleLabel(factor: 2 | 4 | null, locale: StudioLocale): 
 }
 
 export function formatStudioCharge(task: StudioTask, locale: StudioLocale): string | null {
-  if (!billingEnabled) return null;
+  if (!isPaidFromBalance(task)) return null;
+  const amountUnknown = !task.reservedMicroUsd && !task.chargedMicroUsd;
+  if (env.VITE_SELF_HOST_MODE && amountUnknown) return null;
   const isZh = locale === "zh-CN";
   const reserved = formatCostUsd(task.reservedMicroUsd);
   if (task.reservationStatus === "consumed") {

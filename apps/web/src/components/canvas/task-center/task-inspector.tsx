@@ -19,7 +19,7 @@ import { CdnImage } from "@/components/common/cdn-image";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Button } from "@/components/ui/button";
 import { useTaskCancellable } from "@/hooks/use-task-cancellable";
-import { billingEnabled } from "@/lib/billing-display";
+import { useBillingEnabled } from "@/lib/billing-display";
 import type { PlacedBox } from "@/lib/image-assets";
 import { cn } from "@/lib/utils";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
@@ -139,6 +139,7 @@ export function TaskInspector({
   onSelectMedia: (mediaId: string) => void;
 }) {
   const { t } = useTranslation("canvas");
+  const billingEnabled = useBillingEnabled();
   const editor = useEditor();
   const runningCancelEligible = useTaskCancellable(task ?? undefined);
   const retryTasks = useGenerationTaskStore((state) => state.retryTasks);

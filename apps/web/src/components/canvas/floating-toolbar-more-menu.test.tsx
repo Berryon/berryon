@@ -11,6 +11,11 @@ const { I18nextProvider, initReactI18next } = await import("react-i18next");
 const { TooltipProvider } = await import("@/components/ui/tooltip");
 const { FloatingToolbarSplitLayersButton } = await import("./floating-toolbar-more-menu");
 
+const { env } = await import("@/env");
+const { installDesktopAccount, signedInAccount } = await import(
+  "@/lib/desktop-account-test-harness"
+);
+
 const i18n = createInstance();
 await i18n.use(initReactI18next).init({
   lng: "en",
@@ -104,4 +109,34 @@ test("vectorize appears beside compress in File with the same free label", async
   );
   fireEvent.click(item);
   await waitFor(() => assert.equal(clicks, 1));
+});
+
+test("the desktop app shows and approves the split price only with Cloud", () => {
+  const selfHost = env.VITE_SELF_HOST_MODE;
+  env.VITE_SELF_HOST_MODE = true;
+  const desktop = installDesktopAccount(signedInAccount);
+  const approvals: Array<number | undefined> = [];
+  try {
+    for (const aiSource of ["cloud", "byok"] as const) {
+      desktop.publish({ ...signedInAccount, aiSource });
+      const { getByRole, unmount } = render(
+        <I18nextProvider i18n={i18n}>
+          <TooltipProvider>
+            <FloatingToolbarSplitLayersButton
+              compact={false}
+              buttonClassName=""
+              isDecomposing={false}
+              onDecompose={(approval) => approvals.push(approval)}
+            />
+          </TooltipProvider>
+        </I18nextProvider>,
+      );
+      fireEvent.click(getByRole("button", { name: "imageTools.splitLayers" }));
+      unmount();
+    }
+  } finally {
+    desktop.remove();
+    env.VITE_SELF_HOST_MODE = selfHost;
+  }
+  assert.deepEqual(approvals, [quoteNanoBanana3DecomposeMicroUsd({}).microUsd, undefined]);
 });

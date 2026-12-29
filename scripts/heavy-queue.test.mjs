@@ -5,6 +5,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
+import { needsShell } from "./heavy-queue.mjs";
 
 const queue = resolve(import.meta.dirname, "heavy-queue.mjs");
 
@@ -107,4 +108,10 @@ test("the command's exit code is kept", async () => {
     env: { ...process.env, BERRYON_QUEUE_PORT: port },
   });
   assert.equal(await new Promise((done) => child.on("close", done)), 3);
+});
+
+test("only package commands on Windows go through a shell", () => {
+  assert.equal(needsShell("react-router", "win32"), true);
+  assert.equal(needsShell("C:\\node\\node.exe", "win32"), false);
+  assert.equal(needsShell("react-router", "darwin"), false);
 });

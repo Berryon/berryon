@@ -4,6 +4,7 @@ import { db } from "../db";
 import type * as schema from "../db/schema";
 import { generationTasks } from "../db/schema";
 import { hasPendingSubmission, prepareDelivery } from "../worker/delivery-checkpoint";
+import { isDesktopMode } from "./desktop-security";
 import { finalizeGenerationTaskFailure } from "./generation-task-finalization";
 import { isSelfHostMode } from "./self-host-mode";
 
@@ -117,7 +118,7 @@ export class GenerationTaskRepository {
     return this.database.transaction(async (tx) => {
       const claimedRows = await tx.execute<{ id: string; exhausted: boolean }>(sql`
       WITH queued_candidates AS (
-        SELECT id, attempt_count, priority, COALESCE(next_attempt_at, created_at) AS due_at, created_at
+        SELECT id, provider, attempt_count, priority, COALESCE(next_attempt_at, created_at) AS due_at, created_at
         FROM "generation_tasks"
         WHERE
           execution_engine = 'legacy_worker'
@@ -132,7 +133,7 @@ export class GenerationTaskRepository {
         LIMIT 1
       ),
       stale_running_candidates AS (
-        SELECT id, attempt_count, priority, COALESCE(next_attempt_at, created_at) AS due_at, created_at
+        SELECT id, provider, attempt_count, priority, COALESCE(next_attempt_at, created_at) AS due_at, created_at
         FROM "generation_tasks"
         WHERE
           execution_engine = 'legacy_worker'
@@ -151,7 +152,7 @@ export class GenerationTaskRepository {
         LIMIT 1
       ),
       candidate AS (
-        SELECT id, attempt_count >= ${MAX_TASK_ATTEMPTS} AS exhausted
+        SELECT id, ${isDesktopMode() ? sql`provider <> 'desktop_cloud' AND` : sql.empty()} attempt_count >= ${MAX_TASK_ATTEMPTS} AS exhausted
         FROM (
           SELECT * FROM queued_candidates
           UNION ALL
@@ -205,7 +206,7 @@ export class GenerationTaskRepository {
       }
       const running = { ...task, status: "running" as const };
       await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
-      await prepareDelivery(running, tx);
+      if (!isDesktopMode() || task.provider !== "desktop_cloud") await prepareDelivery(running, tx);
       return running;
     });
   }

@@ -14,7 +14,9 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { fetchProjectById } from "@/hooks/use-projects";
 import { ApiError, quietApi, unwrap } from "@/lib/api";
+import { getDesktopAiNeed, showApiKeyToast } from "@/lib/api-keys";
 import { accountRequest, getCurrentUserId } from "@/lib/auth-client";
+import { refreshDesktopBalance } from "@/lib/desktop-account";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import { submitGenerationCommand } from "@/lib/generation-command-headers";
 import type { NodeFlowGroupExecutionView } from "@/lib/node-flow-group-execution-runner";
@@ -64,8 +66,10 @@ export function useFlowRunFeed(projectId: string, ownerId: string | undefined) {
   useEffect(() => {
     if (!data) return;
     const next = new Set(data.runs.filter(flowRunActive).map((r) => r.id));
-    if ([...last.current].some((id) => !next.has(id)))
+    if ([...last.current].some((id) => !next.has(id))) {
       void client.invalidateQueries({ queryKey: ["user", "me"] });
+      refreshDesktopBalance();
+    }
     if (data.runs.some((run) => last.current.has(run.id) && run.reason === "QUOTE_CHANGED"))
       void refreshWebPricingTariffs({ force: true });
     last.current = next;
@@ -223,13 +227,16 @@ export function useServerGroupExecution(
     } catch (error) {
       if (error instanceof ApiError && error.status && error.status < 500 && error.status !== 408) {
         uncertain.current = null;
-        toast.error(
-          t(
-            error.code === "INSUFFICIENT_BALANCE"
-              ? "groupExecution.insufficientBalance"
-              : "groupExecution.changed",
-          ),
-        );
+        const need = getDesktopAiNeed(error.code);
+        if (need) showApiKeyToast(need);
+        else
+          toast.error(
+            t(
+              error.code === "INSUFFICIENT_BALANCE"
+                ? "groupExecution.insufficientBalance"
+                : "groupExecution.changed",
+            ),
+          );
       } else toast.error(t("groupExecution.unconfirmed"));
     } finally {
       await refresh();

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useCreateProject } from "@/hooks/use-projects";
+import { offerAiSource } from "@/lib/api-keys";
 import { getCurrentUserId } from "@/lib/auth-client";
 import { uploadCanvasReferenceFile } from "@/lib/canvas-reference-upload";
 import {
@@ -129,6 +130,7 @@ export function useStudioAgentComposer({
       onRequireAuth();
       return;
     }
+    if (offerAiSource()) return;
     const signal = lifetimeRef.current?.signal;
     submittingRef.current = true;
     setSubmitting(true);

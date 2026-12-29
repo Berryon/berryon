@@ -1,4 +1,8 @@
+import { aiNeeds, aiNeedTitles, aiSteps, desktopAccount, priceChanged } from "./ai-service";
+
 export const common = {
+  aiSteps,
+  desktopAccount,
   languageSwitcher: {
     label: "语言",
     options: {
@@ -37,6 +41,7 @@ export const common = {
     checkingAccess: "检查访问权限中...",
   },
   errors: {
+    priceChanged,
     generationVerificationFailed: "验证失败，请重试。",
     generationVerificationClock: "验证失败，请检查设备日期和时间，然后刷新页面重试。",
     generationNotAllowed: "本次生成请求不符合内容规则。请调整描述后重试。",
@@ -46,6 +51,8 @@ export const common = {
     operationFailed: "操作失败，请重试",
   },
   apiKeys: {
+    ...aiNeeds,
+    ...aiNeedTitles,
     add: "添加 API 密钥",
     check: "检查 API 密钥",
     chatRejectedTitle: "对话模型密钥无效",

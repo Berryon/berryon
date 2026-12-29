@@ -40,7 +40,7 @@ import {
   validateGptImage2Dimensions,
   videoModelSchema,
 } from "@repo/shared";
-import { billingEnabled } from "@/lib/billing-display";
+import { isBillingEnabled } from "@/lib/billing-display";
 import { inspectStudioMidjourneyPrompt } from "./studio-midjourney-prompt";
 
 export type StudioLocale = "en" | "zh-CN";
@@ -1067,13 +1067,17 @@ export function listStudioImageModels(
 export const STUDIO_VIDEO_MODELS: readonly StudioVideoModelSpec[] = listStudioVideoModels();
 export const STUDIO_IMAGE_MODELS: readonly StudioImageModelSpec[] = listStudioImageModels();
 
-export const DEFAULT_STUDIO_KIND: StudioMediaKind = billingEnabled ? "video" : "image";
-export const DEFAULT_STUDIO_VIDEO_MODEL_ID = getStudioVideoModel(
-  billingEnabled ? undefined : "kling-v3-pro",
-).id;
-export const DEFAULT_STUDIO_IMAGE_MODEL_ID = getStudioImageModel(
-  billingEnabled ? undefined : "nano-banana-2",
-).id;
+export function getStudioDefaults(
+  billing = isBillingEnabled(),
+  videoModels: readonly StudioVideoModelSpec[] = STUDIO_VIDEO_MODELS,
+  imageModels: readonly StudioImageModelSpec[] = STUDIO_IMAGE_MODELS,
+): { kind: StudioMediaKind; videoModelId: string; imageModelId: string } {
+  return {
+    kind: billing ? "video" : "image",
+    videoModelId: getStudioVideoModel(billing ? undefined : "kling-v3-pro", videoModels).id,
+    imageModelId: getStudioImageModel(billing ? undefined : "nano-banana-2", imageModels).id,
+  };
+}
 
 export function getStudioVideoModel(
   id: string | null | undefined,
@@ -1173,7 +1177,7 @@ export function quoteStudioVideoMicroUsd(
   },
   quoteRuntime?: QuoteRuntimeOptions,
 ): number | null {
-  if (!billingEnabled) return null;
+  if (!isBillingEnabled()) return null;
   try {
     return quoteVideoMicroUsd(
       {
@@ -1206,7 +1210,7 @@ export function quoteStudioImageMicroUsd(
   },
   quoteRuntime?: QuoteRuntimeOptions,
 ): number | null {
-  if (!billingEnabled) return null;
+  if (!isBillingEnabled()) return null;
   try {
     const config = getImageModelConfig(input.modelId);
     const dims = config.supportsCustomDimensions

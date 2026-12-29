@@ -1,4 +1,4 @@
-import type { DesktopSettingsPatch, ProxyMode } from "../shared/types";
+import type { DesktopAiSource, DesktopSettingsPatch, ProxyMode } from "../shared/types";
 
 const DESKTOP_TOKEN_HEADER = "X-Berryon-Desktop-Token";
 const VALID_PROXY_MODES = new Set<ProxyMode>(["system", "direct", "custom"]);
@@ -36,6 +36,11 @@ export function isTrustedIpcSender(
   if (!frame || frame.parent) return false;
   if (!allowedOrigin) return false;
   return isSameDesktopOrigin(frame.url ?? "", allowedOrigin);
+}
+
+export function parseAiSource(value: unknown): DesktopAiSource | null {
+  if (value === null || value === "cloud" || value === "byok") return value;
+  throw new Error("Invalid AI source");
 }
 
 export function validateDesktopSettingsPatch(input: unknown): DesktopSettingsPatch {

@@ -61,6 +61,14 @@ function canFalHandleModel(model: string, registeredProvider: AIProvider): boole
   );
 }
 
+export function supportsDesktopModel(model: string, providers: { fal: boolean; apimart: boolean }) {
+  if (isCatalogVideoModelId(model)) return false;
+  return (
+    (providers.apimart && canApimartHandleModel(model)) ||
+    (providers.fal && canFalHandleModel(model, getProviderForModel(model)))
+  );
+}
+
 export function getGenerationTaskProvider(params: ProviderRoutingParams): {
   provider: AIProvider;
   registeredProvider: AIProvider;

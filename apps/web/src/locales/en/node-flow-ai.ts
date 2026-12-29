@@ -1,5 +1,6 @@
 export const nodeFlowAi = {
   textAi: {
+    usageBased: "Charged by usage",
     shotCount: "Shots",
     shots_one: "{{count}} shot",
     shots_other: "{{count}} shots",

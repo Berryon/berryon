@@ -17,7 +17,7 @@ import type {
 } from "@repo/shared";
 import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
-import { billingEnabled } from "@/lib/billing-display";
+import { isBillingEnabled } from "@/lib/billing-display";
 import { submitGenerationCommand } from "@/lib/generation-command-headers";
 import { getGenerationSubmissionKey } from "@/lib/generation-submission-attempt";
 
@@ -94,7 +94,9 @@ export async function submitVideoTask(
 }
 
 function toolCommand<T extends object>(input: T, approvedMicroUsd?: number) {
-  return billingEnabled && approvedMicroUsd !== undefined ? { ...input, approvedMicroUsd } : input;
+  return isBillingEnabled() && approvedMicroUsd !== undefined
+    ? { ...input, approvedMicroUsd }
+    : input;
 }
 
 export async function submitVideoEditTask(

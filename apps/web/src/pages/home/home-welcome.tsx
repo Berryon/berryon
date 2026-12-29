@@ -4,6 +4,9 @@ import type { StudioStarter } from "@/components/studio/studio-models";
 import type { StudioWelcomeProps } from "@/components/studio/studio-workspace";
 import { env } from "@/env";
 import { useApiKeyStatus } from "@/hooks/use-api-key-status";
+import { runAiStep } from "@/lib/api-keys";
+import { useOwnKeys } from "@/lib/billing-mode";
+import { useDesktopAccount } from "@/lib/desktop-account";
 import { SAMPLE_PROJECTS, sampleProjectHref } from "./sample-projects";
 
 const STARTERS: readonly StudioStarter[] = [
@@ -30,9 +33,13 @@ const STARTERS: readonly StudioStarter[] = [
   },
 ];
 
+const CLOUD_LINK =
+  "rounded text-foreground underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+
 export function HomeWelcome({ locale, onApplyStarter }: StudioWelcomeProps) {
   const { t } = useTranslation(["projects", "common"]);
-  const keys = useApiKeyStatus(env.VITE_SELF_HOST_MODE);
+  const keys = useApiKeyStatus(useOwnKeys());
+  const desktopAccount = useDesktopAccount();
   const showKeys = keys !== null && !(keys.chat && keys.media);
 
   return (
@@ -47,14 +54,24 @@ export function HomeWelcome({ locale, onApplyStarter }: StudioWelcomeProps) {
           {!keys.chat && !keys.media ? (
             <p className="mt-2 text-center text-xs text-muted-foreground">
               {t("home.cloudHint")}{" "}
-              <a
-                href="https://berryon.ai/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded text-foreground underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                Berryon Cloud
-              </a>
+              {desktopAccount ? (
+                <button
+                  type="button"
+                  onClick={() => void runAiStep("useCloud")}
+                  className={CLOUD_LINK}
+                >
+                  {t("common:aiSteps.useCloud")}
+                </button>
+              ) : (
+                <a
+                  href="https://berryon.ai/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={CLOUD_LINK}
+                >
+                  Berryon Cloud
+                </a>
+              )}
             </p>
           ) : null}
         </div>

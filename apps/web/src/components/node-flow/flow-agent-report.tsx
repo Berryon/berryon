@@ -2,7 +2,9 @@ import { CheckCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import type { FlowAgentRunReport, FlowRunView, NodeFlowDocument } from "@repo/shared";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { billingEnabled } from "@/lib/billing-display";
+import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
+import { type DesktopAiNeed, getDesktopAiNeed } from "@/lib/api-keys";
+import { useBillingEnabled } from "@/lib/billing-display";
 import {
   flowAgentFailures,
   flowAgentLabels,
@@ -17,6 +19,7 @@ export function FlowAgentReport({
   nodes,
   run,
   note,
+  need,
   action,
   onLocate,
 }: {
@@ -24,15 +27,18 @@ export function FlowAgentReport({
   nodes: FlowAgentRunReport["nodes"];
   run?: FlowRunView;
   note?: string;
+  need?: DesktopAiNeed | null;
   action?: ReactNode;
   onLocate?: (nodeId: string) => void;
 }) {
   const { t, i18n } = useTranslation("nodeFlow");
+  const billingEnabled = useBillingEnabled();
   const items = flowAgentReportItems(document, nodes, run);
   const labels = flowAgentLabels(items, 24);
   const done = nodes.filter(({ result }) => result === "succeeded").length;
   const unfinished = nodes.length - done;
   const failures = flowAgentFailures(document, nodes);
+  const nextStep = need ?? failures.map(({ code }) => getDesktopAiNeed(code)).find(Boolean);
   const names = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" });
   const StatusIcon = unfinished ? WarningIcon : CheckCircleIcon;
   return (
@@ -88,6 +94,11 @@ export function FlowAgentReport({
       ) : null}
       {note ? <FlowAgentNote alert>{note}</FlowAgentNote> : null}
       {failures.length === 0 && action ? action : null}
+      {nextStep ? (
+        <div className="flex flex-wrap gap-2">
+          <AddApiKeyButton need={nextStep} />
+        </div>
+      ) : null}
     </section>
   );
 }

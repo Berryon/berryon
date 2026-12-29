@@ -27,7 +27,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Shimmer } from "@/components/ui/shimmer";
 import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
 import { getApiKeyCopy, getApiKeyNeed } from "@/lib/api-keys";
-import { billingEnabled } from "@/lib/billing-display";
+import { useBillingEnabled } from "@/lib/billing-display";
 import { resolveGenerationErrorMessage } from "@/lib/generation-preparation-error";
 import { keyedMessageSegments, withOccurrenceKeys } from "@/lib/list-keys";
 import { cn } from "@/lib/utils";
@@ -110,6 +110,7 @@ function ActionStatusChip({
 
 function ActionStatusCard({ action, onRetry }: { action: ActionStatus; onRetry?: () => void }) {
   const { t } = useTranslation("canvas");
+  const billingEnabled = useBillingEnabled();
   const isWorking = useAgentStore((state) => state.isWorking);
   // The persisted label is written server-side in one language; `labelKey` is the
   // localizable source of truth and `action.label` stays the last-resort fallback.
@@ -164,7 +165,7 @@ function ActionStatusCard({ action, onRetry }: { action: ActionStatus; onRetry?:
         ) : null}
       </span>
       {failureCta ? (
-        <span className="ml-auto flex shrink-0 items-start gap-1.5">
+        <span className="ml-auto flex max-w-full shrink-0 flex-wrap items-start gap-1.5">
           {billingEnabled && failureCta.kind === "recharge" ? (
             <ActionStatusChip
               variant="primary"
@@ -277,6 +278,7 @@ export function resolveGenerationTaskSegmentError(
 
 function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskSegment }) {
   const { t } = useTranslation("canvas");
+  const billingEnabled = useBillingEnabled();
   const editor = useAgentStore((state) => state.editorRef);
   const [previewMediaId, setPreviewMediaId] = useState<string | null>(null);
   const isVideo = task.mediaType === "video";

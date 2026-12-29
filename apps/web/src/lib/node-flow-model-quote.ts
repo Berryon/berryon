@@ -1,5 +1,5 @@
 import type { NodeFlowImageDraft, NodeFlowNode, NodeFlowVideoDraft } from "@repo/shared";
-import { env } from "@/env";
+import { isBillingEnabled } from "@/lib/billing-mode";
 import { resolveNodeFlowImageGeneration } from "./node-flow-image-settings";
 import { quoteNodeFlowVideo, resolveNodeFlowVideoGeneration } from "./node-flow-video-settings";
 
@@ -9,7 +9,7 @@ export function imageModelQuote(
   candidate: { count: NodeFlowNode["draft"]["count"]; image: NodeFlowImageDraft },
   referenceImageCount: number,
 ) {
-  if (env.VITE_SELF_HOST_MODE) return null;
+  if (!isBillingEnabled()) return null;
   try {
     return resolveNodeFlowImageGeneration(
       { draft: { prompt: "", ...candidate } },
@@ -25,7 +25,7 @@ export function videoModelQuote(
   inputs: Parameters<typeof resolveNodeFlowVideoGeneration>[1],
   assetReferenceUrls: readonly string[],
 ) {
-  if (env.VITE_SELF_HOST_MODE) return null;
+  if (!isBillingEnabled()) return null;
   try {
     const { input } = resolveNodeFlowVideoGeneration(
       { draft: { prompt: "", count: 1, video } },

@@ -38,6 +38,7 @@ import { useUserMe } from "@/hooks/use-user-me";
 import { clearAdminQueryCache } from "@/lib/admin-query-cache";
 import { authClient, useSession } from "@/lib/auth-client";
 import { FEEDBACK_ISSUES_URL } from "@/lib/community-link";
+import { getAccountInitials, useDesktopAccount } from "@/lib/desktop-account";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { siteUrl } from "@/site/lib/routes";
@@ -112,13 +113,17 @@ export function AppHeader({
     });
   }, [location.hash, location.pathname, location.search, location.state, navigate]);
 
-  const userInitials =
-    session?.user.name
-      ?.split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2) || "U";
+  const desktopAccount = useDesktopAccount();
+  const user = desktopAccount?.user ?? session?.user;
+  const userInitials = desktopAccount?.user
+    ? getAccountInitials(desktopAccount.user)
+    : session?.user.name
+        ?.split(" ")
+        .map((n) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2) || "U";
+  const desktopCloud = desktopAccount?.aiSource === "cloud";
   const billingEnabled = !selfHostMode;
   const balanceLabel =
     userData?.balanceMicroUsd == null ? "..." : formatBalanceUsd(userData.balanceMicroUsd);
@@ -222,9 +227,9 @@ export function AppHeader({
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
                   <div className="flex min-w-0 items-center gap-1.5">
-                    <p className="truncate text-sm font-medium">{session?.user.name}</p>
+                    <p className="truncate text-sm font-medium">{user?.name}</p>
                   </div>
-                  <p className="text-xs text-muted-foreground">{session?.user.email}</p>
+                  <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
@@ -242,6 +247,17 @@ export function AppHeader({
                 </>
               ) : null}
 
+              {desktopCloud ? (
+                <DropdownMenuItem onClick={() => openSettingsModal("billing")}>
+                  <Lightning className="mr-2 h-4 w-4" />
+                  {t("app:sidebar.balance")}
+                  <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+                    {desktopAccount.balanceMicroUsd === null
+                      ? t("app:sidebar.balanceUnknown")
+                      : formatBalanceUsd(desktopAccount.balanceMicroUsd)}
+                  </span>
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuItem onClick={() => openSettingsModal()}>
                 <GearSix className="mr-2 h-4 w-4" />
                 {t("app:header.settings")}

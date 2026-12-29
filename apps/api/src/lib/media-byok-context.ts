@@ -4,6 +4,7 @@ import type { FalClient } from "@fal-ai/client";
 import * as falClientModule from "@fal-ai/client";
 import { parseFalSubmissionResponse } from "@repo/generation-core";
 import { env } from "../env";
+import { isDesktopCloud, providerKeysBlocked } from "./desktop-cloud-session";
 import { isSelfHostMode } from "./self-host-mode";
 
 export interface MediaByokContext {
@@ -72,7 +73,7 @@ export function runWithUserMediaByok<T>(
 }
 
 export function getActiveMediaByok(): MediaByokContext | undefined {
-  if (!isSelfHostMode()) {
+  if (isDesktopCloud() || !isSelfHostMode()) {
     return undefined;
   }
   return mediaByokStorage.getStore();
@@ -85,6 +86,7 @@ export function preferPersonalFal(): boolean {
 }
 
 export function getActiveApimartCredentials(): { apiKey?: string; baseUrl: string } {
+  if (providerKeysBlocked()) return { baseUrl: "" };
   const byok = getActiveMediaByok();
   if (byok?.blockedProviders?.apimart) return { baseUrl: "" };
   const byokKey = byok?.apimartApiKey?.trim();
@@ -103,6 +105,7 @@ export function getActiveApimartCredentials(): { apiKey?: string; baseUrl: strin
 }
 
 export function getActiveFalApiKey(): string | undefined {
+  if (providerKeysBlocked()) return undefined;
   if (getActiveMediaByok()?.blockedProviders?.fal) return undefined;
   const byokKey = getActiveMediaByok()?.falApiKey?.trim();
   if (byokKey) {
@@ -117,6 +120,7 @@ export function getActiveFalApiKey(): string | undefined {
  * configured with server `FAL_KEY`.
  */
 export function getFalClient(): FalClient {
+  if (isDesktopCloud()) throw new Error("CLOUD_FEATURE_UNAVAILABLE");
   const byokKey = getActiveMediaByok()?.falApiKey?.trim();
   if (byokKey) {
     let client = byokFalClients.get(byokKey);

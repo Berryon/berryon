@@ -8,7 +8,7 @@ import {
 import { formatCostUsd } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { BerryOrbit } from "@/components/common/berryon-loader";
-import { billingEnabled } from "@/lib/billing-display";
+import { useBillingEnabled } from "@/lib/billing-display";
 import { cn } from "@/lib/utils";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import {
@@ -52,6 +52,7 @@ function StatusIcon({ task }: { task: CanvasGenerationTask }) {
 
 function TaskMetaLine({ task }: { task: CanvasGenerationTask }) {
   const { t, i18n } = useTranslation("canvas");
+  const billingEnabled = useBillingEnabled();
   const results = getTaskResults(task);
 
   return (

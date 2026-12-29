@@ -36,8 +36,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { env } from "@/env";
 import { useCostLabel } from "@/lib/billing-display";
+import { useBillingEnabled } from "@/lib/billing-mode";
 import type { UpscaleChoice, UpscaleDropdownSection } from "./use-toolbar-upscale-utils";
 
 interface ToolbarButtonBaseProps {
@@ -130,10 +130,10 @@ interface FloatingToolbarSplitLayersButtonProps extends ToolbarButtonBaseProps {
  * attaches a subtle `?` hover tooltip with the concise per-layer billing note.
  */
 export function FloatingToolbarSplitLayersButton(props: FloatingToolbarSplitLayersButtonProps) {
-  return env.VITE_SELF_HOST_MODE ? (
-    <SplitLayersDirectButton {...props} />
-  ) : (
+  return useBillingEnabled() ? (
     <SplitLayersOneClickButton {...props} />
+  ) : (
+    <SplitLayersDirectButton {...props} />
   );
 }
 
@@ -271,6 +271,7 @@ export function FloatingToolbarMoreMenu({
   onSaveToAssets,
 }: FloatingToolbarMoreMenuProps) {
   const { t } = useTranslation("canvas");
+  const billingEnabled = useBillingEnabled();
   const moreLabel = t("floatingToolbar.more");
   const [menuOpen, onMenuOpenChange] = useMenuIsOpen("berryon-media-more");
   const trigger = (
@@ -367,7 +368,7 @@ export function FloatingToolbarMoreMenu({
             <DropdownMenuItem onSelect={onCompress}>
               <ArrowsInSimpleIcon />
               <span className="flex-1">{t("floatingToolbar.compress")}</span>
-              {!env.VITE_SELF_HOST_MODE && (
+              {billingEnabled && (
                 <span className="text-xs text-muted-foreground">
                   {t("floatingToolbar.compressNoCredits")}
                 </span>
@@ -376,7 +377,7 @@ export function FloatingToolbarMoreMenu({
             <DropdownMenuItem data-testid="more-menu-vectorize" onSelectAfterClose={onVectorize}>
               <BezierCurveIcon />
               <span className="flex-1">{t("floatingToolbar.vectorize")}</span>
-              {!env.VITE_SELF_HOST_MODE && (
+              {billingEnabled && (
                 <span className="text-xs text-muted-foreground">
                   {t("floatingToolbar.compressNoCredits")}
                 </span>

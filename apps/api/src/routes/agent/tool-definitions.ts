@@ -12,6 +12,7 @@ import {
   videoResolutionSchema,
 } from "@repo/shared";
 import { z } from "zod";
+import { isDesktopCloud } from "../../lib/desktop-cloud-session";
 import { isSelfHostMode } from "../../lib/self-host-mode";
 import { scriptContent } from "./definition-tool-guard";
 import { exactLogoInputSchema } from "./exact-logo-input";
@@ -194,9 +195,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
   }),
   defineAgentTool({
     name: "decompose_image",
-    description: isSelfHostMode()
-      ? "Separate an existing image into semantic layers using the user’s provider key. Use layers for ordinary separation, editable_text for Bria AD Delayer, information for capabilities, grid for Quick Split directions, and confirm_editable_text before proposing another provider request. Omit mode to clarify an ambiguous split. Ask about an uncertain source before submitting. Never quote a price. Refer cost questions to the provider dashboard."
-      : `Separate an existing image into semantic layers. Ordinary layers are billed by resulting layer count at ${formatCostUsd(quoteNanoBanana3DecomposeMicroUsd({ layerCount: 1 }).microUsd)} per layer. Editable text uses Bria AD Delayer at ${formatCostUsd(quoteFixedOperationMicroUsd("image-bria-delayer").microUsd)} per run. Choose layers for ordinary separation or editable_text for independently editable text. Use information for pricing and capabilities, grid for Quick Split directions, and confirm_editable_text for a proposed paid switch. Omit mode to clarify an ambiguous split. Ask about an uncertain source before submitting.`,
+    description: decompositionDescription(),
     inputSchema: z.strictObject({
       mode: z
         .enum(["layers", "editable_text", "confirm_editable_text", "grid", "information"])
@@ -614,8 +613,20 @@ export const agentV2ToolDefinitions: AgentToolDefinition[] = [
   }),
 ];
 
+function decompositionDescription() {
+  return isSelfHostMode() && !isDesktopCloud()
+    ? "Separate an existing image into semantic layers using the user’s provider key. Use layers for ordinary separation, editable_text for Bria AD Delayer, information for capabilities, grid for Quick Split directions, and confirm_editable_text before proposing another provider request. Omit mode to clarify an ambiguous split. Ask about an uncertain source before submitting. Never quote a price. Refer cost questions to the provider dashboard."
+    : `Separate an existing image into semantic layers. Ordinary layers are billed by resulting layer count at ${formatCostUsd(quoteNanoBanana3DecomposeMicroUsd({ layerCount: 1 }).microUsd)} per layer. Editable text uses Bria AD Delayer at ${formatCostUsd(quoteFixedOperationMicroUsd("image-bria-delayer").microUsd)} per run. Choose layers for ordinary separation or editable_text for independently editable text. Use information for pricing and capabilities, grid for Quick Split directions, and confirm_editable_text for a proposed paid switch. Omit mode to clarify an ambiguous split. Ask about an uncertain source before submitting.`;
+}
 export function defineAgentTool(definition: unknown): AgentToolDefinition {
-  return agentToolDefinitionSchema.parse(definition);
+  const tool = agentToolDefinitionSchema.parse(definition);
+  if (tool.name === "decompose_image")
+    Object.defineProperty(tool, "description", {
+      enumerable: true,
+      configurable: true,
+      get: decompositionDescription,
+    });
+  return tool;
 }
 
 function defineGenerationTool(definition: unknown): AgentToolDefinition {
@@ -625,11 +636,11 @@ function defineGenerationTool(definition: unknown): AgentToolDefinition {
     ...tool,
     inputSchema: tool.inputSchema.meta({ required: ["prompt", "visibleCopy"] }),
   };
-  if (runtimeTool.name === "generate_video") {
+  if (runtimeTool.name === "generate_video" || runtimeTool.name === "generate_image") {
     Object.defineProperty(runtimeTool, "description", {
       enumerable: true,
       configurable: true,
-      get: buildVideoDescription,
+      get: runtimeTool.name === "generate_video" ? buildVideoDescription : buildImageDescription,
     });
   }
   return runtimeTool;

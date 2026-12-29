@@ -1,10 +1,20 @@
-import { ClockCounterClockwise, CreditCard, HardDrives, Key, User, X } from "@phosphor-icons/react";
+import {
+  ClockCounterClockwise,
+  CreditCard,
+  HardDrives,
+  Key,
+  Sparkle,
+  User,
+  X,
+} from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { env } from "@/env";
+import { useDesktopAccount } from "@/lib/desktop-account";
 import { cn } from "@/lib/utils";
 import { ByokSettingsPanel } from "./byok-settings-panel";
 import { AccountTab } from "./tabs/account-tab";
+import { AiServiceTab } from "./tabs/ai-service-tab";
 import { BillingTab } from "./tabs/billing-tab";
 import { StorageTab } from "./tabs/storage-tab";
 import { UsageTab } from "./tabs/usage-tab";
@@ -27,8 +37,9 @@ export function SettingsModal({
   selfHostMode = env.VITE_SELF_HOST_MODE,
 }: SettingsModalProps) {
   const { t } = useTranslation("settings");
+  const desktopAccount = useDesktopAccount();
 
-  const tabConfig = [
+  const tabConfig: { id: SettingsTab; label: string; icon: typeof Key }[] = [
     { id: "account" as const, label: t("page.tabs.account"), icon: User },
     // Self-host mode has no balance, so there is nothing to bill.
     ...(selfHostMode
@@ -38,10 +49,16 @@ export function SettingsModal({
           { id: "usage" as const, label: t("page.tabs.usage"), icon: ClockCounterClockwise },
         ]),
     { id: "storage" as const, label: t("page.tabs.storage"), icon: HardDrives },
-    ...(selfHostMode ? [{ id: "byok" as const, label: t("page.tabs.byok"), icon: Key }] : []),
+    ...(selfHostMode && !desktopAccount
+      ? [{ id: "byok" as const, label: t("page.tabs.byok"), icon: Key }]
+      : []),
   ];
+  if (desktopAccount)
+    tabConfig.splice(1, 0, { id: "byok", label: t("page.tabs.aiService"), icon: Sparkle });
+  const isBalanceTab = activeTab === "billing" || activeTab === "usage";
+  const requestedTab = desktopAccount && isBalanceTab ? "byok" : activeTab;
 
-  const availableTab = tabConfig.find((tab) => tab.id === activeTab) ?? tabConfig[0];
+  const availableTab = tabConfig.find((tab) => tab.id === requestedTab) ?? tabConfig[0];
   const effectiveTab: SettingsTab = availableTab.id;
   const activeLabel = availableTab.label;
 
@@ -55,7 +72,7 @@ export function SettingsModal({
         <DialogTitle className="sr-only">{t("page.title")}</DialogTitle>
         <DialogDescription className="sr-only">{t("page.description")}</DialogDescription>
 
-        <div className="flex flex-col md:flex-row h-[min(580px,calc(100vh-82px))] md:h-[min(672px,calc(100vh-82px))]">
+        <div className="flex min-w-0 flex-col md:flex-row h-[min(580px,calc(100vh-82px))] md:h-[min(672px,calc(100vh-82px))]">
           <div className="shrink-0 border-b border-border/70 md:border-b-0 md:border-r md:border-border/70 bg-muted/30 p-3 md:w-48">
             <div className="hidden md:block px-2 pb-3">
               <h2 className="text-lg font-semibold">{t("page.title")}</h2>
@@ -92,7 +109,7 @@ export function SettingsModal({
             </nav>
           </div>
 
-          <div className="flex flex-1 flex-col min-h-0">
+          <div className="flex min-w-0 flex-1 flex-col min-h-0">
             <div className="hidden md:flex items-center justify-between border-b border-border/70 px-6 py-4">
               <h3 className="text-lg font-semibold">{activeLabel}</h3>
               <button
@@ -124,7 +141,11 @@ export function SettingsModal({
               )}
               {selfHostMode && effectiveTab === "byok" && (
                 <div className="h-full overflow-y-auto px-6 py-6">
-                  <ByokSettingsPanel />
+                  {desktopAccount ? (
+                    <AiServiceTab account={desktopAccount} />
+                  ) : (
+                    <ByokSettingsPanel />
+                  )}
                 </div>
               )}
             </div>

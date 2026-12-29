@@ -12,6 +12,8 @@ import {
 } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import { CdnImage } from "@/components/common/cdn-image";
+import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
+import { getAiSteps, getDesktopAiNeed } from "@/lib/api-keys";
 import { cn } from "@/lib/utils";
 import { ACTIVE_TASK_STATUSES, getTaskMarketingToolMetadata } from "@/site/lib/marketing-tools-api";
 import type { StudioTask } from "./studio-api";
@@ -31,7 +33,7 @@ interface StudioGenerationCardProps {
   onAnimateImage: (task: StudioTask, imageUrl: string) => void;
   onDownload: (task: StudioTask, mediaIndex?: number) => void;
   onCancel: (taskId: string) => void;
-  onRetry: (taskId: string) => void;
+  onRetry: (task: StudioTask) => void;
   onDelete: (taskId: string) => void;
 }
 
@@ -145,6 +147,8 @@ export function StudioGenerationCard({
 
   if (isFailed || !primaryResult) {
     const reason = describeStudioFailure(task, locale);
+    const need = getDesktopAiNeed(task.errorCode);
+    const hasStep = need !== null && getAiSteps(need).length > 0;
 
     return (
       <article
@@ -177,15 +181,24 @@ export function StudioGenerationCard({
         </div>
 
         <div className="flex items-center gap-1.5">
+          {need ? (
+            <AddApiKeyButton
+              need={need}
+              className="min-w-0 flex-1 justify-center rounded-xl px-2"
+            />
+          ) : null}
           {task.status === "failed" ? (
             <button
               type="button"
               disabled={busy}
-              onClick={() => onRetry(task.id)}
-              className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-medium text-foreground transition-colors hover:bg-white/15 disabled:opacity-50"
+              onClick={() => onRetry(task)}
+              className={cn(
+                "inline-flex h-8 items-center justify-center gap-1.5 rounded-xl bg-white/10 px-3 text-xs font-medium text-foreground transition-colors hover:bg-white/15 disabled:opacity-50",
+                hasStep ? "shrink-0" : "flex-1",
+              )}
             >
               <ArrowCounterClockwise className="size-3.5" />
-              {isZh ? "一键重试" : "Retry"}
+              <span className={hasStep ? "sr-only" : undefined}>{isZh ? "一键重试" : "Retry"}</span>
             </button>
           ) : remixKind ? (
             <button

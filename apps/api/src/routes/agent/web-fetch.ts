@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { env } from "../../env";
 import { recordAgentRunUsage } from "../../lib/agent-run-usage";
+import { isDesktopCloud } from "../../lib/desktop-cloud-session";
 import { buildAssistantActionSegments } from "./assistant-action-segments";
 import type { AgentToolHandler, ToolExecutionStatus } from "./tool-execution";
 import { includeAgentWebResearch, isPublicWebUrl, readWebResponseJson } from "./web-research";
@@ -93,7 +94,10 @@ export const handleWebFetch: AgentToolHandler = async (tool, stream, ctx) => {
       "Use one public HTTP(S) URL without credentials or signed tokens.",
     );
   } else if (!researchEnabled) {
-    fail("WEB_FETCH_UNAVAILABLE", "Web fetch is not configured.");
+    fail(
+      isDesktopCloud() ? "CLOUD_FEATURE_UNAVAILABLE" : "WEB_FETCH_UNAVAILABLE",
+      "Web fetch is not configured.",
+    );
   } else if (ctx.abortSignal?.aborted) {
     fail("WEB_FETCH_CANCELLED", "Web fetch was cancelled.");
   } else {

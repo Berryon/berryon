@@ -1,3 +1,4 @@
+import { aiNeeds, priceChanged } from "./ai-service";
 import { nodeFlowAi } from "./node-flow-ai";
 import { audio, audioNode } from "./node-flow-audio";
 import { library } from "./node-flow-library";
@@ -476,6 +477,8 @@ export const nodeFlow = {
     editAfterRun: "You can edit this when the run ends",
   },
   errors: {
+    ...aiNeeds,
+    priceChanged,
     contentPolicy:
       "The model service declined this request during content review. Check the description and reference images.",
     outputPolicy:

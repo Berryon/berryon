@@ -1,3 +1,4 @@
+import { aiNeeds, priceChanged } from "./ai-service";
 import { nodeFlowAi } from "./node-flow-ai";
 import { audio, audioNode } from "./node-flow-audio";
 import { library } from "./node-flow-library";
@@ -464,6 +465,8 @@ export const nodeFlow = {
     editAfterRun: "本次生成结束后可编辑",
   },
   errors: {
+    ...aiNeeds,
+    priceChanged,
     contentPolicy: "模型服务的内容审核拒绝了本次请求。请检查描述与参考图。",
     outputPolicy: "生成结果未通过平台内容审核，已停止交付。",
     contentBlocked: "本次生成请求未通过内容安全检查。",
