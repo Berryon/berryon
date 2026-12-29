@@ -37,3 +37,56 @@ index 854b5fe1f69b7d2bb509f2a3759b63d7d2bef334..0c239d521e6be979d59eff509ee9993d
  				}
  
  				this.state.set(licenseState)
+diff --git a/dist-cjs/lib/editor/managers/FocusManager/FocusManager.js b/dist-cjs/lib/editor/managers/FocusManager/FocusManager.js
+--- a/dist-cjs/lib/editor/managers/FocusManager/FocusManager.js
++++ b/dist-cjs/lib/editor/managers/FocusManager/FocusManager.js
+@@ -39,4 +39,6 @@
+     this.updateContainerClass();
+-    document.body.addEventListener("keydown", this.handleKeyDown.bind(this));
+-    document.body.addEventListener("mousedown", this.handleMouseDown.bind(this));
++    this.handleKeyDown = this.handleKeyDown.bind(this);
++    this.handleMouseDown = this.handleMouseDown.bind(this);
++    document.body.addEventListener("keydown", this.handleKeyDown);
++    document.body.addEventListener("mousedown", this.handleMouseDown);
+   }
+@@ -82,4 +84,4 @@
+   dispose() {
+-    document.body.removeEventListener("keydown", this.handleKeyDown.bind(this));
+-    document.body.removeEventListener("mousedown", this.handleMouseDown.bind(this));
++    document.body.removeEventListener("keydown", this.handleKeyDown);
++    document.body.removeEventListener("mousedown", this.handleMouseDown);
+     this.disposeSideEffectListener?.();
+diff --git a/dist-esm/lib/editor/managers/FocusManager/FocusManager.mjs b/dist-esm/lib/editor/managers/FocusManager/FocusManager.mjs
+--- a/dist-esm/lib/editor/managers/FocusManager/FocusManager.mjs
++++ b/dist-esm/lib/editor/managers/FocusManager/FocusManager.mjs
+@@ -16,4 +16,6 @@
+     this.updateContainerClass();
+-    document.body.addEventListener("keydown", this.handleKeyDown.bind(this));
+-    document.body.addEventListener("mousedown", this.handleMouseDown.bind(this));
++    this.handleKeyDown = this.handleKeyDown.bind(this);
++    this.handleMouseDown = this.handleMouseDown.bind(this);
++    document.body.addEventListener("keydown", this.handleKeyDown);
++    document.body.addEventListener("mousedown", this.handleMouseDown);
+   }
+@@ -59,4 +61,4 @@
+   dispose() {
+-    document.body.removeEventListener("keydown", this.handleKeyDown.bind(this));
+-    document.body.removeEventListener("mousedown", this.handleMouseDown.bind(this));
++    document.body.removeEventListener("keydown", this.handleKeyDown);
++    document.body.removeEventListener("mousedown", this.handleMouseDown);
+     this.disposeSideEffectListener?.();
+diff --git a/src/lib/editor/managers/FocusManager/FocusManager.ts b/src/lib/editor/managers/FocusManager/FocusManager.ts
+--- a/src/lib/editor/managers/FocusManager/FocusManager.ts
++++ b/src/lib/editor/managers/FocusManager/FocusManager.ts
+@@ -34,2 +34,4 @@
+-		document.body.addEventListener('keydown', this.handleKeyDown.bind(this))
+-		document.body.addEventListener('mousedown', this.handleMouseDown.bind(this))
++		this.handleKeyDown = this.handleKeyDown.bind(this)
++		this.handleMouseDown = this.handleMouseDown.bind(this)
++		document.body.addEventListener('keydown', this.handleKeyDown)
++		document.body.addEventListener('mousedown', this.handleMouseDown)
+@@ -83,2 +85,2 @@
+-		document.body.removeEventListener('keydown', this.handleKeyDown.bind(this))
+-		document.body.removeEventListener('mousedown', this.handleMouseDown.bind(this))
++		document.body.removeEventListener('keydown', this.handleKeyDown)
++		document.body.removeEventListener('mousedown', this.handleMouseDown)
