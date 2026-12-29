@@ -202,3 +202,40 @@ test("runs that ended without writing anything leave the document alone", () => 
     document,
   );
 });
+
+test("preview and rebase preserve a local cut made while a voice is rendering", () => {
+  const base = film();
+  base.nodes.push(createNodeFlowNode("audio", { x: 0, y: 600 }, { id: "voice" }));
+  base.timeline = {
+    shots: [{ nodeId: "clip", trimEnd: 1, voiceoverNodeId: "voice" }],
+    transition: "cut",
+  };
+  const local = structuredClone(base);
+  local.timeline!.shots[0].trimEnd = 0.5;
+  const receipt = {
+    kind: "audio" as const,
+    nodeId: "voice",
+    media: { id: "new", url: "https://cdn.test/voice.mp3", duration: 3 },
+  };
+  const run = serverRun(base, {});
+  run.steps = [
+    {
+      nodeId: "voice",
+      receipt,
+      phase: "succeeded",
+      attached: true,
+      charged: 1,
+      reserved: 0,
+      errorCode: null,
+    },
+  ];
+  const preview = previewFlowRuns(local, [run], seen(base));
+  assert.equal(preview.document.timeline?.shots[0].trimEnd, 0.5);
+  const remote = { ...attachFlowResults(base, [receipt]), revision: 1 };
+  assert.equal(remote.timeline?.shots[0].trimEnd, 3.35);
+  const merged = rebaseFlowResults(base, local, remote, [
+    { ...run, status: "completed", projectedRevision: 1 },
+  ]);
+  assert.equal(merged?.timeline?.shots[0].trimEnd, 0.5);
+  assert.equal(merged?.nodes.at(-1)?.media?.id, "new");
+});

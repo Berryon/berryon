@@ -518,13 +518,18 @@ async function finish(
       ? [resolveMediaKeys(s.receipt)]
       : [],
   );
-  const updated = doc && attachFlowResults(doc, receipts);
+  const projection = doc && { ...doc, revision: doc.revision + 1 };
+  const updated = projection && attachFlowResults(projection, receipts, snapshot);
   let projectedRevision: number | null = null;
   let reviewRevision: number | undefined;
-  if (doc && updated && updated !== doc) {
-    projectedRevision = doc.revision + 1;
+  if (updated && updated !== projection) {
+    projectedRevision = updated.revision;
     const attached = receipts
-      .filter((r) => (isFlowAudio(r) ? !!r.media : updated.runs.some((a) => a.id === r.id)))
+      .filter((r) =>
+        isFlowAudio(r)
+          ? updated.nodes.some((n) => n.id === r.nodeId && n.media?.id === r.media?.id)
+          : updated.runs.some((a) => a.id === r.id),
+      )
       .map((r) => r.nodeId);
     if (attached.length)
       await tx
@@ -534,7 +539,7 @@ async function finish(
     const [saved] = await tx
       .update(projects)
       .set({
-        canvasData: storeMediaKeys({ ...updated, revision: projectedRevision }),
+        canvasData: storeMediaKeys(updated),
         canvasRevision: sql`${projects.canvasRevision}+1`,
         reviewRevision: sql`${projects.reviewRevision}+1`,
         updatedAt: new Date(),

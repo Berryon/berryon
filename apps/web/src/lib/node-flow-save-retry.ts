@@ -149,7 +149,7 @@ export function rebaseFlowResults(
     const receipts = run.steps.flatMap((s) => (s.attached && s.receipt ? [s.receipt] : []));
     if (!receipts.length) return null;
     const applicable = receipts.filter((r) => flowStepMatches(expected, merged, r.nodeId));
-    merged = { ...attachFlowResults(merged, applicable), revision };
+    merged = { ...attachFlowResults(merged, applicable, expected), revision };
     expected = { ...attachFlowResults(expected, receipts), revision };
   }
   return equalNodeFlowSaveSnapshot(expected, remote) ? merged : null;

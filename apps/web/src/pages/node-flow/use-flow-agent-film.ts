@@ -317,7 +317,9 @@ export function useFlowAgentFilm({
       const duration = asset.durationSeconds ?? (await live.current.services.seconds(asset.url));
       if (!mounted.current) return;
       const latest = flow.readDocument().nodes.find(({ id }) => id === nodeId);
-      if (latest && canonicalFlowValue(latest.draft) === draft)
+      const attached =
+        latest &&
+        canonicalFlowValue(latest.draft) === draft &&
         live.current.editor.updateNode(
           nodeId,
           { media: { id: asset.assetId, url: asset.url, ...(duration && { duration }) } },
@@ -325,6 +327,7 @@ export function useFlowAgentFilm({
         );
       live.current.editor.setAudioPending(nodeId, false);
       if (clip) store.remove(clip);
+      return attached ? asset.assetId : undefined;
     } catch (error) {
       if (!signal.aborted) {
         if (shouldResetNodeFlowTtsAttempt(error))
@@ -360,9 +363,14 @@ export function useFlowAgentFilm({
     setStarting(false);
     for (const { nodeId } of items) editor.setAudioPending(nodeId, true);
     const scope = earlier?.key ?? id;
+    const snapshot = flow.readDocument();
+    const voices = new Map<string, string>();
     const outcome = await runFilmAudio(items, {
       signal: controller.signal,
-      generate: (item) => produce(scope, item, controller.signal),
+      generate: async (item) => {
+        const assetId = await produce(scope, item, controller.signal);
+        if (assetId && item.kind === "voice") voices.set(item.nodeId, assetId);
+      },
       onChange: (next) => {
         if (mounted.current) setJob((current) => current && { ...current, items: next });
       },
@@ -370,7 +378,15 @@ export function useFlowAgentFilm({
     for (const { nodeId } of items) live.current.editor.setAudioPending(nodeId, false);
     if (!mounted.current) return;
     setJob((current) => current && { ...current, cutting: true });
-    live.current.editor.commit(fitFilmToVoices, FILM_AUDIO_STEP + scope);
+    if (voices.size)
+      live.current.editor.commit((document) => {
+        const voiceIds = new Set(
+          document.nodes
+            .filter((node) => node.media && voices.get(node.id) === node.media.id)
+            .map((node) => node.id),
+        );
+        return fitFilmToVoices(document, { snapshot, voiceIds });
+      }, FILM_AUDIO_STEP + scope);
     await live.current.flow.save();
     live.current.run.refreshBalance();
     if (!mounted.current) return;

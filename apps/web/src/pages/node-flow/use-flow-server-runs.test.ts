@@ -194,3 +194,13 @@ test("an unexpected run list is an error instead of a broken canvas", async (t) 
   reply("404 Not Found", 404);
   assert.deepEqual(await getRuns(projectId, "owner"), { enabled: false, runs: [], revision: 0 });
 });
+
+test("a temporary rate limit retains the active view and polling", () => {
+  const { run } = fixture();
+  run.status = "active";
+  run.reason = "RATE_LIMITED";
+  assert.equal(flowRunPollInterval({ enabled: true, revision: 1, runs: [run] }), 2000);
+  run.steps[0].phase = "prepared";
+  assert.equal(flowRunView(run).phase, "running");
+  assert.deepEqual(flowRunView(run), flowRunView({ ...run, reason: null }));
+});

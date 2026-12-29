@@ -1142,3 +1142,53 @@ it("wakes within a minute when a daily limit rises, clearing its temporary reaso
   expect((await f.tick()).reason).toBeNull();
   expect(await f.tick()).toMatchObject({ status: "completed", reason: null });
 });
+
+it("preserves user trims changed during generation and fits only untouched shots", async () => {
+  const f = await filmFixture(2);
+  await f.start();
+  await f.tick();
+  f.doc.timeline!.shots[0].trimEnd = 0.75;
+  await f.save();
+  f.finishMusic();
+  await f.tick();
+  const run = await f.tick();
+  expect(run.steps.every((s) => s.attached)).toBe(true);
+  const saved = await f.stored();
+  expect(saved.timeline?.shots[0].trimEnd).toBe(0.75);
+  expect(saved.timeline?.shots[1].trimEnd).toBeCloseTo(115200 / 44100 + 0.35);
+});
+
+it.each(["media", "fit"] as const)(
+  "rejects an oversized %s without locking a full canvas",
+  async (stage) => {
+    const f = await filmFixture(1, false);
+    await f.start();
+    const run = await f.tick();
+    const receipt = run.steps[0].receipt!;
+    if (!("media" in receipt) || !receipt.media) throw new Error("Missing test audio");
+    const size = (doc: unknown) => Buffer.byteLength(JSON.stringify(doc));
+    const growth = size(receipt.media) - size(f.doc.nodes[1].media);
+    const max = 256 * 1024 - growth + (stage === "media" ? 1 : 0);
+    const normalized = nodeFlowDocumentSchema.parse(f.doc);
+    while (size(normalized) < max) {
+      const extra = {
+        ...normalized.nodes[0],
+        id: `filler-${normalized.nodes.length}`,
+        draft: { prompt: "", count: 1 as const },
+      };
+      normalized.nodes.push(extra);
+      const available = max - size(normalized);
+      if (available < 0) throw new Error("Padding overflow");
+      extra.draft.prompt = "x".repeat(Math.min(11000, available));
+    }
+    expect(nodeFlowDocumentSchema.safeParse(normalized).success).toBe(true);
+    const candidate = structuredClone(normalized);
+    candidate.nodes[1].media = receipt.media;
+    expect(nodeFlowDocumentSchema.safeParse(candidate).success).toBe(stage === "fit");
+    await db.update(projects).set({ canvasData: normalized }).where(eq(projects.id, f.projectId));
+    const finished = await f.tick();
+    expect(finished.steps[0].attached).toBe(false);
+    expect(finished.projectedRevision).toBeNull();
+    expect((await f.stored()).nodes[1].media?.id).toBe("previous");
+  },
+);

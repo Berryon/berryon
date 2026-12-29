@@ -182,6 +182,7 @@ function setup({
     reports,
     lock,
     history,
+    commit,
     topUp,
     read: () => document,
     audio: () => document.nodes.filter(({ type }) => type === "audio"),
@@ -499,4 +500,43 @@ test("a confirmed start never brings the approval back when the status check fai
   assert.equal(result.current.proposal, null);
   assert.equal(result.current.problem, null);
   assert.equal(audio().length, 3);
+});
+
+test("page narration preserves an in-flight user trim while fitting the other new voice", async () => {
+  const start = film();
+  start.timeline = {
+    transition: "cut",
+    shots: [
+      { nodeId: "a", trimEnd: 1 },
+      { nodeId: "b", trimEnd: 1 },
+    ],
+  };
+  const page = setup({
+    start,
+    generate: async (text) => {
+      if (text === "One")
+        page.commit((doc) => ({
+          ...doc,
+          timeline: {
+            ...doc.timeline!,
+            shots: doc.timeline!.shots.map((shot) =>
+              shot.nodeId === "a" ? { ...shot, trimEnd: 0.5 } : shot,
+            ),
+          },
+        }));
+    },
+  });
+  act(
+    () =>
+      void receipt(
+        page.result.current.submit(
+          request({ expectedRevision: getFlowAgentFilmRevision(start), music: undefined }),
+        ),
+      ),
+  );
+  await act(async () => page.result.current.approve());
+  assert.deepEqual(
+    page.read().timeline?.shots.map((s) => s.trimEnd),
+    [0.5, 2.35],
+  );
 });

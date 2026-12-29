@@ -101,6 +101,7 @@ export function applyFlowFilmEdit(
   const changed = filmChanged(document, expectedRevision);
   if (changed) return changed;
   let next = document;
+  const shotIds = new Set<string>();
   if (edit.shots) {
     const all = new Map(
       buildNodeFlowTimeline({ ...document, timeline: undefined }).shots.map((shot) => [
@@ -121,6 +122,14 @@ export function applyFlowFilmEdit(
     next = withNodeFlowTimeline(next, { ...plan, shots });
     for (const { nodeId, trimStart, trimEnd, narration } of edit.shots) {
       const source = all.get(nodeId)?.sourceDuration ?? 0;
+      const before = placed.get(nodeId);
+      if (
+        !before ||
+        (trimStart !== undefined && trimStart !== before.trimStart) ||
+        (trimEnd !== undefined && Math.min(trimEnd, source) !== before.trimEnd) ||
+        (narration !== undefined && narration !== (before.narration ?? ""))
+      )
+        shotIds.add(nodeId);
       if (trimStart !== undefined && trimStart >= source)
         return { error: `A clip is only ${source.toFixed(1)} s long.` };
       if (trimStart !== undefined && trimEnd !== undefined && trimEnd <= trimStart)
@@ -147,7 +156,7 @@ export function applyFlowFilmEdit(
   });
   for (const nodeId of edit.removeVoice ?? [])
     next = updateNodeFlowTimelineShot(next, nodeId, { voiceoverNodeId: null });
-  next = fitFilmToVoices(next);
+  if (shotIds.size) next = fitFilmToVoices(next, { shotIds });
   if (next === document) return { error: "This edit changes nothing." };
   return { document: next };
 }

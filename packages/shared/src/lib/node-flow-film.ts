@@ -17,11 +17,30 @@ export function getNodeFlowClipSeconds(document: NodeFlowDocument, node: NodeFlo
   return positive(drafted) ? drafted : NODE_FLOW_DEFAULT_CLIP_SECONDS;
 }
 
-export function fitFilmToVoices(document: NodeFlowDocument): NodeFlowDocument {
+type VoiceFitScope =
+  | { shotIds: ReadonlySet<string> }
+  | { snapshot: NodeFlowDocument; voiceIds: ReadonlySet<string> };
+
+export function fitFilmToVoices(
+  document: NodeFlowDocument,
+  scope?: VoiceFitScope,
+): NodeFlowDocument {
   if (!document.timeline) return document;
   const nodes = new Map(document.nodes.map((node) => [node.id, node]));
   let changed = false;
   const shots = document.timeline.shots.map((shot) => {
+    if (scope && "shotIds" in scope && !scope.shotIds.has(shot.nodeId)) return shot;
+    if (scope && "voiceIds" in scope) {
+      if (!shot.voiceoverNodeId || !scope.voiceIds.has(shot.voiceoverNodeId)) return shot;
+      const original = scope.snapshot.timeline?.shots.find((s) => s.nodeId === shot.nodeId);
+      if (
+        !original ||
+        original.voiceoverNodeId !== shot.voiceoverNodeId ||
+        original.trimStart !== shot.trimStart ||
+        original.trimEnd !== shot.trimEnd
+      )
+        return shot;
+    }
     const clip = nodes.get(shot.nodeId);
     const voice = shot.voiceoverNodeId ? nodes.get(shot.voiceoverNodeId)?.media?.duration : 0;
     if (!clip || !positive(voice)) return shot;
