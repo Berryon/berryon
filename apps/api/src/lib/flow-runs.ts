@@ -22,6 +22,7 @@ import {
   requestFlowRunActionSchema,
 } from "@repo/shared";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { isAuthAdminUserId } from "../auth-admin-ids";
 import { db } from "../db";
 import {
   agentEvents,
@@ -104,6 +105,13 @@ export async function hasActiveFlowTarget(
   return !!row;
 }
 
+export function flowServerRunsEnabled(userId: string) {
+  return (
+    env.FLOW_SERVER_RUNS === "true" ||
+    (env.FLOW_SERVER_RUNS === "canary" && isAuthAdminUserId(userId))
+  );
+}
+
 export async function approveFlowRun(userId: string, input: FlowApproval) {
   const hash = createHash("sha256").update(canonicalFlowValue(input)).digest("hex");
   const { projectId, approvalId, groupId } = input;
@@ -177,7 +185,7 @@ export async function approveFlowRun(userId: string, input: FlowApproval) {
       ? flowRegenerationBaselines(doc, proposal.nodeIds)
       : undefined;
     if (canonicalFlowValue(baselines) !== canonicalFlowValue(expected)) reject("FLOW_CHANGED");
-    if (env.FLOW_SERVER_RUNS !== "true") reject("FLOW_DISABLED");
+    if (!flowServerRunsEnabled(userId)) reject("FLOW_DISABLED");
     if (doc.revision !== input.revision) reject("FLOW_CHANGED");
     const plan = planNodeFlowGroupExecution(
       doc,
@@ -274,6 +282,7 @@ async function pendingProposal(tx: Tx, userId: string, projectId: string) {
 }
 
 export async function listFlowRuns(userId: string, projectId: string): Promise<FlowRunList> {
+  const enabled = flowServerRunsEnabled(userId);
   return db.transaction(
     async (tx) => {
       const [p] = await tx
@@ -331,11 +340,8 @@ export async function listFlowRuns(userId: string, projectId: string): Promise<F
             .orderBy(asc(steps.ordinal))
         : [];
       return {
-        enabled: env.FLOW_SERVER_RUNS === "true",
-        proposal:
-          env.FLOW_SERVER_RUNS === "true"
-            ? await pendingProposal(tx, userId, projectId)
-            : undefined,
+        enabled,
+        proposal: enabled ? await pendingProposal(tx, userId, projectId) : undefined,
         revision: p.revision,
         runs: runs.map(({ agent, continued, ...run }) => ({
           agent: agent && { titles: agent.titles, followUp: agent.proposal.followUp, continued },
@@ -761,6 +767,8 @@ export async function advanceFlowRun(checkpoint?: Checkpoint) {
 }
 
 const SWEEP_LANES = 4;
+const SWEEP_INTERVAL_MS = 2500;
+const DISABLED_SWEEP_TICKS = 12;
 
 export async function reclaimDesktopFlowLeases() {
   if (!isSelfHostMode() || env.DB_DRIVER !== "pglite") return;
@@ -789,7 +797,12 @@ export function startFlowSweep() {
         running = undefined;
       });
   }
-  const timer = setInterval(tick, env.FLOW_SERVER_RUNS === "true" ? 2500 : 30000);
+  let skipped = 0;
+  const timer = setInterval(() => {
+    if (env.FLOW_SERVER_RUNS === "false" && ++skipped < DISABLED_SWEEP_TICKS) return;
+    skipped = 0;
+    tick();
+  }, SWEEP_INTERVAL_MS);
   timer.unref();
   tick();
   const stop = async () => {

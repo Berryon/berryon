@@ -145,7 +145,8 @@ generation and may incur another charge.
 
 ### Flow runs and audio clips
 
-Server-side flow approvals are disabled by default (`FLOW_SERVER_RUNS=false`). The sweep
+Server-side flow approvals are disabled by default (`FLOW_SERVER_RUNS=false`).
+`canary` allows them for `ADMIN_EMAILS` accounts only. The sweep
 still checks for unfinished runs. Sleep pauses new sweep claims. On startup the desktop
 backend releases leases left by the previous process and continues from saved steps.
 

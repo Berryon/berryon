@@ -19,6 +19,7 @@ import { selfHostModelFailure } from "../../lib/agent-model/self-host-model-fail
 import type { AgentTextMessage } from "../../lib/agent-model/types";
 import { isAgentRunBalanceBlocked, settleAgentRunChargeSafely } from "../../lib/agent-run-billing";
 import { getByokOverridesForUser } from "../../lib/byok-store";
+import { flowServerRunsEnabled } from "../../lib/flow-runs";
 import { appLogger } from "../../lib/logger";
 import { getSessionOrMock } from "../../lib/mock-session";
 import {
@@ -100,7 +101,7 @@ export function createFlowChatRoute({
 
     const clientSubmissionId = continueRunId ?? submission;
     const savedByServer = browserReport?.nodes.some(({ operation }) => !operation);
-    if (savedByServer && env.FLOW_SERVER_RUNS === "true")
+    if (savedByServer && flowServerRunsEnabled(userId))
       return errors.badRequest(c, "Continue from the saved report");
     let runReport = browserReport;
     if (continueRunId) {
@@ -172,7 +173,7 @@ export function createFlowChatRoute({
     const flowGraph = new FlowGraphSession(
       graph,
       runReport,
-      env.FLOW_SERVER_RUNS === "true"
+      flowServerRunsEnabled(userId)
         ? async (payload) => {
             await db
               .insert(agentEvents)
