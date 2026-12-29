@@ -38,7 +38,7 @@ import { isSelfHostMode } from "../../lib/self-host-mode";
 import { defaultMarketingRatio } from "./style-generation";
 import "../../services/types";
 import { checkAIRateLimit, generationApprovalSchema } from "../ai-images/helpers";
-import { describeStudioGeneration } from "./generation-detail";
+import { describeStudioGeneration, ownerVisiblePrompt, toolTitle } from "./generation-detail";
 import {
   normalizeMarketingGenerationData,
   type ResolvedMarketingGenerationData,
@@ -259,9 +259,9 @@ function getMarketingTaskMetadata(data: {
   promptSlug?: string;
   rawPrompt?: string;
 }) {
-  const displayPrompt = data.rawPrompt ? stripEmbeddedImageData(data.rawPrompt).trim() : "";
+  const written = data.rawPrompt ? stripEmbeddedImageData(data.rawPrompt).trim() : "";
   return {
-    ...(displayPrompt ? { displayPrompt } : {}),
+    displayPrompt: written || toolTitle(data.toolSlug),
     marketingTool: {
       toolSlug: data.toolSlug,
       ...(data.promptSlug ? { promptSlug: data.promptSlug } : {}),
@@ -364,12 +364,15 @@ async function findMarketingToolDecomposeTask({
   return task.results.every((result) => result.mediaType === "image") ? task : null;
 }
 
-function serializeImportMedia(media: typeof aiImages.$inferSelect) {
+function serializeImportMedia(
+  media: typeof aiImages.$inferSelect,
+  task: Pick<typeof generationTasks.$inferSelect, "requestPayload">,
+) {
   return {
     id: media.id,
     r2Url: media.r2Url,
     mediaType: media.mediaType,
-    prompt: media.prompt,
+    prompt: ownerVisiblePrompt(task.requestPayload, media.prompt),
     model: media.model,
     aspectRatio: media.aspectRatio,
     imageSize: media.imageSize,
@@ -700,7 +703,7 @@ const marketingToolsRoute = new Hono()
       return errors.notFound(c, "Marketing tool result not found");
     }
 
-    return ok(c, { media: serializeImportMedia(result.media) });
+    return ok(c, { media: serializeImportMedia(result.media, result.task) });
   })
   .post("/continue", zValidator("json", continueMarketingToolSchema), async (c) => {
     const session = await getSessionOrMock(c);

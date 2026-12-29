@@ -287,6 +287,19 @@ describe("Studio history and media access", () => {
     expect(await (await post(app, "/marketing-tools/history", {})).json()).toMatchObject({
       data: { tasks: [{ generation: { kind: "video", prompt: "a wave" } }], mediaFacts: {} },
     });
+    await getDb()
+      .update(generationTasks)
+      .set({
+        requestPayload: {
+          operation: "video_generate",
+          metadata: { marketingTool: { toolSlug: "ai-dance-generator" } },
+          payload: { prompt: "internal wording", model: "seedance-2.0", duration: 5 },
+        },
+      })
+      .where(eq(generationTasks.id, taskId));
+    expect(await (await send("import-media")).json()).toMatchObject({
+      data: { media: { prompt: "Ai dance generator" } },
+    });
     for (const path of ["continue", "import-media"]) {
       expect((await send(path, other.mediaId)).status).toBe(404);
       expect((await send(path, randomUUID())).status).toBe(404);

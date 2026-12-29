@@ -3,6 +3,20 @@ import { ownMediaKeyFromUrl } from "../../lib/own-media-url";
 
 const freeformTools = new Set(["model-generator", "kling-image-4-0-long-image"]);
 
+export function toolTitle(toolSlug: string): string {
+  const words = toolSlug.replaceAll("-", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+export function ownerVisiblePrompt(requestPayload: unknown, savedPrompt: string | null) {
+  const parsed = requestPayloadSchema.safeParse(requestPayload);
+  if (!parsed.success) return savedPrompt;
+  const { displayPrompt, marketingTool } = parsed.data.metadata;
+  if (displayPrompt !== null) return displayPrompt;
+  const toolSlug = marketingTool?.toolSlug;
+  return toolSlug && !freeformTools.has(toolSlug) ? toolTitle(toolSlug) : savedPrompt;
+}
+
 export type StudioGenerationDetail =
   | {
       kind: "image";

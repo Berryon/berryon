@@ -10,6 +10,7 @@ import {
   getNativeSkills,
   productSkillRegistry,
   styleSkillRegistry,
+  toNativeSkill,
 } from "./skill-registry";
 import { createAgentToolSearchState, SEARCH_TOOLS_NAME } from "./tool-search";
 import { buildAgentTools } from "./tools";
@@ -200,6 +201,16 @@ describe("agent tool search and lazy skill loading", () => {
       loaded: Array<{ name: string }>;
     };
     expect(singleResult.loaded.map((item) => item.name)).toEqual(["create_script"]);
+  });
+
+  it("never hands the wording of a style recipe to the Agent", () => {
+    for (const skill of styleSkillRegistry) {
+      const native = JSON.stringify(toNativeSkill(skill));
+      const recipe = JSON.stringify(skill.recipe.prompt).slice(1, -1);
+      expect(native, skill.id).not.toContain(recipe);
+      expect(native, skill.id).not.toContain("recipe.md");
+      expect(native, skill.id).toContain("effectSkillId");
+    }
   });
 
   it("keeps style skills out of eager <available_skills> unless explicitly selected", () => {

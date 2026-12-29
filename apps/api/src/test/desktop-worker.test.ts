@@ -202,7 +202,7 @@ async function boot(flowRuns = false) {
     env: {
       PATH: process.env.PATH,
       NODE_COMPILE_CACHE: path.join(bundle, "cache"),
-      ...(flowRuns && { FLOW_SERVER_RUNS: "true" }),
+      FLOW_SERVER_RUNS: flowRuns ? "true" : "false",
       GENERATION_WORKER_POLL_INTERVAL_MS: "50",
       GENERATION_TASK_HEARTBEAT_INTERVAL_MS: "250",
     },

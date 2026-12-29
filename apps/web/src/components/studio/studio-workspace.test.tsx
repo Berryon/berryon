@@ -19,7 +19,7 @@ globalThis.fetch = async (input, init) => {
   requests.push({ path, body: typeof raw === "string" && raw ? JSON.parse(raw) : null });
   if (path.endsWith("/get-session"))
     return Response.json({ user: { id: owner }, session: { id: "local", userId: owner } });
-  if (path.endsWith("/history"))
+  if (/history$/.test(path))
     return Response.json({ success: true, data: { tasks, nextCursor: null, mediaFacts: {} } });
   if (path.endsWith("/api/byok"))
     return Response.json({
@@ -73,7 +73,7 @@ async function open(aiSource: "cloud" | "byok" | null) {
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  await waitFor(() => assert.ok(requests.some(({ path }) => path.endsWith("/history"))));
+  await waitFor(() => assert.ok(requests.some(({ path }) => /history$/.test(path))));
   const find = <T extends Element>(selector: string) => {
     const element = view.container.querySelector<T>(selector);
     assert.ok(element, selector);
