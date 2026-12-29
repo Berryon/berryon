@@ -37,6 +37,11 @@ export function cloudError(code: string, status?: number) {
     return unreachable();
   return new DesktopCloudError(code, 422);
 }
+const loopbackHosts = ["localhost", "127.0.0.1", "[::1]"];
+function isLoopbackCloud() {
+  const origin = getDesktopCloudSession()?.apiOrigin ?? "";
+  return URL.canParse(origin) && loopbackHosts.includes(new URL(origin).hostname);
+}
 export function secureCloudUrl(raw: string) {
   let url: URL;
   try {
@@ -45,9 +50,7 @@ export function secureCloudUrl(raw: string) {
     throw unreachable();
   }
   const local =
-    process.env.NODE_ENV === "test" &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) &&
-    url.protocol === "http:";
+    url.protocol === "http:" && loopbackHosts.includes(url.hostname) && isLoopbackCloud();
   if ((url.protocol !== "https:" && !local) || url.username || url.password) throw unreachable();
   return url;
 }

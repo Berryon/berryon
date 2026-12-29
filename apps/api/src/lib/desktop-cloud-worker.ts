@@ -167,7 +167,7 @@ async function download(
     resolution: output.resolution ?? null,
   };
 }
-const wait = (retryAfterMs = 3000): TaskExecutionResult => ({
+const wait = (retryAfterMs: number): TaskExecutionResult => ({
   status: "retryable",
   polling: true,
   retryAfterMs,
@@ -224,7 +224,7 @@ export async function runDesktopCloudTask(
     if (result.status === "cancelled") return cancel(task);
     if (result.status === "failed")
       throw new DesktopCloudError(cloudError(result.errorCode ?? "GENERATION_FAILED").code, 422);
-    if (result.status !== "succeeded") return wait();
+    if (result.status !== "succeeded") return wait(task.type === "image_generate" ? 4000 : 10000);
     const outputs = result.results ?? result.outputs;
     if (!outputs?.length) throw new DesktopCloudError("CLOUD_OUTPUT_EXPIRED", 422);
     const images = [];
