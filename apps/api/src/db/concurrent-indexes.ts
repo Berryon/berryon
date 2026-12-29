@@ -131,6 +131,10 @@ export const CONCURRENT_INDEXES: readonly ConcurrentIndexSpec[] = [
     createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "generation_tasks_user_active_idx" ON "generation_tasks" USING btree ("user_id") WHERE "status" IN ('queued', 'running') AND "deleted_at" IS NULL`,
   },
   {
+    name: "generation_tasks_analytics_due_idx",
+    createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "generation_tasks_analytics_due_idx" ON "generation_tasks" USING btree ("finished_at") WHERE "status" = 'succeeded' AND "analytics_reported_at" IS NULL`,
+  },
+  {
     name: "generation_tasks_active_engine_idx",
     createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "generation_tasks_active_engine_idx" ON "generation_tasks" USING btree ("execution_engine","status","updated_at") WHERE "status" NOT IN ('succeeded', 'failed', 'cancelled')`,
   },

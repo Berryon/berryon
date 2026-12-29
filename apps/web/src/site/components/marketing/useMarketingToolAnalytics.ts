@@ -1,4 +1,5 @@
 import { useCallback, useRef } from "react";
+import { trackGenerationResultViewed } from "@/lib/product-analytics";
 import type { MarketingPrompt } from "../../data";
 import type { MarketingLocale } from "../../lib/i18n";
 import { toLegacyCreditUnits } from "../../lib/legacy-credit-units";
@@ -23,6 +24,7 @@ type Args = {
 
 /** Analytics keep the $0.01 unit the `estimated_credits` property has always used. */
 function estimateAnalyticsUnits(prompt: MarketingPrompt | undefined) {
+  if (!prompt) return null;
   const microUsd = estimateMarketingToolMicroUsd(prompt);
   return microUsd === null ? null : toLegacyCreditUnits(microUsd);
 }
@@ -42,7 +44,7 @@ export function useMarketingToolAnalytics({
       overrides: Partial<MarketingToolAnalyticsContext> = {},
       promptForContext = selectedPrompt,
     ): MarketingToolAnalyticsContext => ({
-      aspectRatio: getPromptAspectRatio(promptForContext),
+      aspectRatio: promptForContext && getPromptAspectRatio(promptForContext),
       category: promptForContext?.category[0],
       creditsEstimate: creditsEstimate ?? estimateAnalyticsUnits(promptForContext),
       isSignedIn,
@@ -77,6 +79,12 @@ export function useMarketingToolAnalytics({
       if (!eventName || trackedResultTaskIdsRef.current.has(key)) {
         return;
       }
+      if (
+        nextTask.status === "succeeded" &&
+        !trackGenerationResultViewed(nextTask, { surface: "marketing_tool", toolSlug })
+      ) {
+        return;
+      }
 
       const sent = trackMarketingToolEvent(eventName, {
         errorCode: nextTask.errorCode,
@@ -87,7 +95,7 @@ export function useMarketingToolAnalytics({
       });
       if (sent) trackedResultTaskIdsRef.current.add(key);
     },
-    [trackMarketingToolEvent],
+    [toolSlug, trackMarketingToolEvent],
   );
 
   return { trackMarketingToolEvent, trackResultReady };

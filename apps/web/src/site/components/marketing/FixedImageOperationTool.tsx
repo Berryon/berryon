@@ -326,6 +326,7 @@ export function FixedImageOperationTool({
           source: "local_storage",
           taskStatus: taskSummary.status,
         });
+        trackResultReady(taskSummary, "restore");
       } else if (taskSummary.status === "failed" || taskSummary.status === "cancelled") {
         setStatus("failed");
         setError(marketingTaskErrorMessage(taskSummary, { failed: copy.errors.generationFailed }));

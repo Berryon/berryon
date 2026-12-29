@@ -522,6 +522,7 @@ export function MarketingToolRunner({
           source: "local_storage",
           taskStatus: restoredTask.status,
         });
+        trackResultReady(restoredTask, "restore");
       } else if (restoredTask.status === "failed" || restoredTask.status === "cancelled") {
         setStatus("failed");
         setError(

@@ -14,6 +14,10 @@ import { ensureCloudSecurityReady } from "./lib/cloud-security-loader";
 import { createDesktopSecurityMiddleware, isDesktopMode } from "./lib/desktop-security";
 import { deviceIdentityMiddleware } from "./lib/device-identity";
 import { startFlowSweep } from "./lib/flow-runs";
+import {
+  analyticsIdentityMiddleware,
+  startGenerationAnalyticsSweep,
+} from "./lib/generation-analytics";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
 import { cleanupAbandonedMediaUploads } from "./lib/media-upload-cleanup";
 import { getSessionOrMock, isMockSessionEnabled } from "./lib/mock-session";
@@ -164,6 +168,7 @@ baseApp.use("*", compress({ threshold: 1024 }));
 
 baseApp.use("/api/*", rejectBlockedIp);
 baseApp.use("/api/*", deviceIdentityMiddleware());
+baseApp.use("/api/*", analyticsIdentityMiddleware());
 
 // Strict per-IP rate limit on all auth endpoints.
 // Must be applied before auth.handler, otherwise Better Auth processes the
@@ -349,6 +354,7 @@ let uploadCleanupTimer: ReturnType<typeof setInterval> | undefined;
 const autoStartEnabled =
   process.env.NODE_ENV !== "test" && process.env.BERRYON_DISABLE_AUTOSTART !== "true";
 const stopFlowSweep = autoStartEnabled ? startFlowSweep() : undefined;
+const stopGenerationAnalytics = autoStartEnabled ? startGenerationAnalyticsSweep() : undefined;
 const deliverableTimer =
   autoStartEnabled && process.env.AGENT_DELIVERABLE_SKILLS_ENABLED === "true"
     ? startDeliverableSweep()
@@ -440,6 +446,7 @@ async function gracefulShutdown(signal: string) {
   appLogger.info({ signal }, "graceful shutdown started");
   isShuttingDown = true;
   await stopFlowSweep?.();
+  await stopGenerationAnalytics?.();
   clearInterval(healthTimer);
   await healthSweep;
   clearInterval(questionRecoveryTimer);

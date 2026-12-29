@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { env } from "@/env";
 
 type AnalyticsWindow = Window & {
+  dataLayer?: unknown[];
   gtag?: (...args: unknown[]) => void;
 };
 
@@ -18,6 +19,20 @@ export function GoogleAnalytics({ disabled = false }: { disabled?: boolean }) {
       analyticsWindow.gtag?.("set", { page_referrer: "" });
     }
     Reflect.set(analyticsWindow, disableKey, disabled);
+    const inlineScriptDidNotRun = !analyticsWindow.gtag;
+    if (!disabled && inlineScriptDidNotRun) {
+      const dataLayer = analyticsWindow.dataLayer ?? [];
+      analyticsWindow.dataLayer = dataLayer;
+      analyticsWindow.gtag = function gtag() {
+        // biome-ignore lint/complexity/noArguments: gtag.js only accepts an Arguments object
+        dataLayer.push(arguments);
+      };
+      analyticsWindow.gtag("js", new Date());
+      analyticsWindow.gtag("config", measurementId, {
+        anonymize_ip: true,
+        ...(wasDisabled.current ? { page_referrer: "" } : {}),
+      });
+    }
     wasDisabled.current = disabled;
   }, [disableKey, disabled, measurementId]);
 

@@ -47,6 +47,7 @@ export type SessionData = {
     token: string;
     ipAddress: string | null;
     userAgent: string | null;
+    impersonatedBy?: string | null;
   };
   user: {
     id: string;

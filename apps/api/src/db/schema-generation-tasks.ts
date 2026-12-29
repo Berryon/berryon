@@ -118,6 +118,7 @@ export function createGenerationTaskSchema({
       results: jsonb("results").$type<GenerationTaskResult[] | null>(),
       startedAt: timestamp("started_at", { mode: "date", withTimezone: true }),
       finishedAt: timestamp("finished_at", { mode: "date", withTimezone: true }),
+      analyticsReportedAt: timestamp("analytics_reported_at", { mode: "date", withTimezone: true }),
       heartbeatAt: timestamp("heartbeat_at", { mode: "date", withTimezone: true }),
       deletedAt: timestamp("deleted_at", { mode: "date", withTimezone: true }),
       idempotencyKey: text("idempotency_key"),
@@ -156,6 +157,9 @@ export function createGenerationTaskSchema({
       index("generation_tasks_user_project_created_idx")
         .on(t.userId, t.projectId, t.createdAt.desc(), t.id.desc())
         .where(sql`${t.deletedAt} IS NULL`),
+      index("generation_tasks_analytics_due_idx")
+        .on(t.finishedAt)
+        .where(sql`${t.status} = 'succeeded' AND ${t.analyticsReportedAt} IS NULL`),
       index("generation_tasks_project_status_idx").on(t.projectId, t.status, t.createdAt),
       index("generation_tasks_user_created_idx").on(t.userId, t.createdAt),
       index("generation_tasks_user_project_updated_idx")
