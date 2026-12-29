@@ -124,4 +124,4 @@ Cloud keeps the feature off until `DESKTOP_CLOUD_ENABLED=true`.
 - Local error codes: `AI_SOURCE_REQUIRED`, `CLOUD_SIGN_IN_REQUIRED`, `CLOUD_BALANCE_EMPTY`,
   `CLOUD_UNREACHABLE`, `CLOUD_FEATURE_UNAVAILABLE`, plus the existing personal-key codes.
 - In Cloud mode the UI shows prices before a run, as on the web. In personal-key mode it does not.
-  Text written by a model, in the Agent and in text nodes, is charged by usage and says so.
+  Text written by a model has no fixed price: it is charged by usage, and text nodes say so.
