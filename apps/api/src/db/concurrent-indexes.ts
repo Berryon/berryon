@@ -143,6 +143,10 @@ export const CONCURRENT_INDEXES: readonly ConcurrentIndexSpec[] = [
     createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "generation_tasks_user_project_created_idx" ON "generation_tasks" USING btree ("user_id","project_id","created_at" DESC NULLS LAST,"id" DESC NULLS LAST) WHERE "deleted_at" IS NULL`,
   },
   {
+    name: "generation_tasks_agent_decompose_idx",
+    createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "generation_tasks_agent_decompose_idx" ON "generation_tasks" USING btree ("user_id","project_id","created_at" DESC NULLS FIRST,"id" DESC NULLS FIRST) WHERE "deleted_at" IS NULL AND "source" = 'agent' AND "request_payload"->>'operation' = 'decompose'`,
+  },
+  {
     name: "generation_dispatch_outbox_dead_idx",
     createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "generation_dispatch_outbox_dead_idx" ON "generation_dispatch_outbox" USING btree ("next_attempt_at") WHERE "status" = 'dead'`,
   },

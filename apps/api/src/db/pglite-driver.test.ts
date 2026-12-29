@@ -131,6 +131,13 @@ describe("pglite-driver", () => {
     const mig2 = await runPgliteMigrations(second.client, migrationsFolder);
     expect(mig2.applied).toBe(0);
     expect(mig2.skipped).toBe(mig1.applied);
+    expect(
+      (
+        await second.client.query(
+          "SELECT to_regclass('generation_tasks_agent_decompose_idx') IS NOT NULL AS present",
+        )
+      ).rows,
+    ).toEqual([{ present: true }]);
     await second.client.close();
   });
 

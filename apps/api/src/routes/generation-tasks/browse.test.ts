@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
@@ -22,6 +23,32 @@ vi.mock("../../lib/mock-session", () => ({
 import browseRoute from "./browse";
 
 describe("generation task history browsing", () => {
+  it("keeps the recovery index predicate visible to generic prepared plans", async () => {
+    const compile = vi.spyOn(PgDialect.prototype, "sqlToQuery");
+    try {
+      const projectId = randomUUID();
+      const page = await browseGenerationTasks({
+        userId: "generation-browse-test-user",
+        projectId,
+        size: 50,
+        cursor: null,
+        unappliedAgentDecompositions: true,
+      });
+      expect(page).toEqual({ tasks: [], nextCursor: null });
+      const query = compile.mock.results
+        .map((result) => result.value)
+        .find((result) => result.sql.includes('from "generation_tasks"'));
+      expect(query.sql).toContain(`"generation_tasks"."deleted_at" is null`);
+      expect(query.sql).toContain(`"generation_tasks"."source" = 'agent'`);
+      expect(query.sql).toContain(
+        `"generation_tasks"."request_payload"->>'operation' = 'decompose'`,
+      );
+      expect(query.params).toContain(projectId);
+    } finally {
+      compile.mockRestore();
+    }
+  });
+
   it("pages direct UI generations by creation time and excludes Agent and edit tasks", async () => {
     const db = getDb();
     const user = await createTestUser({ balanceMicroUsd: 10_000_000 });

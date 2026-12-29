@@ -746,7 +746,7 @@ const originalDecompositionKey = sql`'agent:' || ((${decompositionOrigin})->>'ru
 
 function agentDecomposition() {
   return and(
-    eq(generationTasks.source, "agent"),
+    sql`${generationTasks.source} = 'agent'`,
     eq(generationTasks.type, "image_generate"),
     sql`${generationTasks.requestPayload}->>'operation' = 'decompose'`,
     sql`(${decompositionOrigin})->>'toolName' = 'decompose_image'`,
