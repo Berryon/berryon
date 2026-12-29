@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import {
   app,
@@ -7,6 +8,7 @@ import {
   dialog,
   ipcMain,
   Menu,
+  net,
   powerMonitor,
   safeStorage,
   screen,
@@ -14,11 +16,17 @@ import {
   shell,
 } from "electron";
 import type {
+  DesktopAccountState,
   DesktopConfig,
   DesktopInfo,
   DesktopSettingsPatch,
   SaveFileResult,
 } from "../shared/types";
+import { type AccountManager, createAccountManager } from "./account";
+import { type AccountBuild, resolveAccountBuild } from "./account-build";
+import { createAccountClient } from "./account-client";
+import { createAccountFetch, resolveAccountProxy } from "./account-network";
+import { connectAccount } from "./account-sign-in";
 import { launchBackendProcess, RestoreDeclined, type StartedBackend } from "./backend-manager";
 import {
   applyDesktopSettingsPatch,
@@ -28,18 +36,26 @@ import {
 } from "./config";
 import { installDesktopMenu } from "./menu";
 import { createLeaveGuard, createQuitController } from "./quit";
-import { unlockSecrets } from "./secrets";
+import {
+  clearAccountCredential,
+  loadAccountCredential,
+  saveAccountCredential,
+  unlockSecrets,
+} from "./secrets";
 import {
   allowedNavigation,
   attachDesktopTokenHook,
   isAllowedExternalUrl,
+  isSameDesktopOrigin,
   isTrustedIpcSender,
+  parseAiSource,
   validateDesktopSettingsPatch,
 } from "./security";
 import { createUpdateFeedback } from "./update-feedback";
 import { createDesktopUpdater, type DesktopUpdater } from "./updater";
 
 const MAX_SAVE_FILE_BYTES = 512 * 1024 * 1024;
+const ACCOUNT_TICK_MS = 60_000;
 
 let mainWindow: BrowserWindow | null = null;
 let backend: StartedBackend | null = null;
@@ -47,6 +63,7 @@ let disposeTokenHook: (() => void) | null = null;
 let desktopConfig: DesktopConfig;
 
 let updater: DesktopUpdater | null = null;
+let account: AccountManager | null = null;
 let lastChosenDataDir: string | null = null;
 function assertTrustedIpc(event: Electron.IpcMainInvokeEvent): void {
   const allowedOrigin = backend?.origin ?? "";
@@ -69,6 +86,126 @@ async function resolveProxyForBackend(config: DesktopConfig): Promise<string | u
     return undefined;
   }
   return undefined;
+}
+
+function focusApp(configDir: string): void {
+  if (!backend || quit.pending) return;
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    mainWindow = createMainWindow(backend.origin, configDir);
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+  app.focus({ steal: true });
+}
+
+async function createDesktopAccount(
+  configDir: string,
+  build: AccountBuild,
+): Promise<AccountManager> {
+  const proxy = resolveAccountProxy(desktopConfig);
+  const accountSession = session.fromPartition("berryon-account", { cache: false });
+  await accountSession.setProxy(proxy.config);
+  const client = createAccountClient({
+    apiOrigin: build.apiOrigin,
+    appVersion: app.getVersion(),
+    fetch: createAccountFetch(
+      (options) => net.request({ ...options, session: accountSession }),
+      proxy.credentials,
+    ),
+  });
+  const openExternal = async (url: string) => {
+    if (!isAllowedExternalUrl(url) && !isSameDesktopOrigin(url, build.webOrigin))
+      throw new Error("Blocked external URL");
+    await shell.openExternal(url);
+  };
+  return createAccountManager({
+    required: build.requireAccount,
+    webOrigin: build.webOrigin,
+    apiOrigin: build.apiOrigin,
+    appVersion: app.getVersion(),
+    client,
+    async connect(signal, discard) {
+      const result = await connectAccount({
+        webOrigin: build.webOrigin,
+        deviceName:
+          os
+            .hostname()
+            .replace(/\.local$/, "")
+            .slice(0, 64) || "Berryon Desktop",
+        platform: process.platform,
+        locale: app.getLocale().toLowerCase().startsWith("zh") ? "zh" : "en",
+        signal,
+        openExternal,
+        exchange: client.exchange,
+        discard,
+      });
+      if (result.ok || (result.error && result.error !== "timeout")) focusApp(configDir);
+      return result;
+    },
+    credentials: {
+      load: () => loadAccountCredential(configDir, safeStorage),
+      save: (credential) => saveAccountCredential(configDir, safeStorage, credential),
+      clear: () => clearAccountCredential(configDir),
+    },
+    settings: {
+      read: () => desktopConfig,
+      write(patch) {
+        desktopConfig = { ...desktopConfig, ...patch };
+        saveDesktopConfig(configDir, desktopConfig);
+      },
+    },
+    now: () => Date.now(),
+    monotonic: () => performance.now(),
+    openExternal,
+    activeGenerations: async () => (await backend?.countActiveGenerations()) ?? 0,
+    async confirmSignOut() {
+      const options: Electron.MessageBoxOptions = {
+        type: "warning",
+        message: "Generations are still running.",
+        detail:
+          "Berryon Cloud generations will wait until you sign in to this account again. Your projects and API keys stay on this computer.",
+        buttons: ["Stay Signed In", "Sign Out"],
+        defaultId: 0,
+        cancelId: 0,
+      };
+      const { response } = await (mainWindow && !mainWindow.isDestroyed()
+        ? dialog.showMessageBox(mainWindow, options)
+        : dialog.showMessageBox(options));
+      return response === 1;
+    },
+    onState(state) {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("desktop:account-state", state);
+      }
+    },
+    onSession: (cloudSession) => backend?.setCloudSession(cloudSession),
+  });
+}
+
+function registerAccountIpcHandlers(manager: AccountManager): void {
+  ipcMain.handle("desktop:account-get-state", (event): DesktopAccountState => {
+    assertTrustedIpc(event);
+    return manager.getState();
+  });
+  ipcMain.handle("desktop:account-set-ai-source", (event, source: unknown) => {
+    assertTrustedIpc(event);
+    manager.setAiSource(parseAiSource(source));
+  });
+  const actions = {
+    "sign-in": manager.signIn,
+    "cancel-sign-in": manager.cancelSignIn,
+    "sign-out": manager.signOut,
+    refresh: manager.refresh,
+    "open-top-up": manager.openTopUp,
+    "open-usage": manager.openUsage,
+  };
+  for (const [name, action] of Object.entries(actions)) {
+    ipcMain.handle(`desktop:account-${name}`, async (event) => {
+      assertTrustedIpc(event);
+      await action();
+    });
+  }
 }
 
 const updateFeedback = createUpdateFeedback({
@@ -395,6 +532,7 @@ async function boot() {
   });
 
   await app.whenReady();
+  const accountBuild = resolveAccountBuild(app.isPackaged, process.env);
 
   const configDir = app.getPath("userData");
   const logsDir = path.join(configDir, "logs");
@@ -488,8 +626,14 @@ async function boot() {
     weakSecretStorage: secrets.weakStorageWarning,
   });
 
+  account = await createDesktopAccount(configDir, accountBuild);
+  registerAccountIpcHandlers(account);
+  account.start();
+  const cloudSession = account.getSession();
+
   try {
     backend = await launchBackendProcess({
+      cloudSession,
       confirmRestore: async (date) => {
         const { response } = await dialog.showMessageBox({
           type: "warning",
@@ -531,6 +675,8 @@ async function boot() {
     return;
   }
 
+  if (account.getSession() !== cloudSession) backend.setCloudSession(account.getSession());
+
   if (backend.port !== desktopConfig.preferredPort) {
     desktopConfig = { ...desktopConfig, preferredPort: backend.port };
     saveDesktopConfig(configDir, desktopConfig);
@@ -560,7 +706,10 @@ async function boot() {
   });
   powerMonitor.on("resume", () => {
     backend?.resumeWorker();
+    void account?.refresh();
   });
+  app.on("browser-window-focus", () => account?.onFocus());
+  setInterval(() => account?.tick(), ACCOUNT_TICK_MS).unref();
 
   mainWindow = createMainWindow(backend.origin, configDir);
 

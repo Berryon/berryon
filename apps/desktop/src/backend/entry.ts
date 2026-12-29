@@ -2,11 +2,15 @@ import path from "node:path";
 import { DatabaseOpenError, latestBackup, restoreDatabase } from "@repo/api/desktop-backup";
 import type { DesktopRuntimeHandle, DesktopRuntimeOptions } from "@repo/api/desktop-runtime";
 import { startDesktopRuntime } from "@repo/api/desktop-runtime";
+import { countActiveGenerations } from "./active-generations";
+import { applyCloudSession } from "./cloud-session";
 import { createShutdownHandler } from "./shutdown";
 import { acquireWorkspaceLock } from "./workspace-lock";
 
 type HostMessage =
-  | { type: "init"; options: DesktopRuntimeOptions; restore?: string }
+  | { type: "init"; options: DesktopRuntimeOptions; restore?: string; cloudSession?: unknown }
+  | { type: "set-cloud-session"; session: unknown }
+  | { type: "count-active-generations" }
   | { type: "pause-worker" }
   | { type: "resume-worker" }
   | { type: "set-allow-local-byok"; enabled: boolean }
@@ -45,6 +49,7 @@ parentPort.on("message", async ({ data }) => {
       process.once("exit", () => lock.close());
       parentPort.postMessage({ type: "preparing-database" });
       if (data.restore) restoreDatabase(pgdata, data.restore);
+      applyCloudSession(data.cloudSession);
       runtime = await startDesktopRuntime(data.options);
       parentPort.postMessage({
         type: "ready",
@@ -91,6 +96,20 @@ parentPort.on("message", async ({ data }) => {
   if (data.type === "set-allow-local-byok") {
     process.env.ALLOW_LOCAL_BYOK_URLS = data.enabled ? "true" : "false";
     parentPort.postMessage({ type: "allow-local-byok-updated", enabled: data.enabled });
+    return;
+  }
+
+  if (data.type === "set-cloud-session") {
+    applyCloudSession(data.session);
+    return;
+  }
+
+  if (data.type === "count-active-generations") {
+    const count = await countActiveGenerations().catch((error) => {
+      console.error("[Desktop Backend] Failed to count generations:", error);
+      return 0;
+    });
+    parentPort.postMessage({ type: "active-generations", count });
     return;
   }
 
