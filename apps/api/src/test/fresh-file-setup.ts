@@ -42,6 +42,21 @@ function restoreWorker({ globals, env, envValues, intervals }: Worker) {
   Object.assign(env, envValues);
 }
 
+function forgetMocksFromEarlierFiles() {
+  const { forEach } = Set.prototype;
+  let registry: Set<unknown> | undefined;
+  Set.prototype.forEach = function capture(this: Set<unknown>) {
+    registry = this;
+  };
+  try {
+    vi.clearAllMocks();
+  } finally {
+    Set.prototype.forEach = forEach;
+  }
+  if (!registry) throw new Error("Vitest changed its mock registry; mocks would pile up in memory");
+  registry.clear();
+}
+
 function removeListenersAddedByThisFile() {
   const before = new Map(process.eventNames().map((name) => [name, process.rawListeners(name)]));
   afterAll(() => {
@@ -58,6 +73,7 @@ vi.useRealTimers();
 vi.unstubAllGlobals();
 vi.unstubAllEnvs();
 mocker.reset();
+forgetMocksFromEarlierFiles();
 vi.resetModules();
 if (scope.__apiTestWorker) restoreWorker(scope.__apiTestWorker);
 else Object.defineProperty(scope, "__apiTestWorker", { value: startWorker() });

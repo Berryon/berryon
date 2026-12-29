@@ -1,3 +1,4 @@
-import { register } from "node:module";
+import { registerHooks } from "node:module";
+import { resolve } from "./css-stub-loader.mjs";
 
-register("./css-stub-loader.mjs", import.meta.url);
+registerHooks({ resolve });

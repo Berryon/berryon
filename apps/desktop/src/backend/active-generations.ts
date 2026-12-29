@@ -1,4 +1,4 @@
-import { getPgliteClient } from "../../../api/src/db";
+import { getPgliteClient } from "@repo/api/desktop-database";
 
 interface QueryClient {
   query<T>(sql: string): Promise<{ rows: T[] }>;

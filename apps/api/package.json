@@ -15,13 +15,14 @@
       "default": "./dist/apps/api/src/client.js"
     },
     "./desktop-backup": "./src/db/desktop-backup.ts",
+    "./desktop-database": "./src/db/index.ts",
     "./desktop-runtime": {
       "types": "./src/desktop-runtime.ts",
       "default": "./src/desktop-runtime.ts"
     }
   },
   "scripts": {
-    "typecheck": "test -f .turbo/typecheck/types/apps/api/src/client.d.ts || rm -rf .turbo/typecheck && tsc --emitDeclarationOnly --declarationMap false --outDir .turbo/typecheck/types --checkers 1 --incremental --tsBuildInfoFile .turbo/typecheck/tsbuildinfo",
+    "typecheck": "node scripts/reset-partial-typecheck.mjs && tsc --emitDeclarationOnly --declarationMap false --outDir .turbo/typecheck/types --checkers 1 --incremental --tsBuildInfoFile .turbo/typecheck/tsbuildinfo",
     "dev": "portless run --name api.berryon tsx watch --import ./src/bootstrap.ts src/index.ts",
     "dev:fixed-port": "tsx watch --import ./src/bootstrap.ts src/index.ts",
     "build": "tsc",
@@ -83,6 +84,7 @@
     "@types/fontkit": "2.0.9",
     "@types/node": "^24.13.3",
     "drizzle-kit": "^0.31.10",
+    "esbuild": "0.28.2",
     "fast-check": "^4.11.0",
     "playwright-core": "^1.65.1",
     "typescript": "7.0.2",

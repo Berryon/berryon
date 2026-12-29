@@ -1,12 +1,7 @@
 import os from "node:os";
-import path from "node:path";
-import dotenv from "dotenv";
 import { defineConfig } from "vitest/config";
 
 import { workspace } from "./src/test/workspace-config.ts";
-
-// Load .env from current directory (apps/api/.env) before config is read
-dotenv.config({ path: path.resolve(import.meta.dirname, ".env"), quiet: true });
 
 // Opt in tests that do not touch the database or database test helpers.
 // Database tests keep their per-test cleanup in an isolated worker database.
@@ -96,6 +91,7 @@ const unitTests = [
 
 unitTests.push(
   "src/test/desktop-worker.test.ts",
+  "src/test/env-isolation.test.ts",
   "src/db/desktop-backup.test.ts",
   "src/routes/ai-images/angle.test.ts",
   "src/db/dev-preflight.test.ts",
@@ -151,6 +147,12 @@ unitTests.push(
 );
 
 const rollbackTests = ["src/routes/agent/reference-cards.test.ts"];
+const pgliteTests = [
+  "src/db/pglite-driver.test.ts",
+  "src/desktop-runtime.test.ts",
+  "src/lib/desktop-ai-routing.test.ts",
+  "src/lib/desktop-cloud-worker.test.ts",
+];
 
 const defaultWorkers = Math.min(4, os.availableParallelism());
 const workers = Number(process.env.API_TEST_WORKERS || defaultWorkers);
@@ -188,9 +190,22 @@ export default defineConfig({
       {
         extends: true,
         test: {
+          name: "pglite",
+          include: pgliteTests,
+          isolate: true,
+        },
+      },
+      {
+        extends: true,
+        test: {
           name: "database",
           include: ["src/**/*.test.ts", ...(workspace.databaseIncludes ?? [])],
-          exclude: [...unitTests, ...rollbackTests, ...(workspace.databaseExcludes ?? [])],
+          exclude: [
+            ...unitTests,
+            ...rollbackTests,
+            ...pgliteTests,
+            ...(workspace.databaseExcludes ?? []),
+          ],
           globalSetup: ["./src/test/database-global-setup.ts"],
           sequence: { setupFiles: "list" },
           isolate: false,
@@ -210,6 +225,8 @@ export default defineConfig({
       BETTER_AUTH_URL: "http://localhost:3000",
       ANTHROPIC_API_KEY: "test-api-key",
       NODE_ENV: "test",
+      // Keys from a developer's .env would send mocked requests to real, paid providers.
+      DOTENV_CONFIG_PATH: os.devNull,
     },
   },
 });

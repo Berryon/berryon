@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { countActiveGenerations } from "./active-generations";
 
-vi.mock("../../../api/src/db", () => ({ getPgliteClient: () => null }));
+vi.mock("@repo/api/desktop-database", () => ({ getPgliteClient: () => null }));
 
 it("counts unfinished generations and returns zero before the database opens", async () => {
   const query = vi.fn(async (_sql: string) => ({ rows: [{ count: 3 }] }));
