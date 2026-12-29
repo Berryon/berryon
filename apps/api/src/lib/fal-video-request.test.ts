@@ -125,6 +125,8 @@ describe("fal.ai video model coverage", () => {
   it.each([
     { model: "minimax-h3", duration: 4 },
     { model: "seedance-2-5-flash", resolution: "1080p" },
+    { model: "seedance-2.6-flash", resolution: "480p" },
+    { model: "seedance-2.6-flash", resolution: "4k" },
     { model: "seedance-2.5", startImage: first },
     { model: "grok-imagine-video-1.5", aspectRatio: "auto" },
     { model: "grok-imagine-video-1.5", referenceImages: Array(8).fill(first) },
@@ -172,4 +174,31 @@ describe("fal.ai video model coverage", () => {
       expect(() => assertFalVideoRequest({ prompt, ...params })).toThrow();
     },
   );
+
+  it.each([
+    ["seedance-2.6", "bytedance/seedance-2.6"],
+    ["seedance-2.6-flash", "bytedance/seedance-2.6/flash"],
+  ] as const)("sends %s frames with the source ratio and keeps other ratios", (model, base) => {
+    const request = { model, prompt: "A fox", aspectRatio: "16:9", resolution: "1080p" } as const;
+    const startImage = "https://img.example/start.png";
+    const endImage = "https://img.example/end.png";
+    expect(buildFalVideoRequest({ ...request, startImage, endImage })).toMatchObject({
+      endpoint: `${base}/image-to-video`,
+      input: { aspect_ratio: "auto", image_url: startImage, end_image_url: endImage },
+    });
+    expect(buildFalVideoRequest(request)).toMatchObject({
+      endpoint: `${base}/text-to-video`,
+      input: { aspect_ratio: "16:9", resolution: "1080p", duration: "5" },
+    });
+    expect(
+      buildFalVideoRequest({
+        ...request,
+        videoInputMode: "reference",
+        referenceImages: [startImage, endImage],
+      }),
+    ).toMatchObject({
+      endpoint: `${base}/reference-to-video`,
+      input: { aspect_ratio: "16:9", image_urls: [startImage, endImage] },
+    });
+  });
 });

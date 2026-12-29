@@ -125,6 +125,9 @@ function validateVideoSettings(
   if (params.resolution && !config.supportedResolutions?.includes(params.resolution)) {
     throw new Error(`Unsupported resolution for ${model} on fal.ai`);
   }
+  if (model === "seedance-2.6-flash" && params.resolution === "480p") {
+    throw new Error("Seedance 2.6 Flash on fal.ai starts at 720p");
+  }
   if (params.endImage && !config.supportsStartEndFrames)
     throw new Error(`${model} does not accept a last frame`);
   const images = params.referenceImages?.length ?? 0;
@@ -220,7 +223,8 @@ export function buildFalVideoRequest(raw: FalVideoParams): {
   };
   if (!imageMode || seedance || magi || wan || veo) {
     const ratio = params.aspectRatio ?? (wan ? "auto" : "16:9");
-    input.aspect_ratio = wan && ratio === "auto" ? "adaptive" : ratio;
+    if (imageMode && model.startsWith("seedance-2.6")) input.aspect_ratio = "auto";
+    else input.aspect_ratio = wan && ratio === "auto" ? "adaptive" : ratio;
   }
   if (model === "happy-horse")
     input.resolution = params.resolution ?? DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION;

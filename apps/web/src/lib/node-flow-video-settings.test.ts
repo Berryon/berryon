@@ -727,5 +727,5 @@ test("Seedance 2.6 Flash exposes 480p/720p/1080p, 4-30s, frames, and up to 10 re
     assert.throws(() => validateNodeFlowVideoInputCount(settings, 11), /videoReferenceLimit/);
   }
   const fromPro = clampNodeFlowVideoSettings("seedance-2.6-flash", { resolution: "4k" });
-  assert.notEqual(fromPro.resolution, "4k");
+  assert.equal(fromPro.resolution, "720p");
 });
