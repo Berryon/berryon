@@ -423,6 +423,7 @@ export function useFlowAgentFilm({
     setJob(base);
     setStarting(false);
     freeze(items.map(({ nodeId }) => nodeId));
+    const approvedFilm = flow.readDocument();
     const outcome = await runFilmAudio(items, {
       signal: controller.signal,
       generate: (item) => produce(item, controller.signal),
@@ -432,7 +433,20 @@ export function useFlowAgentFilm({
     });
     if (!mounted.current) return;
     setJob((current) => current && { ...current, cutting: true });
-    live.current.editor.commit(fitFilmToVoices, FILM_AUDIO_STEP + step);
+    const voices = new Map(
+      outcome
+        .filter(({ kind, state }) => kind === "voice" && state === "done")
+        .map(({ nodeId, asset }) => [nodeId, asset?.id]),
+    );
+    if (voices.size)
+      live.current.editor.commit((document) => {
+        const voiceIds = new Set(
+          document.nodes
+            .filter((node) => node.media && voices.get(node.id) === node.media.id)
+            .map((node) => node.id),
+        );
+        return fitFilmToVoices(document, { snapshot: approvedFilm, voiceIds });
+      }, FILM_AUDIO_STEP + step);
     const saved = await live.current.flow.save();
     freeze([]);
     if (saved) forgetClips(outcome);

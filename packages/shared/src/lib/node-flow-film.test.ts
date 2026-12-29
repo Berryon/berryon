@@ -45,3 +45,17 @@ test("a voice without a known length leaves the film untouched", () => {
   const document = film(undefined, 1, 2);
   assert.equal(fitFilmToVoices(document), document);
 });
+
+test("only new voices on still-matching shot trims may lengthen the cut", () => {
+  const snapshot = film(3, 0, 1);
+  const live = structuredClone(snapshot);
+  const voiceIds = new Set(["voice"]);
+  assert.equal(fitFilmToVoices(live, { snapshot, voiceIds: new Set(["soundtrack"]) }), live);
+  assert.equal(fitFilmToVoices(live, { shotIds: new Set(["other"]) }), live);
+  assert.equal(fitFilmToVoices(live, { snapshot, voiceIds }).timeline?.shots[0].trimEnd, 3.35);
+  live.timeline!.shots[0].trimStart = 0.1;
+  assert.equal(fitFilmToVoices(live, { snapshot, voiceIds }), live);
+  live.timeline!.shots[0].trimStart = 0;
+  live.timeline!.shots[0].trimEnd = 1.5;
+  assert.equal(fitFilmToVoices(live, { snapshot, voiceIds }), live);
+});

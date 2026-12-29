@@ -207,18 +207,24 @@ export function flowStepMatches(base: NodeFlowDocument, live: NodeFlowDocument, 
   return same(nodeId);
 }
 
-export function attachFlowResults(doc: NodeFlowDocument, receipts: FlowStepReceipt[]) {
+export function attachFlowResults(
+  doc: NodeFlowDocument,
+  receipts: FlowStepReceipt[],
+  snapshot: NodeFlowDocument = doc,
+) {
   let next = doc;
   for (const run of receipts) {
     if (isFlowAudio(run)) {
-      next = {
+      const media = run.media;
+      if (!media || !next.nodes.some((node) => node.id === run.nodeId && node.type === "audio"))
+        continue;
+      const candidate = {
         ...next,
-        nodes: next.nodes.map((node) =>
-          node.id === run.nodeId && node.type === "audio" && run.media
-            ? { ...node, media: run.media }
-            : node,
-        ),
+        nodes: next.nodes.map((node) => (node.id === run.nodeId ? { ...node, media } : node)),
       };
+      if (!nodeFlowDocumentSchema.safeParse(candidate).success) continue;
+      const fitted = fitFilmToVoices(candidate, { snapshot, voiceIds: new Set([run.nodeId]) });
+      if (fitted === candidate || nodeFlowDocumentSchema.safeParse(fitted).success) next = fitted;
       continue;
     }
     const node = next.nodes.find((n) => n.id === run.nodeId);
@@ -266,5 +272,5 @@ export function attachFlowResults(doc: NodeFlowDocument, receipts: FlowStepRecei
     const parsed = nodeFlowDocumentSchema.safeParse({ ...next, nodes, runs });
     if (parsed.success) next = parsed.data;
   }
-  return receipts.some(isFlowAudio) ? fitFilmToVoices(next) : next;
+  return next;
 }

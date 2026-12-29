@@ -75,6 +75,7 @@ const version = sql`${flowRuns.version}+1`;
 const due = sql`now()`;
 const active = and(isNull(flowRuns.finishedAt), isNotNull(flowRuns.dueAt));
 const balancePause = "INSUFFICIENT_BALANCE";
+const audioDeadlineMs = 20 * 60 * 1000;
 const balanceTimeoutMs = 24 * 60 * 60 * 1000;
 const satisfied: FlowStepPhase[] = ["succeeded", "partial", "skipped"];
 function reject(code: string, status: 400 | 402 | 404 | 409 | 422 = 409): never {
@@ -447,13 +448,23 @@ function fence(c: Claim) {
     active,
   );
 }
-async function claimRun() {
+type SweepLane = "audio" | "media";
+
+async function claimRun(lane?: SweepLane) {
+  const film = sql`${flowRuns.agent}->'proposal'->>'_type'`;
+  const eligible =
+    lane === "audio"
+      ? sql`${film} = 'request_film_audio'`
+      : lane === "media"
+        ? sql`${film} is distinct from 'request_film_audio'`
+        : undefined;
   return db.transaction(async (tx) => {
     const [row] = await tx
       .select({ id: flowRuns.id, projectId: flowRuns.projectId, userId: flowRuns.userId })
       .from(flowRuns)
       .where(
         and(
+          eligible,
           lte(flowRuns.dueAt, due),
           or(isNull(flowRuns.leaseUntil), lte(flowRuns.leaseUntil, due)),
         ),
@@ -507,13 +518,18 @@ async function finish(
       ? [resolveMediaKeys(s.receipt)]
       : [],
   );
-  const updated = doc && attachFlowResults(doc, receipts);
+  const projection = doc && { ...doc, revision: doc.revision + 1 };
+  const updated = projection && attachFlowResults(projection, receipts, snapshot);
   let projectedRevision: number | null = null;
   let reviewRevision: number | undefined;
-  if (doc && updated && updated !== doc) {
-    projectedRevision = doc.revision + 1;
+  if (updated && updated !== projection) {
+    projectedRevision = updated.revision;
     const attached = receipts
-      .filter((r) => (isFlowAudio(r) ? !!r.media : updated.runs.some((a) => a.id === r.id)))
+      .filter((r) =>
+        isFlowAudio(r)
+          ? updated.nodes.some((n) => n.id === r.nodeId && n.media?.id === r.media?.id)
+          : updated.runs.some((a) => a.id === r.id),
+      )
       .map((r) => r.nodeId);
     if (attached.length)
       await tx
@@ -523,7 +539,7 @@ async function finish(
     const [saved] = await tx
       .update(projects)
       .set({
-        canvasData: storeMediaKeys({ ...updated, revision: projectedRevision }),
+        canvasData: storeMediaKeys(updated),
         canvasRevision: sql`${projects.canvasRevision}+1`,
         reviewRevision: sql`${projects.reviewRevision}+1`,
         updatedAt: new Date(),
@@ -622,6 +638,8 @@ async function reconcile(tx: Tx, run: Run, step: Step) {
       )
         throw new Error("Missing audio receipt");
       await endAudioStep(tx, step, "succeeded", null);
+    } else if (Date.now() - request.createdAt.getTime() >= audioDeadlineMs) {
+      await endAudioStep(tx, step, "failed", "AUDIO_TASK_TIMEOUT");
     } else if (
       request.status === "failed" &&
       (!request.providerAudioUrl || request.attemptCount >= TTS_MAX_ATTEMPTS)
@@ -753,11 +771,13 @@ async function runAudioStep(c: Claim, step: Step, checkpoint?: Checkpoint) {
       },
       async completed(tx, result) {
         const [run] = await tx
-          .select({ id: flowRuns.id })
+          .select({ createdAt: ttsRequests.createdAt })
           .from(flowRuns)
+          .innerJoin(ttsRequests, eq(ttsRequests.id, step.id))
           .where(fence(c))
           .for("update");
         if (!run) reject("STALE_LEASE");
+        if (Date.now() - run.createdAt.getTime() >= audioDeadlineMs) reject("AUDIO_TASK_TIMEOUT");
         const media = {
           id: result.assetId,
           url: result.url,
@@ -774,7 +794,13 @@ async function runAudioStep(c: Claim, step: Step, checkpoint?: Checkpoint) {
   return result;
 }
 
-async function advanceAudio(c: Claim, batch: Step[], checkpoint?: Checkpoint) {
+async function advanceAudio(
+  c: Claim,
+  batch: Step[],
+  checkpoint?: Checkpoint,
+  shutdown?: AbortSignal,
+) {
+  if (shutdown?.aborted) return;
   const renewal = setInterval(() => {
     void db
       .update(flowRuns)
@@ -783,9 +809,14 @@ async function advanceAudio(c: Claim, batch: Step[], checkpoint?: Checkpoint) {
       .catch((err) => appLogger.error({ err, runId: c.id }, "Audio lease renewal failed"));
   }, 40000);
   renewal.unref();
+  const stopRenewing = () => clearInterval(renewal);
+  shutdown?.addEventListener("abort", stopRenewing, { once: true });
   const results = await Promise.allSettled(
     batch.map((step) => runAudioStep(c, step, checkpoint)),
-  ).finally(() => clearInterval(renewal));
+  ).finally(() => {
+    stopRenewing();
+    shutdown?.removeEventListener("abort", stopRenewing);
+  });
   await db.transaction(async (tx) => {
     await lockUserForGenerationTx(tx, c.userId);
     const [run] = await tx.select().from(flowRuns).where(fence(c)).for("update");
@@ -801,6 +832,7 @@ async function advanceAudio(c: Claim, batch: Step[], checkpoint?: Checkpoint) {
       );
     let delay = 0;
     let paused = false;
+    let limited = false;
     let polling = false;
     for (const [index, outcome] of results.entries()) {
       const step = stored.find((s) => s.id === batch[index].id)!;
@@ -836,6 +868,7 @@ async function advanceAudio(c: Claim, batch: Step[], checkpoint?: Checkpoint) {
             .where(eq(steps.id, step.id));
         delay = Math.max(delay, 15);
       } else if (result.code === "RATE_LIMITED") {
+        limited = true;
         delay = Math.max(
           delay,
           result.details?.window === "in-flight"
@@ -852,17 +885,17 @@ async function advanceAudio(c: Claim, batch: Step[], checkpoint?: Checkpoint) {
     }
     await tx
       .update(flowRuns)
-      .set({ reason: paused ? balancePause : null })
+      .set({ reason: paused ? balancePause : limited ? "RATE_LIMITED" : null })
       .where(eq(flowRuns.id, c.id));
     const progress = stored.some((step) => step.phase === "succeeded" || step.phase === "failed");
     const waitForPoll = polling && (!progress || delay > 0);
-    await release(tx, c, waitForPoll ? 3 : delay);
+    await release(tx, c, waitForPoll ? 3 : Math.min(60, delay));
   });
 }
 
 async function prepare(c: Claim, checkpoint?: Checkpoint) {
   return db.transaction(async (tx) => {
-    await lockUserForGenerationTx(tx, c.userId);
+    const balance = await getLockedBalanceMicroUsd(tx, c.userId);
     const doc = await lockDocument(tx, c);
     const [run] = await tx.select().from(flowRuns).where(fence(c)).for("update");
     if (!run) return;
@@ -886,9 +919,13 @@ async function prepare(c: Claim, checkpoint?: Checkpoint) {
     const waiting = all.filter((s) => s.phase === "waiting" || s.phase === "prepared");
     if (doc && waiting.some((s) => !compatible(run, doc, s))) run.reason = "FLOW_CHANGED";
     if (run.reason === balancePause) {
-      const since = waiting.find((s) => s.phase === "prepared")?.submission?.balancePausedAt;
-      if (run.status === "stopping" || (since && Date.now() - since < balanceTimeoutMs))
+      const paused = waiting.find((s) => s.phase === "prepared");
+      const since = paused?.submission?.balancePausedAt;
+      if (run.status === "stopping") run.reason = null;
+      else if (paused && since && Date.now() - since < balanceTimeoutMs) {
+        if (balance < paused.approvedMicroUsd) return release(tx, c, 15);
         run.reason = null;
+      }
     }
     for (const step of waiting) {
       if (
@@ -976,7 +1013,14 @@ async function admit(c: Claim, step: Step, checkpoint?: Checkpoint) {
           .select({ id: steps.id })
           .from(steps)
           .innerJoin(flowRuns, eq(steps.runId, flowRuns.id))
-          .where(and(eq(flowRuns.userId, c.userId), active, eq(steps.phase, "admitted")))
+          .where(
+            and(
+              eq(flowRuns.userId, c.userId),
+              active,
+              eq(steps.phase, "admitted"),
+              sql`${steps.submission}->>'kind' is distinct from 'audio'`,
+            ),
+          )
           .limit(4);
         if (outstanding.length >= 4)
           throw new GenerationTaskSubmissionError(
@@ -1055,8 +1099,12 @@ async function afterAdmission(c: Claim, step: Step, error?: unknown) {
   });
 }
 
-export async function advanceFlowRun(checkpoint?: Checkpoint) {
-  const c = await claimRun();
+export async function advanceFlowRun(
+  checkpoint?: Checkpoint,
+  lane?: SweepLane,
+  shutdown?: AbortSignal,
+) {
+  const c = await claimRun(lane);
   if (!c) return false;
   return resumeDesktopRun(c.id, async () => {
     const action = await prepare(c, checkpoint);
@@ -1075,7 +1123,7 @@ export async function advanceFlowRun(checkpoint?: Checkpoint) {
           revision: action.revision,
         });
     }
-    if (action?.kind === "audio") await advanceAudio(c, action.batch, checkpoint);
+    if (action?.kind === "audio") await advanceAudio(c, action.batch, checkpoint, shutdown);
     if (action?.kind === "admit") {
       await checkpoint?.("prepared", action.step.id);
       try {
@@ -1091,7 +1139,7 @@ export async function advanceFlowRun(checkpoint?: Checkpoint) {
   });
 }
 
-const SWEEP_LANES = 4;
+const SWEEP_LANES: SweepLane[] = ["media", "media", "media", "media", "audio", "audio"];
 const SWEEP_INTERVAL_MS = 2500;
 const DISABLED_SWEEP_TICKS = 12;
 
@@ -1104,23 +1152,25 @@ export async function reclaimDesktopFlowLeases() {
 }
 
 export function startFlowSweep() {
-  let running: Promise<void> | undefined;
+  const running = new Map<number, Promise<void>>();
+  const shutdown = new AbortController();
   let stopped = false;
   let paused = false;
-  async function lane() {
-    for (let i = 0; i < 8 && !stopped && !paused; i++) if (!(await advanceFlowRun())) break;
-  }
-  async function pass() {
-    const lanes = await Promise.allSettled(Array.from({ length: SWEEP_LANES }, lane));
-    for (const result of lanes)
-      if (result.status === "rejected")
-        appLogger.error({ err: result.reason }, "Flow sweep failed");
+  async function runLane(lane: SweepLane) {
+    for (let i = 0; i < 8 && !stopped && !paused; i++)
+      if (!(await advanceFlowRun(undefined, lane, shutdown.signal))) break;
   }
   function tick() {
-    if (!running && !stopped && !paused)
-      running = pass().finally(() => {
-        running = undefined;
-      });
+    if (stopped || paused) return;
+    SWEEP_LANES.forEach((lane, index) => {
+      if (running.has(index)) return;
+      running.set(
+        index,
+        runLane(lane)
+          .catch((err) => appLogger.error({ err }, "Flow sweep failed"))
+          .finally(() => running.delete(index)),
+      );
+    });
   }
   let skipped = 0;
   const timer = setInterval(() => {
@@ -1130,15 +1180,27 @@ export function startFlowSweep() {
   }, SWEEP_INTERVAL_MS);
   timer.unref();
   tick();
+  const drain = async () => {
+    await Promise.all(running.values());
+  };
   const stop = async () => {
     stopped = true;
     clearInterval(timer);
-    await running;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([
+      drain(),
+      new Promise<void>((resolve) => {
+        timeout = setTimeout(() => {
+          shutdown.abort();
+          resolve();
+        }, 5000);
+      }),
+    ]).finally(() => clearTimeout(timeout));
   };
   return Object.assign(stop, {
     pause() {
       paused = true;
-      return running;
+      return drain();
     },
     resume() {
       paused = false;

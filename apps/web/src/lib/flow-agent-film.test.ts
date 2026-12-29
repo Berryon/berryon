@@ -175,3 +175,32 @@ test("clips that share a voice get their own node, whichever lines are renewed",
     assert.equal(music?.draft.prompt, request.lines[0].text);
   }
 });
+
+test("a film edit fits changed shots only, preserving short user cuts on other voices", () => {
+  const { document, nodeIds } = ok(applyFilmAudio(base(), request, titles));
+  for (const id of nodeIds.slice(0, 2)) {
+    document.nodes.find((node) => node.id === id)!.media = {
+      id,
+      url: "https://cdn.test/voice.mp3",
+      duration: 3,
+    };
+  }
+  for (const shot of document.timeline!.shots) shot.trimEnd = 1;
+  const captions = ok(edit(document, { captions: false })).document;
+  assert.deepEqual(
+    captions.timeline?.shots.map((s) => s.trimEnd),
+    [1, 1, 1],
+  );
+  const next = ok(
+    edit(captions, {
+      shots: [
+        { nodeId: "a", trimEnd: 1.5 },
+        { nodeId: "b", trimEnd: 1 },
+      ],
+    }),
+  ).document;
+  assert.deepEqual(
+    next.timeline?.shots.map((s) => s.trimEnd),
+    [3.35, 1],
+  );
+});

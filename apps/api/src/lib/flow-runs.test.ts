@@ -365,12 +365,16 @@ async function pauseAfterFirstStep() {
 
 it("retries a paused step without consuming retries or making duplicate charges", async () => {
   const f = await pauseAfterFirstStep();
+  const quote = vi.spyOn(pricing, "getTaskQuote");
+  const moderation = vi.spyOn(policy, "assertGenerationPromptModerated");
   for (let i = 0; i < 5; i++) {
     await expire();
     await advanceFlowRun();
   }
   const [waiting] = await db.select().from(flowRunSteps).where(eq(flowRunSteps.phase, "prepared"));
   expect(waiting.failures).toBe(0);
+  expect(quote).not.toHaveBeenCalled();
+  expect(moderation).not.toHaveBeenCalled();
   expect(await db.select().from(balanceLedger)).toHaveLength(1);
   await db.update(user).set({ balanceMicroUsd: f.input.total }).where(eq(user.id, f.owner));
   await expire();
@@ -596,12 +600,17 @@ async function filmFixture(count = 3, music = true) {
   const storage = new MockR2Service();
   vi.spyOn(services, "getDefaultR2Service").mockReturnValue(storage);
   vi.spyOn(policy, "assertGenerationPromptModerated").mockResolvedValue();
-  const subscribe = vi
+  const voiceSubmit = vi.fn().mockImplementation(async () => ({ request_id: randomUUID() }));
+  const voiceStatus = vi.fn().mockImplementation(async (_endpoint, { requestId }) => ({
+    status: "COMPLETED",
+    request_id: requestId,
+  }));
+  const result = vi
     .fn()
     .mockResolvedValue({ data: { audio: { url: "https://example.com/voice.mp3" } } });
-  vi.spyOn(byok, "getFalClient").mockReturnValue({ subscribe } as unknown as ReturnType<
-    typeof byok.getFalClient
-  >);
+  vi.spyOn(byok, "getFalClient").mockReturnValue({
+    queue: { submit: voiceSubmit, status: voiceStatus, result },
+  } as unknown as ReturnType<typeof byok.getFalClient>);
   const submit = vi.spyOn(clips, "submitClip").mockResolvedValue({ taskId: "music-task" });
   const poll = vi.spyOn(clips, "pollClip").mockResolvedValue("waiting");
   const frame = Buffer.alloc(417);
@@ -726,7 +735,8 @@ async function filmFixture(count = 3, music = true) {
     list,
     start,
     tick,
-    subscribe,
+    voiceSubmit,
+    voiceStatus,
     submit,
     poll,
     finishMusic,
@@ -771,7 +781,7 @@ it("renders edited lines alongside slow music, fits the live cut and reports exa
     "succeeded",
     "admitted",
   ]);
-  expect(f.subscribe.mock.calls.map(([, options]) => options.input.text).sort()).toEqual([
+  expect(f.voiceSubmit.mock.calls.map(([, options]) => options.input.text).sort()).toEqual([
     "edited 0",
     "edited 1",
     "edited 2",
@@ -829,13 +839,17 @@ it("resumes a stored result after interrupted storage without paying for another
     .where(eq(ttsRequests.id, request.id));
   await f.tick();
   expect((await f.tick()).status).toBe("completed");
-  expect(f.subscribe).toHaveBeenCalledOnce();
+  expect(f.voiceSubmit).toHaveBeenCalledOnce();
   expect(await db.select().from(balanceLedger)).toHaveLength(1);
 });
 
 it("does not charge a failed line or block independent lines", async () => {
   const f = await filmFixture(3, false);
-  f.subscribe.mockResolvedValueOnce({ data: {} });
+  f.voiceStatus.mockImplementationOnce(async (_endpoint, { requestId }) => ({
+    status: "COMPLETED",
+    request_id: requestId,
+    error: "failed",
+  }));
   await f.start();
   await f.tick();
   const run = await f.tick();
@@ -876,7 +890,7 @@ it("pauses on insufficient balance and resumes the same voice", async () => {
     status: "active",
     remainingMicroUsd: f.input.total,
   });
-  expect(f.subscribe).not.toHaveBeenCalled();
+  expect(f.voiceSubmit).not.toHaveBeenCalled();
   await balance(f.input.total);
   expect((await f.tick()).reason).toBeNull();
   expect((await f.tick()).status).toBe("completed");
@@ -897,7 +911,7 @@ it("waits at the free minute limit and completes 30 lines plus music", async () 
     .where(eq(ttsRequests.userId, f.owner));
   await f.tick();
   expect((await f.tick()).status).toBe("completed");
-  expect(f.subscribe).toHaveBeenCalledTimes(30);
+  expect(f.voiceSubmit).toHaveBeenCalledTimes(30);
   expect(f.submit).toHaveBeenCalledOnce();
   expect(await db.select().from(balanceLedger)).toHaveLength(31);
 });
@@ -930,7 +944,7 @@ it("stops a rate-limited run immediately without submitting waiting voices", asy
   const run = await f.read();
   expect(run.status).toBe("stopped");
   expect(run.steps.filter((s) => s.phase === "cancelled")).toHaveLength(2);
-  expect(f.subscribe).toHaveBeenCalledOnce();
+  expect(f.voiceSubmit).toHaveBeenCalledOnce();
 });
 
 it("rejects an increased voice price even after approval", async () => {
@@ -942,7 +956,7 @@ it("rejects an increased voice price even after approval", async () => {
     .where(eq(flowRunSteps.runId, id));
   await f.tick();
   expect(await f.tick()).toMatchObject({ status: "review", reason: "QUOTE_CHANGED" });
-  expect(f.subscribe).not.toHaveBeenCalled();
+  expect(f.voiceSubmit).not.toHaveBeenCalled();
   expect(await db.select().from(balanceLedger)).toHaveLength(0);
   expect((await f.stored()).revision).toBe(0);
 });
@@ -961,7 +975,7 @@ it("skips an edited waiting line and starts every other line", async () => {
     charged: null,
   });
   expect(run.steps[5]).toMatchObject({ phase: "succeeded", attached: true });
-  expect(f.subscribe).toHaveBeenCalledTimes(5);
+  expect(f.voiceSubmit).toHaveBeenCalledTimes(5);
 });
 
 it("fails closed on a lost provider acknowledgement without another submission", async () => {
@@ -987,6 +1001,194 @@ it("fails closed on a lost provider acknowledgement without another submission",
     charged: null,
     reserved: 0,
   });
-  expect(f.subscribe).not.toHaveBeenCalled();
+  expect(f.voiceSubmit).not.toHaveBeenCalled();
   expect((await f.stored()).revision).toBe(0);
 });
+
+it("keeps media lanes available while voice polling is stalled, then pauses and resumes", async () => {
+  const f = await filmFixture(4, false);
+  await db.update(user).set({ balanceMicroUsd: 50000000 }).where(eq(user.id, f.owner));
+  await f.start();
+  let release!: () => void;
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  f.voiceStatus.mockImplementation(async (_endpoint, { requestId }) => {
+    await blocked;
+    return { status: "COMPLETED", request_id: requestId };
+  });
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  const sweep = startFlowSweep();
+  try {
+    await vi.waitFor(() => expect(f.voiceStatus).toHaveBeenCalledTimes(4), 4000);
+    const image = await fixture(1, false, f.owner);
+    vi.advanceTimersByTime(2500);
+    await vi.waitFor(
+      async () => expect((await image.read()).steps[0].phase).toBe("admitted"),
+      4000,
+    );
+    await settle(image.projectId);
+    await db.update(flowRuns).set({ dueAt: sql`now()` }).where(eq(flowRuns.id, image.id));
+    vi.advanceTimersByTime(2500);
+    await vi.waitFor(
+      async () => expect((await image.read()).steps[0].phase).toBe("succeeded"),
+      4000,
+    );
+    const pause = sweep.pause();
+    release();
+    await pause;
+    const second = await fixture();
+    vi.advanceTimersByTime(2500);
+    expect((await second.read()).steps[0].phase).toBe("waiting");
+    sweep.resume();
+    await vi.waitFor(
+      async () => expect((await second.read()).steps[0].phase).toBe("admitted"),
+      4000,
+    );
+  } finally {
+    release();
+    await sweep();
+    vi.useRealTimers();
+  }
+});
+
+it("bounds shutdown and can recover a persisted voice task after losing the worker", async () => {
+  const f = await filmFixture(1, false);
+  await f.start();
+  let release!: () => void;
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  f.voiceStatus.mockImplementationOnce(async (_endpoint, { requestId }) => {
+    await blocked;
+    return { status: "IN_PROGRESS", request_id: requestId };
+  });
+  const sweep = startFlowSweep();
+  try {
+    await vi.waitFor(() => expect(f.voiceStatus).toHaveBeenCalledOnce(), 4000);
+    const [request] = await db.select().from(ttsRequests);
+    expect(clips.decodeClipReceipt(request.providerAudioUrl!)).toEqual({
+      taskId: f.voiceStatus.mock.calls[0][1].requestId,
+    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const stopped = sweep();
+    vi.advanceTimersByTime(5000);
+    await stopped;
+    vi.useRealTimers();
+    await db
+      .update(ttsRequests)
+      .set({ lastAttemptAt: new Date(Date.now() - 121000) })
+      .where(eq(ttsRequests.id, request.id));
+    await f.tick();
+    expect((await f.tick()).status).toBe("completed");
+    expect(f.voiceSubmit).toHaveBeenCalledOnce();
+    expect(f.voiceStatus.mock.calls[1][1].requestId).toBe(f.voiceStatus.mock.calls[0][1].requestId);
+    expect(await db.select().from(balanceLedger)).toHaveLength(1);
+  } finally {
+    vi.useRealTimers();
+    release();
+    await sweep();
+  }
+});
+
+it("does not spend retries on clip poll outages and settles the same task", async () => {
+  const f = await filmFixture(1);
+  await f.start();
+  await f.tick();
+  f.poll.mockRejectedValue(new Error("transport down"));
+  for (let i = 0; i < 6; i++) await f.tick();
+  const [music] = await db.select().from(flowRunSteps).where(eq(flowRunSteps.nodeId, "music"));
+  expect(music).toMatchObject({ phase: "admitted", failures: 0 });
+  const [request] = await db.select().from(ttsRequests).where(eq(ttsRequests.id, music.id));
+  expect(request).toMatchObject({ attemptCount: 1, status: "pending", errorCode: "AUDIO_WAITING" });
+  f.finishMusic();
+  await f.tick();
+  expect((await f.tick()).status).toBe("completed");
+  expect(f.submit).toHaveBeenCalledOnce();
+  expect(await db.select().from(balanceLedger)).toHaveLength(2);
+});
+
+it("expires a processing clip after twenty minutes and projects completed voices", async () => {
+  const f = await filmFixture(1);
+  await f.start();
+  await f.tick();
+  await f.tick();
+  await db
+    .update(ttsRequests)
+    .set({ createdAt: new Date(Date.now() - 1200001) })
+    .where(eq(ttsRequests.status, "pending"));
+  const run = await f.tick();
+  expect(run.status).toBe("partial");
+  expect(run.steps[0].attached).toBe(true);
+  expect(run.steps[1]).toMatchObject({
+    phase: "failed",
+    errorCode: "AUDIO_TASK_TIMEOUT",
+    reserved: 0,
+    charged: null,
+  });
+  expect(f.poll).toHaveBeenCalledOnce();
+  expect(await db.select().from(balanceLedger)).toHaveLength(1);
+});
+
+it("wakes within a minute when a daily limit rises, clearing its temporary reason", async () => {
+  const f = await filmFixture(2, false);
+  vi.stubEnv("TTS_DAILY_LIMIT", "1");
+  const id = await f.start();
+  await f.tick();
+  expect(await f.tick()).toMatchObject({ status: "active", reason: "RATE_LIMITED" });
+  const [run] = await db.select().from(flowRuns).where(eq(flowRuns.id, id));
+  expect(run.dueAt!.getTime() - Date.now()).toBeLessThanOrEqual(61000);
+  vi.stubEnv("TTS_DAILY_LIMIT", "60");
+  expect((await f.tick()).reason).toBeNull();
+  expect(await f.tick()).toMatchObject({ status: "completed", reason: null });
+});
+
+it("preserves user trims changed during generation and fits only untouched shots", async () => {
+  const f = await filmFixture(2);
+  await f.start();
+  await f.tick();
+  f.doc.timeline!.shots[0].trimEnd = 0.75;
+  await f.save();
+  f.finishMusic();
+  await f.tick();
+  const run = await f.tick();
+  expect(run.steps.every((s) => s.attached)).toBe(true);
+  const saved = await f.stored();
+  expect(saved.timeline?.shots[0].trimEnd).toBe(0.75);
+  expect(saved.timeline?.shots[1].trimEnd).toBeCloseTo(115200 / 44100 + 0.35);
+});
+
+it.each(["media", "fit"] as const)(
+  "rejects an oversized %s without locking a full canvas",
+  async (stage) => {
+    const f = await filmFixture(1, false);
+    await f.start();
+    const run = await f.tick();
+    const receipt = run.steps[0].receipt!;
+    if (!("media" in receipt) || !receipt.media) throw new Error("Missing test audio");
+    const size = (doc: unknown) => Buffer.byteLength(JSON.stringify(doc));
+    const growth = size(receipt.media) - size(f.doc.nodes[1].media);
+    const max = 256 * 1024 - growth + (stage === "media" ? 1 : 0);
+    const normalized = nodeFlowDocumentSchema.parse(f.doc);
+    while (size(normalized) < max) {
+      const extra = {
+        ...normalized.nodes[0],
+        id: `filler-${normalized.nodes.length}`,
+        draft: { prompt: "", count: 1 as const },
+      };
+      normalized.nodes.push(extra);
+      const available = max - size(normalized);
+      if (available < 0) throw new Error("Padding overflow");
+      extra.draft.prompt = "x".repeat(Math.min(11000, available));
+    }
+    expect(nodeFlowDocumentSchema.safeParse(normalized).success).toBe(true);
+    const candidate = structuredClone(normalized);
+    candidate.nodes[1].media = receipt.media;
+    expect(nodeFlowDocumentSchema.safeParse(candidate).success).toBe(stage === "fit");
+    await db.update(projects).set({ canvasData: normalized }).where(eq(projects.id, f.projectId));
+    const finished = await f.tick();
+    expect(finished.steps[0].attached).toBe(false);
+    expect(finished.projectedRevision).toBeNull();
+    expect((await f.stored()).nodes[1].media?.id).toBe("previous");
+  },
+);

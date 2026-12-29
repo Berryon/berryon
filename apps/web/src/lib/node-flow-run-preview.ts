@@ -67,7 +67,7 @@ export function previewFlowRuns(
           !receipt ||
           (!node?.media && (audio || matchesRequest(attached, receipt, billingEnabled))));
       if (!untouched) changedNodeIds.add(nodeId);
-      else if (receipt) attached = attachFlowResults(attached, [receipt]);
+      else if (receipt) attached = attachFlowResults(attached, [receipt], baseline.document);
     }
   }
   return {
