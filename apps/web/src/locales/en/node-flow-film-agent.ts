@@ -17,6 +17,7 @@ export const flowAgentFilm = {
   startFailed: "This did not start. Try again.",
   blocked: "Something is still generating on the canvas. Confirm when it is done.",
   missing: "A clip is no longer in the film. Ask the Agent for a new plan.",
+  stop: "Stop",
   progress: "Making the film {{done}}/{{total}}",
   pricedProgress: "Making the film {{done}}/{{total}} · {{cost}} total",
   closePage: "You can close this page. The film will be here when you return.",

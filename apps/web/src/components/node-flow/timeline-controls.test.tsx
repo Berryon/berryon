@@ -92,6 +92,10 @@ function mount(initial: NodeFlowDocument, props: Record<string, unknown> = {}) {
   return { state, view };
 }
 
+function openVoiceMenu() {
+  fireEvent.keyDown(window.document.querySelector("[data-film-voice-menu]")!, { key: "Enter" });
+}
+
 test("a later canvas video node is offered in the add-shot picker, not auto-added", async () => {
   const persisted = (await import("@/lib/node-flow-timeline")).updateNodeFlowTimelineShot(
     fixture(),
@@ -131,8 +135,7 @@ test("a later canvas video node is offered in the add-shot picker, not auto-adde
 test("the voiceover picker lists only audio nodes with media and binds the chosen node", async () => {
   const { state } = mount(fixture());
   fireEvent.click(window.document.querySelectorAll("[data-film-clip]")[1]!);
-  const picker = window.document.querySelector("[data-timeline-voiceover-node]")!;
-  fireEvent.click(picker);
+  openVoiceMenu();
   assert.equal(window.document.querySelectorAll("[data-voice-choice]").length, 1);
   const choice = window.document.querySelector('[data-voice-choice="a1"]')!;
   assert.equal(choice.textContent, "Narration 1");
@@ -147,7 +150,7 @@ test("the voiceover picker lists only audio nodes with media and binds the chose
     window.document.querySelector("[data-timeline-voiceover]")?.textContent ?? "",
     /Narration 1/,
   );
-  // Clearing returns to the upload/pick controls.
+  openVoiceMenu();
   await act(async () => {
     fireEvent.click(window.document.querySelector("[data-timeline-voiceover-clear]") as Element);
   });
@@ -190,7 +193,7 @@ test("the chosen export quality is passed to the exporter", async () => {
 
 test("a bound voiceover keeps its audio node title while that node's media is cleared", async () => {
   const { state, view } = mount(fixture());
-  fireEvent.click(window.document.querySelector("[data-timeline-voiceover-node]")!);
+  openVoiceMenu();
   await act(async () => {
     fireEvent.click(window.document.querySelector('[data-voice-choice="a1"]')!);
   });
@@ -221,8 +224,9 @@ test("a bound voiceover keeps its audio node title while that node's media is cl
 
 test("the new timeline keys exist in both locales", () => {
   const keys = [
-    "pickVoiceoverNode",
-    "voiceoverFromNode",
+    "narration",
+    "voiceStale",
+    "voiceCut",
     "untitledAudio",
     "addShot",
     "untitledVideo",

@@ -10,6 +10,7 @@ import { installDomTestGlobals } from "@/lib/dom-test-setup";
 import { createNodeFlowNode } from "@/lib/node-flow";
 import { createNodeFlowHistory } from "@/lib/node-flow-history";
 import type { FlowAgentRunController } from "@/pages/node-flow/use-flow-agent-run";
+import type { NodeFlowAgentDrawerProps } from "./flow-agent-drawer";
 
 const dom = installDomTestGlobals();
 const { cleanup, render, fireEvent, waitFor, act } = await import("@testing-library/react");
@@ -82,8 +83,13 @@ function sse(...events: Array<[string, unknown]>) {
   );
 }
 
-function setup(controller: () => FlowAgentRunController = () => run, empty = false) {
-  let document: NodeFlowDocument = createNodeFlowDocument();
+function setup(
+  controller: () => FlowAgentRunController = () => run,
+  empty = false,
+  props: Partial<NodeFlowAgentDrawerProps> = {},
+  start: NodeFlowDocument = createNodeFlowDocument(),
+) {
+  let document = start;
   if (!empty)
     document.nodes.push(
       createNodeFlowNode("image", { x: 0, y: 0 }, { id: "shot", title: "Shot 1", prompt: "Day" }),
@@ -101,6 +107,7 @@ function setup(controller: () => FlowAgentRunController = () => run, empty = fal
           run={controller()}
           open
           onClose={() => {}}
+          {...props}
           editor={{
             commit: (update, group) => {
               const next = update(document);
@@ -437,4 +444,101 @@ test("the composer has two generation modes and hides them without billing", asy
   billingEnabled = false;
   ui.refresh();
   assert.equal(ui.queryByRole("button", { name: /Generation mode/ }), null);
+});
+
+const clips = () => {
+  const document = createNodeFlowDocument();
+  for (const [index, id] of ["one", "two"].entries())
+    document.nodes.push(
+      createNodeFlowNode(
+        "video",
+        { x: index * 600, y: 0 },
+        { id, title: `Clip ${id}`, media: { id, url: `https://cdn.test/${id}.mp4`, duration: 5 } },
+      ),
+    );
+  return document;
+};
+
+test("film edits in one turn become one free row and one undo step", async () => {
+  respond = ({ body }) => {
+    const { film } = (body as FlowAgentChatRequest).graph;
+    return sse(
+      ["run_started", { runId }],
+      [
+        "action",
+        {
+          _type: "edit_film",
+          runId,
+          projectId,
+          toolCallId: "cut",
+          expectedRevision: film!.revision,
+          edit: { shots: [{ nodeId: "one", trimEnd: 3 }, { nodeId: "two" }] },
+        },
+      ],
+      [
+        "action",
+        {
+          _type: "edit_film",
+          runId,
+          projectId,
+          toolCallId: "stale",
+          expectedRevision: film!.revision,
+          edit: { captions: false },
+        },
+      ],
+      ["message_delta", { text: "Clip one is shorter." }],
+      ["done", { runId, status: "completed" }],
+    );
+  };
+  const { container, read, refresh, findByText, getByText, getAllByRole, queryByText } = setup(
+    undefined,
+    true,
+    {},
+    clips(),
+  );
+  await type(container, "Shorter");
+  await findByText("Clip one is shorter.");
+  await waitFor(() => assert.equal(useAgentStore.getState().isWorking, false));
+  const acks = calls
+    .filter((call) => call.path === "/api/agent/actions/ack")
+    .map(({ body }) => body as { success: boolean; error?: string; flowResult: unknown });
+  assert.deepEqual(
+    acks.map(({ success }) => success),
+    [true, false],
+  );
+  assert.match(acks[1].error ?? "", /changed the film/);
+  assert.equal(read().timeline?.shots[0].trimEnd, 3);
+  assert.equal(read().timeline?.captions, undefined);
+  refresh();
+  assert.ok(getByText("Clip one"));
+  assert.ok(getByText("Free"));
+  const undo = getAllByRole("button", { name: "Undo these changes" });
+  assert.equal(undo.length, 1);
+  fireEvent.click(undo[0]);
+  assert.equal(read().timeline, undefined);
+  assert.equal(queryByText("Free"), null);
+});
+
+test("inside the film the chat sends the chosen shot and never the hidden canvas selection", async () => {
+  respond = () => sse(["run_started", { runId }], ["done", { runId, status: "completed" }]);
+  const { container, getByText, getByRole } = setup(
+    undefined,
+    true,
+    { film: { selectedShotId: "two" } },
+    clips(),
+  );
+  await type(container, "Shorter");
+  const sent = () =>
+    calls
+      .filter((call) => call.path === "/api/agent/flow/chat")
+      .map(({ body }) => (body as FlowAgentChatRequest).graph);
+  await waitFor(() => assert.equal(sent().length, 1));
+  assert.deepEqual(sent()[0].selectedNodeIds, []);
+  assert.equal(sent()[0].film?.selectedNodeId, "two");
+  await waitFor(() => assert.equal(useAgentStore.getState().isWorking, false));
+  assert.ok(getByText("Clip two"));
+  fireEvent.click(getByRole("button", { name: "Leave the selection out of this message" }));
+  await type(container, "Everything");
+  await waitFor(() => assert.equal(sent().length, 2));
+  assert.equal(sent()[1].film?.selectedNodeId, undefined);
 });

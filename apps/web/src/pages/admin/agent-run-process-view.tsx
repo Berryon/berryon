@@ -95,7 +95,10 @@ function eventSummary(
     case "flow_proposal":
       return {
         title: labels.flow_proposal,
-        detail: event.payload.nodeIds.join(", "),
+        detail:
+          event.payload._type === "request_flow_run"
+            ? event.payload.nodeIds.join(", ")
+            : event.payload.lines.map(({ text }) => text).join(" ") || null,
         status: null,
       };
     case "suggestion":

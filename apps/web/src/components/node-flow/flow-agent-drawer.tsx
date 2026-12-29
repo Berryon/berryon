@@ -85,8 +85,7 @@ export interface NodeFlowAgentDrawerProps {
   >;
   readDocument: () => NodeFlowDocument;
   run: FlowAgentRunController;
-  film?: FlowAgentFilmController;
-  selectedShotId?: string;
+  filmAudio?: FlowAgentFilmController;
   onPlayFilm?: () => void;
   open: boolean;
   locked?: boolean;
@@ -94,6 +93,7 @@ export interface NodeFlowAgentDrawerProps {
   header?: ReactNode;
   side?: AgentPanelSide;
   onToggleSide?: () => void;
+  film?: { selectedShotId?: string; onLocate?: (shotId: string) => void };
 }
 
 function reportOf(message: ChatMessage): FlowAgentRunReport | undefined {
@@ -105,7 +105,7 @@ function covers(report: FlowAgentRunReport | undefined, nodeIds: readonly string
 }
 
 export function NodeFlowAgentDrawer(props: NodeFlowAgentDrawerProps) {
-  const { projectId, ownerId, editor, readDocument, run, film, selectedShotId, open } = props;
+  const { projectId, ownerId, editor, readDocument, run, film, filmAudio, open } = props;
   const storedSide = useAgentStore((state) => state.agentPanelSide);
   const side = props.side ?? storedSide;
   const chat = useFlowAgentChat({
@@ -114,8 +114,9 @@ export function NodeFlowAgentDrawer(props: NodeFlowAgentDrawerProps) {
     editor,
     readDocument,
     run,
-    film,
-    selectedShotId,
+    film: filmAudio,
+    inFilm: !!film,
+    selectedShotId: film?.selectedShotId,
     open,
   });
   const { t } = useTranslation(["canvas", "nodeFlow"]);
@@ -140,7 +141,7 @@ export function NodeFlowAgentDrawer(props: NodeFlowAgentDrawerProps) {
     automatic: chat.automatic,
     approvalWaiting:
       (!!run.request && !run.running && !flowAgentRunFailed(run)) ||
-      (!!film?.proposal && !film.starting) ||
+      (!!filmAudio?.proposal && !filmAudio.starting) ||
       mediaPhase === "pending" ||
       mediaPhase === "changed" ||
       mediaPhase === "checking",
@@ -170,13 +171,14 @@ function OpenDrawer({
   editor,
   readDocument,
   run,
-  film,
+  filmAudio,
   onPlayFilm,
   locked = false,
   onClose,
   header,
   side,
   onToggleSide,
+  film,
   chat,
   uploads,
   queue,
@@ -204,10 +206,10 @@ function OpenDrawer({
   const requestShown =
     !!run.request ||
     !!run.media?.batch ||
-    !!film?.proposal ||
-    !!film?.busy ||
+    !!filmAudio?.proposal ||
+    !!filmAudio?.busy ||
     !!run.serverRuns?.some(flowRunActive);
-  const filmId = film?.proposal?.id;
+  const filmId = filmAudio?.proposal?.id;
   const settledFilm = useRef<string | undefined>(working ? undefined : filmId);
   if (!working) settledFilm.current = filmId;
   const filmReady = !working || settledFilm.current === filmId;
@@ -220,6 +222,13 @@ function OpenDrawer({
   }, [loadingHistory, requestScroll]);
 
   const locate = (nodeId: string) => {
+    if (film) {
+      const shot = flow.timeline?.shots.find(
+        (item) => item.nodeId === nodeId || item.voiceoverNodeId === nodeId,
+      );
+      if (shot) film.onLocate?.(shot.nodeId);
+      return;
+    }
     const node = flow.nodes.find((item) => item.id === nodeId);
     const area = document.querySelector(".react-flow")?.getBoundingClientRect();
     const panel = document.querySelector("[data-flow-agent-drawer]");
@@ -257,22 +266,22 @@ function OpenDrawer({
     const report = serverRuns.has(message.id) ? undefined : reportOf(message);
     return report ? [{ id: message.id, report }] : [];
   });
-  const filmResults = film
-    ? matchFilmRecords(filmReports, film.records, flow)
+  const filmResults = filmAudio
+    ? matchFilmRecords(filmReports, filmAudio.records, flow)
     : new Map<string, FilmRecord>();
-  const looseResults = film?.records.filter(
+  const looseResults = filmAudio?.records.filter(
     (record) => !record.quiet && ![...filmResults.values()].includes(record),
   );
   const latestFilm = looseResults?.at(-1) ?? [...filmResults.values()].at(-1);
-  const filmBusy = !!film?.busy;
+  const filmBusy = !!filmAudio?.busy;
   const renderFilm = (record: FilmRecord, key: string) =>
-    film ? (
+    filmAudio ? (
       <FlowAgentFilmResult
         key={key}
         record={record}
-        film={film}
+        film={filmAudio}
         document={flow}
-        latest={record === latestFilm && !film.proposal && !filmBusy}
+        latest={record === latestFilm && !filmAudio.proposal && !filmBusy}
         disabled={locked || working || filmBusy || run.running || !!run.media?.busy}
         onPlay={onPlayFilm}
         onSuggest={pickStarter}
@@ -458,9 +467,9 @@ function OpenDrawer({
                 onLocate={locate}
               />
             ) : null}
-            {film ? (
+            {filmAudio ? (
               <FlowAgentFilmCard
-                film={film}
+                film={filmAudio}
                 document={flow}
                 disabled={locked || working || run.running || !!run.media?.busy}
                 ready={filmReady}
@@ -503,9 +512,10 @@ function OpenDrawer({
       onClose={onClose}
       footer={
         <FlowAgentComposer
-          run={film?.held ? { ...run, held: true } : run}
+          run={filmAudio?.held ? { ...run, held: true } : run}
           document={flow}
-          selectedIds={editor.selectedIds}
+          selectedIds={film ? [film.selectedShotId ?? ""] : editor.selectedIds}
+          inFilm={!!film}
           working={working}
           disabled={locked || loadingHistory}
           projectId={projectId}

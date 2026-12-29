@@ -46,7 +46,7 @@ export function matchFilmRecords(
   document: NodeFlowDocument,
 ): Map<string, FilmRecord> {
   const matched = new Map<string, FilmRecord>();
-  const open = new Set(records);
+  const open = new Set(records.filter((record) => !record.editor));
   for (const { id } of reports) {
     const record = records.find((item) => item.id === id);
     if (record && open.delete(record)) matched.set(id, record);

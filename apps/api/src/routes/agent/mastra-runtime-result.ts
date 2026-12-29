@@ -17,6 +17,7 @@ import { readStepUsage, type StepUsageSource } from "../../lib/agent-model/usage
 import type { AgentVisibleTextBoundary } from "./agent-visible-text";
 import { isInventoryReply } from "./deliverables/progress";
 import { MODEL_TOOL_INPUT_INVALID, type ToolExecutionStatus } from "./emit-action";
+import { flowCanvasTools } from "./flow-tools";
 import {
   createServerClaimFilteringWriter,
   stripServerGenerationTaskClaims,
@@ -481,9 +482,7 @@ export function buildAgentVisibleTextBoundary(
   toolRecords: ToolRecord[] = [],
 ): AgentVisibleTextBoundary {
   const canvasMutations = toolRecords.filter(
-    ({ tool, status }) =>
-      status.mutatesCanvas === true &&
-      !["edit_flow", "run_nodes", "edit_media"].includes(tool.name),
+    ({ tool, status }) => status.mutatesCanvas === true && !flowCanvasTools.has(tool.name),
   );
   const verifiedCompletionText =
     canvasMutations.length > 0 && canvasMutations.every(({ status }) => status.status === "success")

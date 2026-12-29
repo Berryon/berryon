@@ -174,6 +174,7 @@ export function estimateTtsStorageBytes(textLength: number): number {
 }
 
 export interface TtsAdmissionInput {
+  flowRequestId?: string;
   clip?: boolean;
   approvedMicroUsd?: number;
   userId: string;
@@ -368,6 +369,8 @@ export async function admitTtsRequest(
     .limit(1);
 
   if (existing) {
+    if (input.flowRequestId && input.flowRequestId !== existing.id)
+      return { kind: "payload-mismatch" };
     const decoded = decodeTtsStoredRequestKey(existing.requestKey);
     if (input.payloadHash && decoded.payloadHash && decoded.payloadHash !== input.payloadHash) {
       return { kind: "payload-mismatch" };
@@ -424,7 +427,8 @@ export async function admitTtsRequest(
   // budget must not reject a pure download/storage retry.
   const recoveredProviderAudioUrl = retryOf?.providerAudioUrl ?? null;
   if (retryOf) {
-    if (input.clip && !recoveredProviderAudioUrl) return { kind: "submit-unknown" };
+    if ((input.clip || input.flowRequestId) && !recoveredProviderAudioUrl)
+      return { kind: "submit-unknown" };
     if (
       retryOf.attemptCount >= TTS_MAX_ATTEMPTS &&
       !(input.clip && recoveredProviderAudioUrl?.startsWith("audio:"))
@@ -514,6 +518,7 @@ export async function admitTtsRequest(
     .insert(ttsRequests)
     .values({
       userId: input.userId,
+      id: input.flowRequestId,
       requestKey: encodeTtsStoredRequestKey(
         input.requestKey,
         input.chargeMicroUsd,

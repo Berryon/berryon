@@ -10,6 +10,8 @@ const TOOL_ACTION_LABELS: Record<string, string> = {
   inspect_media: "查看画面",
   list_models: "查看模型",
   edit_flow: "修改画布",
+  edit_film: "剪辑影片",
+  request_film_audio: "申请生成影片音频",
   edit_media: "申请编辑素材",
   run_nodes: "申请生成",
   arrange_shapes: "排列元素",

@@ -14,10 +14,9 @@ import {
   resolveNodeFlowFilmOutput,
   resolveNodeFlowFilmSourceOutput,
 } from "./node-flow-film-quality";
+import { getFilmMusicUrl } from "./node-flow-film-sound";
 import { layoutNodeFlowSubtitle } from "./node-flow-film-subtitle";
 import { getNodeFlowTimelineSubtitleCues, type NodeFlowTimelinePlan } from "./node-flow-timeline";
-
-export { getNodeFlowMusicDuckLevel } from "./node-flow-film-export-audio";
 
 /**
  * WebCodecs renders fast-start H.264/AAC MP4 from muted playback, mixing audio offline
@@ -103,11 +102,7 @@ export async function findNodeFlowFilmAvcConfig(
 }
 
 function hasFilmAudio(shots: LoadedShot[], audio: NodeFlowTimelinePlan["audio"]): boolean {
-  return (
-    Boolean(audio.musicUrl) ||
-    audio.musicTrack !== "none" ||
-    shots.some((shot) => shot.voiceover || shot.audio)
-  );
+  return getFilmMusicUrl(audio) !== null || shots.some((shot) => shot.voiceover || shot.audio);
 }
 
 /**
@@ -401,7 +396,8 @@ async function renderWebm(
     const voiceover = await loadVoiceover(shot.voiceoverUrl, signal);
     signal?.throwIfAborted();
     video.pause();
-    loaded.push({ video, audio, trim, narration: shot.narration, voiceover });
+    const narration = plan.captions === false ? "" : shot.narration;
+    loaded.push({ video, audio, trim, narration, voiceover });
   }
   const output = resolveNodeFlowFilmExportOutput(
     options.quality ?? plan.exportQuality,
@@ -608,7 +604,8 @@ async function renderMp4(
     const voiceover = await loadVoiceover(shot.voiceoverUrl, signal);
     signal?.throwIfAborted();
     video.pause();
-    loaded.push({ video, audio, trim, narration: shot.narration, voiceover });
+    const narration = plan.captions === false ? "" : shot.narration;
+    loaded.push({ video, audio, trim, narration, voiceover });
   }
   const output = resolveNodeFlowFilmExportOutput(
     options.quality ?? plan.exportQuality,

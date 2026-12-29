@@ -1,12 +1,14 @@
 import "./output-review.test-support";
 import { randomUUID } from "node:crypto";
 import type {
+  EditFilmAction,
   EditFlowAction,
   FlowAgentEditResult,
   FlowAgentGraph,
+  RequestFilmAudioAction,
   RequestFlowRunAction,
 } from "@repo/shared";
-import { flowProposalKey } from "@repo/shared";
+import { agentActionSchema, agentEventSchema, flowProposalKey } from "@repo/shared";
 import { asc, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -82,13 +84,11 @@ describe("POST /flow/chat", () => {
     graph,
   });
 
-  async function drive(
-    post: ReturnType<typeof createApp>["post"],
-    response: Response,
-    onEdit: (action: EditFlowAction) => Ack,
-  ) {
+  async function drive<
+    T extends EditFlowAction | EditFilmAction | RequestFilmAudioAction = EditFlowAction,
+  >(post: ReturnType<typeof createApp>["post"], response: Response, onEdit: (action: T) => Ack) {
     expect(response.status).toBe(200);
-    const actions: EditFlowAction[] = [];
+    const actions: T[] = [];
     const events: string[] = [];
     let buffer = "";
     const decoder = new TextDecoder();
@@ -100,7 +100,7 @@ describe("POST /flow/chat", () => {
         const event = /^event: (.*)$/m.exec(frame)?.[1] ?? "";
         events.push(event);
         if (event !== "action") continue;
-        const action = JSON.parse(/^data: (.*)$/m.exec(frame)![1]!) as EditFlowAction;
+        const action = agentActionSchema.parse(JSON.parse(/^data: (.*)$/m.exec(frame)![1]!)) as T;
         actions.push(action);
         const { runId, toolCallId } = action;
         const ack = await post("/actions/ack", {
@@ -503,6 +503,209 @@ describe("POST /flow/chat", () => {
     } finally {
       env.FLOW_SERVER_RUNS = flag;
     }
+  });
+
+  describe("film scenarios", () => {
+    const clips: FlowAgentGraph["nodes"] = ["Pier", "Boat"].map((title) => ({
+      id: title.toLowerCase(),
+      type: "video",
+      title,
+      revision: "r",
+      mediaUrl: "https://img.berryon.ai/clip.mp4",
+    }));
+    const film: NonNullable<FlowAgentGraph["film"]> = {
+      revision: "cut1",
+      transition: "cut",
+      captions: true,
+      musicVolume: 0.4,
+      shotAudioVolume: 0.3,
+      duckMusic: true,
+      shots: clips.map(({ id }) => ({ nodeId: id, trimStart: 0, trimEnd: 12, sourceSeconds: 12 })),
+    };
+    const canvas = { ...graph, nodes: clips, film };
+    const lines = [
+      { shot: "n1", text: "The pier is quiet." },
+      { shot: "n2", text: "We head out." },
+    ];
+    const resolved = lines.map(({ text }, index) => ({ nodeId: clips[index]!.id, text }));
+    const run = { state: "awaiting_approval" as const, nodeIds: ["audio"], totalMicroUsd: 10 };
+
+    it("cuts to 20 s with voice and music, saves one proposal and ends the turn", async () => {
+      const flag = env.FLOW_SERVER_RUNS;
+      env.FLOW_SERVER_RUNS = "true";
+      try {
+        const { model, post } = createApp((step) => {
+          if (step === 0)
+            return { id: "cut", name: "edit_film", input: { shots: [{ shot: "n2", end: 8 }] } };
+          if (step === 1)
+            return {
+              id: "audio",
+              name: "request_film_audio",
+              input: {
+                lines,
+                voice: "Calm_Woman",
+                music: { description: "Quiet strings", seconds: null, instrumental: null },
+                note: "The film is now 20 seconds.",
+                followUp: null,
+              },
+            };
+          return "<message>Unexpected extra turn.</message>";
+        });
+        const cut = {
+          ...canvas,
+          film: {
+            ...film,
+            revision: "cut2",
+            shots: [film.shots[0]!, { ...film.shots[1]!, trimEnd: 8 }],
+          },
+        };
+        const { actions, events } = await drive<EditFilmAction | RequestFilmAudioAction>(
+          post,
+          await post("/chat", { ...body("Cut to 20 seconds with voice and music"), graph: canvas }),
+          (action) => ({
+            success: true,
+            flowResult: {
+              graph: cut,
+              created: {},
+              ...(action._type === "request_film_audio" && { run }),
+            },
+          }),
+        );
+        expect(actions).toMatchObject([
+          {
+            _type: "edit_film",
+            expectedRevision: "cut1",
+            edit: { shots: [{ nodeId: "pier" }, { nodeId: "boat", trimEnd: 8 }] },
+          },
+          {
+            _type: "request_film_audio",
+            expectedRevision: "cut2",
+            lines: resolved,
+            voice: { voiceId: "Calm_Woman" },
+            music: { durationSeconds: 20, instrumental: true },
+          },
+        ]);
+        expect(events.at(-1)).toBe("done");
+        expect(model.doStreamCalls).toHaveLength(2);
+        expect(JSON.stringify(model.doStreamCalls[1]?.prompt)).toMatch(/totalSeconds\\?":20/);
+        const saved = await db
+          .select()
+          .from(agentEvents)
+          .where(eq(agentEvents.type, "flow_proposal"));
+        expect(saved).toHaveLength(1);
+        expect(
+          agentEventSchema.parse({ ...saved[0], createdAt: saved[0]!.createdAt.toISOString() })
+            .payload,
+        ).toEqual(actions[1]);
+        const messages = await db
+          .select()
+          .from(agentMessages)
+          .where(eq(agentMessages.role, "assistant"));
+        const reply = JSON.stringify(messages[0]?.content);
+        expect(reply).toContain("The film is now 20 seconds.");
+        expect(reply).toContain("Generation starts once you approve");
+      } finally {
+        env.FLOW_SERVER_RUNS = flag;
+      }
+    });
+
+    it.each([
+      [
+        "Shorten shot 2",
+        { shots: [{ shot: "n2", end: 4 }] },
+        { shots: [{ nodeId: "pier" }, { nodeId: "boat", trimEnd: 4 }] },
+      ],
+      [
+        "Swap order",
+        { shots: [{ shot: "n2" }, { shot: "n1" }] },
+        { shots: [{ nodeId: "boat" }, { nodeId: "pier" }] },
+      ],
+      ["No captions", { captions: false }, { captions: false }],
+    ] as const)("%s is a single free edit", async (message, input, edit) => {
+      const { model, post } = createApp((step) =>
+        step === 0
+          ? { id: "cut", name: "edit_film", input }
+          : "<message>Updated the cut.</message>",
+      );
+      const { actions } = await drive<EditFilmAction>(
+        post,
+        await post("/chat", { ...body(message), graph: canvas }),
+        () => ({ success: true, flowResult: { graph: canvas, created: {} } }),
+      );
+      expect(actions).toMatchObject([{ _type: "edit_film", edit }]);
+      expect(model.doStreamCalls).toHaveLength(2);
+      expect(
+        await db.select().from(agentEvents).where(eq(agentEvents.type, "flow_proposal")),
+      ).toHaveLength(0);
+    });
+
+    it.each([
+      [
+        "Other music",
+        { music: { description: "Brass" } },
+        { lines: [], music: { description: "Brass", durationSeconds: 24, instrumental: true } },
+      ],
+      [
+        "Other voice",
+        { voice: "Deep_Voice_Man", lines },
+        { lines: resolved, voice: { voiceId: "Deep_Voice_Man" } },
+      ],
+      [
+        "One failed line",
+        { lines: [lines[1]], note: "The Boat voiceover failed. The film still works." },
+        { lines: [resolved[1]], voice: { voiceId: "Calm_Woman" } },
+      ],
+    ] as const)("%s requests only changed audio", async (message, input, expected) => {
+      const previous = {
+        ...canvas,
+        film: {
+          ...film,
+          music: "Piano",
+          voice: { model: "minimax-speech-2.8" as const, voiceId: "Calm_Woman", speed: 1 },
+          shots: film.shots.map((shot, i) => ({ ...shot, narration: lines[i]!.text })),
+        },
+      };
+      const { model, post } = createApp((step) =>
+        step === 0
+          ? { id: "audio", name: "request_film_audio", input }
+          : "<message>Unexpected extra turn.</message>",
+      );
+      const failed = message === "One failed line";
+      const flag = env.FLOW_SERVER_RUNS;
+      env.FLOW_SERVER_RUNS = "false";
+      try {
+        const request = failed
+          ? {
+              projectId,
+              clientSubmissionId: randomUUID(),
+              runReport: {
+                type: "flow_run",
+                nodes: [
+                  { nodeId: "voice-pier", title: "Pier voiceover", result: "succeeded" },
+                  {
+                    nodeId: "voice-boat",
+                    title: "Boat voiceover",
+                    result: "failed",
+                    error: "Timeout",
+                  },
+                ],
+              },
+            }
+          : body(message);
+        const { actions } = await drive<RequestFilmAudioAction>(
+          post,
+          await post("/chat", { ...request, graph: previous }),
+          () => ({ success: true, flowResult: { graph: previous, created: {}, run } }),
+        );
+        expect(actions).toMatchObject([{ _type: "request_film_audio", ...expected }]);
+        if (!("music" in expected)) expect(actions[0]).not.toHaveProperty("music");
+        if (failed)
+          expect(JSON.stringify(model.doStreamCalls[0]?.prompt)).toContain("Boat voiceover");
+        expect(model.doStreamCalls).toHaveLength(1);
+      } finally {
+        env.FLOW_SERVER_RUNS = flag;
+      }
+    });
   });
 
   it("shows the model the picture it asked for without storing it", async () => {

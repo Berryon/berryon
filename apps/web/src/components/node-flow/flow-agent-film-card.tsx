@@ -576,7 +576,7 @@ function FilmProgress({ film }: { film: FlowAgentFilmController }) {
         action={
           stopping || (job && cutting) ? null : (
             <FlowAgentCardButton onClick={() => void film.stop()}>
-              {t("groupExecution.stop")}
+              {t("flowAgent.film.stop")}
             </FlowAgentCardButton>
           )
         }

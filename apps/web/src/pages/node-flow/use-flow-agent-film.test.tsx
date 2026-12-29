@@ -152,9 +152,14 @@ function setup({
         services: {
           purchase: async () => false,
           seconds: async () => undefined,
-          generate: async (input, key): Promise<NodeFlowVoiceoverAsset> => {
+          generate: async (input, key, _owner, signal): Promise<NodeFlowVoiceoverAsset> => {
             paid.push({ text: input.text, key });
-            await generate(input.text, key);
+            await Promise.race([
+              generate(input.text, key),
+              new Promise((_resolve, reject) =>
+                signal?.addEventListener("abort", () => reject(signal.reason)),
+              ),
+            ]);
             return {
               assetId: `asset-${input.text}`,
               url: `https://cdn.test/${encodeURIComponent(input.text)}.mp3`,
@@ -364,13 +369,81 @@ test("a stale film or a node run in progress refuses the request", () => {
   assert.equal(result.current.proposal, null);
 });
 
-test("stopping keeps what is finished and reports it without calling the Agent", async () => {
-  const { result, reports } = setup({
+test("Stop keeps what is finished, says so, and does not call the Agent", async () => {
+  const { result, reports, audio, lock } = setup({
     generate: (text) => (text === "Piano" ? new Promise(() => {}) : Promise.resolve()),
   });
-  act(() => void result.current.submit(request({ music: undefined, followUp: "Next" })));
+  act(() => void result.current.submit(request({ followUp: "Next" })));
+  let run: Promise<void> | undefined;
+  act(() => {
+    run = result.current.approve();
+  });
+  await waitFor(() =>
+    assert.equal(result.current.job?.items.filter(({ state }) => state === "done").length, 2),
+  );
+  assert.equal(lock.current, true);
+  assert.equal(result.current.generatingIds.length, 1);
+  await act(async () => {
+    await result.current.stop();
+    await run;
+  });
+  assert.equal(result.current.job, null);
+  assert.equal(lock.current, false);
+  assert.deepEqual(reports, [
+    { results: ["succeeded", "succeeded", "not_started"], continued: false },
+  ]);
+  assert.equal(audio().filter(({ media }) => media).length, 2);
+});
+
+test("the editor starts one line at once with the film's voice and leaves no extra card", async () => {
+  const { result, paid, audio, reports, sent } = setup({ server: true });
+  let outcome: string | undefined;
+  await act(async () => {
+    outcome = await result.current.requestVoice("b", "Fresh line");
+  });
+  assert.equal(outcome, "started");
+  assert.deepEqual(
+    paid.map(({ text }) => text),
+    ["Fresh line"],
+  );
+  assert.equal(sent.length, 0);
+  assert.equal(audio().length, 1);
+  assert.equal(result.current.proposal, null);
+  assert.deepEqual(reports, []);
+  assert.equal(result.current.records[0].quiet, true);
+});
+
+test("the editor shows the top-up card when the balance is short and starts after a top-up", async () => {
+  const { result, paid, set } = setup({ server: true, balance: 10 });
+  let outcome: string | undefined;
+  await act(async () => {
+    outcome = await result.current.requestVoice("b", "Fresh line");
+  });
+  assert.equal(outcome, "panel");
+  assert.equal(result.current.proposal?.values.lines[0].text, "Fresh line");
+  act(() => result.current.recharge());
+  act(() => useRechargeStore.getState().close());
+  act(() => set({ balance: 1_000_000 }));
+  await waitFor(() => assert.equal(paid.length, 1));
+});
+
+test("a failed line is marked until any later take of it works", async () => {
+  let failures = 1;
+  const { result, audio } = setup({
+    generate: async (text) => {
+      if (text === "Two" && failures-- > 0) throw new Error("connection lost");
+    },
+  });
+  act(() => void result.current.submit(request()));
   await act(async () => result.current.approve());
-  assert.deepEqual(reports[0], { results: ["succeeded", "succeeded"], continued: true });
+  const broken = audio().find(({ media }) => !media)!;
+  assert.deepEqual([...result.current.failedVoiceIds], [broken.id]);
+  await act(async () => {
+    await result.current.requestVoice("b", "Two again");
+  });
+  assert.equal(result.current.failedVoiceIds.size, 0);
+  assert.equal(result.current.failedItems(result.current.records[0]).length, 0);
+  assert.equal(result.current.records[0].summary.lines, 2);
 });
 
 test("a finished server run becomes one result with the charged total", async () => {

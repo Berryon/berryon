@@ -53,6 +53,7 @@ export function useFlowAgentChat({
   run,
   film,
   selectedShotId,
+  inFilm = false,
   open,
 }: {
   projectId: string;
@@ -78,6 +79,7 @@ export function useFlowAgentChat({
     "submit" | "busy" | "continuable" | "startedHere" | "records"
   >;
   selectedShotId?: string;
+  inFilm?: boolean;
   open: boolean;
 }) {
   const { t } = useTranslation("nodeFlow");
@@ -86,12 +88,13 @@ export function useFlowAgentChat({
   const [opened, setOpened] = useState(open);
   if (open && !opened) setOpened(true);
   const [filmEdits, setFilmEdits] = useState<FilmEditRecord[]>([]);
-  const live = useRef({ editor, readDocument, run, film, selectedShotId, t });
-  live.current = { editor, readDocument, run, film, selectedShotId, t };
+  const live = useRef({ editor, readDocument, run, film, selectedShotId, inFilm, t });
+  live.current = { editor, readDocument, run, film, selectedShotId, inFilm, t };
   const automaticTurns = useRef(0);
   const withoutSelection = useRef(false);
   const [continuing, setContinuing] = useState(false);
-  const selection = () => (withoutSelection.current ? [] : live.current.editor.selectedIds);
+  const selection = () =>
+    withoutSelection.current || live.current.inFilm ? [] : live.current.editor.selectedIds;
   const shot = () => (withoutSelection.current ? undefined : live.current.selectedShotId);
   const agentRuns = [...(run.serverRuns ?? []), ...(film?.continuable ?? [])];
 

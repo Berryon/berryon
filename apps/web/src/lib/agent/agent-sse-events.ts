@@ -60,11 +60,11 @@ export interface FlowAgentHost {
   projectId: string;
   execute: (
     action:
+      | EditFilmAction
+      | RequestFilmAudioAction
       | EditFlowAction
       | RequestFlowRunAction
-      | RequestFlowMediaAction
-      | EditFilmAction
-      | RequestFilmAudioAction,
+      | RequestFlowMediaAction,
     isActive?: () => boolean,
   ) => FlowResponse | Promise<FlowResponse>;
 }
@@ -208,11 +208,11 @@ export async function processSSEEvent(
       if (!parsed.success || parsed.data._type === "message") break;
       const action = parsed.data;
       if (
+        action._type === "edit_film" ||
+        action._type === "request_film_audio" ||
         action._type === "edit_flow" ||
         action._type === "request_flow_run" ||
-        action._type === "request_flow_media" ||
-        action._type === "edit_film" ||
-        action._type === "request_film_audio"
+        action._type === "request_flow_media"
       ) {
         const { runId, projectId, toolCallId } = action;
         if (!options.flow || options.flow.projectId !== projectId)

@@ -79,6 +79,7 @@ export function FlowAgentComposer({
   run,
   document,
   selectedIds,
+  inFilm = false,
   working,
   disabled,
   uploads,
@@ -91,6 +92,7 @@ export function FlowAgentComposer({
   run: GenerationMode;
   document: NodeFlowDocument;
   selectedIds: readonly string[];
+  inFilm?: boolean;
   working: boolean;
   disabled: boolean;
   uploads: ReturnType<typeof useFlowAgentUploads>;
@@ -211,6 +213,7 @@ export function FlowAgentComposer({
   let placeholder = t("flowAgent.placeholder");
   if (working) placeholder = t("flowAgent.placeholderWorking");
   else if (selectionShown) placeholder = t("flowAgent.placeholderSelected");
+  else if (inFilm) placeholder = t("flowAgent.placeholderFilm");
 
   return (
     <div className="px-3 pb-3 pt-2">
@@ -255,7 +258,9 @@ export function FlowAgentComposer({
               >
                 <CursorIcon className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">
-                  {t("flowAgent.selectedContext", { count: selected.length })}
+                  {inFilm
+                    ? selected[0]?.title || t("timeline.untitledVideo")
+                    : t("flowAgent.selectedContext", { count: selected.length })}
                 </span>
                 <button
                   type="button"

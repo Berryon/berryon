@@ -4,10 +4,12 @@ import {
   type FlowApproval,
   flowPlanDigest,
   flowProposalKey,
+  flowRegenerationBaselines,
   flowRunCaps,
   getFlowAgentNodeRevision,
   nodeFlowDocumentSchema,
   planNodeFlowGroupExecution,
+  type RequestFilmAudioAction,
   type RequestFlowRunAction,
 } from "@repo/shared";
 import { eq, sql } from "drizzle-orm";
@@ -24,10 +26,14 @@ import {
   flowRuns,
   generationTasks,
   projects,
+  ttsRequests,
   user,
 } from "../db/schema";
 import { env } from "../env";
+import * as services from "../middleware/services";
+import { MockR2Service } from "../test/mocks";
 import { createTestProject, createTestUser } from "../test/setup";
+import * as clips from "./audio-clip-provider";
 import {
   advanceFlowRun,
   approveFlowRun,
@@ -41,8 +47,11 @@ import {
   finalizeGenerationTaskSuccess,
 } from "./generation-task-finalization";
 import * as pricing from "./generation-task-pricing";
+import * as policy from "./generation-task-service-helpers";
+import * as byok from "./media-byok-context";
 import { resolveMediaKeys } from "./media-storage-normalize";
 import { mediaCdnUrl } from "./media-url";
+import * as requests from "./tts-requests";
 
 vi.mock("../middleware/services", async (original) => ({
   ...(await original<typeof import("../middleware/services")>()),
@@ -56,6 +65,7 @@ beforeEach(() => {
 afterEach(() => {
   env.FLOW_SERVER_RUNS = originalFlag;
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -576,4 +586,407 @@ it("reports real failures and blocked descendants even if nodes disappear", asyn
       ],
     },
   ]);
+});
+
+async function filmFixture(count = 3, music = true) {
+  const { id: owner } = await createTestUser({ balanceMicroUsd: 300000 });
+  const { id: projectId } = await createTestProject(owner);
+  vi.stubEnv("FAL_KEY", "test");
+  vi.stubEnv("APIMART_API_KEY", "test");
+  const storage = new MockR2Service();
+  vi.spyOn(services, "getDefaultR2Service").mockReturnValue(storage);
+  vi.spyOn(policy, "assertGenerationPromptModerated").mockResolvedValue();
+  const subscribe = vi
+    .fn()
+    .mockResolvedValue({ data: { audio: { url: "https://example.com/voice.mp3" } } });
+  vi.spyOn(byok, "getFalClient").mockReturnValue({ subscribe } as unknown as ReturnType<
+    typeof byok.getFalClient
+  >);
+  const submit = vi.spyOn(clips, "submitClip").mockResolvedValue({ taskId: "music-task" });
+  const poll = vi.spyOn(clips, "pollClip").mockResolvedValue("waiting");
+  const frame = Buffer.alloc(417);
+  frame.writeUInt32BE(0xfffb9000);
+  const bytes = Buffer.concat(Array(100).fill(frame));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(bytes, { headers: { "content-type": "audio/mpeg" } })),
+  );
+  const doc = createNodeFlowDocument();
+  doc.timeline = { transition: "cut", shots: [] };
+  const nodeIds: string[] = [];
+  const proposal: RequestFilmAudioAction = {
+    _type: "request_film_audio",
+    runId: randomUUID(),
+    projectId,
+    toolCallId: "film",
+    expectedRevision: "before",
+    lines: [],
+    followUp: "Review the film",
+    voice: { model: "elevenlabs-v4", voiceId: "Rachel", speed: 1 },
+  };
+  const base = { position: { x: 0, y: 0 }, media: null, origin: null };
+  for (let i = 0; i < count; i++) {
+    const nodeId = `clip${i}`;
+    const id = `line${i}`;
+    proposal.lines.push({ nodeId, text: `original ${i}` });
+    nodeIds.push(id);
+    doc.timeline.shots.push({ nodeId, voiceoverNodeId: id, trimEnd: 1 });
+    doc.nodes.push(
+      { ...base, id: nodeId, title: nodeId, type: "video", draft: { prompt: "video", count: 1 } },
+      {
+        ...base,
+        id,
+        title: `Narration ${i}`,
+        type: "audio",
+        draft: { prompt: `edited ${i}`, count: 1, audio: { mode: "voice", ...proposal.voice! } },
+        media: i === 0 ? { id: "previous", url: "https://example.com/old.mp3" } : null,
+      },
+    );
+  }
+  if (music) {
+    nodeIds.push("music");
+    proposal.music = { description: "warm piano", durationSeconds: 30, instrumental: true };
+    doc.timeline.audio = { musicNodeId: "music" };
+    doc.nodes.push({
+      ...base,
+      id: "music",
+      title: "Music",
+      type: "audio",
+      draft: {
+        prompt: "warm piano",
+        count: 1,
+        audio: { mode: "music", instrumental: true, durationSeconds: 30 },
+      },
+    });
+  }
+  doc.nodes.push({ ...doc.nodes[1], id: "unbound" });
+  const save = () =>
+    db
+      .update(projects)
+      .set({ editorType: "flow", canvasData: nodeFlowDocumentSchema.parse(doc) })
+      .where(eq(projects.id, projectId));
+  await save();
+  const event = { runId: proposal.runId, projectId, userId: owner };
+  await db
+    .insert(agentRuns)
+    .values({ id: event.runId, userId: owner, projectId, status: "completed" });
+  await db.insert(agentEvents).values({ ...event, type: "flow_proposal", payload: proposal });
+  await db.insert(agentEvents).values({
+    ...event,
+    type: "tool_status",
+    payload: { toolName: "request_film_audio", toolCallId: "film", status: "success" },
+  });
+  const groupId = flowProposalKey(proposal);
+  const baselines = flowRegenerationBaselines(doc, nodeIds);
+  const plan = planNodeFlowGroupExecution(
+    doc,
+    { id: groupId, title: "", nodeIds, audio: true, regenerate: baselines },
+    { billingEnabled: true },
+  )!;
+  expect(plan.reasons).toEqual([]);
+  const input: FlowApproval = {
+    projectId,
+    groupId,
+    proposal,
+    nodeIds,
+    baselines,
+    seen: 0,
+    revision: 0,
+    approvalId: randomUUID(),
+    digest: await flowPlanDigest(plan),
+    caps: flowRunCaps(plan),
+    total: plan.totalMicroUsd!,
+  };
+  const list = () => listFlowRuns(owner, projectId);
+  const read = async () => (await list()).runs[0]!;
+  const stored = async () =>
+    nodeFlowDocumentSchema.parse(
+      resolveMediaKeys(
+        (await db.select().from(projects).where(eq(projects.id, projectId)))[0].canvasData,
+      ),
+    );
+  const start = (patch: Partial<FlowApproval> = {}) =>
+    approveFlowRun(owner, { ...input, ...patch });
+  const tick = async () => {
+    await expire();
+    await advanceFlowRun();
+    return read();
+  };
+  const finishMusic = () =>
+    poll.mockResolvedValue({ url: "https://example.com/music.mp3", durationSeconds: 30 });
+  return {
+    owner,
+    projectId,
+    doc,
+    save,
+    input,
+    proposal,
+    read,
+    stored,
+    list,
+    start,
+    tick,
+    subscribe,
+    submit,
+    poll,
+    finishMusic,
+    storage,
+  };
+}
+
+it("restores only the recorded film proposal and validates binding, baseline and quote", async () => {
+  const f = await filmFixture();
+  expect((await f.list()).proposal).toEqual(f.proposal);
+  await expect(f.start({ proposal: undefined })).rejects.toMatchObject({
+    code: "FLOW_INVALID_INPUT",
+  });
+  await expect(f.start({ proposal: { ...f.proposal, lines: [] } })).rejects.toMatchObject({
+    code: "FLOW_CHANGED",
+  });
+  await expect(
+    f.start({
+      nodeIds: [...f.input.nodeIds!, "unbound"],
+      baselines: { ...f.input.baselines, unbound: null },
+    }),
+  ).rejects.toMatchObject({ code: "FLOW_CHANGED" });
+  await expect(f.start({ baselines: { ...f.input.baselines, line0: null } })).rejects.toMatchObject(
+    { code: "FLOW_CHANGED" },
+  );
+  await expect(f.start({ total: 1 })).rejects.toMatchObject({ code: "QUOTE_CHANGED" });
+  await expect(
+    f.start({ caps: f.input.caps.map((c) => ({ ...c, amount: 0 })) }),
+  ).rejects.toMatchObject({ code: "QUOTE_CHANGED" });
+  const id = await f.start();
+  expect(await f.start()).toBe(id);
+  expect((await f.list()).proposal).toBeUndefined();
+});
+
+it("renders edited lines alongside slow music, fits the live cut and reports exact costs", async () => {
+  const f = await filmFixture();
+  const id = await f.start();
+  const run = await f.tick();
+  expect(run.steps.map((s) => s.phase)).toEqual([
+    "succeeded",
+    "succeeded",
+    "succeeded",
+    "admitted",
+  ]);
+  expect(f.subscribe.mock.calls.map(([, options]) => options.input.text).sort()).toEqual([
+    "edited 0",
+    "edited 1",
+    "edited 2",
+  ]);
+  expect(run.steps[3].reserved).toBe(f.input.caps[3].amount);
+  expect((await f.stored()).nodes[1].media?.id).toBe("previous");
+  await f.tick();
+  f.doc.timeline!.transition = "fade";
+  await f.save();
+  f.finishMusic();
+  await f.tick();
+  const final = await f.tick();
+  expect(final.status).toBe("completed");
+  expect(final.steps.every((s) => s.attached && !s.reserved)).toBe(true);
+  expect(final.steps.map((s) => s.charged)).toEqual(f.input.caps.map((c) => c.amount));
+  const saved = await f.stored();
+  expect(saved.timeline?.shots[0].trimEnd).toBeCloseTo(115200 / 44100 + 0.35);
+  expect(saved.timeline?.transition).toBe("fade");
+  expect(saved.nodes[1].media?.duration).toBeCloseTo(115200 / 44100);
+  expect(f.submit).toHaveBeenCalledOnce();
+  expect(await db.select().from(generationTasks)).toHaveLength(0);
+  expect(
+    (await db.select().from(balanceLedger)).reduce((sum, r) => sum - r.amountMicroUsd, 0),
+  ).toBe(f.input.total);
+  const [message] = await db.select().from(agentMessages).where(eq(agentMessages.id, id));
+  expect(message.content).toMatchObject([
+    {
+      type: "flow_run",
+      followUp: "Review the film",
+      nodes: ["Narration 0", "Narration 1", "Narration 2", "Music"].map((title) => ({
+        title,
+        result: "succeeded",
+      })),
+    },
+  ]);
+});
+
+it("resumes a stored result after interrupted storage without paying for another synthesis", async () => {
+  const f = await filmFixture(1, false);
+  vi.spyOn(f.storage, "upload").mockRejectedValueOnce(new Error("interrupted"));
+  vi.spyOn(requests, "reconcileTtsUpload").mockRejectedValueOnce(
+    new Error("database disconnected"),
+  );
+  await f.start();
+  await f.tick();
+  const [request] = await db.select().from(ttsRequests);
+  const [step] = await db.select().from(flowRunSteps);
+  expect(request.requestKey).toContain(step.submissionKey);
+  expect(request.providerAudioUrl).toBeTruthy();
+  expect(request.status).toBe("pending");
+  expect(await db.select().from(balanceLedger)).toHaveLength(0);
+  await db
+    .update(ttsRequests)
+    .set({ lastAttemptAt: new Date(Date.now() - 121000) })
+    .where(eq(ttsRequests.id, request.id));
+  await f.tick();
+  expect((await f.tick()).status).toBe("completed");
+  expect(f.subscribe).toHaveBeenCalledOnce();
+  expect(await db.select().from(balanceLedger)).toHaveLength(1);
+});
+
+it("does not charge a failed line or block independent lines", async () => {
+  const f = await filmFixture(3, false);
+  f.subscribe.mockResolvedValueOnce({ data: {} });
+  await f.start();
+  await f.tick();
+  const run = await f.tick();
+  expect(run.status).toBe("partial");
+  expect(run.steps.filter((s) => s.attached)).toHaveLength(2);
+  expect(run.steps.find((s) => s.phase === "failed")).toMatchObject({
+    charged: null,
+    reserved: 0,
+    errorCode: "TTS_GENERATION_FAILED",
+  });
+  expect(await db.select().from(balanceLedger)).toHaveLength(2);
+});
+
+it("stops a polling soundtrack and releases the reservation", async () => {
+  const f = await filmFixture(1);
+  const id = await f.start();
+  await f.tick();
+  f.poll.mockImplementationOnce(async () => {
+    await stopFlowRun(f.owner, f.projectId, id);
+    await advanceFlowRun();
+    return { url: "https://example.com/late.mp3", durationSeconds: 30 };
+  });
+  const run = await f.tick();
+  expect(run.status).toBe("stopped");
+  expect(run.steps[1]).toMatchObject({ phase: "cancelled", reserved: 0, charged: null });
+  expect(f.poll).toHaveBeenCalledOnce();
+  expect(await db.select().from(balanceLedger)).toHaveLength(1);
+});
+
+it("pauses on insufficient balance and resumes the same voice", async () => {
+  const f = await filmFixture(1, false);
+  await f.start();
+  const balance = (balanceMicroUsd: number) =>
+    db.update(user).set({ balanceMicroUsd }).where(eq(user.id, f.owner));
+  await balance(0);
+  expect(await f.tick()).toMatchObject({
+    reason: "INSUFFICIENT_BALANCE",
+    status: "active",
+    remainingMicroUsd: f.input.total,
+  });
+  expect(f.subscribe).not.toHaveBeenCalled();
+  await balance(f.input.total);
+  expect((await f.tick()).reason).toBeNull();
+  expect((await f.tick()).status).toBe("completed");
+  expect(await db.select().from(balanceLedger)).toHaveLength(1);
+});
+
+it("waits at the free minute limit and completes 30 lines plus music", async () => {
+  const f = await filmFixture(30);
+  await f.start();
+  f.finishMusic();
+  for (let i = 0; i < 8; i++) await f.tick();
+  expect(await db.select().from(ttsRequests)).toHaveLength(30);
+  expect((await f.read()).steps.filter((s) => s.phase === "prepared")).toHaveLength(1);
+  expect(await advanceFlowRun()).toBe(false);
+  await db
+    .update(ttsRequests)
+    .set({ createdAt: new Date(Date.now() - 61000) })
+    .where(eq(ttsRequests.userId, f.owner));
+  await f.tick();
+  expect((await f.tick()).status).toBe("completed");
+  expect(f.subscribe).toHaveBeenCalledTimes(30);
+  expect(f.submit).toHaveBeenCalledOnce();
+  expect(await db.select().from(balanceLedger)).toHaveLength(31);
+});
+
+it("keeps a rewritten line and attaches the other sounds", async () => {
+  const f = await filmFixture();
+  await f.start();
+  await f.tick();
+  f.doc.nodes[1].draft.prompt = "new line";
+  await f.save();
+  f.finishMusic();
+  await f.tick();
+  const run = await f.tick();
+  expect(run).toMatchObject({ status: "review", reason: "FLOW_CHANGED" });
+  expect(run.steps.map((s) => s.attached)).toEqual([false, true, true, true]);
+  expect((await f.stored()).nodes[1]).toMatchObject({
+    draft: { prompt: "new line" },
+    media: { id: "previous" },
+  });
+});
+
+it("stops a rate-limited run immediately without submitting waiting voices", async () => {
+  const f = await filmFixture(3, false);
+  vi.stubEnv("TTS_RATE_LIMIT_MINUTE", "1");
+  const id = await f.start();
+  await f.tick();
+  expect(await advanceFlowRun()).toBe(false);
+  await stopFlowRun(f.owner, f.projectId, id);
+  expect(await advanceFlowRun()).toBe(true);
+  const run = await f.read();
+  expect(run.status).toBe("stopped");
+  expect(run.steps.filter((s) => s.phase === "cancelled")).toHaveLength(2);
+  expect(f.subscribe).toHaveBeenCalledOnce();
+});
+
+it("rejects an increased voice price even after approval", async () => {
+  const f = await filmFixture(1, false);
+  const id = await f.start();
+  await db
+    .update(flowRunSteps)
+    .set({ approvedMicroUsd: f.input.total - 1 })
+    .where(eq(flowRunSteps.runId, id));
+  await f.tick();
+  expect(await f.tick()).toMatchObject({ status: "review", reason: "QUOTE_CHANGED" });
+  expect(f.subscribe).not.toHaveBeenCalled();
+  expect(await db.select().from(balanceLedger)).toHaveLength(0);
+  expect((await f.stored()).revision).toBe(0);
+});
+
+it("skips an edited waiting line and starts every other line", async () => {
+  const f = await filmFixture(6, false);
+  await f.start();
+  await f.tick();
+  f.doc.nodes[9].draft.prompt = "new text";
+  await f.save();
+  await f.tick();
+  const run = await f.tick();
+  expect(run.steps[4]).toMatchObject({
+    phase: "blocked",
+    errorCode: "FLOW_CHANGED",
+    charged: null,
+  });
+  expect(run.steps[5]).toMatchObject({ phase: "succeeded", attached: true });
+  expect(f.subscribe).toHaveBeenCalledTimes(5);
+});
+
+it("fails closed on a lost provider acknowledgement without another submission", async () => {
+  const f = await filmFixture(1, false);
+  await f.start();
+  const [step] = await db.select().from(flowRunSteps);
+  await db.transaction(async (tx) => {
+    const result = await requests.admitTtsRequest(tx, {
+      flowRequestId: step.id,
+      userId: f.owner,
+      requestKey: step.submissionKey,
+      estimatedBytes: 1000,
+      chargeMicroUsd: step.approvedMicroUsd,
+      now: new Date(Date.now() - 121000),
+    });
+    expect(result.kind).toBe("admitted");
+    await tx.update(flowRunSteps).set({ phase: "admitted" }).where(eq(flowRunSteps.id, step.id));
+  });
+  const run = await f.tick();
+  expect(run.steps[0]).toMatchObject({
+    phase: "failed",
+    errorCode: "AUDIO_SUBMIT_UNKNOWN",
+    charged: null,
+    reserved: 0,
+  });
+  expect(f.subscribe).not.toHaveBeenCalled();
+  expect((await f.stored()).revision).toBe(0);
 });

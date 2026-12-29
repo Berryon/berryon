@@ -17,6 +17,7 @@ export const flowAgentFilm = {
   startFailed: "没有开始，请重试。",
   blocked: "画布上还有内容在生成，完成后再确认。",
   missing: "有镜头已不在成片里，请让 Agent 重新安排。",
+  stop: "停止",
   progress: "正在做成片 {{done}}/{{total}}",
   pricedProgress: "正在做成片 {{done}}/{{total}}  共 {{cost}}",
   closePage: "关掉页面也会继续，回来就能看到成片。",

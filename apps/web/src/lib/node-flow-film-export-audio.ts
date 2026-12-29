@@ -1,7 +1,14 @@
+import { FILM_VOICE_LEAD_SECONDS } from "@repo/shared";
 import {
-  type getNodeFlowTimelineSubtitleCues,
-  NODE_FLOW_MUSIC_TRACK_URLS,
-  type NodeFlowTimelineAudioPlan,
+  getFilmDuckWindows,
+  getFilmMusicLevels,
+  getFilmMusicUrl,
+  getFilmVoiceLength,
+  getFilmVoiceWindows,
+} from "./node-flow-film-sound";
+import type {
+  getNodeFlowTimelineSubtitleCues,
+  NodeFlowTimelineAudioPlan,
 } from "./node-flow-timeline";
 
 /**
@@ -11,7 +18,6 @@ import {
 
 export const FADE_SECONDS = 0.25;
 const TARGET_AUDIO_RMS_DBFS = -21;
-const MUSIC_DUCK_RATIO = 0.35;
 
 export interface LoadedShot {
   video: HTMLVideoElement;
@@ -40,19 +46,15 @@ export async function loadShotAudio(
 
 const musicTrackCache = new Map<string, AudioBuffer>();
 
-async function loadMusicTrack(
-  track: Exclude<NodeFlowTimelineAudioPlan["musicTrack"], "none">,
-  signal?: AbortSignal,
-): Promise<AudioBuffer> {
-  const cached = musicTrackCache.get(track);
+async function loadMusicTrack(path: string, signal?: AbortSignal): Promise<AudioBuffer> {
+  const cached = musicTrackCache.get(path);
   if (cached) return cached;
-  const path = NODE_FLOW_MUSIC_TRACK_URLS[track];
   const response = await fetch(new URL(path, window.location.origin).toString(), { signal });
   if (!response.ok) throw new Error(`could not load the selected music track (${path})`);
   const buffer = await response.arrayBuffer();
   const context = new OfflineAudioContext(2, 48_000, 48_000);
   const decoded = await context.decodeAudioData(buffer);
-  musicTrackCache.set(track, decoded);
+  musicTrackCache.set(path, decoded);
   return decoded;
 }
 
@@ -70,11 +72,6 @@ export async function loadVoiceover(
   const decoded = await loadShotAudio(url, signal);
   if (!decoded) throw new Error("could not load a shot voiceover audio file");
   return decoded;
-}
-
-/** Gain a music bus should use while narration/subtitles are active (no floor: mute must stay mute). */
-export function getNodeFlowMusicDuckLevel(musicVolume: number): number {
-  return Math.max(0, Math.min(1, musicVolume)) * MUSIC_DUCK_RATIO;
 }
 
 /** Decode and mix shot ambience, built-in music and narration ducking into one 48kHz buffer. */
@@ -113,55 +110,25 @@ export async function mixNodeFlowFilmAudio(
     offset += shot.trim.duration;
   }
 
-  const musicBuffer = audio.musicUrl
-    ? await loadNodeFlowCustomAudio(audio.musicUrl, signal)
-    : audio.musicTrack !== "none"
-      ? await loadMusicTrack(audio.musicTrack, signal)
-      : null;
-  const voiceWindows: Array<{ start: number; end: number }> = [];
-  let voiceOffset = 0;
-  for (const shot of shots) {
-    if (shot.voiceover) {
-      const voiceDuration = Math.min(
-        shot.voiceover.duration,
-        Math.max(0, shot.trim.duration - 0.2),
-      );
-      if (voiceDuration > 0.05) {
-        voiceWindows.push({ start: voiceOffset + 0.2, end: voiceOffset + 0.2 + voiceDuration });
-      }
-    }
-    voiceOffset += shot.trim.duration;
-  }
+  const musicUrl = getFilmMusicUrl(audio);
+  let musicBuffer: AudioBuffer | null = null;
+  if (musicUrl)
+    musicBuffer = audio.musicUrl
+      ? await loadNodeFlowCustomAudio(musicUrl, signal)
+      : await loadMusicTrack(musicUrl, signal);
   if (musicBuffer) {
     const musicGain = context.createGain();
     musicGain.connect(context.destination);
-    musicGain.gain.setValueAtTime(audio.musicVolume, 0);
-    const duckWindows =
-      audio.duckMusic && voiceWindows.length > 0
-        ? voiceWindows
-        : audio.duckMusic
-          ? cues.map((cue) => ({ start: cue.startSeconds, end: cue.endSeconds }))
-          : [];
-    if (duckWindows.length > 0) {
-      const duckLevel = getNodeFlowMusicDuckLevel(audio.musicVolume);
-      let cursor = 0;
-      for (const windowRange of duckWindows) {
-        const windowStart = Math.max(cursor, Math.min(windowRange.start, totalSeconds));
-        const duckStart = Math.max(cursor + 0.01, windowStart - 0.05);
-        const duckSettled = Math.min(totalSeconds, windowStart + 0.08);
-        const windowEnd = Math.min(totalSeconds, Math.max(windowRange.end, windowStart + 0.1));
-        musicGain.gain.setValueAtTime(audio.musicVolume, duckStart);
-        musicGain.gain.linearRampToValueAtTime(duckLevel, duckSettled);
-        musicGain.gain.setValueAtTime(duckLevel, windowEnd);
-        musicGain.gain.linearRampToValueAtTime(
-          audio.musicVolume,
-          Math.min(totalSeconds, windowEnd + 0.25),
-        );
-        cursor = Math.min(totalSeconds, windowEnd + 0.25);
-        if (cursor >= totalSeconds) break;
-      }
-      musicGain.gain.setValueAtTime(audio.musicVolume, totalSeconds);
-    }
+    const voices = getFilmVoiceWindows(
+      shots.map((shot) => ({
+        duration: shot.trim.duration,
+        voiceSeconds: shot.voiceover?.duration ?? null,
+      })),
+    );
+    const windows = getFilmDuckWindows(audio.duckMusic, voices, cues);
+    const [first, ...levels] = getFilmMusicLevels(windows, audio.musicVolume, totalSeconds);
+    if (first) musicGain.gain.setValueAtTime(first.gain, first.time);
+    for (const { time, gain } of levels) musicGain.gain.linearRampToValueAtTime(gain, time);
     let musicCursor = 0;
     while (musicCursor < totalSeconds) {
       const source = context.createBufferSource();
@@ -174,15 +141,12 @@ export async function mixNodeFlowFilmAudio(
   let shotOffset = 0;
   for (const shot of shots) {
     if (shot.voiceover) {
-      const voiceDuration = Math.min(
-        shot.voiceover.duration,
-        Math.max(0, shot.trim.duration - 0.2),
-      );
-      if (voiceDuration > 0.05) {
+      const voiceDuration = getFilmVoiceLength(shot.voiceover.duration, shot.trim.duration);
+      if (voiceDuration) {
         const source = context.createBufferSource();
         source.buffer = shot.voiceover;
         source.connect(context.destination);
-        source.start(shotOffset + 0.2, 0, voiceDuration);
+        source.start(shotOffset + FILM_VOICE_LEAD_SECONDS, 0, voiceDuration);
       }
     }
     shotOffset += shot.trim.duration;

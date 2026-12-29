@@ -24,7 +24,7 @@ import { NODE_FLOW_FIT_PADDING } from "@/components/node-flow/chrome-insets";
 import { isNodeFlowDockedPanel } from "@/components/node-flow/chrome-state";
 import type { SubmitMediaEdit } from "@/components/node-flow/context";
 import { NODE_FLOW_EDGE_TYPES } from "@/components/node-flow/edges";
-import { NodeFlowFilmEditor } from "@/components/node-flow/film-editor";
+import { FilmAgentHeader, NodeFlowFilmEditor } from "@/components/node-flow/film-editor";
 import { hasFinishedNodeFlowVideo } from "@/components/node-flow/film-ready";
 import { NodeFlowAgentDrawer } from "@/components/node-flow/flow-agent-drawer";
 import { FlowShareDialog } from "@/components/node-flow/flow-share-dialog";
@@ -43,6 +43,7 @@ import {
 import { NodeFlowSelectionToolbar } from "@/components/node-flow/selection-toolbar";
 import { NodeFlowShortcutsDialog } from "@/components/node-flow/shortcuts";
 import { NodeFlowTasksPopover } from "@/components/node-flow/tasks-popover";
+import type { FilmEditorRequest } from "@/components/node-flow/timeline";
 import { NodeFlowWorkbench } from "@/components/node-flow/workbench";
 import { NodeFlowEmptyState } from "@/components/node-flow/workbench-empty";
 import { NodeFlowNotice } from "@/components/node-flow/workbench-notice";
@@ -65,6 +66,7 @@ import { reorderNodeFlowReferences } from "@/lib/node-flow-references";
 import { getNodeFlowSaveTargets } from "@/lib/node-flow-save-targets";
 import { requestNodeFlowSubjectCreate } from "@/lib/node-flow-subject-create-intent";
 import { getCanvasRoute, ROUTES } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import { canUseVideoWorkspace } from "@/lib/video-workspace";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { NodeFlowClipMetadata } from "./node-flow-clip-metadata";
@@ -318,6 +320,11 @@ function NodeFlowEditor({
     onSelectNode: (nodeId) => selectNodeFlowNodes(editor, [nodeId]),
   });
   const left = chrome.state.left;
+  const { filmOpen } = chrome.state;
+  const [filmShotId, setFilmShotId] = useState<string>();
+  const [filmRequest, setFilmRequest] = useState<FilmEditorRequest>();
+  const clearFilmRequest = useCallback(() => setFilmRequest(undefined), []);
+  const closeFilm = () => chrome.dispatch({ type: "close-film" });
   const libraryOpen = left === "assets" && ownerId !== null && libraryOwner === ownerId;
   const openAssets = () => {
     if (chrome.dispatch({ type: "open-left", panel: "assets" }).left !== "assets") return;
@@ -561,12 +568,12 @@ function NodeFlowEditor({
         busy: flow.busy,
         isNodeSubmitting: (nodeId) =>
           flow.submittingNodeIds.includes(nodeId) ||
-          feed.owned.has(nodeId) ||
+          (agentFilm.isGenerating(nodeId) ?? feed.owned.has(nodeId)) ||
           audioNode.generating.has(nodeId),
         nodeActivity: (nodeId) =>
           getNodeFlowActivity(nodeId, {
             uploadingNodeId: isUploading ? uploadBatch.current()?.target?.id : undefined,
-            submittingNodeIds: [...flow.submittingNodeIds, ...audioNode.generating.keys()],
+            submittingNodeIds: [...flow.submittingNodeIds, ...audioNode.generating.keys(), ...agentFilm.generatingIds],
             serverRuns: feed.active,
             changedNodeIds: preview.changedNodeIds,
           }),
@@ -649,7 +656,11 @@ function NodeFlowEditor({
           ["--canvas-dot" as string]: theme.dot,
         }}
       >
-      <div className="node-flow-canvas" data-reference-picking={picking || undefined}>
+      <div
+        className={cn("node-flow-canvas", filmOpen && "isolate")}
+        inert={filmOpen}
+        data-reference-picking={picking || undefined}
+      >
       <div ref={chrome.stageRef} className="node-flow-stage" data-tool={hand ? "hand" : undefined}>
         <NodeFlowClipMetadata
           document={flow.document}
@@ -880,6 +891,7 @@ function NodeFlowEditor({
           locate={chrome.locate}
         />
       </div>
+        <div className={cn("contents", filmOpen && "invisible")}>
         <NodeFlowWorkbench
           menu={menu}
           toolbar={{
@@ -938,6 +950,7 @@ function NodeFlowEditor({
             )
           }
         />
+        </div>
         <div ref={setPortalContainer} className="node-flow-portal" />
         {ownerId && (
           <NodeFlowAgentDrawer
@@ -948,22 +961,39 @@ function NodeFlowEditor({
             editor={editor}
             readDocument={flow.readDocument}
             run={agentRun}
-            film={agentFilm}
+            filmAudio={agentFilm}
             onPlayFilm={
               hasFinishedNodeFlowVideo(flow.document)
-                ? () => chrome.dispatch({ type: "open-film" })
+                ? () => {
+                    setFilmRequest({ play: true });
+                    chrome.dispatch({ type: "open-film" });
+                  }
                 : undefined
             }
             open={chrome.state.agentOpen}
             locked={locked}
             onClose={() => chrome.dispatch({ type: "close-agent" })}
-            header={<NodeFlowProjectMenu {...menu} variant="embedded" />}
+            header={
+              filmOpen ? (
+                <FilmAgentHeader onBack={closeFilm} />
+              ) : (
+                <NodeFlowProjectMenu {...menu} variant="embedded" />
+              )
+            }
+            film={
+              filmOpen
+                ? {
+                    selectedShotId: filmShotId,
+                    onLocate: (shotId) => setFilmRequest({ shotId }),
+                  }
+                : undefined
+            }
             side={chrome.agentSide}
             onToggleSide={toggleAgentSide}
           />
         )}
         <NodeFlowFilmEditor
-          open={chrome.state.filmOpen}
+          open={filmOpen}
           onOpenChange={(open) => chrome.dispatch({ type: open ? "open-film" : "close-film" })}
           document={flow.document}
           editor={editor}
@@ -971,6 +1001,19 @@ function NodeFlowEditor({
           locked={locked}
           projectId={projectId}
           name={flow.title}
+          agentOpen={chrome.state.agentOpen}
+          agentSide={chrome.agentSide}
+          agentWorking={agentWorking || agentRun.running || agentFilm.busy}
+          onOpenAgent={ownerId ? () => chrome.dispatch({ type: "open-agent" }) : undefined}
+          onSelectedShotChange={setFilmShotId}
+          onRequestVoice={(shotId, text) =>
+            void agentFilm.requestVoice(shotId, text).then((outcome) => {
+              if (outcome === "panel") chrome.dispatch({ type: "open-agent" });
+            })
+          }
+          failedVoiceIds={agentFilm.failedVoiceIds}
+          request={filmRequest}
+          onRequestHandled={clearFilmRequest}
         />
         <NodeFlowShortcutsDialog
           open={chrome.state.popover === "shortcuts"}

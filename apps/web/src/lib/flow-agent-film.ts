@@ -37,7 +37,7 @@ export interface FilmAudioTitles {
   music: string;
 }
 
-function usedVoice(document: NodeFlowDocument): NodeFlowVoice | undefined {
+export function usedVoice(document: NodeFlowDocument): NodeFlowVoice | undefined {
   const bound = new Set(document.timeline?.shots.map((shot) => shot.voiceoverNodeId));
   for (const node of document.nodes) {
     const draft = node.draft.audio;

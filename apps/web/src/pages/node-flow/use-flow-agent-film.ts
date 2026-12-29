@@ -16,9 +16,10 @@ import {
   type RequestFilmAudioAction,
   resolveNodeFlowAudioRequest,
 } from "@repo/shared";
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { filmShotVoice } from "@/components/node-flow/film-editor-voices";
 import { ApiError } from "@/lib/api";
 import { getDesktopAiNeed, showApiKeyToast } from "@/lib/api-keys";
 import { isDesktopCloud } from "@/lib/desktop-account";
@@ -81,6 +82,7 @@ export interface FilmRecord {
   quiet: boolean;
   undone: boolean;
   accepted?: boolean;
+  editor?: boolean;
 }
 
 interface Hold {
@@ -94,6 +96,9 @@ type Editor = Pick<
   NodeFlowEditor,
   "commit" | "undo" | "undoGroup" | "updateNode" | "setAudioPending"
 >;
+
+const EDITOR_CALL = "film-editor";
+const fromEditor = (action: RequestFilmAudioAction) => action.toolCallId === EDITOR_CALL;
 
 const defaults = {
   generate: generateNodeFlowVoiceover,
@@ -222,6 +227,11 @@ export function useFlowAgentFilm({
     lock.current = !!hold.current;
   };
 
+  function fail(next: FilmProposal, reason: FilmProblem) {
+    setProblem(reason);
+    setProposal((current) => current ?? next);
+  }
+
   function publish(record: FilmRecord, followUp?: string) {
     setRecords((current) => [...current.filter(({ id }) => id !== record.id), record]);
     live.current.run.publish(
@@ -240,7 +250,8 @@ export function useFlowAgentFilm({
     );
   }
 
-  function place({ id, values }: FilmProposal) {
+  function place(next: FilmProposal) {
+    const { id, values } = next;
     const before = flow.readDocument();
     const { undoGroup } = live.current.editor;
     if (undoGroup !== FILM_AUDIO_STEP + id) undoGroups.current.set(id, undoGroup);
@@ -250,7 +261,7 @@ export function useFlowAgentFilm({
       return "error" in applied ? document : applied.document;
     }, FILM_AUDIO_STEP + id);
     if (!committed || !applied || "error" in applied) {
-      setProblem(applied && "error" in applied ? "missing" : "failed");
+      fail(next, applied && "error" in applied ? "missing" : "failed");
       return null;
     }
     return { id, before, nodeIds: applied.nodeIds };
@@ -330,7 +341,11 @@ export function useFlowAgentFilm({
   async function perform(
     id: string,
     items: FilmAudioItem[],
-    { followUp, earlier }: { followUp?: string; earlier?: FilmRecord } = {},
+    {
+      followUp,
+      earlier,
+      editor: quiet = false,
+    }: { followUp?: string; earlier?: FilmRecord; editor?: boolean } = {},
   ) {
     const controller = new AbortController();
     abort.current = controller;
@@ -360,23 +375,34 @@ export function useFlowAgentFilm({
     live.current.run.refreshBalance();
     if (!mounted.current) return;
     const latest = new Map(outcome.map((item) => [item.nodeId, item]));
-    const merged = earlier ? earlier.items.map((item) => latest.get(item.nodeId) ?? item) : outcome;
-    const result = {
-      items: merged,
-      summary: summarizeFilm(flow.readDocument()),
-      cost: sumFilmAudio(merged.filter(({ state }) => state === "done")),
-    };
-    setJob(null);
-    if (earlier) {
-      setRecords((current) =>
-        current.map((record) => (record.id === id ? { ...record, ...result } : record)),
-      );
-      return;
-    }
-    publish(
-      { id, key: id, ...result, report: reportOf(merged, followUp), quiet: false, undone: false },
-      followUp,
+    const summary = summarizeFilm(flow.readDocument());
+    const costOf = (made: FilmAudioItem[]) =>
+      sumFilmAudio(made.filter(({ state }) => state === "done"));
+    setRecords((current) =>
+      current.map((record) => {
+        if (!record.items.some((item) => item.state !== "done" && latest.has(item.nodeId)))
+          return record;
+        const next = record.items.map((item) =>
+          item.state === "done" ? item : (latest.get(item.nodeId) ?? item),
+        );
+        return { ...record, items: next, summary, cost: costOf(next) };
+      }),
     );
+    setJob(null);
+    if (earlier) return;
+    const record: FilmRecord = {
+      id,
+      key: id,
+      items: outcome,
+      summary,
+      cost: costOf(outcome),
+      report: reportOf(outcome, followUp),
+      quiet,
+      undone: false,
+      ...(quiet && { editor: true }),
+    };
+    if (quiet) setRecords((current) => [...current, record]);
+    else publish(record, followUp);
   }
 
   async function startPage(next: FilmProposal) {
@@ -384,13 +410,14 @@ export function useFlowAgentFilm({
     if (!placed) return;
     if (!(await flow.save())) {
       undoStart(placed);
-      setProblem("failed");
+      fail(next, "failed");
       return;
     }
     seen.current.add(next.id);
-    setProposal(null);
+    setProposal((current) => (current?.id === next.id ? null : current));
     await perform(next.id, filmAudioItems(flow.readDocument(), placed.nodeIds, billingEnabled), {
       followUp: next.action.followUp,
+      editor: fromEditor(next.action),
     });
   }
 
@@ -506,7 +533,7 @@ export function useFlowAgentFilm({
       if (next.server) await startServer(next, amount ?? 0);
       else await startPage(next);
     } catch {
-      setProblem("failed");
+      fail(next, "failed");
     } finally {
       working.current = false;
       release();
@@ -565,7 +592,10 @@ export function useFlowAgentFilm({
     const saved = list.proposal?._type === "request_film_audio" ? list.proposal : undefined;
     const action =
       saved ??
-      (film && !film.server && !list.enabled && film.action._type === "request_film_audio"
+      (film &&
+      !film.server &&
+      film.action._type === "request_film_audio" &&
+      (!list.enabled || fromEditor(film.action))
         ? film.action
         : undefined);
     if (!action || action.projectId !== projectId) return;
@@ -576,7 +606,7 @@ export function useFlowAgentFilm({
     const values = edited ?? filmValues(document, action);
     if ("error" in applyFilmValues(document, values, { voice: (title) => title, music: "-" }))
       return;
-    setProposal({ id, action, values, server: list.enabled });
+    setProposal({ id, action, values, server: list.enabled && !fromEditor(action) });
     setProblem(null);
   }, [proposal, waiting, list, topUp, projectId, filmRuns, flow, lock]);
 
@@ -592,7 +622,7 @@ export function useFlowAgentFilm({
     if (
       !billingEnabled ||
       flow.conflict ||
-      intent.server !== list.enabled ||
+      intent.server !== (list.enabled && !fromEditor(proposal.action)) ||
       intent.total !== total ||
       intent.snapshot !== snapshot(proposal.values)
     ) {
@@ -647,12 +677,58 @@ export function useFlowAgentFilm({
     ]);
   }, [newest, records, waiting, flow, billingEnabled]);
 
+  const activeItems = activeRun ? filmRunItems(activeRun, flow.document, billingEnabled) : [];
+  const failedIds = new Set<string>();
+  for (const { items } of records)
+    for (const { nodeId, state } of items) {
+      if (state === "done") failedIds.delete(nodeId);
+      else failedIds.add(nodeId);
+    }
+  const present = new Set(flow.document.nodes.map(({ id }) => id));
+  for (const id of failedIds) if (!present.has(id)) failedIds.delete(id);
   const failedItems = (record: FilmRecord) =>
-    record.items.filter(
-      ({ state, nodeId }) =>
-        (state === "failed" || state === "stopped") &&
-        flow.document.nodes.some((node) => node.id === nodeId),
-    );
+    record.items.filter(({ state, nodeId }) => state !== "done" && failedIds.has(nodeId));
+  const failedKey = [...failedIds].sort().join("\n");
+  const failedVoiceIds = useMemo(
+    () => new Set(failedKey ? failedKey.split("\n") : []),
+    [failedKey],
+  );
+
+  async function requestVoice(shotId: string, text: string): Promise<"started" | "panel" | "busy"> {
+    const document = flow.readDocument();
+    const shot = document.timeline?.shots.find(({ nodeId }) => nodeId === shotId);
+    const action: RequestFilmAudioAction = {
+      _type: "request_film_audio",
+      runId: crypto.randomUUID(),
+      projectId,
+      toolCallId: EDITOR_CALL,
+      expectedRevision: getFlowAgentFilmRevision(document),
+      voice: filmShotVoice(document, { voiceoverNodeId: shot?.voiceoverNodeId }),
+      lines: [{ nodeId: shotId, text }],
+    };
+    const next: FilmProposal = {
+      id: flowProposalKey(action),
+      action,
+      values: filmValues(document, action),
+      server: false,
+    };
+    if (isDesktopCloud()) {
+      showApiKeyToast("cloudFeature");
+      return "busy";
+    }
+    if (lock.current || working.current || activeRun || waiting || run.occupied()) {
+      toast.info(t("runBusy"));
+      return "busy";
+    }
+    const amount = billingEnabled ? quoteFilmAudio(document, next.values, true) : 0;
+    if (!affordable(amount)) {
+      if (proposal) openRechargeDialog("insufficient_balance");
+      else setProposal(next);
+      return "panel";
+    }
+    await begin(next);
+    return seen.current.has(next.id) ? "started" : "panel";
+  }
 
   async function retry(id: string) {
     const record = records.find((item) => item.id === id);
@@ -686,7 +762,17 @@ export function useFlowAgentFilm({
     if (canAutoGenerate("automatic", resumeCost, availableMicroUsd)) void retry(resumable.id);
   });
 
+  const making = job?.items ?? activeItems;
   return {
+    requestVoice,
+    failedVoiceIds,
+    generatingIds: making
+      .filter(({ state }) => state === "queued" || state === "active")
+      .map(({ nodeId }) => nodeId),
+    isGenerating: (nodeId: string): boolean | undefined => {
+      const item = making.find((entry) => entry.nodeId === nodeId);
+      return item && (item.state === "queued" || item.state === "active");
+    },
     proposal,
     total,
     quote,
@@ -696,7 +782,7 @@ export function useFlowAgentFilm({
     waiting,
     job,
     activeRun,
-    activeItems: activeRun ? filmRunItems(activeRun, flow.document, billingEnabled) : [],
+    activeItems,
     records,
     busy: starting || !!job || !!activeRun || !!hold.current,
     continuable: filmRuns.filter(({ agent }) => agent?.followUp),
