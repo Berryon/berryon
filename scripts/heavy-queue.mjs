@@ -116,7 +116,7 @@ async function main([command, ...args]) {
   if (!command) throw new Error("Usage: node scripts/heavy-queue.mjs <command> [args...]");
   const label = [basename(command), ...args].join(" ").replace(/\s+/g, " ").slice(0, 60);
   const release = await enterHeavyQueue(label);
-  const child = spawn(command, args, { stdio: "inherit" });
+  const child = spawn(command, args, { stdio: "inherit", shell: process.platform === "win32" });
   for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => child.kill(signal));
   child.on("error", (error) => {
     console.error(error.message);
