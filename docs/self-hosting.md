@@ -96,7 +96,7 @@ Every row accepts text. **First frame** starts the shot from an image. **Referen
 
 - On APIMart, Grok receives the input as an image reference. Exact first-frame alignment is not guaranteed. Check access to the older GPT Image 1.5 and Seedance 1.5 Pro routes before relying on them.
 - On fal.ai, MiniMax H3 starts at five seconds. Grok reference mode supports up to seven images and 720p. Choose an explicit ratio for Grok text or reference mode and MAGI-2 image mode. Use MP3 or WAV for audio references and MP4 or MOV for video.
-- For [Kling 3.0 Pro](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/api), Kling 4.5, Grok, MiniMax H3 and [Happy Horse](https://fal.ai/models/alibaba/happy-horse/image-to-video/api) on fal.ai, crop the first frame to the target shape before generating. These image-to-video endpoints do not take a separate aspect ratio.
+- For [Kling 3.0 Pro](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/api), Kling 4.5, Grok, PixVerse V7, MiniMax H3 and [Happy Horse](https://fal.ai/models/alibaba/happy-horse/image-to-video/api) on fal.ai, crop the first frame to the target shape before generating. These image-to-video endpoints do not take a separate aspect ratio.
 - [Happy Horse edits on fal.ai](https://fal.ai/models/alibaba/happy-horse/video-edit/api) take up to five reference images. Use MP4 or MOV with both sides between 320 and 2160 pixels and a ratio from 2:5 to 5:2.
 
 ### Add one language model key

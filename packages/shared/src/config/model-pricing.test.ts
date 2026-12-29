@@ -401,3 +401,20 @@ describe("supplier and Cloud price matrix", () => {
     }
   });
 });
+
+it("prices 45 seconds of PixVerse and uses the correct fallback tiers", () => {
+  for (const [resolution, rate] of [
+    ["480p", 36000],
+    ["720p", 71000],
+    ["1080p", 142000],
+    ["2k", 267000],
+    [undefined, 71000],
+    ["768p", 71000],
+    ["4k", 267000],
+  ] as const) {
+    expect(quoteVideoMicroUsd({ modelId: "pixverse-v7", duration: 45, resolution })).toMatchObject({
+      supplierMicroUsd: 45 * rate,
+      microUsd: 54 * rate,
+    });
+  }
+});

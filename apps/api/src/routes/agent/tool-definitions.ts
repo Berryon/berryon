@@ -295,7 +295,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .enum(["first-frame", "reference"])
         .optional()
         .describe(
-          "PixVerse V7 only. Choose reference to guide content even with one image, or first-frame to animate one image.",
+          "Choose first-frame to animate one image. For PixVerse V7, choose reference to guide content even with one image.",
         ),
       referenceIds: z
         .array(z.string())

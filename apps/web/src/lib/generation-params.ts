@@ -138,6 +138,7 @@ export interface ImageParamsWish {
 }
 
 export interface VideoParamsWish {
+  referenceCount?: number;
   videoAspectRatio?: VideoAspectRatio;
   videoInputMode?: VideoInputMode;
   videoDuration?: number;
@@ -376,9 +377,14 @@ export function clampVideoParamsForModel(
   videoResolution: VideoResolution | undefined;
   videoInputMode: VideoInputMode;
 } {
+  const hasReferences = (wish.referenceCount ?? 0) > 0;
+  const videoInputMode = clampVideoInputModeForModel(
+    model,
+    wish.videoInputMode ?? (model.id === "pixverse-v7" && hasReferences ? "reference" : undefined),
+  );
   const ratios = resolveVideoAspectRatiosForMode(
     model,
-    wish.videoInputMode === "reference" ? "reference" : "text",
+    videoInputMode === "reference" && hasReferences ? "reference" : "text",
   );
   const videoAspectRatio =
     wish.videoAspectRatio && ratios.includes(wish.videoAspectRatio)
@@ -405,8 +411,6 @@ export function clampVideoParamsForModel(
       }
     }
   }
-
-  const videoInputMode = clampVideoInputModeForModel(model, wish.videoInputMode);
 
   return { videoAspectRatio, videoDuration, videoResolution, videoInputMode };
 }

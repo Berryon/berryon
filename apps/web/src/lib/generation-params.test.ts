@@ -442,7 +442,18 @@ test("clampImageParamsForModel clamps Nano Banana 3 8K to one image and preserve
 test("PixVerse keeps auto only while reference images are attached", () => {
   const model = getVideoModelConfig("pixverse-v7");
   const wish = { videoInputMode: "reference", videoAspectRatio: "auto" } as const;
-  assert.equal(clampVideoParamsForModel(model, wish).videoAspectRatio, "auto");
+  assert.equal(clampVideoParamsForModel(model, wish).videoAspectRatio, "16:9");
+  assert.equal(
+    clampVideoParamsForModel(model, { ...wish, referenceCount: 1 }).videoAspectRatio,
+    "auto",
+  );
+  const direct = clampVideoParamsForModel(model, { videoAspectRatio: "auto", referenceCount: 1 });
+  assert.equal(direct.videoInputMode, "reference");
+  assert.equal(direct.videoAspectRatio, "auto");
+  assert.equal(
+    clampVideoParamsForModel(model, { ...wish, referenceCount: 0 }).videoAspectRatio,
+    "16:9",
+  );
   assert.equal(
     clampVideoParamsForModel(model, { ...wish, videoInputMode: "first-frame" }).videoAspectRatio,
     "16:9",

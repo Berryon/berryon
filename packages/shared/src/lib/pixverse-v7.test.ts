@@ -51,3 +51,33 @@ it("spaces only mentions of supplied images without consuming digit prefixes", (
     "@Image10 转向@Image1 , @Image2  end @Image11 @Image1 ",
   );
 });
+
+it("renders Flow slots and standalone mentions without altering identifiers", () => {
+  const prompt =
+    "用{{Image 1}}和{{Image 10}}。{{Image 11}} user@Image1.com @Image1x 看@Image1转身 @Image10!";
+  expect(buildPixVerseApimartBody({ prompt, referenceImages: Array(10).fill(image) }).prompt).toBe(
+    "用@Image1 和@Image10 。{{Image 11}} user@Image1.com @Image1x 看@Image1 转身 @Image10 !",
+  );
+});
+it("defaults a single public image to reference mode before validation and submission", () => {
+  for (const aspectRatio of ["auto", "16:9"]) {
+    const request = marketingVideoGenerateSchema.parse({
+      ...base,
+      aspectRatio,
+      referenceImages: [image],
+    });
+    expect(request.videoInputMode).toBe("reference");
+    expect(buildPixVerseApimartBody(request)).toMatchObject({
+      aspect_ratio: aspectRatio,
+      image_references: [{ url: image, ref_name: "Image1" }],
+    });
+  }
+  expect(
+    marketingVideoGenerateSchema.safeParse({
+      ...base,
+      aspectRatio: "auto",
+      referenceImages: [image],
+      videoInputMode: "first-frame",
+    }).success,
+  ).toBe(false);
+});

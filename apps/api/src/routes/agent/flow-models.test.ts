@@ -45,3 +45,10 @@ it("offers the models available to the desktop run, regardless of later settings
   expect(personal(false, true).length).toBeGreaterThan(0);
   expect(personal(true, false).length).toBeLessThan(cloud.length);
 });
+
+it("only advertises ratios the Flow Agent can set directly", () => {
+  const pix = describeFlowModels("video").find((m) => m.id === "pixverse-v7");
+  expect(pix?.aspectRatios).toContain("16:9");
+  expect(pix?.aspectRatios).not.toContain("auto");
+  expect(pix).not.toHaveProperty("referenceAspectRatios");
+});

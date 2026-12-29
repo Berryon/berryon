@@ -660,6 +660,11 @@ export const marketingVideoGenerateSchema = z
     toolSlug: marketingToolSlugSchema.optional(),
   })
   .strict()
+  .overwrite((value) =>
+    value.model === "pixverse-v7" && value.referenceImages?.length && !value.videoInputMode
+      ? { ...value, videoInputMode: "reference" as const }
+      : value,
+  )
   .superRefine((value, ctx) => {
     if (value.model === "pixverse-v7") return validatePixVerse(value, ctx);
     if (value.model === MUSE_VIDEO_2_MODEL_ID) return validateMuseVideo2(value, ctx);

@@ -66,8 +66,13 @@ export function resolvePixVerse(input: Input) {
   if (!PIXVERSE_RATIOS.some((r) => r === aspectRatio) && !(reference && aspectRatio === "auto"))
     throw new PixVerseError("aspectRatio", "PixVerse V7 supports auto only with reference images");
   const prompt = reference
-    ? input.prompt.replace(/@Image([1-9]\d*)(?!\d| )/g, (token, n) =>
-        Number(n) <= images.length ? `${token} ` : token,
+    ? input.prompt.replace(
+        /\{\{Image ([1-9]\d*)\}\}|(?<![\w@])@Image([1-9]\d*)(?!\w)/g,
+        (token, slot, mention, offset) => {
+          const index = slot ?? mention;
+          if (Number(index) > images.length) return token;
+          return `@Image${index}${input.prompt[offset + token.length] === " " ? "" : " "}`;
+        },
       )
     : input.prompt;
   if ((!frame && !prompt.trim()) || Array.from(prompt).length > 20000)
