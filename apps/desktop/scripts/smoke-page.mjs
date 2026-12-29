@@ -9,6 +9,12 @@ export async function signedInPage() {
   return response.ok && Boolean((await response.json())?.user?.id);
 }
 
+export async function signInPage() {
+  if (!document.querySelector("dialog[open] button")) return false;
+  const response = await fetch("/api/desktop/ai-status");
+  return response.ok && (await response.json()).cloudReady === false;
+}
+
 export async function accountPage(required) {
   const state = await window.berryonDesktop.account.getState();
   return (
@@ -20,6 +26,7 @@ export async function accountPage(required) {
 }
 
 export async function checkPage(url, requireAccount) {
+  const page = requireAccount ? signInPage : signedInPage;
   const socket = new WebSocket(url);
   try {
     return await new Promise((resolve, reject) => {
@@ -35,7 +42,7 @@ export async function checkPage(url, requireAccount) {
             id: 1,
             method: "Runtime.evaluate",
             params: {
-              expression: `(${signedInPage.toString()})().then((ready) => ready && (${accountPage.toString()})(${requireAccount}))`,
+              expression: `(${page.toString()})().then((ready) => ready && (${accountPage.toString()})(${requireAccount}))`,
               awaitPromise: true,
               returnByValue: true,
             },
