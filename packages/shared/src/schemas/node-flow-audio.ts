@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   AUDIO_CLIP_MODELS,
+  defaultTtsVoiceId,
   TTS_SPEED_MAX,
   TTS_SPEED_MIN,
   ttsModelSchema,
@@ -20,6 +21,12 @@ export const nodeFlowVoiceSchema = z.strictObject({
   speed: z.number().min(TTS_SPEED_MIN).max(TTS_SPEED_MAX),
 });
 export type NodeFlowVoice = z.infer<typeof nodeFlowVoiceSchema>;
+
+export const DEFAULT_FILM_VOICE: NodeFlowVoice = {
+  model: "minimax-speech-2.8",
+  voiceId: defaultTtsVoiceId("minimax-speech-2.8"),
+  speed: 1,
+};
 
 export function isNodeFlowVoiceAvailable({ model, voiceId }: NodeFlowVoice) {
   return ttsVoiceIdsForModel(model).includes(voiceId);

@@ -1,10 +1,10 @@
 import {
+  DEFAULT_FILM_VOICE,
   FILM_VOICE_LEAD_SECONDS,
   listTtsVoices,
   type NodeFlowDocument,
   type NodeFlowNode,
   type NodeFlowVoice,
-  TTS_MODELS,
 } from "@repo/shared";
 import { quoteFilmAudio, usedVoice } from "@/lib/flow-agent-film";
 import {
@@ -13,7 +13,6 @@ import {
   isFilmVoicePending,
 } from "@/lib/node-flow-film-sound";
 import type { NodeFlowTimelinePlan } from "@/lib/node-flow-timeline";
-import { defaultNodeFlowTtsVoiceId } from "@/lib/node-flow-tts";
 import { nodeFlowVoiceLabel } from "@/lib/node-flow-voices";
 import type { Shot } from "./film-editor-cut";
 
@@ -95,15 +94,9 @@ export function filmShotVoice(
   shot: Pick<Shot, "voiceoverNodeId">,
 ): NodeFlowVoice {
   const draft = filmVoiceNode(document, shot)?.draft.audio;
-  const model = TTS_MODELS[0].id;
-  let voice: NodeFlowVoice = usedVoice(document) ?? {
-    model,
-    voiceId: defaultNodeFlowTtsVoiceId(model),
-    speed: 1,
-  };
   if (draft?.mode === "voice")
-    voice = { model: draft.model, voiceId: draft.voiceId, speed: draft.speed };
-  return voice;
+    return { model: draft.model, voiceId: draft.voiceId, speed: draft.speed };
+  return usedVoice(document) ?? DEFAULT_FILM_VOICE;
 }
 
 export function quoteFilmVoice(

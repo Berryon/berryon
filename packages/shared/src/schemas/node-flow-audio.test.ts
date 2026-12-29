@@ -1,10 +1,15 @@
 import { assert, test } from "vitest";
-import { isNodeFlowVoiceAvailable, nodeFlowAudioDraftSchema } from "./node-flow-audio";
+import {
+  DEFAULT_FILM_VOICE,
+  isNodeFlowVoiceAvailable,
+  nodeFlowAudioDraftSchema,
+} from "./node-flow-audio";
 import { AUDIO_CLIP_MODELS, TTS_SPEED_MAX } from "./tts";
 
 const voice = { model: "minimax-speech-2.8", voiceId: "Calm_Woman", speed: 1 } as const;
 
 test("a voice belongs to its own model", () => {
+  assert.equal(isNodeFlowVoiceAvailable(DEFAULT_FILM_VOICE), true);
   assert.equal(isNodeFlowVoiceAvailable(voice), true);
   assert.equal(isNodeFlowVoiceAvailable({ ...voice, model: "kokoro" }), false);
 });

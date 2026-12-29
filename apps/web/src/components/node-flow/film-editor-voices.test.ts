@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createNodeFlowDocument, type NodeFlowDocument, quoteTtsMicroUsd } from "@repo/shared";
+import {
+  createNodeFlowDocument,
+  DEFAULT_FILM_VOICE,
+  type NodeFlowDocument,
+  quoteTtsMicroUsd,
+} from "@repo/shared";
 import { createNodeFlowNode } from "@/lib/node-flow";
 import { buildNodeFlowTimeline, updateNodeFlowTimelineShot } from "@/lib/node-flow-timeline";
 import {
+  filmShotVoice,
   filmVoiceBlocks,
   filmVoiceLabel,
   isFilmVoiceStale,
@@ -98,4 +104,8 @@ test("the price uses the shot's voice, or the voice the film already uses", () =
   assert.equal(quoteFilmVoice(document, shots[3]!, true), price("Only text".length));
   assert.equal(quoteFilmVoice(document, shots[0]!, false), 0);
   assert.equal(filmVoiceLabel(document, shots[0]!, label), "Calm Woman");
+});
+
+test("a film without any voice starts with the same default as the Agent", () => {
+  assert.deepEqual(filmShotVoice(createNodeFlowDocument(), {}), DEFAULT_FILM_VOICE);
 });

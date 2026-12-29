@@ -1,7 +1,7 @@
 import {
   type AgentToolDefinition,
   AUDIO_CLIP_MODELS,
-  defaultTtsVoiceId,
+  DEFAULT_FILM_VOICE,
   type FlowAgentEditResult,
   type FlowAgentRunReceipt,
   type FlowFilmEdit,
@@ -630,11 +630,10 @@ export const handleRequestFilmAudio: AgentToolHandler = async (tool, stream, ctx
       return fail(`Send one line for "${shot}".`);
     resolved.push({ nodeId: current.nodeId, text });
   }
-  const model = "minimax-speech-2.8";
   const selected =
     film.voice && (voice == null || voice === film.voice.voiceId)
       ? film.voice
-      : ({ model, voiceId: voice ?? defaultTtsVoiceId(model), speed: 1 } as const);
+      : { ...DEFAULT_FILM_VOICE, ...(voice && { voiceId: voice }) };
   if (resolved.length && !isNodeFlowVoiceAvailable(selected))
     return fail("The previous voice is unavailable. Choose a new voice.");
   const durationSeconds =
