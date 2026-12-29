@@ -56,6 +56,8 @@ function card(
     retry: () => calls.push("retry"),
     cancel: () => calls.push("cancel"),
     dismiss: () => calls.push("dismiss"),
+    stop: () => calls.push("stop"),
+    recharge: () => calls.push("recharge"),
     ...overrides,
   } as unknown as FlowAgentRunController;
   const result = render(
@@ -100,12 +102,15 @@ test("an approve button is only ever shown when it can be pressed", () => {
 });
 
 test("a request the balance cannot cover offers a top-up instead of a dead end", () => {
-  const { getByRole, getByText, queryByRole } = card({
-    plan: { canRun: false, totalMicroUsd: 1, steps: [], reasons: ["insufficientBalance"] },
+  const { getByRole, getByText, queryByRole, calls } = card({
+    availableMicroUsd: 1000,
+    plan: { canRun: false, totalMicroUsd: 1001, steps: [], reasons: ["insufficientBalance"] },
   });
-  assert.ok(getByText("Not enough balance for this."));
+  assert.ok(getByText("$0.001 short"));
+  assert.ok(getByText("Starts automatically after top-up"));
   assert.equal(queryByRole("button", { name: /^Generate/ }), null);
-  assert.ok(getByRole("button", { name: canvas.chat.actionFailure.recharge }));
+  fireEvent.click(getByRole("button", { name: "Top up and continue" }));
+  assert.deepEqual(calls, ["recharge"]);
 });
 
 test("the card lists the work by step and every item finds its node", () => {
@@ -165,4 +170,46 @@ test("server history restores progress, review reasons and a single explicit con
   }
   const active = show({ status: "active" });
   assert.ok(active.getByRole("button", { name: "Stop run" }));
+});
+
+test("paused runs show finished media, the unpaid shortfall and Stop, then return to the approved price", () => {
+  const item = {
+    id: "server",
+    status: "active",
+    total: 310000,
+    remainingMicroUsd: 220001,
+    agent: { titles: { a: "Shot 1", b: "Clip 1" } },
+    steps: [
+      {
+        nodeId: "a",
+        phase: "succeeded",
+        receipt: { results: [{ url: "https://cdn.berryon.ai/a.png" }] },
+      },
+      { nodeId: "b", phase: "prepared" },
+    ],
+  };
+  const paused = card({
+    request: null,
+    availableMicroUsd: 11000,
+    serverRuns: [{ ...item, reason: "INSUFFICIENT_BALANCE" }],
+  });
+  assert.ok(paused.getByText("$0.21 short"));
+  assert.ok(paused.getByText(/1\/2 complete/));
+  assert.ok(paused.getByRole("button", { name: "Top up and continue" }));
+  fireEvent.click(paused.getByRole("button", { name: /Shot 1/ }));
+  fireEvent.click(paused.getByRole("button", { name: "Stop run" }));
+  assert.deepEqual(paused.calls, ["locate:a", "stop"]);
+  paused.unmount();
+  const active = card({ request: null, serverRuns: [item] });
+  assert.ok(active.getByText("Generating 1/2 · $0.31 total"));
+  assert.ok(active.getByRole("button", { name: "Stop run" }));
+  active.unmount();
+  const local = card({ running: true }, { phase: "running", confirmedTotalMicroUsd: 310000 });
+  assert.ok(local.getByText("Generating 0/1 · $0.31 total"));
+});
+
+test("a stale balance during a 402 never displays a zero or negative shortfall", () => {
+  const blocked = card({ problem: "balance", availableMicroUsd: 200000 });
+  assert.ok(blocked.getByRole("button", { name: "Top up and continue" }));
+  assert.doesNotMatch(blocked.container.textContent ?? "", /\$/);
 });

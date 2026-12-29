@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Shimmer } from "@/components/ui/shimmer";
 import { useBrokenMedia } from "@/hooks/use-broken-media";
+import { useCostLabel } from "@/lib/billing-display";
 import { type FlowAgentItem, flowAgentLabels, groupFlowAgentItems } from "@/lib/flow-agent-steps";
 import { cn } from "@/lib/utils";
 
@@ -278,5 +279,84 @@ export function FlowAgentNote({
     >
       {children}
     </p>
+  );
+}
+
+export function FlowAgentBalanceCard({
+  remaining,
+  available,
+  done = 0,
+  total = 0,
+  finished,
+  onLocate,
+  onRecharge,
+  onCancel,
+  paused = false,
+  disabled = false,
+}: {
+  remaining?: number;
+  available?: number;
+  done?: number;
+  total?: number;
+  finished?: FlowAgentItem[];
+  onLocate?: (id: string) => void;
+  onRecharge: () => void;
+  onCancel: () => void;
+  paused?: boolean;
+  disabled?: boolean;
+}) {
+  const { t } = useTranslation("nodeFlow");
+  const costLabel = useCostLabel();
+  const shortfall = remaining !== undefined && available !== undefined ? remaining - available : 0;
+  const label =
+    shortfall > 0
+      ? t("flowAgent.run.shortfall", { amount: costLabel(shortfall).replace(/(\.\d{2})0$/, "$1") })
+      : t("flowAgent.run.balance");
+  return (
+    <section
+      aria-label={label}
+      className="w-full rounded-[14px] border border-border/70 bg-muted/[0.28] p-3 text-sm text-foreground"
+    >
+      {finished?.length ? (
+        <div className="mb-2 flex gap-2 overflow-x-auto">
+          {finished.map((item) => (
+            <button
+              type="button"
+              key={item.nodeId}
+              disabled={!onLocate || !item.type}
+              aria-label={t("flowAgent.item.locate", {
+                title: item.title,
+                state: t("flowAgent.item.done"),
+              })}
+              className="group w-14 shrink-0 rounded-[10px] focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => onLocate?.(item.nodeId)}
+            >
+              <FlowAgentThumbnail item={item} />
+            </button>
+          ))}
+          {done < total ? (
+            <span className="size-14 shrink-0 rounded-[10px] border border-dashed border-border" />
+          ) : null}
+        </div>
+      ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 flex-1 basis-36" role="status">
+          <p className="font-medium">{label}</p>
+          <FlowAgentNote>
+            {done
+              ? t("flowAgent.run.resumeAfterTopUp", { done, total })
+              : t("flowAgent.run.startAfterTopUp")}
+          </FlowAgentNote>
+        </div>
+        <FlowAgentCardButton primary onClick={onRecharge} disabled={disabled}>
+          {t("flowAgent.run.topUp")}
+        </FlowAgentCardButton>
+      </div>
+      <div className="mt-1 flex justify-end">
+        <FlowAgentCardButton onClick={onCancel}>
+          {t(paused ? "groupExecution.stop" : "flowAgent.run.dismiss")}
+        </FlowAgentCardButton>
+      </div>
+    </section>
   );
 }
