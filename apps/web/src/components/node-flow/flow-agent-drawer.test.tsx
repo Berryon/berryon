@@ -544,7 +544,16 @@ test("inside the film the chat sends the chosen shot and never the hidden canvas
 });
 
 test("a custom run summary is visible before the user sends a message", async () => {
-  const { container } = setup(undefined, false, { intro: <div>Preparing clips</div> });
+  const { container } = setup(undefined, false, {
+    intro: <div>Preparing clips</div>,
+    summarizedIds: ["audio"],
+    filmAudio: {
+      activeRun: { id: "audio" },
+      records: [],
+      activeItems: [],
+      continuable: [],
+    } as unknown as NodeFlowAgentDrawerProps["filmAudio"],
+  });
   await waitFor(() => assert.match(container.textContent ?? "", /Preparing clips/));
   assert.ok(container.querySelector("[data-agent-composer-input]"));
 });

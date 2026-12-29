@@ -280,6 +280,8 @@ function OpenDrawer({
   );
   const latestFilm = looseResults?.at(-1) ?? [...filmResults.values()].at(-1);
   const filmBusy = !!filmAudio?.busy;
+  const summarizedAudio =
+    intro && filmAudio?.activeRun && summarizedIds?.includes(filmAudio.activeRun.id);
   const renderFilm = (record: FilmRecord, key: string) =>
     filmAudio && !(intro && summarizedIds?.includes(record.id)) ? (
       <FlowAgentFilmResult
@@ -481,7 +483,7 @@ function OpenDrawer({
                 onLocate={locate}
               />
             ) : null}
-            {filmAudio ? (
+            {filmAudio && !summarizedAudio ? (
               <FlowAgentFilmCard
                 film={filmAudio}
                 document={flow}
