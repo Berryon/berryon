@@ -36,7 +36,7 @@ function setup(
   const topUp = flowTopUp("owner", projectId);
   const reports: FlowAgentRunReport[] = [];
   const paid: number[] = [];
-  const made: [string, string | undefined][] = [];
+  const made = new Map<string, [string, string | undefined]>();
   let price = 120000;
   for (const id of ["a", "b"])
     doc.nodes.push(
@@ -93,8 +93,10 @@ function setup(
     run: async (nodeId: string, approval: NodeFlowRunApproval) => {
       assert.equal(approval.check?.(), null);
       paid.push(approval.approvedMicroUsd!);
-      made.push([nodeId, approval.submissionId]);
-      const failed = fail && paid.length === 2;
+      assert.ok(approval.imageEdit && "sourceId" in approval.imageEdit);
+      const { sourceId } = approval.imageEdit;
+      made.set(sourceId, [nodeId, approval.submissionId]);
+      const failed = fail && sourceId === "b";
       doc.runs.push({
         nodeId,
         id: nodeId,
@@ -234,5 +236,5 @@ test("a duplicated tab does not pay again, and even without its claim it repeats
   const unclaimed = open();
   await waitFor(() => assert.equal(unclaimed.paid.length, 2));
   assert.deepEqual(unclaimed.made, paying.made);
-  assert.equal(new Set(paying.made.flat()).size, 4);
+  assert.equal(new Set([...paying.made.values()].flat()).size, 4);
 });
