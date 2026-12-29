@@ -24,6 +24,7 @@ const endpoints: Record<BuiltInVideoModel, string> = {
   "seedance-2.5": "bytedance/seedance-2.5",
   "seedance-2-5-flash": "bytedance/seedance-2.5/flash",
   "seedance-2.6": "bytedance/seedance-2.6",
+  "seedance-2.6-flash": "bytedance/seedance-2.6/flash",
   "happy-horse": "alibaba/happy-horse",
   "minimax-h3": "minimax/h3",
   "grok-imagine-video-1.5": "xai/grok-imagine-video/v1.5",
@@ -46,7 +47,7 @@ for (const [model, endpoint] of Object.entries(endpoints)) {
   FAL_VIDEO_I2V_MAP[model] = `${endpoint}/image-to-video`;
   if (
     model.startsWith("seedance-2.0") ||
-    model === "seedance-2.6" ||
+    model.startsWith("seedance-2.6") ||
     isHappyWanModel(model) ||
     model === MUSE_VIDEO_2_MODEL_ID ||
     ["happy-horse", "minimax-h3", "grok-imagine-video-1.5", "magi-2"].includes(model)
@@ -123,6 +124,9 @@ function validateVideoSettings(
   }
   if (params.resolution && !config.supportedResolutions?.includes(params.resolution)) {
     throw new Error(`Unsupported resolution for ${model} on fal.ai`);
+  }
+  if (model === "seedance-2.6-flash" && params.resolution === "480p") {
+    throw new Error("Seedance 2.6 Flash on fal.ai starts at 720p");
   }
   if (params.endImage && !config.supportsStartEndFrames)
     throw new Error(`${model} does not accept a last frame`);
@@ -219,7 +223,8 @@ export function buildFalVideoRequest(raw: FalVideoParams): {
   };
   if (!imageMode || seedance || magi || wan || veo) {
     const ratio = params.aspectRatio ?? (wan ? "auto" : "16:9");
-    input.aspect_ratio = wan && ratio === "auto" ? "adaptive" : ratio;
+    if (imageMode && model.startsWith("seedance-2.6")) input.aspect_ratio = "auto";
+    else input.aspect_ratio = wan && ratio === "auto" ? "adaptive" : ratio;
   }
   if (model === "happy-horse")
     input.resolution = params.resolution ?? DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION;

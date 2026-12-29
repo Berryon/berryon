@@ -69,3 +69,14 @@ test("Seedance 2.6 launches with a dedicated page and an expiring new badge", ()
     false,
   );
 });
+
+test("Seedance 2.6 Flash launches with a dedicated page and an expiring new badge", () => {
+  const active = getActiveCampaigns(at("2026-12-29T12:00:00.000Z"));
+  assert.equal(active[0].modelId, "seedance-2.6-flash");
+  assert.equal(active[0].href, "/seedance-2-6-flash");
+  assert.equal(getLaunchModelIds(active).has("seedance-2.6-flash"), true);
+  assert.equal(
+    getLaunchModelIds(getActiveCampaigns(at("2027-01-28T00:00:00.000Z"))).has("seedance-2.6-flash"),
+    false,
+  );
+});
