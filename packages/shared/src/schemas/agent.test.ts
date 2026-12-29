@@ -357,3 +357,17 @@ describe("agent message generation_task segment", () => {
     ).toBeUndefined();
   });
 });
+
+it("preserves film audio proposals in the event log", () => {
+  const payload = {
+    _type: "request_film_audio",
+    runId: crypto.randomUUID(),
+    projectId: crypto.randomUUID(),
+    toolCallId: "score",
+    expectedRevision: "initial",
+    lines: [],
+    music: { description: "warm piano", durationSeconds: 30, instrumental: true },
+  };
+  const event = { ...baseEvent, runId: payload.runId, type: "flow_proposal", payload };
+  expect(agentEventSchema.parse(event)).toEqual(event);
+});
