@@ -1,3 +1,5 @@
+import { flowAgentFilm } from "./node-flow-film-agent";
+
 export const nodeFlowAi = {
   textAi: {
     usageBased: "Charged by usage",
@@ -28,6 +30,7 @@ export const nodeFlowAi = {
     spawnAll_other: "Add {{count}} shots to canvas",
   },
   flowAgent: {
+    film: flowAgentFilm,
     selectedContext: "{{count}} selected",
     continueTitle: "What should change here?",
     suggestions: {

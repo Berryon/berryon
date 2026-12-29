@@ -1,3 +1,5 @@
+import { flowAgentFilm } from "./node-flow-film-agent";
+
 export const nodeFlowAi = {
   textAi: {
     usageBased: "按实际用量扣费",
@@ -26,6 +28,7 @@ export const nodeFlowAi = {
     spawnAll: "把 {{count}} 个镜头加到画布",
   },
   flowAgent: {
+    film: flowAgentFilm,
     selectedContext: "已选 {{count}} 个",
     continueTitle: "接下来想改哪里？",
     suggestions: {
