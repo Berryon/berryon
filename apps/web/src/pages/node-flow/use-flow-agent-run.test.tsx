@@ -283,6 +283,7 @@ test("a lost response reconciles a held approval once from the feed without subm
     approvalId: command.approvalId,
     agent: {},
     status: "completed",
+    steps: [],
   });
   rerender();
   rerender();

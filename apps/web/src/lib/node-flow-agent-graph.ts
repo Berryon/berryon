@@ -4,6 +4,7 @@ import {
   getFlowAgentNodeRevision,
   type NodeFlowDocument,
 } from "@repo/shared";
+import { snapshotFlowFilm } from "./flow-agent-film";
 import { isNodeFlowNodeLocked } from "./node-flow";
 import {
   type ApplyFlowAgentOperationsOptions,
@@ -17,13 +18,20 @@ export { getFlowAgentNodeRevision };
 
 const MAX_TEXT_LENGTH = 12_000;
 
+export function flowAgentUndoGroup(runId: string) {
+  return `flow-agent:${runId}`;
+}
+
 export function snapshotFlowAgentGraph(
   document: NodeFlowDocument,
   selectedNodeIds: readonly string[],
   awaitingApproval: ReadonlySet<string> = new Set(),
+  selectedShotId = selectedNodeIds.length === 1 ? selectedNodeIds[0] : undefined,
 ): FlowAgentGraph {
   const ids = new Set(document.nodes.map((node) => node.id));
+  const film = snapshotFlowFilm(document, selectedShotId);
   return {
+    ...(film && { film }),
     nodes: document.nodes.map((node) => {
       const prompt = encodeFlowAgentPrompt(node.draft);
       return {

@@ -6,13 +6,22 @@ import {
   getFlowAgentNodeRevision,
   type NodeFlowDocument,
   type NodeFlowGroupExecutionPlan,
+  requestFilmAudioActionSchema,
   requestFlowMediaActionSchema,
   requestFlowRunActionSchema,
 } from "@repo/shared";
 import { z } from "zod";
 
 const intentSchema = z.object({
-  action: z.discriminatedUnion("_type", [requestFlowRunActionSchema, requestFlowMediaActionSchema]),
+  action: z.discriminatedUnion("_type", [
+    requestFlowRunActionSchema,
+    requestFlowMediaActionSchema,
+    requestFilmAudioActionSchema,
+  ]),
+  edited: requestFilmAudioActionSchema
+    .pick({ voice: true, lines: true, music: true })
+    .extend({ captions: z.boolean() })
+    .optional(),
   total: z.number().int().nonnegative(),
   server: z.boolean(),
   snapshot: z.string(),

@@ -80,6 +80,7 @@ import {
   nodeFlowUploadAccept,
   nodeFlowUploadType,
 } from "./node-flow-upload-batch";
+import { useFlowAgentFilm } from "./use-flow-agent-film";
 import { useFlowAgentRun } from "./use-flow-agent-run";
 import { useFlowPreviewImages, useFlowRunPreview } from "./use-flow-run-preview";
 import { useFlowRunFeed, useServerGroupExecution } from "./use-flow-server-runs";
@@ -215,10 +216,21 @@ function NodeFlowEditor({
     executionGroupId,
     billingEnabled,
   );
+  const filmLock = useRef(false);
   const agentRun = useFlowAgentRun({
     feed,
+    filmLock,
     recordImageEdit: editor.recordImageEdit,
     flow,
+    availableMicroUsd: billingEnabled ? balance : undefined,
+    billingEnabled,
+  });
+  const agentFilm = useFlowAgentFilm({
+    flow,
+    editor,
+    feed,
+    run: agentRun,
+    lock: filmLock,
     availableMicroUsd: billingEnabled ? balance : undefined,
     billingEnabled,
   });
@@ -891,7 +903,7 @@ function NodeFlowEditor({
           }}
           agentOpen={chrome.state.agentOpen}
           agentSide={chrome.agentSide}
-          agentWorking={agentWorking || agentRun.running}
+          agentWorking={agentWorking || agentRun.running || agentFilm.busy}
           onOpenAgent={() => chrome.dispatch({ type: "open-agent" })}
           assetsOpen={libraryOpen}
           panelDocked={isNodeFlowDockedPanel(left)}
@@ -936,6 +948,12 @@ function NodeFlowEditor({
             editor={editor}
             readDocument={flow.readDocument}
             run={agentRun}
+            film={agentFilm}
+            onPlayFilm={
+              hasFinishedNodeFlowVideo(flow.document)
+                ? () => chrome.dispatch({ type: "open-film" })
+                : undefined
+            }
             open={chrome.state.agentOpen}
             locked={locked}
             onClose={() => chrome.dispatch({ type: "close-agent" })}

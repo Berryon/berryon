@@ -1,4 +1,10 @@
-import { type FlowAgentRunReport, flowRunCanContinue, type NodeFlowDocument } from "@repo/shared";
+import {
+  type EditFilmAction,
+  type FlowAgentFilm,
+  type FlowAgentRunReport,
+  flowRunCanContinue,
+  type NodeFlowDocument,
+} from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,7 +13,14 @@ import { agentMessageKeys, useAgentMessages } from "@/hooks/use-agent-messages";
 import type { FlowAgentHost } from "@/lib/agent/agent-sse-events";
 import { FlowAgentRequestError, sendFlowAgentMessage } from "@/lib/agent/flow-agent-client";
 import { getApiKeyNeed } from "@/lib/api-keys";
-import { commitFlowAgentEdit, snapshotFlowAgentGraph } from "@/lib/node-flow-agent-graph";
+import { applyFlowFilmEdit, snapshotFlowFilm } from "@/lib/flow-agent-film";
+import { type FilmChange, filmChanges, filmSeconds } from "@/lib/flow-agent-film-summary";
+import {
+  commitFlowAgentEdit,
+  flowAgentUndoGroup,
+  snapshotFlowAgentGraph,
+} from "@/lib/node-flow-agent-graph";
+import type { FlowAgentFilmController } from "@/pages/node-flow/use-flow-agent-film";
 import type { FlowAgentRunController } from "@/pages/node-flow/use-flow-agent-run";
 import type { NodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -15,8 +28,15 @@ import { NODE_FLOW_FIT_PADDING } from "./chrome-insets";
 
 const MAX_AUTOMATIC_TURNS = 6;
 
-export function flowAgentUndoGroup(runId: string) {
-  return `flow-agent:${runId}`;
+export { flowAgentUndoGroup };
+
+export interface FilmEditRecord {
+  runId: string;
+  before: FlowAgentFilm | undefined;
+  changes: FilmChange[];
+  titles: Record<string, string>;
+  from: number;
+  to: number;
 }
 
 export interface FlowAgentChatError {
@@ -31,6 +51,8 @@ export function useFlowAgentChat({
   editor,
   readDocument,
   run,
+  film,
+  selectedShotId,
   open,
 }: {
   projectId: string;
@@ -51,6 +73,11 @@ export function useFlowAgentChat({
         | "takeFinished"
       >
     >;
+  film?: Pick<
+    FlowAgentFilmController,
+    "submit" | "busy" | "continuable" | "startedHere" | "records"
+  >;
+  selectedShotId?: string;
   open: boolean;
 }) {
   const { t } = useTranslation("nodeFlow");
@@ -58,12 +85,15 @@ export function useFlowAgentChat({
   const [error, setError] = useState<FlowAgentChatError | null>(null);
   const [opened, setOpened] = useState(open);
   if (open && !opened) setOpened(true);
-  const live = useRef({ editor, readDocument, run, t });
-  live.current = { editor, readDocument, run, t };
+  const [filmEdits, setFilmEdits] = useState<FilmEditRecord[]>([]);
+  const live = useRef({ editor, readDocument, run, film, selectedShotId, t });
+  live.current = { editor, readDocument, run, film, selectedShotId, t };
   const automaticTurns = useRef(0);
   const withoutSelection = useRef(false);
   const [continuing, setContinuing] = useState(false);
   const selection = () => (withoutSelection.current ? [] : live.current.editor.selectedIds);
+  const shot = () => (withoutSelection.current ? undefined : live.current.selectedShotId);
+  const agentRuns = [...(run.serverRuns ?? []), ...(film?.continuable ?? [])];
 
   const owned = useAgentStore(
     (state) => state.activeProjectId === projectId && state.activeUserId === ownerId,
@@ -85,22 +115,77 @@ export function useFlowAgentChat({
       useAgentStore.getState().hydrateMessages(projectId, history.data.messages, ownerId);
   }, [history.data, owned, ownerId, projectId]);
 
-  const finished = run.serverRuns
-    ?.filter((r) => r.status !== "active" && r.status !== "stopping")
-    .map((r) => `${r.id}:${r.agent?.continued}`)
-    .join(",");
+  const finished = [
+    ...agentRuns
+      .filter((r) => r.status !== "active" && r.status !== "stopping")
+      .map((r) => `${r.id}:${r.agent?.continued}`),
+    ...(film?.records.map(({ id }) => id) ?? []),
+  ].join(",");
   useEffect(() => {
     if (open && finished && !working)
       void queryClient.invalidateQueries({ queryKey: agentMessageKeys.detail(projectId) });
   }, [finished, open, working, queryClient, projectId]);
+
+  const editFilm = (action: EditFilmAction) => {
+    let outcome: ReturnType<typeof applyFlowFilmEdit> = {
+      error: "The canvas is read-only right now. Nothing changed.",
+    };
+    const { editor, readDocument } = live.current;
+    const before = readDocument();
+    const committed = editor.commit((document) => {
+      outcome = applyFlowFilmEdit(document, action.edit, action.expectedRevision);
+      return "error" in outcome ? document : outcome.document;
+    }, flowAgentUndoGroup(action.runId));
+    if ("error" in outcome) return outcome.error;
+    if (!committed) return "The canvas rejected the edit. Nothing changed.";
+    const document = readDocument();
+    const after = snapshotFlowFilm(document);
+    if (after)
+      setFilmEdits((current) => {
+        const earlier = current.find(({ runId }) => runId === action.runId);
+        const first = earlier ? earlier.before : snapshotFlowFilm(before);
+        return [
+          ...current.filter((item) => item !== earlier),
+          {
+            runId: action.runId,
+            before: first,
+            changes: filmChanges(first, after),
+            titles: Object.fromEntries(
+              [...before.nodes, ...document.nodes].map(({ id, title }) => [id, title]),
+            ),
+            from: filmSeconds(first),
+            to: filmSeconds(after),
+          },
+        ];
+      });
+    return null;
+  };
+
   const host: FlowAgentHost = {
     projectId,
     execute: async (action, isActive) => {
-      const graph = () => snapshotFlowAgentGraph(live.current.readDocument(), selection());
+      const graph = () =>
+        snapshotFlowAgentGraph(live.current.readDocument(), selection(), undefined, shot());
+      if (action._type === "edit_film") {
+        const error = editFilm(action);
+        return {
+          success: !error,
+          ...(error && { error }),
+          result: { graph: graph(), created: {} },
+        };
+      }
+      if (action._type === "request_film_audio") {
+        const outcome = live.current.film?.submit(action) ?? {
+          error: "Voice and music are unavailable.",
+        };
+        return "error" in outcome
+          ? { success: false, error: outcome.error, result: { graph: graph(), created: {} } }
+          : { success: true, result: { graph: graph(), created: {}, run: outcome.receipt } };
+      }
       if (action._type === "request_flow_run" || action._type === "request_flow_media") {
         const { run } = live.current;
         const outcome =
-          run.running || run.media?.busy
+          run.running || run.media?.busy || live.current.film?.busy
             ? { error: "An earlier request is still running." }
             : action._type === "request_flow_run"
               ? run.submit(action)
@@ -149,6 +234,7 @@ export function useFlowAgentChat({
           readDocument(),
           selection(),
           new Set([...run.awaitingNodeIds(), ...(run.media?.awaitingNodeIds ?? [])]),
+          shot(),
         ),
         host,
       });
@@ -206,9 +292,9 @@ export function useFlowAgentChat({
   const continued = useRef(new Set<string>());
   const next = run.waiting
     ? undefined
-    : run.serverRuns?.find(
+    : agentRuns.find(
         ({ id, groupId, agent, status }) =>
-          run.startedHere?.(groupId) &&
+          (run.startedHere?.(groupId) || film?.startedHere(groupId)) &&
           !agent?.continued &&
           !continued.current.has(id) &&
           flowRunCanContinue(status, agent?.followUp),
@@ -225,6 +311,9 @@ export function useFlowAgentChat({
     working: owned && working,
     loadingHistory: history.isPending && opened,
     error,
+    filmEdits,
+    forgetFilmEdit: (runId: string) =>
+      setFilmEdits((current) => current.filter((item) => item.runId !== runId)),
     continueRun,
     automatic:
       continuing ||

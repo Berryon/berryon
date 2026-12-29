@@ -10,12 +10,13 @@ import {
   type RequestFlowRunAction,
 } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ApiError } from "@/lib/api";
 import { getDesktopAiNeed, showApiKeyToast } from "@/lib/api-keys";
 import { refreshDesktopBalance } from "@/lib/desktop-account";
+import { isFilmRun } from "@/lib/flow-agent-film-summary";
 import {
   buildFlowAgentRunReport,
   canAutoGenerate,
@@ -43,10 +44,12 @@ export function useFlowAgentRun({
   feed,
   availableMicroUsd,
   billingEnabled = true,
+  filmLock,
 }: Pick<NodeFlowGroupExecutionArgs, "availableMicroUsd" | "billingEnabled"> & {
   flow: ReturnType<typeof useNodeFlow>;
   feed?: ReturnType<typeof useFlowRunFeed>;
   recordImageEdit?: NodeFlowEditor["recordImageEdit"];
+  filmLock?: RefObject<boolean>;
 }) {
   const { t } = useTranslation("nodeFlow");
   const [request, setRequest] = useState<FlowAgentRunRequest | null>(null);
@@ -82,7 +85,8 @@ export function useFlowAgentRun({
       intent && !intent.server && !feed.list.enabled && intent.action._type === "request_flow_run"
         ? intent.action
         : undefined;
-    const action = feed.list.proposal ?? local;
+    const { proposal } = feed.list;
+    const action = proposal?._type === "request_flow_run" ? proposal : local;
     if (!action || action.projectId !== feed.projectId) return;
     const id = flowProposalKey(action);
     if (seen.current.has(id)) return;
@@ -129,10 +133,14 @@ export function useFlowAgentRun({
   });
   const [starting, setStarting] = useState(false);
   const posting = useRef(false);
-  const serverRuns = feed?.list?.runs.filter((r) => r.agent) ?? [];
+  const agentRuns = feed?.list?.runs.filter((r) => r.agent) ?? [];
+  const filmRuns = agentRuns.filter((r) => isFilmRun(r, flow.document));
+  const serverRuns = agentRuns.filter((r) => !filmRuns.includes(r));
+  const filmActive = filmRuns.some(flowRunActive);
+  const filmBusy = !!filmLock?.current || filmActive;
   const accepted = serverRuns.find((r) => r.groupId === request?.id);
   const server = !!(feed?.list?.enabled || request?.server);
-  const paused = serverRuns
+  const paused = agentRuns
     .filter((run) => run.status === "active" && run.reason === "INSUFFICIENT_BALANCE")
     .map((run) => run.id)
     .join(",");
@@ -144,8 +152,9 @@ export function useFlowAgentRun({
     autoStart !== null ||
     starting ||
     serverRuns.some(flowRunActive);
-  const live = useRef({ running, availableMicroUsd, mode });
-  live.current = { running, availableMicroUsd, mode };
+  const live = useRef({ running, filmActive, availableMicroUsd, mode });
+  live.current = { running, filmActive, availableMicroUsd, mode };
+  const filmTurn = useCallback(() => !!filmLock?.current || live.current.filmActive, [filmLock]);
 
   const media = useFlowAgentMedia({
     flow,
@@ -157,11 +166,17 @@ export function useFlowAgentRun({
     mode: hold.current ? "manual" : mode,
     topUp,
     canResume:
-      !waiting && !running && !dialogOpen && !hold.current && !flow.conflict && !!feed?.list,
+      !waiting &&
+      !running &&
+      !filmBusy &&
+      !dialogOpen &&
+      !hold.current &&
+      !flow.conflict &&
+      !!feed?.list,
   });
 
   const submit = (action: RequestFlowRunAction) => {
-    if (live.current.running || hold.current || (feed && !feed.list))
+    if (live.current.running || hold.current || filmTurn() || (feed && !feed.list))
       return { error: "Nothing was requested. An earlier request is still running." };
     const key = flowProposalKey(action);
     if (seen.current.has(key) || serverRuns.some((r) => r.groupId === key))
@@ -215,6 +230,7 @@ export function useFlowAgentRun({
       accepted ||
       waiting ||
       flow.conflict ||
+      filmTurn() ||
       startedHere.current.has(request.id)
     )
       return;
@@ -296,6 +312,7 @@ export function useFlowAgentRun({
     waiting,
     topUp,
     refreshBalance,
+    filmTurn,
   ]);
   useEffect(() => {
     if (autoStart === null || !request || plan?.groupId !== request.id || waiting) return;
@@ -346,6 +363,7 @@ export function useFlowAgentRun({
     if (
       dialogOpen ||
       running ||
+      filmBusy ||
       posting.current ||
       hold.current ||
       media.busy ||
@@ -366,6 +384,7 @@ export function useFlowAgentRun({
     flow,
     dialogOpen,
     running,
+    filmBusy,
     media.busy,
     availableMicroUsd,
     start,
@@ -395,6 +414,14 @@ export function useFlowAgentRun({
     request: accepted ? null : request,
     server,
     serverRuns,
+    filmRuns,
+    filmBusy,
+    topUp,
+    dialogOpen,
+    refreshBalance,
+    occupied: () => live.current.running || !!hold.current || posting.current || media.busy,
+    publish: (next: FlowAgentRunReport, continueAgent: boolean) =>
+      continueAgent ? setReport(next) : setFinished(next),
     startedHere: (key: string) => startedHere.current.has(key),
     starting,
     problem,

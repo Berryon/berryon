@@ -28,23 +28,28 @@ const primaryButton =
   "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 const quietButton =
   "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40";
+const filledButton =
+  "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent px-3.5 text-xs font-medium text-foreground transition-colors hover:bg-accent/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40";
 
 export function FlowAgentCardButton({
   primary = false,
+  filled = false,
   disabled,
   onClick,
   children,
 }: {
   primary?: boolean;
+  filled?: boolean;
   disabled?: boolean;
   onClick: () => void;
   children: ReactNode;
 }) {
+  const plain = filled ? filledButton : quietButton;
   return (
     <button
       type="button"
       disabled={disabled}
-      className={primary ? primaryButton : quietButton}
+      className={primary ? primaryButton : plain}
       onClick={onClick}
     >
       {children}
@@ -101,7 +106,13 @@ export function FlowAgentCard({
   );
 }
 
-export function FlowAgentThumbnail({ item }: { item: FlowAgentItem }) {
+export function FlowAgentThumbnail({
+  item,
+  portrait = false,
+}: {
+  item: FlowAgentItem;
+  portrait?: boolean;
+}) {
   const { t } = useTranslation("nodeFlow");
   const video = useBrokenMedia(item.type === "video" ? item.result : null);
   const picture = useBrokenMedia(
@@ -120,7 +131,12 @@ export function FlowAgentThumbnail({ item }: { item: FlowAgentItem }) {
     !settled && "opacity-25",
   );
   return (
-    <span className="relative grid aspect-square w-full place-items-center overflow-hidden rounded-[10px] border border-border/60 bg-background/60 text-muted-foreground transition-colors group-enabled:group-hover:border-foreground/40">
+    <span
+      className={cn(
+        "relative grid w-full place-items-center overflow-hidden border border-border/60 bg-background/60 text-muted-foreground transition-colors group-enabled:group-hover:border-foreground/40",
+        portrait ? "aspect-[3/4] rounded-[8px]" : "aspect-square rounded-[10px]",
+      )}
+    >
       {video.src ? (
         <video
           muted
@@ -150,7 +166,7 @@ export function FlowAgentThumbnail({ item }: { item: FlowAgentItem }) {
           )}
         />
       )}
-      {settled && item.type === "video" && (video.src || picture.src) ? (
+      {settled && !portrait && item.type === "video" && (video.src || picture.src) ? (
         <VideoCameraIcon
           weight="fill"
           className="absolute bottom-1 left-1 h-3 w-3 text-foreground drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]"
