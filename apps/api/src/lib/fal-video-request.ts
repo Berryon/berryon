@@ -24,6 +24,7 @@ const endpoints: Record<BuiltInVideoModel, string> = {
   "seedance-2.5": "bytedance/seedance-2.5",
   "seedance-2-5-flash": "bytedance/seedance-2.5/flash",
   "seedance-2.6": "bytedance/seedance-2.6",
+  "seedance-2.6-flash": "bytedance/seedance-2.6/flash",
   "happy-horse": "alibaba/happy-horse",
   "minimax-h3": "minimax/h3",
   "grok-imagine-video-1.5": "xai/grok-imagine-video/v1.5",
@@ -46,7 +47,7 @@ for (const [model, endpoint] of Object.entries(endpoints)) {
   FAL_VIDEO_I2V_MAP[model] = `${endpoint}/image-to-video`;
   if (
     model.startsWith("seedance-2.0") ||
-    model === "seedance-2.6" ||
+    model.startsWith("seedance-2.6") ||
     isHappyWanModel(model) ||
     model === MUSE_VIDEO_2_MODEL_ID ||
     ["happy-horse", "minimax-h3", "grok-imagine-video-1.5", "magi-2"].includes(model)

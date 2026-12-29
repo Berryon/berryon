@@ -114,6 +114,19 @@ export const MAX_ACTIVE_RELEASE_CAMPAIGNS = 3;
 
 export const RELEASE_CAMPAIGNS: ReleaseCampaign[] = [
   {
+    id: "2026-12-seedance-2-6-flash",
+    modelId: "seedance-2.6-flash",
+    label: {
+      en: "Seedance 2.6 Flash",
+      "zh-CN": "Seedance 2.6 Flash",
+      ja: "Seedance 2.6 Flash",
+      ko: "Seedance 2.6 Flash",
+    },
+    href: "/seedance-2-6-flash",
+    startedAt: "2026-12-29T00:00:00.000Z",
+    activeDays: 30,
+  },
+  {
     id: "2026-12-seedance-2-6",
     modelId: "seedance-2.6",
     label: {

@@ -32,6 +32,8 @@ export const modelDescriptions = {
     seedance_v1_5_pro: "Clean short clips with native audio",
     seedance_2_6:
       "4–30s at 720p/1080p/4K with native audio, start/end frames, and up to 30 references",
+    seedance_2_6_flash:
+      "Lower-cost 2.6: 4–30s at 480p/720p/1080p, start/end frames, and up to 10 references",
     seedance_2_5: "Text-to-video with sound, up to 30 seconds",
     seedance_2_5_flash: "Faster 480p/720p text-to-video with sound, 4–30 seconds",
     seedance_2_0: "Cinematic clips with multi-reference control",

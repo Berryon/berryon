@@ -37,6 +37,7 @@ export const videoModelSchema = z.enum([
   "kling-v3-pro",
   "seedance-v1.5-pro",
   "seedance-2.6",
+  "seedance-2.6-flash",
   "seedance-2.0",
   ...SEEDANCE_2_5_MODEL_IDS,
   "seedance-2.0-fast",

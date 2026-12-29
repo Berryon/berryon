@@ -558,6 +558,18 @@ export const VIDEO_MODEL_REGISTRY: Record<BuiltInVideoModel, VideoModelConfig> =
     supportsAudio: true,
     maxReferenceImages: 30,
   },
+  "seedance-2.6-flash": {
+    id: "seedance-2.6-flash",
+    name: "Seedance 2.6 Flash",
+    provider: "apimart",
+    supportedDurations: [...seedance25.capabilities.supportedDurations],
+    defaultDuration: 5,
+    supportedAspectRatios: ["auto", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+    supportedResolutions: ["480p", "720p", "1080p"],
+    supportsStartEndFrames: true,
+    supportsAudio: true,
+    maxReferenceImages: 10,
+  },
   "seedance-2.0": {
     id: "seedance-2.0",
     name: "Seedance 2.0",

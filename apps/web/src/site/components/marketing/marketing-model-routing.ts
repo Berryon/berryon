@@ -14,6 +14,7 @@ export function getMarketingModelName(modelId: string) {
     "seedream-5-pro": "Seedream 5.0 Pro",
     "seedream-5.5": "Seedream 5.5",
     "seedance-2.6": "Seedance 2.6",
+    "seedance-2.6-flash": "Seedance 2.6 Flash",
     "seedance-2.5": "Seedance 2.5",
     "seedance-2.0": "Seedance 2.0",
     "kling-v4.5-preview": "Kling 4.5 Preview",

@@ -707,3 +707,25 @@ test("Seedance 2.6 exposes 720p/1080p/4k, 4-30s, frames, and up to 30 references
   assert.doesNotThrow(() => validateNodeFlowVideoInputCount(settings, 30));
   assert.throws(() => validateNodeFlowVideoInputCount(settings, 31), /videoReferenceLimit/);
 });
+
+test("Seedance 2.6 Flash exposes 480p/720p/1080p, 4-30s, frames, and up to 10 references", () => {
+  assert.deepEqual(getNodeFlowVideoModes("seedance-2.6-flash"), [
+    "text",
+    "first-frame",
+    "start-end",
+    "reference",
+  ]);
+  for (const resolution of ["480p", "720p", "1080p"] as const) {
+    const settings = clampNodeFlowVideoSettings("seedance-2.6-flash", {
+      mode: "reference",
+      resolution,
+      duration: 30,
+    });
+    assert.equal(settings.resolution, resolution);
+    assert.equal(settings.duration, 30);
+    assert.doesNotThrow(() => validateNodeFlowVideoInputCount(settings, 10));
+    assert.throws(() => validateNodeFlowVideoInputCount(settings, 11), /videoReferenceLimit/);
+  }
+  const fromPro = clampNodeFlowVideoSettings("seedance-2.6-flash", { resolution: "4k" });
+  assert.notEqual(fromPro.resolution, "4k");
+});
