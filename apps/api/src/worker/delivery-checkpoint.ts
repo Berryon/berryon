@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
 import { layerMetadataSchema } from "@repo/shared";
-import { and, eq, exists, isNull, sql } from "drizzle-orm";
+import { and, eq, exists, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db";
 import { generationAttempts, generationTasks } from "../db/schema";
 import type { UploadedImageAsset, UploadedVideoAsset } from "../lib/generation-task-finalization";
 import type { ClaimedTaskExecutionPayload } from "../lib/generation-task-repository";
 import type { GenerateImageResult, GenerateVideoResult } from "../lib/generation-types";
+import { isSelfHostMode } from "../lib/self-host-mode";
 
 // Legacy adapters discard the upstream URLs. Only spill moderated bytes on delivery
 // failure, never on the happy path or into the client-visible task payload.
@@ -177,16 +178,117 @@ function decode(data: string, byteLength: number, digest: string) {
   return bytes;
 }
 
+const submissionSchema = z.strictObject({
+  requestId: z.string().min(1),
+  credentials: z.string().length(64),
+  falEndpoint: z.string().min(1).optional(),
+});
+
+export type Submission = z.infer<typeof submissionSchema>;
+export type ProviderRecovery = (
+  | Submission
+  | { credentials?: undefined; legacyStartedAt: Date; requestId: string; falEndpoint?: string }
+) & { deadline: Date };
+const recoveryWindowMs = 24 * 60 * 60_000;
+
+export async function recoveryDeadline(
+  task: ClaimedTaskExecutionPayload,
+  requestId?: string | null,
+) {
+  if (!isSelfHostMode() || !requestId) return;
+  const [row] = await db
+    .select({
+      status: generationAttempts.status,
+      deadline: generationAttempts.providerDeadlineAt,
+      created: generationAttempts.createdAt,
+    })
+    .from(generationAttempts)
+    .where(
+      and(
+        eq(generationAttempts.taskId, task.id),
+        eq(generationAttempts.submissionKey, key(task.id)),
+        eq(generationAttempts.number, task.attemptCount),
+        inArray(generationAttempts.status, ["submitted", "succeeded", "submitting"]),
+      ),
+    );
+  if (row?.status === "submitting")
+    return task.providerRequestId ? new Date(row.created.getTime() + recoveryWindowMs) : undefined;
+  return row?.deadline;
+}
+
+export function hasPendingSubmission(
+  tx: Pick<typeof db, "select">,
+  task: Pick<ClaimedTaskExecutionPayload, "id" | "attemptCount">,
+  now: Date,
+) {
+  return exists(
+    tx
+      .select({ id: generationAttempts.id })
+      .from(generationAttempts)
+      .where(
+        and(
+          eq(generationAttempts.taskId, task.id),
+          eq(generationAttempts.submissionKey, key(task.id)),
+          eq(generationAttempts.number, task.attemptCount),
+          or(
+            and(
+              inArray(generationAttempts.status, ["submitted", "succeeded"]),
+              gt(generationAttempts.providerDeadlineAt, now),
+            ),
+            and(
+              eq(generationAttempts.status, "submitting"),
+              gt(generationAttempts.createdAt, new Date(now.getTime() - recoveryWindowMs)),
+            ),
+          ),
+        ),
+      ),
+  );
+}
+
+export async function saveSubmission(
+  tx: Pick<typeof db, "update">,
+  claim: Pick<ClaimedTaskExecutionPayload, "id" | "attemptCount">,
+  submission: Submission,
+) {
+  const [saved] = await tx
+    .update(generationAttempts)
+    .set({
+      status: "submitted",
+      providerOutputs: [submission],
+      providerDeadlineAt: new Date(Date.now() + recoveryWindowMs),
+    })
+    .where(
+      and(
+        eq(generationAttempts.taskId, claim.id),
+        eq(generationAttempts.submissionKey, key(claim.id)),
+        eq(generationAttempts.number, claim.attemptCount),
+        eq(generationAttempts.status, "submitting"),
+        isNull(generationAttempts.providerOutputs),
+      ),
+    )
+    .returning({ id: generationAttempts.id });
+  if (!saved) throw new Error("Provider submission claim lost");
+}
+
 export async function loadDelivery(
   task: ClaimedTaskExecutionPayload,
-): Promise<Delivery | { uploaded: UploadedDelivery } | "invalid" | null> {
+): Promise<
+  Delivery | { recovery: ProviderRecovery } | { uploaded: UploadedDelivery } | "invalid" | null
+> {
   if (task.attemptCount === 1) return null;
+  const selfHost = isSelfHostMode();
   const [attempt] = await db
     .select({
       status: generationAttempts.status,
       number: generationAttempts.number,
       outputs: generationAttempts.providerOutputs,
       fingerprint: generationAttempts.inputFingerprint,
+      ...(selfHost && {
+        created: generationAttempts.createdAt,
+        deadline: generationAttempts.providerDeadlineAt,
+        provider: generationAttempts.provider,
+        model: generationAttempts.providerModel,
+      }),
     })
     .from(generationAttempts)
     .where(
@@ -196,6 +298,40 @@ export async function loadDelivery(
       ),
     );
   if (!attempt || attempt.fingerprint !== fingerprint(task)) return "invalid";
+  if (
+    selfHost &&
+    task.providerRequestId &&
+    attempt.status === "submitting" &&
+    attempt.outputs === null &&
+    attempt.number === task.attemptCount &&
+    attempt.provider === task.provider &&
+    attempt.model === task.providerModel &&
+    attempt.created
+  ) {
+    return {
+      recovery: {
+        requestId: task.providerRequestId,
+        legacyStartedAt: attempt.created,
+        deadline: new Date(attempt.created.getTime() + recoveryWindowMs),
+      },
+    };
+  }
+  if (selfHost && attempt.status === "submitted") {
+    const parsed = submissionSchema.safeParse(attempt.outputs?.[0]);
+    if (
+      !parsed.success ||
+      attempt.outputs?.length !== 1 ||
+      !attempt.deadline ||
+      attempt.number !== task.attemptCount ||
+      attempt.provider !== task.provider ||
+      attempt.model !== task.providerModel ||
+      parsed.data.requestId !== task.providerRequestId ||
+      Boolean(parsed.data.falEndpoint) !== (task.provider === "fal")
+    )
+      return "invalid";
+    return { recovery: { ...parsed.data, deadline: attempt.deadline } };
+  }
+  if (selfHost && task.providerRequestId && attempt.status === "prepared") return "invalid";
   if (
     attempt.status === "prepared" &&
     attempt.outputs === null &&
@@ -255,6 +391,7 @@ export async function prepareDelivery(
   task: ClaimedTaskExecutionPayload,
   tx: Pick<typeof db, "insert">,
 ) {
+  const recovering = isSelfHostMode() && task.providerRequestId;
   await tx
     .insert(generationAttempts)
     .values({
@@ -278,8 +415,10 @@ export async function prepareDelivery(
         // A gap means an older worker may already have dispatched this task
         // without updating the recovery row, even if no request ID survived.
         eq(generationAttempts.number, task.attemptCount - 1),
-        eq(generationAttempts.status, "prepared"),
-        isNull(generationAttempts.providerOutputs),
+        recovering
+          ? inArray(generationAttempts.status, ["submitting", "submitted", "succeeded"])
+          : eq(generationAttempts.status, "prepared"),
+        recovering ? undefined : isNull(generationAttempts.providerOutputs),
       ),
     });
 }
@@ -288,6 +427,7 @@ async function transition(
   task: ClaimedTaskExecutionPayload,
   next: { status: "prepared" | "submitting" } | { status: "succeeded"; output: object },
 ) {
+  const publishResult = isSelfHostMode() && next.status === "succeeded";
   try {
     return await db.transaction(async (tx) => {
       await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
@@ -299,14 +439,28 @@ async function transition(
             finishedAt: new Date(),
             providerOutputs: [next.output],
           }),
+          ...(publishResult && {
+            providerDeadlineAt: sql`GREATEST(${generationAttempts.providerDeadlineAt}, ${generationAttempts.createdAt} + interval '24 hours')`,
+          }),
         })
         .where(
           and(
             eq(generationAttempts.taskId, task.id),
             eq(generationAttempts.submissionKey, key(task.id)),
             eq(generationAttempts.number, task.attemptCount),
-            eq(generationAttempts.status, next.status === "submitting" ? "prepared" : "submitting"),
-            isNull(generationAttempts.providerOutputs),
+            publishResult
+              ? or(
+                  eq(generationAttempts.status, "submitted"),
+                  and(
+                    eq(generationAttempts.status, "submitting"),
+                    isNull(generationAttempts.providerOutputs),
+                  ),
+                )
+              : eq(
+                  generationAttempts.status,
+                  next.status === "submitting" ? "prepared" : "submitting",
+                ),
+            publishResult ? undefined : isNull(generationAttempts.providerOutputs),
             exists(
               tx
                 .select({ id: generationTasks.id })
@@ -332,8 +486,6 @@ async function transition(
   }
 }
 
-// Commit the dispatch intent before contacting the provider. A stale "submitting"
-// row without a receipt is ambiguous: the next owner must refund, never regenerate.
 // Only an explicit retryable provider error can reopen a claim for generation.
 export function beginProviderSubmission(task: ClaimedTaskExecutionPayload) {
   return transition(task, { status: "submitting" });

@@ -2,12 +2,15 @@ import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { wrapLanguageModel } from "ai";
 import { appLogger } from "../logger";
+import { isSelfHostMode } from "../self-host-mode";
 import {
   LLM_NOT_CONFIGURED_MESSAGE,
   type LlmByokCredentials,
+  LlmNotConfiguredError,
   type LlmProviderChoice,
   resolveLlmProvider,
 } from "./llm-provider";
+import { withLocalImages } from "./local-image-inline";
 import {
   type AgentImageResolver,
   buildRemoteImageRetryBody,
@@ -98,10 +101,15 @@ export function resolveAgentRuntimeSelection(input: {
 export function createMastraModel(
   _modelChoice: AgentV2Model,
   env: MastraModelEnv,
-  options: MastraModelOptions = {},
+  baseOptions: MastraModelOptions = {},
 ): MastraModelConfig {
+  let options = baseOptions;
+  if (isSelfHostMode() && options.resolveImageDataUrl) {
+    const fetchModel = withLocalImages(options.fetchModel ?? fetch, options.resolveImageDataUrl);
+    options = { ...options, fetchModel };
+  }
   const choice = resolveLlmProvider(env, options.byok);
-  if (!choice) throw new Error(`[Agent V2] ${LLM_NOT_CONFIGURED_MESSAGE}`);
+  if (!choice) throw new LlmNotConfiguredError(`[Agent V2] ${LLM_NOT_CONFIGURED_MESSAGE}`);
   if (choice.vendor === "anthropic") return createAnthropicCompatibleModel(choice, options);
   if (choice.vendor === "openai") return createOpenAICompatibleModel(choice, options);
   return createDeepSeekModel(choice, env, options);
@@ -123,13 +131,16 @@ function createAnthropicCompatibleModel(
     name: providerName,
     fetch: options.fetchModel,
   });
+  const model = provider.messages(modelName);
   return {
     identity: {
       provider: providerName,
       protocol: "anthropic-messages",
       model: modelName,
     },
-    model: provider.messages(modelName),
+    model: options.resolveImageDataUrl
+      ? wrapLanguageModel({ model, middleware: inlineImageErrorMiddleware })
+      : model,
   };
 }
 

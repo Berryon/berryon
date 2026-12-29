@@ -19,8 +19,10 @@ const unitTests = [
   "agent-model/anthropic-adapter-required-tool",
   "agent-model/anthropic-tools",
   "agent-model/factory",
+  "agent-model/local-image-inline",
   "agent-model/openai-responses-adapter",
   "agent-model/request",
+  "agent-model/self-host-model-failure",
   "allowed-origins",
   "apimart-image-adapter",
   "apimart-image-model-configs",
@@ -50,6 +52,7 @@ const unitTests = [
   "generation-task-pricing.angle",
   "generation-task-result-compat",
   "generation-video-validation",
+  "local-storage",
   "media-provider-coverage.property",
   "public-media-by-key",
   "generation-workflow-capabilities",
@@ -74,6 +77,7 @@ const unitTests = [
   "pricing/quote-video-seedance",
   "pricing-tariffs-loader",
   "pricing-version",
+  "provider-account-error",
   "provider-errors",
   "provider-retry",
   "r2-read",
@@ -88,6 +92,8 @@ const unitTests = [
 ].map((name) => `src/lib/${name}.test.ts`);
 
 unitTests.push(
+  "src/test/desktop-worker.test.ts",
+  "src/db/desktop-backup.test.ts",
   "src/routes/ai-images/angle.test.ts",
   "src/db/dev-preflight.test.ts",
   "src/lib/internal-media/video-storyboard.test.ts",

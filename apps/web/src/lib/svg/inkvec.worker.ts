@@ -5,6 +5,7 @@ import {
   INKVEC_ASSETS,
   INKVEC_VENDOR_BASE_URL,
   type InkvecRequest,
+  resolveInkvecAssetUrl,
 } from "./inkvec-options";
 import * as inkvec from "./vendor/inkvec_wasm.js";
 
@@ -34,7 +35,8 @@ interface Dependencies {
   };
 }
 
-const assetUrl = (name: AssetName) => `${INKVEC_VENDOR_BASE_URL}/${name}`;
+const assetUrl = (name: AssetName) =>
+  resolveInkvecAssetUrl(name, INKVEC_VENDOR_BASE_URL, globalThis.location?.origin);
 
 async function valid(bytes: ArrayBuffer, asset: Manifest[AssetName]) {
   if (bytes.byteLength !== asset.bytes) return false;

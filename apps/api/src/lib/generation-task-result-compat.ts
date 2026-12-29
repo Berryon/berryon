@@ -1,5 +1,5 @@
 import type { GenerationTaskResult } from "@repo/shared";
-import { mediaCdnUrl } from "./media-url";
+import { mediaCdnUrl, resolveStoredMediaUrl } from "./media-url";
 
 function isValidDimension(value: number | undefined): value is number {
   return Number.isInteger(value) && (value ?? 0) > 0;
@@ -11,15 +11,17 @@ export function normalizeGenerationTaskResults(
   if (!results) return null;
 
   return results.map(({ width, height, key, coverKey, ...result }) => {
-    // Keys are the durable storage form; resolve them at the API boundary so clients keep
-    // receiving absolute URLs even after a bucket or domain move.
-    const url = key ? mediaCdnUrl(key) : result.url;
-    let coverUrl = result.coverUrl;
+    const url = key ? mediaCdnUrl(key) : resolveStoredMediaUrl(result.url);
+    const compositionBaseUrl = result.compositionBaseUrl
+      ? resolveStoredMediaUrl(result.compositionBaseUrl)
+      : undefined;
+    let coverUrl = result.coverUrl ? resolveStoredMediaUrl(result.coverUrl) : undefined;
     if (coverKey) coverUrl = mediaCdnUrl(coverKey);
     else if (result.mediaType === "image") coverUrl = url;
     return {
       ...result,
       url,
+      ...(compositionBaseUrl ? { compositionBaseUrl } : {}),
       ...(coverUrl ? { coverUrl } : {}),
       ...(key ? { key } : {}),
       ...(coverKey ? { coverKey } : {}),

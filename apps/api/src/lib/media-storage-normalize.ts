@@ -1,5 +1,6 @@
 import { isMediaKey, mediaKeyFromUrl } from "@repo/shared";
-import { mediaCdnUrl } from "./media-url";
+import { mediaCdnUrl, resolveStoredMediaUrl } from "./media-url";
+import { isSelfHostMode } from "./self-host-mode";
 
 /**
  * Canvas and Flow documents are JSON snapshots written by the browser. They contain media in a
@@ -59,7 +60,8 @@ export function storeMediaKeys<T>(document: T): T {
 
 /** Convert durable media keys in known media fields back to absolute URLs for clients. */
 export function resolveMediaKeys<T>(document: T): T {
+  const desktop = process.env.DESKTOP_MODE === "true" && isSelfHostMode();
   return transform(document, null, (value) =>
-    isMediaKey(value) ? mediaCdnUrl(value) : value,
+    isMediaKey(value) ? mediaCdnUrl(value) : desktop ? resolveStoredMediaUrl(value) : value,
   ) as T;
 }

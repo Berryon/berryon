@@ -334,15 +334,20 @@ describe("Agent Chat Route", () => {
       expect(res.status).toBe(403);
     });
 
-    it("should return 503 when ANTHROPIC_API_KEY is not set", async () => {
+    it.each([
+      ["true", 422, "LLM_KEY_REQUIRED", "chat model API key"],
+      ["false", 503, "SERVICE_UNAVAILABLE", "not configured"],
+    ])("reports a missing chat key with self-host %s", async (selfHost, status, code, text) => {
+      vi.stubEnv("SELF_HOST_MODE", selfHost);
       env.ANTHROPIC_API_KEY = "";
 
       const app = createTestApp();
       const res = await postChat(app, validRequestBody);
 
-      expect(res.status).toBe(503);
-      const json = (await res.json()) as { error: { message: string } };
-      expect(json.error.message).toContain("not configured");
+      expect(res.status).toBe(status);
+      const json = (await res.json()) as { error: { code: string; message: string } };
+      expect(json.error.code).toBe(code);
+      expect(json.error.message).toContain(text);
     });
 
     it("should stream untagged provider text as message_delta events", async () => {

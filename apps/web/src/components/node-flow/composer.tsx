@@ -8,8 +8,10 @@ import {
 } from "@repo/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
 import { Button } from "@/components/ui/button";
 import { env } from "@/env";
+import { getApiKeyNeed } from "@/lib/api-keys";
 import { useCostLabel } from "@/lib/billing-display";
 import {
   FLOW_IMAGE_MODEL,
@@ -111,6 +113,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   const batchResultMode = useNodeFlowBatchResultMode();
   const ui = useNodeFlowUI();
   const lifecycle = getNodeFlowRunLifecycle(ui.document, node.id);
+  const keyNeed = getApiKeyNeed(lifecycle.errorCode);
   const run = getNodeFlowRun(ui.document, node.id);
   const active = isNodeFlowRunActive(run);
   const inputs = active && run ? run.inputs : getNodeFlowInputs(ui.document, node.id);
@@ -272,6 +275,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
               {lifecycle.error}
             </span>
           )}
+          {keyNeed ? <AddApiKeyButton need={keyNeed} className="h-7" /> : null}
         </div>
       </div>
     );
@@ -507,6 +511,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
           {lifecycle.error}
         </p>
       )}
+      {keyNeed ? <AddApiKeyButton need={keyNeed} className="mx-3 my-2 h-7 self-start" /> : null}
       {ui.pollingError && active && (
         <p role="alert" className="nf-composer-hint">
           {t("pollFailed")}

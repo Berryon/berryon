@@ -11,6 +11,7 @@ import {
 } from "@repo/shared";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
 import { openSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +24,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { env } from "@/env";
 import { ApiError } from "@/lib/api";
+import { getApiKeyNeed, showApiKeyToast } from "@/lib/api-keys";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import { getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
 import { collectUpstreamNodeImages, collectUpstreamNodeTexts } from "@/lib/node-flow-agent-plan";
@@ -173,6 +175,8 @@ export function NodeFlowTextAiPanel({
         failure.message = t("refreshPrice");
       }
       setError(failure);
+      if (selfHostMode && err instanceof ApiError && getApiKeyNeed(err.code))
+        showApiKeyToast("chat");
     } finally {
       setLoading(false);
     }
@@ -348,15 +352,19 @@ export function NodeFlowTextAiPanel({
           <span>{getAlertMessage(error, t, selfHostMode)}</span>
           {selfHostMode && error.openSettings && (
             <div>
-              <Button
-                type="button"
-                size="sm"
-                className="h-7 px-2.5 text-xs"
-                variant="outline"
-                onClick={() => openSettingsModal("byok")}
-              >
-                {t("textAi.openSettings")}
-              </Button>
+              {error.missingKey ? (
+                <AddApiKeyButton className="h-7" />
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  className="h-7 px-2.5 text-xs"
+                  variant="outline"
+                  onClick={() => openSettingsModal("byok")}
+                >
+                  {t("textAi.openSettings")}
+                </Button>
+              )}
             </div>
           )}
         </div>

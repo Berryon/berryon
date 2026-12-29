@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/common/berryon-loader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { env } from "@/env";
 import {
   useBindBrandKit,
   useBrandBrief,
@@ -31,6 +32,7 @@ import {
 } from "@/lib/brand-brief";
 import { withOccurrenceKeys } from "@/lib/list-keys";
 import { getCanvasRoute } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
 function toEditableBrief(brief: BrandBrief | null, projectId: string) {
   return brief ?? createDraftBrandBrief(projectId);
@@ -255,7 +257,11 @@ function BrandSetupContent({ projectId }: { projectId: string }) {
             <div className="rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center">
               <p className="text-sm font-medium">{t("brandSetup.library.emptyTitle")}</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                {t("brandSetup.library.emptyDescription")}
+                {t(
+                  env.VITE_DESKTOP_MODE
+                    ? "brandSetup.library.emptyFormDescription"
+                    : "brandSetup.library.emptyDescription",
+                )}
               </p>
               <Button className="mt-5" onClick={handleCreateNew}>
                 <PlusIcon className="mr-2 h-4 w-4" />
@@ -265,98 +271,105 @@ function BrandSetupContent({ projectId }: { projectId: string }) {
           )}
         </main>
       ) : (
-        <main className="mx-auto grid max-w-7xl gap-5 px-6 py-6 lg:grid-cols-[1fr_360px]">
+        <main
+          className={cn(
+            "mx-auto grid max-w-7xl gap-5 px-6 py-6",
+            !env.VITE_DESKTOP_MODE && "lg:grid-cols-[1fr_360px]",
+          )}
+        >
           <BrandBriefForm brief={brief} onChange={updateBrief} />
 
-          <aside className="rounded-lg border border-border bg-card p-4">
-            <div>
-              <div className="mb-2 flex items-center gap-2">
-                <UploadSimpleIcon className="h-4 w-4" />
-                <h2 className="text-sm font-semibold">{t("brandSetup.manual.title")}</h2>
-              </div>
-              <p className="text-sm leading-6 text-muted-foreground">
-                {t("brandSetup.manual.description")}
-              </p>
-              <Label className="mt-4 block text-xs font-medium text-muted-foreground">
-                {t("brandSetup.manual.upload")}
-              </Label>
-              <Input
-                className="mt-2 bg-background"
-                type="file"
-                accept="application/pdf,.pdf"
-                disabled={parseBrandManual.isPending}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (file) void handleManualUpload(file);
-                }}
-              />
-              {parseBrandManual.isPending ? (
-                <p className="mt-3 text-xs text-muted-foreground">
-                  {t("brandSetup.manual.parsing")}
-                </p>
-              ) : null}
-
-              {manualPreview ? (
-                <div className="mt-4 space-y-3 rounded-lg border border-border bg-background p-3">
-                  <p className="text-xs font-semibold">{t("brandSetup.manual.preview")}</p>
-                  <p className="text-sm font-medium">
-                    {manualPreview.brandKit.brandName || t("brandSetup.manual.noBrandName")}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {withOccurrenceKeys(
-                      [
-                        ...manualPreview.brandKit.primaryColors,
-                        ...manualPreview.brandKit.supportingColors,
-                      ],
-                      (color) => color.hex,
-                    ).map(({ item: color, key }) => (
-                      <span
-                        key={key}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs"
-                      >
-                        <span
-                          className="h-3 w-3 rounded-sm border border-border"
-                          style={{ backgroundColor: color.hex }}
-                        />
-                        {color.hex}
-                      </span>
-                    ))}
-                    {manualPreview.brandKit.primaryColors.length === 0 &&
-                    manualPreview.brandKit.supportingColors.length === 0 ? (
-                      <span className="text-xs text-muted-foreground">
-                        {t("brandSetup.manual.noColors")}
-                      </span>
-                    ) : null}
-                  </div>
-                  {manualPreview.brandKit.guidelineText ? (
-                    <p className="max-h-40 overflow-y-auto whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
-                      {manualPreview.brandKit.guidelineText}
-                    </p>
-                  ) : null}
-                  {manualPreview.warnings.length > 0 ? (
-                    <div className="text-xs text-muted-foreground">
-                      <p className="font-medium">{t("brandSetup.manual.warningTitle")}</p>
-                      {manualPreview.warnings.map((warning) => (
-                        <p key={warning}>{warning}</p>
-                      ))}
-                    </div>
-                  ) : null}
-                  <p className="text-xs text-muted-foreground">
-                    {t("brandSetup.manual.replaceNotice")}
-                  </p>
-                  <div className="flex gap-2">
-                    <Button size="sm" onClick={applyManualPreview}>
-                      {t("brandSetup.manual.apply")}
-                    </Button>
-                    <Button size="sm" variant="secondary" onClick={() => setManualPreview(null)}>
-                      {t("brandSetup.manual.discard")}
-                    </Button>
-                  </div>
+          {env.VITE_DESKTOP_MODE ? null : (
+            <aside className="rounded-lg border border-border bg-card p-4">
+              <div>
+                <div className="mb-2 flex items-center gap-2">
+                  <UploadSimpleIcon className="h-4 w-4" />
+                  <h2 className="text-sm font-semibold">{t("brandSetup.manual.title")}</h2>
                 </div>
-              ) : null}
-            </div>
-          </aside>
+                <p className="text-sm leading-6 text-muted-foreground">
+                  {t("brandSetup.manual.description")}
+                </p>
+                <Label className="mt-4 block text-xs font-medium text-muted-foreground">
+                  {t("brandSetup.manual.upload")}
+                </Label>
+                <Input
+                  className="mt-2 bg-background"
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  disabled={parseBrandManual.isPending}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (file) void handleManualUpload(file);
+                  }}
+                />
+                {parseBrandManual.isPending ? (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    {t("brandSetup.manual.parsing")}
+                  </p>
+                ) : null}
+
+                {manualPreview ? (
+                  <div className="mt-4 space-y-3 rounded-lg border border-border bg-background p-3">
+                    <p className="text-xs font-semibold">{t("brandSetup.manual.preview")}</p>
+                    <p className="text-sm font-medium">
+                      {manualPreview.brandKit.brandName || t("brandSetup.manual.noBrandName")}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {withOccurrenceKeys(
+                        [
+                          ...manualPreview.brandKit.primaryColors,
+                          ...manualPreview.brandKit.supportingColors,
+                        ],
+                        (color) => color.hex,
+                      ).map(({ item: color, key }) => (
+                        <span
+                          key={key}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs"
+                        >
+                          <span
+                            className="h-3 w-3 rounded-sm border border-border"
+                            style={{ backgroundColor: color.hex }}
+                          />
+                          {color.hex}
+                        </span>
+                      ))}
+                      {manualPreview.brandKit.primaryColors.length === 0 &&
+                      manualPreview.brandKit.supportingColors.length === 0 ? (
+                        <span className="text-xs text-muted-foreground">
+                          {t("brandSetup.manual.noColors")}
+                        </span>
+                      ) : null}
+                    </div>
+                    {manualPreview.brandKit.guidelineText ? (
+                      <p className="max-h-40 overflow-y-auto whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
+                        {manualPreview.brandKit.guidelineText}
+                      </p>
+                    ) : null}
+                    {manualPreview.warnings.length > 0 ? (
+                      <div className="text-xs text-muted-foreground">
+                        <p className="font-medium">{t("brandSetup.manual.warningTitle")}</p>
+                        {manualPreview.warnings.map((warning) => (
+                          <p key={warning}>{warning}</p>
+                        ))}
+                      </div>
+                    ) : null}
+                    <p className="text-xs text-muted-foreground">
+                      {t("brandSetup.manual.replaceNotice")}
+                    </p>
+                    <div className="flex gap-2">
+                      <Button size="sm" onClick={applyManualPreview}>
+                        {t("brandSetup.manual.apply")}
+                      </Button>
+                      <Button size="sm" variant="secondary" onClick={() => setManualPreview(null)}>
+                        {t("brandSetup.manual.discard")}
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </aside>
+          )}
         </main>
       )}
     </div>

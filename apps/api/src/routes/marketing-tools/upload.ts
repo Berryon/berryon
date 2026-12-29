@@ -7,6 +7,7 @@ import {
   marketingReferenceMediaUploadSchema,
   marketingToolUploadConfirmSchema,
   marketingToolUploadSchema,
+  mediaKeyFromUrl,
 } from "@repo/shared";
 import { Hono } from "hono";
 import { assertMediaResourceAccess } from "../../lib/media-resource-access";
@@ -15,6 +16,7 @@ import {
   createMediaUpload,
   MediaUploadError,
 } from "../../lib/media-upload-service";
+import { mediaCdnUrl } from "../../lib/media-url";
 import { getSessionOrMock } from "../../lib/mock-session";
 import {
   checkRateLimit,
@@ -24,6 +26,7 @@ import {
   PRESIGN_LIMIT_SECOND,
 } from "../../lib/rate-limit";
 import { err, errors, ok } from "../../lib/response";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 import { checkWorkspaceStorageQuota } from "../../lib/storage-service";
 import type { IR2Service } from "../../services/types";
 
@@ -52,9 +55,14 @@ export function getMarketingToolUploadKeyFromUrl(value: string, userId: string) 
 
   // Uploads keep their prefix check; the host check accepts every Berryon media alias so a
   // reference uploaded before a canonical-host switch still validates.
-  if (url.protocol !== "https:" || !isMediaCdnHost(url.hostname)) return null;
+  const ownHttpStorage =
+    isSelfHostMode() &&
+    url.protocol === "http:" &&
+    url.origin === new URL(mediaCdnUrl("object")).origin;
+  if (!ownHttpStorage && (url.protocol !== "https:" || !isMediaCdnHost(url.hostname))) return null;
 
-  const key = url.pathname.replace(/^\/+/, "");
+  const key = ownHttpStorage ? mediaKeyFromUrl(value) : url.pathname.replace(/^\/+/, "");
+  if (!key) return null;
   const prefix = `users/${userId}/${MARKETING_TOOL_UPLOAD_PREFIX}/`;
   return key.startsWith(prefix) ? key : null;
 }

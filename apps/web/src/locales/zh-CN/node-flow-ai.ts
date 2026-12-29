@@ -30,7 +30,7 @@ export const nodeFlowAi = {
     generate: "生成",
     generating: "生成中…",
     failed: "文本生成失败，请重试。",
-    missingKeyCallout: "未配置大模型密钥。请前往「设置 -> BYOK API 密钥」添加后重试。",
+    missingKeyCallout: "请添加你自己的对话模型密钥，才能在这里写文本。",
     authFailedCallout: "当前配置的 API 密钥未通过校验，请前往「设置 -> BYOK API 密钥」检查后重试。",
     openSettings: "前往设置",
     shotsHeader: "已生成 {{count}} 个分镜",
@@ -123,7 +123,6 @@ export const nodeFlowAi = {
     stop: "停止",
     hint: "助手生成前会先询问。模型供应商可能按请求收费。",
     failed: "流程助手没有响应，请重试。",
-    missingKeyCallout: "未配置大模型密钥。请前往「设置 -> BYOK API 密钥」添加后重试。",
-    openSettings: "前往设置",
+    missingKeyCallout: "流程助手需要使用你自己的对话模型密钥。",
   },
 };

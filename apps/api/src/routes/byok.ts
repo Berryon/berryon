@@ -1,10 +1,9 @@
-import { zValidator } from "@hono/zod-validator";
 import {
   type ByokProviderId,
   type ByokSettingsResponse,
   byokProviderIdSchema,
+  createUpdateByokSettingsSchema,
   type UpdateByokSettingsInput,
-  updateByokSettingsSchema,
   validateSafeByokUrl,
 } from "@repo/shared";
 import { Hono } from "hono";
@@ -13,6 +12,7 @@ import {
   getByokSettingsForUser,
   updateByokSettingsForUser,
 } from "../lib/byok-store";
+import { isLocalByokUrlsAllowed } from "../lib/desktop-security";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 import { isSelfHostMode } from "../lib/self-host-mode";
@@ -51,14 +51,31 @@ export function createByokRoute(options: ByokRouteOptions = {}) {
       const settings = await store.getSettings(session.user.id);
       return ok(c, settings);
     })
-    .put("/", zValidator("json", updateByokSettingsSchema), async (c) => {
+    .put("/", async (c) => {
       const session = await getSession(c);
       if (!session) return errors.unauthorized(c);
       if (!checkSelfHostMode()) {
         return errors.forbidden(c, "BYOK API keys are only available in self-host mode");
       }
 
-      const body = c.req.valid("json");
+      const allowLocalByok = isLocalByokUrlsAllowed();
+
+      let rawBody: unknown;
+      try {
+        rawBody = await c.req.json();
+      } catch {
+        return errors.badRequest(c, "Invalid JSON payload");
+      }
+
+      const parsed = createUpdateByokSettingsSchema({
+        allowHttp: allowLocalByok,
+        allowLoopback: allowLocalByok,
+      }).safeParse(rawBody);
+      if (!parsed.success) {
+        return errors.badRequest(c, parsed.error.issues[0]?.message ?? "Invalid BYOK settings");
+      }
+
+      const body = parsed.data;
       const baseUrls = [
         body.apimartBaseUrl,
         body.anthropicBaseUrl,
@@ -67,7 +84,10 @@ export function createByokRoute(options: ByokRouteOptions = {}) {
       ].filter((value): value is string => Boolean(value));
 
       for (const rawUrl of baseUrls) {
-        const check = validateSafeByokUrl(rawUrl, { allowHttp: false });
+        const check = validateSafeByokUrl(rawUrl, {
+          allowHttp: allowLocalByok,
+          allowLoopback: allowLocalByok,
+        });
         if (!check.valid) {
           return errors.badRequest(c, check.reason);
         }

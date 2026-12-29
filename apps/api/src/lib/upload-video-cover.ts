@@ -1,12 +1,16 @@
+import { MAX_VIDEO_UPLOAD_SIZE } from "@repo/shared";
 import { isImageCdnHost } from "@repo/shared/media-location";
 import sharp from "sharp";
 import type { IR2Service } from "../services/types";
+import { renderVideoCoverFrame } from "./internal-media/video-cover";
+import { isLocalStorageDriver } from "./local-storage";
 import {
   VIDEO_COVER_QUALITY,
   VIDEO_COVER_WIDTH,
   videoCoverTarget,
   videoCoverTimestamp,
 } from "./media-cover";
+import { readR2Bytes } from "./r2";
 
 const FRAME_TIMEOUT_MS = 12_000;
 const MAX_FRAME_BYTES = 8 * 1024 * 1024;
@@ -48,7 +52,27 @@ export async function generateUploadVideoCover(input: {
   const target = videoCoverTarget(input.videoUrl);
   if (target?.bucket !== "berryon-images") return null;
   const frameUrl = buildUploadFrameUrl(input.videoUrl, input.durationSeconds);
-  if (!frameUrl) return null;
+  if (!frameUrl) {
+    if (!isLocalStorageDriver()) return null;
+    try {
+      const bytes = await readR2Bytes(input.key, MAX_VIDEO_UPLOAD_SIZE);
+      const rendered = await renderVideoCoverFrame(
+        bytes,
+        input.durationSeconds ?? undefined,
+        FRAME_TIMEOUT_MS,
+      );
+      if (!rendered) return null;
+      const uploaded = await input.r2.upload({
+        key: target.coverKey,
+        data: rendered.data,
+        contentType: rendered.mimeType,
+        cacheControl: "public, max-age=1728000",
+      });
+      return { coverKey: target.coverKey, coverUrl: uploaded.url };
+    } catch {
+      return null;
+    }
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FRAME_TIMEOUT_MS);

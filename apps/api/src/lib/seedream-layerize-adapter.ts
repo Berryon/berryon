@@ -15,7 +15,7 @@ import {
   readTimedResponseJson,
 } from "./apimart-provider-http";
 import { prepareImage } from "./image-processing";
-import { getActiveApimartCredentials } from "./media-byok-context";
+import { getActiveApimartCredentials, getActiveMediaByok } from "./media-byok-context";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
 import { uploadToR2 } from "./r2";
 import { isSelfHostLocalMediaUrl, resolveUpstreamImageUrl } from "./resolve-upstream-media-url";
@@ -203,7 +203,11 @@ async function requestJson(
       }
       return json;
     },
-    { label: `APIMart ${init.method} ${new URL(url).pathname}` },
+    {
+      label: `APIMart ${init.method} ${new URL(url).pathname}`,
+      maxRetries:
+        init.method === "GET" && getActiveMediaByok()?.taskProvider === "apimart" ? 0 : undefined,
+    },
   );
 }
 
@@ -284,9 +288,18 @@ export async function runSeedreamLayerize(params: {
     deadlineMs,
   );
   const taskId = submittedTaskId(submitted);
-  params.onProviderRequestId?.(taskId);
+  await params.onProviderRequestId?.(taskId);
 
-  const task = await pollTask(baseUrl, credentials.apiKey, taskId, deadlineMs);
+  return downloadSeedreamLayers(baseUrl, credentials.apiKey, taskId, deadlineMs);
+}
+
+export async function downloadSeedreamLayers(
+  baseUrl: string,
+  apiKey: string,
+  taskId: string,
+  deadlineMs: number,
+): Promise<SeedreamLayerizeResult> {
+  const task = await pollTask(baseUrl, apiKey, taskId, deadlineMs);
   const result = isRecord(task.result) ? (task.result as ApimartLayerizeOutput) : {};
   const layers = normalizeSeedreamLayerizeOutput(result);
   if (layers.length === 0) {

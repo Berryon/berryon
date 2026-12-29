@@ -15,6 +15,7 @@ import { env } from "../../env";
 import { AgentChatRateLimitError, agentChatRateLimit } from "../../lib/agent-chat-rate-limit";
 import { resolveAgentImageDataUrl } from "../../lib/agent-image-resolver";
 import { buildAgentModelSessionRequest } from "../../lib/agent-model/request";
+import { selfHostModelFailure } from "../../lib/agent-model/self-host-model-failure";
 import type { AgentTextMessage } from "../../lib/agent-model/types";
 import { isAgentRunBalanceBlocked, settleAgentRunChargeSafely } from "../../lib/agent-run-billing";
 import { getByokOverridesForUser } from "../../lib/byok-store";
@@ -25,6 +26,7 @@ import {
   refreshPricingTariffsIfStale,
 } from "../../lib/pricing-tariffs-loader";
 import { err, errors, ok } from "../../lib/response";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { finalizeAgentRun, startAgentRun } from "./agent-run-persistence";
 import { FlowGraphSession } from "./flow-graph-session";
@@ -155,6 +157,7 @@ export function createFlowChatRoute({
       });
     } catch (modelError) {
       flowChatLogger.warn({ err: modelError }, "Flow Agent model is not configured");
+      if (isSelfHostMode()) return selfHostModelFailure(c, modelError);
       return errors.serviceUnavailable(
         c,
         "Agent LLM is not configured: set OPENAI_API_KEY, DEEPSEEK_API_KEY, or ANTHROPIC_API_KEY",

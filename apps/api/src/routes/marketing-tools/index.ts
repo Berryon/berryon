@@ -33,6 +33,7 @@ import {
 } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 import { defaultMarketingRatio } from "./style-generation";
 import "../../services/types";
 import { checkAIRateLimit, generationApprovalSchema } from "../ai-images/helpers";
@@ -382,7 +383,7 @@ const marketingToolsRoute = new Hono()
     }
 
     const aiService = c.var.aiService;
-    if (!aiService.isConfigured()) {
+    if (!isSelfHostMode() && !aiService.isConfigured()) {
       return errors.serviceUnavailable(c, "AI image generation is not configured");
     }
 
@@ -450,7 +451,7 @@ const marketingToolsRoute = new Hono()
     }
 
     const aiService = c.var.aiService;
-    if (!aiService.isConfigured()) {
+    if (!isSelfHostMode() && !aiService.isConfigured()) {
       return errors.serviceUnavailable(c, "AI image upscale is not configured");
     }
 
@@ -511,7 +512,7 @@ const marketingToolsRoute = new Hono()
       }
 
       const aiService = c.var.aiService;
-      if (!aiService.isConfigured()) {
+      if (!isSelfHostMode() && !aiService.isConfigured()) {
         return errors.serviceUnavailable(c, "AI background removal is not configured");
       }
 

@@ -94,3 +94,12 @@ it.each(["image", "video"])("keeps polling the accepted %s without resubmitting"
   expect(posts()).toHaveLength(1);
   expect(transport.mock.calls.length).toBeGreaterThan(2);
 });
+
+it("does not record self-host recovery metadata on hosted fal submissions", async () => {
+  vi.stubEnv("SELF_HOST_MODE", "false");
+  transport.mockResolvedValueOnce(submitted());
+  const onFalAccepted = vi.fn();
+  await runWithUserMediaByok({ falApiKey: "personal", onFalAccepted }, submit);
+  expect(onFalAccepted).not.toHaveBeenCalled();
+  expect(posts()).toHaveLength(1);
+});

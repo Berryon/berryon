@@ -5,6 +5,7 @@ import type {
   FlowTextGenerateResponse,
 } from "@repo/shared";
 import { ApiError, quietApi } from "@/lib/api";
+import { getApiKeyNeed } from "@/lib/api-keys";
 
 export interface FlowAiErrorState {
   kind: "missing-key" | "auth-failed" | "error";
@@ -22,12 +23,17 @@ export function classifyFlowAiError(error: unknown, fallbackMessage: string): Fl
   const message = error instanceof Error && error.message ? error.message : fallbackMessage;
   const isApiError = error instanceof ApiError;
   const isInvalidUrl = isApiError && error.code === "INVALID_BASE_URL";
+  const needsChatKey = isApiError && getApiKeyNeed(error.code) === "chat";
   const isAuthFailed =
-    isApiError && (error.code === "BYOK_AUTH_FAILED" || (error.status === 422 && !isInvalidUrl));
+    isApiError &&
+    !needsChatKey &&
+    (error.code === "BYOK_AUTH_FAILED" || (error.status === 422 && !isInvalidUrl));
   const isMissingKey =
     !isAuthFailed &&
     !isInvalidUrl &&
-    ((isApiError && error.status === 503) || message.includes("No LLM provider key is configured"));
+    (needsChatKey ||
+      (isApiError && error.status === 503) ||
+      message.includes("No LLM provider key is configured"));
 
   let kind: FlowAiErrorState["kind"] = "error";
   if (isAuthFailed) kind = "auth-failed";

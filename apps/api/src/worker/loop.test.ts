@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { runWorkerLoop } from "./loop";
+import { DesktopWorkerControl, runWorkerLoop } from "./loop";
 
 it.each(["55P03", "40P01", "40001"])(
   "backs off after a rolled back claim (%s) and resumes polling",
@@ -42,4 +42,37 @@ it("surfaces non-transient claim errors", async () => {
       staleAfterMs: 60000,
     }),
   ).rejects.toThrow("bad query");
+});
+
+it("keeps desktop work in the same loop across claim failures", async () => {
+  const stop = new AbortController();
+  const desktop = new DesktopWorkerControl();
+  const executeTask = vi.fn(
+    async () =>
+      new Promise<void>((resolve) => stop.signal.addEventListener("abort", () => resolve())),
+  );
+  const claim = vi
+    .fn()
+    .mockResolvedValueOnce({ id: "active" })
+    .mockRejectedValueOnce(new Error("bad query"))
+    .mockImplementationOnce(async () => {
+      expect(desktop.active.has("active")).toBe(true);
+      stop.abort();
+      return null;
+    });
+  const sleep = vi.fn(async () => {});
+  await runWorkerLoop({
+    desktop,
+    repository: { claimNextQueuedTask: claim },
+    executeTask,
+    concurrency: 2,
+    pollIntervalMs: 50,
+    staleAfterMs: 60000,
+    signal: stop.signal,
+    sleep,
+    logger: { error: vi.fn() },
+  });
+  expect(executeTask).toHaveBeenCalledOnce();
+  expect(claim).toHaveBeenCalledTimes(3);
+  expect(sleep.mock.calls).toEqual([[1000, expect.any(AbortSignal)]]);
 });

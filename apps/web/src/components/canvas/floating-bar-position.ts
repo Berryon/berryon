@@ -18,3 +18,25 @@ export function getViewportBoundedFloatingBarCenterX(
   if (maxCenter < minCenter) return viewportWidth / 2;
   return Math.min(maxCenter, Math.max(minCenter, preferredCenterX));
 }
+
+export function getFloatingBarPlacement(
+  preferredCenterX: number,
+  viewportWidth: number | undefined,
+  covered: { left: number; right: number },
+) {
+  const visible = (viewportWidth ?? 0) - covered.left - covered.right;
+  const room = visible - FLOATING_BAR_VIEWPORT_PADDING * 2;
+  if ((!covered.left && !covered.right) || room <= 0) {
+    return {
+      left: getViewportBoundedFloatingBarCenterX(preferredCenterX, viewportWidth),
+      minWidth: "min(480px, calc(100vw - 48px))",
+      width: "min(620px, calc(100vw - 48px))",
+    };
+  }
+  return {
+    left:
+      covered.left + getViewportBoundedFloatingBarCenterX(preferredCenterX - covered.left, visible),
+    minWidth: `min(480px, ${room}px)`,
+    width: `min(620px, ${room}px)`,
+  };
+}

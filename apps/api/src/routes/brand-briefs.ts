@@ -28,6 +28,7 @@ import {
   writeBrandBrief,
 } from "../lib/brand-brief-store";
 import { MAX_BRAND_MANUAL_BYTES, parseBrandManualBytes } from "../lib/brand-kit-pdf-parser";
+import { getByokOverridesForUser } from "../lib/byok-store";
 import { getSessionOrMock } from "../lib/mock-session";
 import { checkRateLimit } from "../lib/rate-limit";
 import { err, errors, ok } from "../lib/response";
@@ -211,6 +212,7 @@ const brandBriefsRoute = new Hono()
               console.error("[Brand Kit] Could not charge the extraction", chargeError);
             }
           },
+          await getByokOverridesForUser(session.user.id),
         );
         return ok(c, result);
       } catch (parseError) {

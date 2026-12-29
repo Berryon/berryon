@@ -10,6 +10,7 @@ import sharp, { type Metadata } from "sharp";
 import { db } from "../db";
 import { aiImages, mediaUploads, user, userStorageUsage } from "../db/schema";
 import type { IR2Service } from "../services/types";
+import { isDesktopMode } from "./desktop-security";
 import { incrementCanvasUpload } from "./storage-service";
 
 export class MediaUploadError extends Error {
@@ -204,8 +205,9 @@ export async function confirmMediaUpload(
       .from(userStorageUsage)
       .where(eq(userStorageUsage.userId, input.userId));
     if (
+      !isDesktopMode() &&
       (usage?.totalBytes ?? 0) + (usage?.canvasUploadBytes ?? 0) + fileSize >
-      BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes
+        BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes
     ) {
       throw new MediaUploadError("Workspace storage limit reached", 402);
     }

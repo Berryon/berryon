@@ -3,11 +3,15 @@ import { imageToPromptAnalysisSchema, imageToPromptRequestSchema } from "@repo/s
 import { generateText } from "ai";
 import { Hono } from "hono";
 import { env } from "../../env";
+import { resolveAgentImageDataUrl } from "../../lib/agent-image-resolver";
+import { LlmNotConfiguredError } from "../../lib/agent-model/llm-provider";
+import { selfHostModelFailure } from "../../lib/agent-model/self-host-model-failure";
 import {
   getBalanceMicroUsd,
   isInsufficientBalanceError,
   spendBalanceDirect,
 } from "../../lib/balance-service";
+import { getByokOverridesForUser } from "../../lib/byok-store";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import { isSelfHostMode } from "../../lib/self-host-mode";
@@ -72,9 +76,16 @@ const imageToPromptRoute = new Hono().post(
       return err(c, 402, "Insufficient balance to analyze image", "INSUFFICIENT_BALANCE");
     }
 
+    const byok = await getByokOverridesForUser(session.user.id);
     let text: string;
     try {
-      const { model } = createMastraModel("deepseek-v4-flash-vision", env);
+      const { model } = createMastraModel("deepseek-v4-flash-vision", env, {
+        byok,
+        ...(isSelfHostMode() && {
+          resolveImageDataUrl: (url: string, signal?: AbortSignal) =>
+            resolveAgentImageDataUrl(session.user.id, url, signal),
+        }),
+      });
       ({ text } = await generateText({
         model,
         maxRetries: 0,
@@ -91,7 +102,9 @@ const imageToPromptRoute = new Hono().post(
           },
         ],
       }));
-    } catch {
+    } catch (error) {
+      if (error instanceof LlmNotConfiguredError || byok?.blockedProviders)
+        return selfHostModelFailure(c, error);
       return err(c, 502, "Image analysis provider failed", "AI_PROVIDER_ERROR");
     }
 

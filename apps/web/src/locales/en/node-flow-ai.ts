@@ -30,8 +30,7 @@ export const nodeFlowAi = {
     generate: "Generate",
     generating: "Writing…",
     failed: "Text generation failed. Please retry.",
-    missingKeyCallout:
-      "No LLM provider key is configured. Add a provider key in Settings -> BYOK API Keys.",
+    missingKeyCallout: "Add your own chat model key to write text here.",
     authFailedCallout:
       "The configured LLM API key was rejected. Check your key in Settings -> BYOK API Keys.",
     openSettings: "Open Settings",
@@ -127,8 +126,6 @@ export const nodeFlowAi = {
     stop: "Stop",
     hint: "The agent asks before generating. Your provider may charge for each request.",
     failed: "The Flow Agent could not respond. Please try again.",
-    missingKeyCallout:
-      "No LLM provider key is configured. Add a provider key in Settings -> BYOK API Keys.",
-    openSettings: "Open Settings",
+    missingKeyCallout: "The Flow Agent needs your own chat model key.",
   },
 };

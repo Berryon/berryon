@@ -147,7 +147,19 @@ export async function generateFalImages(
   });
   notifyProviderRequestId(params.onProviderRequestId, result.requestId);
 
-  if (params.editableSvg) {
+  return downloadFalImages(result, modelId, dimensions, params.editableSvg, startTime);
+}
+
+export type FalResult = { data: unknown; requestId: string };
+
+export async function downloadFalImages(
+  result: FalResult,
+  modelId: string,
+  dimensions: { width: number; height: number } | undefined,
+  editableSvg: boolean | undefined,
+  startTime: number,
+): Promise<GenerateMultipleImagesResult> {
+  if (editableSvg) {
     const svg = (result.data as { svg?: { url?: string } })?.svg;
     if (!svg?.url || !/^https?:\/\/[^\s]+$/i.test(svg.url))
       throw new Error("Missing fal SVG artwork URL");
@@ -164,10 +176,14 @@ export async function generateFalImages(
   const images: GenerateImageResult[] = [];
   for (const img of parseFalOrdinaryImageResult(result.data)) {
     const buffer = await downloadFalMedia(img.sourceUrl, `image:${modelId}:${img.index}`);
+    const size =
+      img.width && img.height
+        ? { width: img.width, height: img.height }
+        : (dimensions ?? (await sharp(buffer).metadata()));
     images.push({
       imageData: buffer,
-      width: img.width ?? dimensions.width,
-      height: img.height ?? dimensions.height,
+      width: img.width ?? size.width,
+      height: img.height ?? size.height,
       mimeType: img.contentType ?? "image/png",
       durationMs: Date.now() - startTime,
     });
@@ -192,12 +208,21 @@ export async function angleFalImage(params: AngleImageParams): Promise<GenerateI
     onEnqueue: params.onProviderRequestId,
   });
   notifyProviderRequestId(params.onProviderRequestId, result.requestId);
+  return downloadFalAngle(result, input.image_size, start);
+}
+
+export async function downloadFalAngle(
+  result: FalResult,
+  size: AngleImageParams["outputSize"],
+  start: number,
+): Promise<GenerateImageResult> {
   const [image] = parseFalOrdinaryImageResult(result.data);
   const imageData = await downloadFalMedia(image.sourceUrl, "image:angle");
+  const fallback = size ?? (await sharp(imageData).metadata());
   return {
     imageData,
-    width: image.width ?? input.image_size.width,
-    height: image.height ?? input.image_size.height,
+    width: image.width ?? fallback.width,
+    height: image.height ?? fallback.height,
     mimeType: image.contentType ?? "image/png",
     durationMs: Date.now() - start,
   };
@@ -230,7 +255,13 @@ export async function removeFalBackground(
     onEnqueue: params.onProviderRequestId,
   });
   notifyProviderRequestId(params.onProviderRequestId, result.requestId);
+  return downloadFalBackground(result, startTime);
+}
 
+export async function downloadFalBackground(
+  result: FalResult,
+  startTime: number,
+): Promise<RemoveBackgroundResult> {
   const data = result.data as {
     image?: { url: string; width?: number; height?: number; content_type?: string };
   };
@@ -278,7 +309,13 @@ export async function vectorizeFalImage(
     onEnqueue: params.onProviderRequestId,
   });
   notifyProviderRequestId(params.onProviderRequestId, result.requestId);
+  return downloadFalVector(result, startTime);
+}
 
+export async function downloadFalVector(
+  result: FalResult,
+  startTime: number,
+): Promise<VectorizeImageResult> {
   const data = result.data as {
     image?: { url: string; content_type?: string };
   };
@@ -336,7 +373,13 @@ export async function upscaleFalImage(params: UpscaleImageParams): Promise<Upsca
     onEnqueue: params.onProviderRequestId,
   });
   notifyProviderRequestId(params.onProviderRequestId, result.requestId);
+  return downloadFalUpscale(result, startTime);
+}
 
+export async function downloadFalUpscale(
+  result: FalResult,
+  startTime: number,
+): Promise<UpscaleImageResult> {
   const data = result.data as {
     image?: { url: string; width?: number; height?: number; content_type?: string };
   };

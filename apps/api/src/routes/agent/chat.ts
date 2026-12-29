@@ -29,6 +29,7 @@ import { AgentChatRateLimitError, agentChatRateLimit } from "../../lib/agent-cha
 import { resolveAgentImageDataUrl } from "../../lib/agent-image-resolver";
 import { designEvalModelFetch } from "../../lib/agent-model/design-eval-limits";
 import { createAgentModelAdapter } from "../../lib/agent-model/factory";
+import { selfHostModelFailure } from "../../lib/agent-model/self-host-model-failure";
 import type { AgentModelAdapter } from "../../lib/agent-model/types";
 import { AgentRunUsageMeter } from "../../lib/agent-model/usage-meter";
 import { isAgentRunBalanceBlocked, settleAgentRunChargeSafely } from "../../lib/agent-run-billing";
@@ -46,6 +47,7 @@ import {
   refreshPricingTariffsIfStale,
 } from "../../lib/pricing-tariffs-loader";
 import { err, errors, ok } from "../../lib/response";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { storeAgentRequestSnapshot } from "./agent-log-store";
 import { writeSessionLog } from "./agent-logger";
@@ -445,6 +447,7 @@ chatRoute.post("/", async (c) => {
       });
     } catch (error) {
       chatLogger.warn({ err: error }, "Agent V2 model is not configured");
+      if (isSelfHostMode()) return selfHostModelFailure(c, error);
       return errors.serviceUnavailable(
         c,
         "Agent LLM is not configured: set OPENAI_API_KEY, DEEPSEEK_API_KEY, or ANTHROPIC_API_KEY",
@@ -455,6 +458,7 @@ chatRoute.post("/", async (c) => {
       adapter = createAgentModelAdapter(env, byok);
     } catch (error) {
       chatLogger.warn({ err: error }, "agent model is not configured");
+      if (isSelfHostMode()) return selfHostModelFailure(c, error);
       return errors.serviceUnavailable(c, "AI agent is not configured");
     }
   }

@@ -590,6 +590,14 @@ export const nodeFlow = {
     contentBlocked: "This request cannot be processed under safety guidelines.",
     deliveryTimeout:
       "Generation timed out waiting for the result. Any reserved amount was refunded.",
+    resultUnknown:
+      "Berryon could not retrieve this result. Your provider may still have charged for it, so check your provider history before retrying.",
+    storageFailed:
+      "The result could not be saved to disk. Free up space or check folder permissions, then check your provider history before retrying.",
+    keyRejected: "The provider rejected your API key. Check it in Settings, then try again.",
+    providerBalance: "Your provider account is out of credit. Top it up, then try again.",
+    keyUnavailable:
+      "The API key used for this generation is missing or has changed. Check your API keys in Settings, and your provider history before retrying.",
     timeout: "The request timed out. Please try again later.",
     cancelled: "The generation task was cancelled.",
     rateLimited: "Too many requests at once. Please try again in a moment.",
@@ -598,6 +606,7 @@ export const nodeFlow = {
       "This model can't process part of the request. Adjust the prompt or settings and try again.",
     insufficientBalance: "Not enough balance to start this generation.",
     activeLimit: "You have reached your active generation task limit.",
+    keyRequired: "Add your own API key to run this node.",
     failed: "Generation failed. Please try again later.",
   },
   assets: {

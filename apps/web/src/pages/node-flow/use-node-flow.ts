@@ -15,6 +15,7 @@ import { useConfirm } from "@/components/common/dialogs";
 import type { WorkbenchTitleSaveOutcome } from "@/components/node-flow/workbench-title-draft";
 import { useUpdateProject } from "@/hooks/use-projects";
 import { ApiError, quietApi } from "@/lib/api";
+import { getApiKeyNeed } from "@/lib/api-keys";
 import { useSession } from "@/lib/auth-client";
 import { useCostLabel } from "@/lib/billing-display";
 import { createCanvasSaveQueue, saveBeforeCanvasDeparture } from "@/lib/canvas-save-queue";
@@ -903,7 +904,11 @@ export function useNodeFlow(
           ![408, 409].includes(error.status);
         const message = error instanceof Error ? error.message.slice(0, 4000) : t("runFailed");
         if (attempt && getNodeFlowRun(current.current, nodeId)?.id === attempt.id) {
-          setRun(failNodeFlowSubmission(attempt, rejected, previousStatus === "unknown", message));
+          const failed =
+            error instanceof ApiError && getApiKeyNeed(error.code)
+              ? { ...attempt, errorCode: error.code }
+              : attempt;
+          setRun(failNodeFlowSubmission(failed, rejected, previousStatus === "unknown", message));
           return { status: "failed", runId: attempt.id, error: message };
         }
         toast.error(message);

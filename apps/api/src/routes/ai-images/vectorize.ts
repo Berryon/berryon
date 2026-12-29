@@ -12,6 +12,7 @@ import {
 } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 import "../../services/types";
 import { checkAIRateLimit, generationApprovalSchema, getGenerationIdempotencyKey } from "./helpers";
 
@@ -25,7 +26,7 @@ const vectorizeRoute = new Hono().post("/", zValidator("json", requestSchema), a
 
   const aiService = c.var.aiService;
 
-  if (!aiService.isConfigured()) {
+  if (!isSelfHostMode() && !aiService.isConfigured()) {
     return errors.serviceUnavailable(c, "AI vectorization is not configured");
   }
 

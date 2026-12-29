@@ -11,7 +11,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { Hono } from "hono";
 import { getDb } from "../../db";
 import { assetFolders, assets, user } from "../../db/schema";
-import { mediaCdnUrl } from "../../lib/media-url";
+import { mediaCdnUrl, resolveStoredMediaUrl } from "../../lib/media-url";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import {
@@ -170,7 +170,13 @@ export const crudRoute = new Hono()
         .where(and(eq(assets.id, assetId), assetScopeWhere(scope)))
         .returning();
       if (!updated) return errors.notFound(c, "Asset not found");
-      return ok(c, updated);
+      return ok(c, {
+        ...updated,
+        r2Url: updated.r2Url ? resolveStoredMediaUrl(updated.r2Url) : updated.r2Url,
+        thumbnailR2Url: updated.thumbnailR2Url
+          ? resolveStoredMediaUrl(updated.thumbnailR2Url)
+          : updated.thumbnailR2Url,
+      });
     });
   })
 

@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { db } from "../db";
 import { generationAttempts, generationTasks } from "../db/schema";
 import { cancelGenerationTasks } from "../lib/generation-task-cancellation";
 import { GenerationTaskRepository } from "../lib/generation-task-repository";
+import { runWithUserMediaByok } from "../lib/media-byok-context";
+import { createProviderRequestIdRecorder } from "../lib/provider-request-id-recorder";
 import { createTestProject, createTestUser } from "../test/setup";
 import {
   beginProviderSubmission,
@@ -12,6 +14,7 @@ import {
   loadDelivery,
   MAX_CHECKPOINT_BYTES,
   saveDelivery,
+  saveUploadedDelivery,
 } from "./delivery-checkpoint";
 
 async function setup() {
@@ -58,6 +61,39 @@ it("fences the checkpoint and preserves ordered image bytes only while active", 
   await clearTerminalDeliveries();
   expect(await db.select().from(generationAttempts)).toHaveLength(0);
 });
+
+it.each([true, false])(
+  "gives a result saved for an older request its full day only in self-host mode (%s)",
+  async (selfHost) => {
+    vi.stubEnv("SELF_HOST_MODE", String(selfHost));
+    try {
+      const task = await setup();
+      const [before] = await db.select().from(generationAttempts);
+      const image = {
+        imageData: Buffer.from([1]),
+        width: 1,
+        height: 1,
+        mimeType: "image/png",
+        durationMs: 1,
+      };
+      expect(
+        await saveDelivery(task, {
+          providerRequestId: randomUUID(),
+          durationMs: 1,
+          images: [image],
+        }),
+      ).toBe(true);
+      const [after] = await db.select().from(generationAttempts);
+      expect(after.providerDeadlineAt?.getTime()).toBe(
+        selfHost
+          ? before.createdAt.getTime() + 24 * 60 * 60_000
+          : before.providerDeadlineAt?.getTime(),
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+);
 
 it("keeps oversized results out of PostgreSQL", async () => {
   const task = await setup();
@@ -132,3 +168,116 @@ it("clears a queued legacy task's checkpoint immediately on cancellation", async
   ]);
   expect(await db.select().from(generationAttempts)).toHaveLength(0);
 });
+
+it.each(["false", "true"])(
+  "keeps Docker leases and gates request recovery with SELF_HOST_MODE=%s",
+  async (mode) => {
+    vi.stubEnv("SELF_HOST_MODE", mode);
+    try {
+      const first = await setup();
+      const requestId = randomUUID();
+      await runWithUserMediaByok({ apimartApiKey: "personal" }, async () => {
+        const recorder = createProviderRequestIdRecorder(first);
+        recorder.record(requestId);
+        await recorder.flush();
+      });
+      const repo = new GenerationTaskRepository();
+      expect(await repo.claimNextQueuedTask({ staleAfterMs: 300000 })).toBeNull();
+      const next = await repo.claimNextQueuedTask({
+        staleAfterMs: 300000,
+        now: new Date(Date.now() + 301000),
+      });
+      expect(next?.providerRequestId).toBe(requestId);
+      const result = await loadDelivery(next!);
+      if (mode === "false") {
+        expect(result).toBe("invalid");
+        expect(await db.select().from(generationAttempts)).toMatchObject([
+          { status: "submitting", number: 1, providerOutputs: null },
+        ]);
+        return;
+      }
+      expect(result).toMatchObject({ recovery: { requestId } });
+      expect(
+        await loadDelivery({
+          ...next!,
+          requestPayload: { ...next!.requestPayload, prompt: "changed" },
+        }),
+      ).toBe("invalid");
+      expect(await beginProviderSubmission(next!)).toBe("lost");
+      const delivery = {
+        images: [
+          {
+            imageData: Buffer.from("output"),
+            width: 1,
+            height: 1,
+            mimeType: "image/png",
+            durationMs: 1,
+          },
+        ],
+        durationMs: 1,
+        providerRequestId: requestId,
+      };
+      expect(await saveDelivery(first, delivery)).toBe(false);
+      const third = await repo.claimNextQueuedTask({
+        staleAfterMs: 300000,
+        now: new Date(Date.now() + 602000),
+      });
+      const fourth = await repo.claimNextQueuedTask({
+        staleAfterMs: 300000,
+        now: new Date(Date.now() + 903000),
+      });
+      expect(fourth?.attemptCount).toBe(4);
+      expect(await loadDelivery(fourth!)).toMatchObject({ recovery: { requestId } });
+      expect(await saveDelivery(third!, delivery)).toBe(false);
+      expect(await saveDelivery(fourth!, delivery)).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+);
+
+it.each(["bytes", "receipt"])(
+  "reclaims %s saved on attempt three, even after another crash",
+  async (kind) => {
+    vi.stubEnv("SELF_HOST_MODE", "true");
+    try {
+      const first = await setup();
+      const record = createProviderRequestIdRecorder(first);
+      await runWithUserMediaByok({ apimartApiKey: "personal" }, async () => record.record("paid"));
+      const active = new Map([[first.id, Promise.resolve()]]);
+      const repo = new GenerationTaskRepository(db, undefined, active);
+      const reclaim = (n: number) =>
+        repo.claimNextQueuedTask({ staleAfterMs: 60000, now: new Date(Date.now() + 61000 * n) });
+      expect(await reclaim(1)).toBeNull();
+      active.clear();
+      await reclaim(1);
+      const third = (await reclaim(2))!;
+      const base = { durationMs: 1, providerRequestId: "paid" };
+      const image = { width: 1, height: 1, mimeType: "image/png" };
+      if (kind === "bytes")
+        expect(
+          await saveDelivery(third, {
+            ...base,
+            images: [{ ...image, durationMs: 1, imageData: Buffer.from("image") }],
+          }),
+        ).toBe(true);
+      else
+        expect(
+          await saveUploadedDelivery(third, {
+            ...base,
+            images: [{ ...image, r2Key: "key", r2Url: "https://example.org/key", fileSize: 5 }],
+          }),
+        ).toBe("saved");
+      for (const n of [3, 4]) {
+        const next = (await reclaim(n))!;
+        expect(next.attemptCount).toBe(n + 1);
+        expect(await loadDelivery(next)).toMatchObject(
+          kind === "bytes" ? base : { uploaded: base },
+        );
+        expect(await beginProviderSubmission(next)).toBe("lost");
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+);
