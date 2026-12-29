@@ -55,11 +55,10 @@ export function analyticsIdentityMiddleware(
       getCookie(c, "_ga"),
       getCookie(c, `_ga_${config.measurementId.replace(/^G-/, "")}`),
     );
-    if (!identity) return;
     try {
       const current = await getSessionOrMock(c);
       if (!current || current.session.impersonatedBy) return;
-      const value = JSON.stringify(identity);
+      const value = identity && JSON.stringify(identity);
       await db.execute(sql`
         UPDATE "user" SET analytics_identity = ${value}::jsonb
         WHERE id = ${current.user.id} AND analytics_identity IS DISTINCT FROM ${value}::jsonb

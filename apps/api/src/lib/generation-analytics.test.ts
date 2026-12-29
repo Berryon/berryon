@@ -123,7 +123,7 @@ describe("generation analytics", () => {
     expect(await reportCompletedGenerations(config, sender())).toEqual({ sent: 1, failed: 0 });
   });
 
-  it("stores the signed-in user's identity but never an impersonating admin's", async () => {
+  it("follows the signed-in user's cookies, including removal, but never an impersonating admin's", async () => {
     const owner = await createTestUser();
     const signIn = (impersonatedBy: string | null) =>
       vi.spyOn(auth.api, "getSession").mockResolvedValue({
@@ -137,10 +137,12 @@ describe("generation analytics", () => {
         await getSessionOrMock(c);
         return c.body(null, 204);
       });
-    const post = (client: string) =>
+    const post = (client: string | null) =>
       app.request("/api/probe", {
         method: "POST",
-        headers: { cookie: `_ga=GA1.1.${client}; _ga_TEST123=GS2.1.s1766900000$o1` },
+        headers: client
+          ? { cookie: `_ga=GA1.1.${client}; _ga_TEST123=GS2.1.s1766900000$o1` }
+          : undefined,
       });
     const stored = async () =>
       (await db.select().from(user).where(eq(user.id, owner.id)))[0].analyticsIdentity;
@@ -151,6 +153,11 @@ describe("generation analytics", () => {
 
     signIn("admin");
     await post("999.999");
+    await post(null);
     expect(await stored()).toEqual(identity);
+
+    signIn(null);
+    await post(null);
+    expect(await stored()).toBeNull();
   });
 });
