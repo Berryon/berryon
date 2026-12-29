@@ -44,7 +44,7 @@ test("appends short skill version to bundled sample URLs while leaving CDN asset
   const output = {
     kind: "output" as const,
     slot: "cover",
-    assetKey: "/skill-samples/cover.webp",
+    assetKey: "/skill-samples/bundled-only-example.webp",
     alt,
   };
   assert.deepEqual(
@@ -53,7 +53,7 @@ test("appends short skill version to bundled sample URLs while leaving CDN asset
       samples: [input, output],
       cover: null,
     }).map((sample) => sample.src),
-    ["/skill-samples/cover.webp?v=a20a5cd9"],
+    ["/skill-samples/bundled-only-example.webp?v=a20a5cd9"],
   );
   assert.equal(
     skillPreviewMedia({
@@ -63,4 +63,31 @@ test("appends short skill version to bundled sample URLs while leaving CDN asset
     })[0]?.src,
     publicMediaAssets[input.assetKey].url,
   );
+});
+
+test("prefers the published CDN URL when a /skill-samples key is registered in the manifest", () => {
+  const key = "/skill-samples/registered-sample.webp";
+  const cdnUrl =
+    "https://img.berryon.ai/marketing/seo/0123456789abcdef/skill-samples/registered-sample.webp";
+  const prev = publicMediaAssets[key];
+  publicMediaAssets[key] = {
+    url: cdnUrl,
+    bytes: 1234,
+    sha256: "0".repeat(64),
+    contentType: "image/webp",
+  };
+  try {
+    const media = skillPreviewMedia({
+      version: "a20a5cd94fcf06f4",
+      samples: [{ kind: "output", slot: "result", assetKey: key, alt }],
+      cover: null,
+    });
+    assert.deepEqual(
+      media.map((sample) => sample.src),
+      [cdnUrl],
+    );
+  } finally {
+    if (prev === undefined) delete publicMediaAssets[key];
+    else publicMediaAssets[key] = prev;
+  }
 });
