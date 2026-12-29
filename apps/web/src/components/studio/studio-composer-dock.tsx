@@ -384,9 +384,10 @@ export function StudioComposerDock({
   const hasFrames = Boolean(
     startFrame?.uploadedUrl || (videoModel.supportsStartEndFrames && endFrame?.uploadedUrl),
   );
+  const hasReferenceImages = referenceImages.some((item) => item.uploadedUrl);
   const availableVideoRatios = useMemo(
-    () => resolveStudioVideoRatios(videoModel, videoComposerMode, hasFrames),
-    [videoModel, videoComposerMode, hasFrames],
+    () => resolveStudioVideoRatios(videoModel, videoComposerMode, hasFrames, hasReferenceImages),
+    [videoModel, videoComposerMode, hasFrames, hasReferenceImages],
   );
   const frameDrivenRatio =
     kind === "video" &&

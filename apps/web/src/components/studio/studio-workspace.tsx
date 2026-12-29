@@ -624,16 +624,26 @@ export function StudioWorkspace({
     };
   }, []);
 
+  const hasUploadedReferences = videoReferenceImages.some((item) => item.uploadedUrl);
   const hasUploadedFrames = Boolean(
     startFrame?.uploadedUrl || (videoModel.supportsStartEndFrames && endFrame?.uploadedUrl),
   );
 
   useEffect(() => {
-    const validRatios = resolveStudioVideoRatios(videoModel, videoComposerMode, hasUploadedFrames);
+    const validRatios = resolveStudioVideoRatios(
+      videoModel,
+      videoComposerMode,
+      hasUploadedFrames,
+      hasUploadedReferences,
+    );
     if (!validRatios.includes(videoAspectRatio)) {
-      setVideoAspectRatio(validRatios[0] ?? videoModel.defaultRatio);
+      setVideoAspectRatio(
+        videoModel.config.referenceModeAspectRatios
+          ? videoModel.defaultRatio
+          : (validRatios[0] ?? videoModel.defaultRatio),
+      );
     }
-  }, [videoModel, videoComposerMode, hasUploadedFrames, videoAspectRatio]);
+  }, [videoModel, videoComposerMode, hasUploadedFrames, hasUploadedReferences, videoAspectRatio]);
 
   const history = useInfiniteQuery(
     {
@@ -802,6 +812,7 @@ export function StudioWorkspace({
         next,
         nextMode,
         Boolean(next.supportsFirstFrame && startFrameRef.current?.uploadedUrl),
+        videoReferenceImagesRef.current.some((item) => item.uploadedUrl),
       );
       setVideoAspectRatio((prev) => (validRatios.includes(prev) ? prev : next.defaultRatio));
       setVideoDuration((prev) => (next.durations.includes(prev) ? prev : next.defaultDuration));

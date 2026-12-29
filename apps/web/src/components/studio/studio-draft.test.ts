@@ -65,6 +65,17 @@ const SAMPLE_DRAFT = {
 };
 
 describe("studio-draft", () => {
+  it("drops PixVerse auto when a draft restores without reference files", () => {
+    installStorage();
+    saveStudioDraft({
+      ...SAMPLE_DRAFT,
+      videoModelId: "pixverse-v7",
+      videoComposerMode: "reference",
+      videoAspectRatio: "auto",
+    });
+    assert.equal(readStudioDraft()?.videoAspectRatio, "9:16");
+  });
+
   it("persists, reads, expires, and clears full composer drafts", () => {
     installStorage();
     saveStudioDraft(SAMPLE_DRAFT);
