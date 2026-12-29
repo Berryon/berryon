@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readdirSync } from "node:fs";
-import { resolve } from "node:path";
-import test from "node:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { basename, resolve } from "node:path";
+import test, { type TestContext } from "node:test";
 
 const webRoot = resolve(import.meta.dirname, "../..");
 
@@ -16,19 +16,36 @@ function runTargets(...targets: string[]) {
   });
 }
 
-test("a directory runs every test file inside it and prints each test", () => {
-  const dir = "src/lib/image-assets";
-  const files = readdirSync(resolve(webRoot, dir)).filter((name) => name.endsWith(".test.ts"));
-  const result = runTargets(dir, `${dir}/${files[0]}`);
+function fixtureDirectory(t: TestContext) {
+  mkdirSync(resolve(webRoot, ".turbo"), { recursive: true });
+  const dir = mkdtempSync(resolve(webRoot, ".turbo/runner-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(
+    resolve(dir, "one.test.ts"),
+    'import test from "node:test"; test("first fixture", () => {});',
+  );
+  writeFileSync(
+    resolve(dir, "two.test.ts"),
+    'import test from "node:test"; test("second fixture", () => { void globalThis; });',
+  );
+  return `.turbo/${basename(dir)}`;
+}
+
+test("a directory runs each test once even when a file is also listed", (t) => {
+  const dir = fixtureDirectory(t);
+  const result = runTargets(dir, `${dir}/one.test.ts`);
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, new RegExp(`\\[web:test\\] ${files.length} files`));
-  assert.match(result.stdout, /✔ /);
+  assert.match(result.stdout, /\[web:test\] 2 files/);
+  assert.equal(result.stdout.match(/✔ first fixture/g)?.length, 1);
+  assert.equal(result.stdout.match(/✔ second fixture/g)?.length, 1);
 });
 
-test("a quoted glob selects matching files", () => {
-  const result = runTargets("src/lib/image-assets/place*.test.ts");
+test("a quoted glob selects matching files", (t) => {
+  const result = runTargets(`${fixtureDirectory(t)}/on*.test.ts`);
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /\[web:test\] 1 files/);
+  assert.match(result.stdout, /✔ first fixture/);
+  assert.doesNotMatch(result.stdout, /second fixture/);
 });
 
 test("a path without tests fails with a clear message", () => {
