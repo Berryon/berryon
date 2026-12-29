@@ -15,6 +15,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Link } from "react-router";
 import { BerryonLoader } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
+import { GenerationsPageLink } from "@/components/common/generations-page-link";
 import { backgroundChangerLabel } from "@/components/home-tools/locales/copy";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +27,7 @@ import {
 } from "@/components/ui/dialog";
 import { useSession } from "@/lib/auth-client";
 import { downloadFile } from "@/lib/download-utils";
+import { type GenerationsPage, generationsPage } from "@/lib/generations-page";
 import { cancelMarketingToolTask, getMarketingToolHistoryPage } from "@/lib/marketing-tool-client";
 import { queryClient } from "@/lib/query-client";
 import { accountCopy } from "../../data/locales/account";
@@ -51,6 +53,7 @@ type Props = {
   selectedTaskId?: string;
   selectedTaskStatus?: string;
   toolSlug?: string;
+  fullPage?: GenerationsPage | null;
 };
 
 const checkerboard = {
@@ -79,6 +82,7 @@ export function MarketingToolHistory({
   selectedTaskId,
   selectedTaskStatus,
   toolSlug,
+  fullPage = generationsPage,
 }: Props) {
   const copy = accountCopy[locale];
   const runnerCopy = componentCopy[locale].marketingToolRunner;
@@ -401,7 +405,9 @@ export function MarketingToolHistory({
           );
         })}
       </div>
-      {history.hasNextPage && isSignedIn ? (
+      {toolSlug && fullPage && tasks.length > 0 ? (
+        <GenerationsPageLink page={fullPage} locale={locale} className="mt-5 rounded-full" />
+      ) : history.hasNextPage && isSignedIn ? (
         <Button
           variant="outline"
           className="mt-5 rounded-full"

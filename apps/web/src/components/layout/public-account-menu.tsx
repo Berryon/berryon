@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/sheet";
 import { useUserMe } from "@/hooks/use-user-me";
 import { authClient, useSession } from "@/lib/auth-client";
+import { generationsPage } from "@/lib/generations-page";
 import { queryClient } from "@/lib/query-client";
 import { ROUTES } from "@/lib/routes";
 import { accountCopy } from "@/site/data/locales/account";
@@ -235,17 +236,26 @@ export function PublicAccountMenu({
         </div>
         {accountError}
         <div className="grid gap-1">
-          <Button
-            variant="ghost"
-            className="justify-start"
-            onClick={() => {
-              closePanel();
-              setHistoryOpen(true);
-            }}
-          >
-            <ClockCounterClockwise aria-hidden />
-            {copy.history}
-          </Button>
+          {generationsPage ? (
+            <Button variant="ghost" asChild className="justify-start">
+              <Link onClick={closePanel} to={generationsPage.href}>
+                <ClockCounterClockwise aria-hidden />
+                {copy.history}
+              </Link>
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              className="justify-start"
+              onClick={() => {
+                closePanel();
+                setHistoryOpen(true);
+              }}
+            >
+              <ClockCounterClockwise aria-hidden />
+              {copy.history}
+            </Button>
+          )}
           <Button variant="ghost" asChild className="justify-start">
             <Link onClick={closePanel} to={`${ROUTES.HOME}?tab=account`}>
               <GearSix aria-hidden />

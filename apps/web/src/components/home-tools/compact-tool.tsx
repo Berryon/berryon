@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { BerryonLoader } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
+import { GenerationsPageLink } from "@/components/common/generations-page-link";
 import { Button } from "@/components/ui/button";
 import {
   downloadBlob,
@@ -17,6 +18,7 @@ import {
   fetchAsBlob,
   getImageExportFormatFromMimeType,
 } from "@/lib/download-utils";
+import { generationsPage } from "@/lib/generations-page";
 import { queryClient } from "@/lib/query-client";
 import { cn } from "@/lib/utils";
 import type { ReferenceImageState } from "@/site/components/marketing/marketing-tool-reference-image";
@@ -555,6 +557,9 @@ export function CompactTool({
               <ArrowCounterClockwise size={15} />
               {t("again")}
             </Button>
+            {generationsPage ? (
+              <GenerationsPageLink page={generationsPage} locale={locale} className="w-full" />
+            ) : null}
             {downloadError && (
               <p role="alert" className="text-xs text-destructive">
                 {account.downloadFailed}
