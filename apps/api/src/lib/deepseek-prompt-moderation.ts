@@ -7,6 +7,7 @@ import { APICallError, JSONParseError, TypeValidationError } from "ai";
 import { z } from "zod";
 import { env } from "../env";
 import { createMastraModel, getDeepSeekOptions } from "./agent-model/mastra-model";
+import { isDesktopCloud } from "./desktop-cloud-session";
 import type { PromptModerationOutcome } from "./generation-prompt-moderation";
 import { getSecurityPolicyOverrides } from "./security-policy-registry";
 
@@ -72,7 +73,7 @@ export type DeepSeekPromptModerationOutcome =
     });
 
 export function isDeepSeekModerationConfigured(): boolean {
-  return Boolean(env.DEEPSEEK_API_KEY);
+  return Boolean(isDesktopCloud() ? undefined : env.DEEPSEEK_API_KEY);
 }
 
 export async function moderatePromptWithDeepSeek(

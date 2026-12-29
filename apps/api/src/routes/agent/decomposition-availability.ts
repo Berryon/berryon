@@ -1,3 +1,4 @@
+import { isDesktopCloud } from "../../lib/desktop-cloud-session";
 import { getGenerationExecutionEngine } from "../../lib/generation-execution-engine";
 import {
   canExecuteGenerationTaskProvider,
@@ -13,6 +14,7 @@ export function briaDecompositionUnavailable(
     "userId" | "aiService" | "userMessage" | "responseLanguage" | "currentEditRequest"
   >,
 ): string | undefined {
+  if (isDesktopCloud()) return;
   const providerModel = "bria-ad-delayer";
   const routing = getGenerationTaskProvider({ taskType: "image_decompose", providerModel });
   if (

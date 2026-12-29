@@ -12,6 +12,7 @@ import {
   spendBalanceDirect,
 } from "../../lib/balance-service";
 import { getByokOverridesForUser } from "../../lib/byok-store";
+import { desktopModelError } from "../../lib/desktop-cloud-client";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import { isSelfHostMode } from "../../lib/self-host-mode";
@@ -103,6 +104,8 @@ const imageToPromptRoute = new Hono().post(
         ],
       }));
     } catch (error) {
+      const cloudFailure = desktopModelError(error);
+      if (cloudFailure) return err(c, cloudFailure.status, cloudFailure.message, cloudFailure.code);
       if (error instanceof LlmNotConfiguredError || byok?.blockedProviders)
         return selfHostModelFailure(c, error);
       return err(c, 502, "Image analysis provider failed", "AI_PROVIDER_ERROR");

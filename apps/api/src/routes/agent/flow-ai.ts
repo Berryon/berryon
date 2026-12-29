@@ -12,6 +12,8 @@ import {
   spendBalanceDirect,
 } from "../../lib/balance-service";
 import { getByokOverridesForUser } from "../../lib/byok-store";
+import { desktopModelError } from "../../lib/desktop-cloud-client";
+import { keyRequiredCode } from "../../lib/desktop-cloud-session";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { appLogger } from "../../lib/logger";
 import { assertMediaResourceAccess } from "../../lib/media-resource-access";
@@ -66,9 +68,11 @@ function handleFlowAiError(
   fallbackMessage: string,
   meta: { userId: string; projectId: string; endpoint: "text" },
 ) {
+  const cloudFailure = desktopModelError(error);
+  if (cloudFailure) return err(c, cloudFailure.status, cloudFailure.message, cloudFailure.code);
   if (error instanceof FlowLlmNotConfiguredError) {
     if (isSelfHostMode())
-      return err(c, 422, LLM_KEY_REQUIRED_MESSAGE, ERROR_CODES.LLM_KEY_REQUIRED);
+      return err(c, 422, LLM_KEY_REQUIRED_MESSAGE, keyRequiredCode(ERROR_CODES.LLM_KEY_REQUIRED));
     return errors.serviceUnavailable(c, error.message);
   }
   if (error instanceof FlowLlmAuthError) {

@@ -15,6 +15,7 @@ export type TaskExecutionResult =
     }
   | {
       status: "retryable";
+      polling?: boolean;
       errorCode?: string | null;
       errorMessage?: string | null;
       retryAfterMs?: number | null;
@@ -100,6 +101,10 @@ export async function executeTask(task: ClaimedTaskExecutionPayload, options: Ex
       return;
     }
 
+    if (result.status === "retryable" && result.polling) {
+      await options.repository.requeueTask(claim, { retryAfterMs: result.retryAfterMs });
+      return;
+    }
     if (result.status === "retryable") {
       logger.log("[Worker] Requeueing retryable task", {
         ...taskLogContext,

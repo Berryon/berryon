@@ -29,6 +29,7 @@ import {
 } from "../lib/brand-brief-store";
 import { MAX_BRAND_MANUAL_BYTES, parseBrandManualBytes } from "../lib/brand-kit-pdf-parser";
 import { getByokOverridesForUser } from "../lib/byok-store";
+import { desktopModelError } from "../lib/desktop-cloud-client";
 import { getSessionOrMock } from "../lib/mock-session";
 import { checkRateLimit } from "../lib/rate-limit";
 import { err, errors, ok } from "../lib/response";
@@ -216,6 +217,9 @@ const brandBriefsRoute = new Hono()
         );
         return ok(c, result);
       } catch (parseError) {
+        const cloudFailure = desktopModelError(parseError);
+        if (cloudFailure)
+          return err(c, cloudFailure.status, cloudFailure.message, cloudFailure.code);
         if (parseError instanceof Error && parseError.message === "Input is not a PDF") {
           return errors.badRequest(c, parseError.message);
         }

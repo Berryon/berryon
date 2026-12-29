@@ -8,8 +8,20 @@ import {
 } from "@repo/shared";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db";
-import { agentMessages, generationDispatchOutbox, generationTasks } from "../db/schema";
+import {
+  agentMessages,
+  desktopTaskRoutes,
+  generationDispatchOutbox,
+  generationTasks,
+} from "../db/schema";
 import { getByokOverridesForUser } from "./byok-store";
+import { pinTaskRoute } from "./desktop-ai-routing";
+import {
+  desktopAccountMissing,
+  desktopRoute,
+  isDesktopCloud,
+  withDesktopRoute,
+} from "./desktop-cloud-session";
 import { escalateChildSafetyBlock } from "./generation-content-escalation";
 import {
   constrainGenerationExecutionEngineToMigratedCapabilities,
@@ -112,7 +124,7 @@ export async function retryGenerationTasks(input: {
   aiService: ProviderAvailabilityService;
 }) {
   try {
-    return await retryGenerationTasksInternal(input);
+    return await withDesktopRoute(desktopRoute(), () => retryGenerationTasksInternal(input));
   } catch (error) {
     const rejected = error instanceof GenerationTaskSubmissionError && error.status < 500;
     const reason =
@@ -221,6 +233,7 @@ async function retryGenerationTasksInternal(input: {
     await assertGenerationPromptModerated(task.requestPayload);
     await assertMediaResourceAccess(input.userId, taskResourceReferences(task));
     if (
+      !isDesktopCloud() &&
       task.type === "video_generate" &&
       task.providerModel === MUSE_VIDEO_2_MODEL_ID &&
       !existingRetryKeys.has(`retry:${input.retryRequestId}:${task.id}`)
@@ -248,7 +261,10 @@ async function retryGenerationTasksInternal(input: {
     }),
   });
 
-  const userByok = await getByokOverridesForUser(input.userId);
+  const cloud = isDesktopCloud();
+  if (desktopAccountMissing())
+    throw new GenerationTaskSubmissionError("Sign in to Berryon", 401, "CLOUD_SIGN_IN_REQUIRED");
+  const userByok = cloud ? undefined : await getByokOverridesForUser(input.userId);
 
   const insertedTasks = await db.transaction(async (tx) => {
     await lockUserForGenerationTx(tx, input.userId);
@@ -398,13 +414,32 @@ async function retryGenerationTasksInternal(input: {
       const { executionEngine, migratedProvider } = routing;
       const providerOverride =
         executionEngine === "cloudflare_workflow" ? (migratedProvider ?? undefined) : undefined;
-      const prepared = await runWithUserMediaByok(userByok, () =>
-        prepareStoredGenerationTaskSubmission({
-          task,
-          aiService: input.aiService,
-          providerOverride,
-        }),
-      );
+      const [original] = cloud
+        ? await tx.select().from(desktopTaskRoutes).where(eq(desktopTaskRoutes.taskId, task.id))
+        : [];
+      if (
+        cloud &&
+        (original?.accountId !== desktopRoute().accountId || original?.approvedMicroUsd == null)
+      )
+        throw new GenerationTaskSubmissionError(
+          "Review the price for this account before retrying",
+          409,
+          "PRICE_CHANGED",
+        );
+      const prepared = cloud
+        ? {
+            provider: "desktop_cloud",
+            microUsdToReserve: 0,
+            pricingVersion: "desktop",
+            quote: null,
+          }
+        : await runWithUserMediaByok(userByok, () =>
+            prepareStoredGenerationTaskSubmission({
+              task,
+              aiService: input.aiService,
+              providerOverride,
+            }),
+          );
       if (!isSelfHostMode() && prepared.microUsdToReserve > task.reservedMicroUsd) {
         throw new GenerationTaskSubmissionError(
           "Price increased. Start a new generation to review the current price.",
@@ -443,6 +478,7 @@ async function retryGenerationTasksInternal(input: {
         })
         .returning();
 
+      await pinTaskRoute(tx, taskId, original?.approvedMicroUsd ?? undefined);
       await reserveTaskChargeTx(
         tx,
         {

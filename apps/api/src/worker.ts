@@ -1,5 +1,7 @@
 import { closeDatabase, getDb } from "./db";
 import { ensureCloudSecurityReady } from "./lib/cloud-security-loader";
+import { withDesktopRoute } from "./lib/desktop-cloud-session";
+import { runDesktopCloudTask } from "./lib/desktop-cloud-worker";
 import { isDesktopMode } from "./lib/desktop-security";
 import { createFalTaskRunner } from "./lib/fal-task-runner";
 import { GenerationTaskRepository } from "./lib/generation-task-repository";
@@ -179,7 +181,14 @@ export async function startWorker(env: WorkerEnv, options: StartWorkerOptions = 
               repository,
               heartbeatIntervalMs,
               signal,
-              runTask,
+              runTask: desktop
+                ? (claim, signal) =>
+                    task.provider === "desktop_cloud"
+                      ? runDesktopCloudTask(task, options.shutdownSignal ?? signal)
+                      : withDesktopRoute({ aiSource: "byok", accountId: null }, () =>
+                          runTask(claim),
+                        )
+                : runTask,
             }),
         });
       })()

@@ -11,6 +11,7 @@ import { warnIfDevDatabaseNotReady } from "./db/dev-preflight";
 import { env } from "./env";
 import { sweepAgentRunCharges } from "./lib/agent-run-billing";
 import { ensureCloudSecurityReady } from "./lib/cloud-security-loader";
+import { DesktopCloudError } from "./lib/desktop-cloud-client";
 import { createDesktopSecurityMiddleware, isDesktopMode } from "./lib/desktop-security";
 import { deviceIdentityMiddleware } from "./lib/device-identity";
 import { startFlowSweep } from "./lib/flow-runs";
@@ -126,6 +127,8 @@ if (isSentryConfigured()) {
 
 // Global error handler - catches unhandled errors to prevent crashes
 baseApp.onError((err, c) => {
+  if (err instanceof DesktopCloudError)
+    return c.json({ success: false, error: { message: err.message, code: err.code } }, err.status);
   if (err instanceof PricingUnavailableError) {
     return c.json(
       { success: false, error: { message: err.message, code: "PRICING_UNAVAILABLE" } },

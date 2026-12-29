@@ -455,7 +455,9 @@ chatRoute.post("/", async (c) => {
     }
   } else {
     try {
-      adapter = createAgentModelAdapter(env, byok);
+      adapter = createAgentModelAdapter(env, byok, (url, signal) =>
+        resolveAgentImageDataUrl(session.user.id, url, signal, c.var.requestId),
+      );
     } catch (error) {
       chatLogger.warn({ err: error }, "agent model is not configured");
       if (isSelfHostMode()) return selfHostModelFailure(c, error);

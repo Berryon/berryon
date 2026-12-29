@@ -20,6 +20,9 @@ import { agentEvents, generationDispatchOutbox, generationTasks, projects } from
 import { getByokOverridesForUser } from "./byok-store";
 import { getValidatedCatalogVideoModel, pinCatalogVideoRequest } from "./catalog-video-model";
 import { usesDesignEvalFault } from "./design-eval-fault";
+import { pinTaskRoute } from "./desktop-ai-routing";
+import { DesktopCloudError, desktopClient } from "./desktop-cloud-client";
+import { desktopRoute, isDesktopCloud, withDesktopRoute } from "./desktop-cloud-session";
 import { escalateChildSafetyBlock } from "./generation-content-escalation";
 import {
   constrainGenerationExecutionEngineToMigratedCapabilities,
@@ -244,8 +247,12 @@ export async function submitGenerationTask(
   options?: SubmitGenerationTaskOptions,
 ) {
   try {
-    return await submitGenerationTaskInternal(input, options);
+    return await withDesktopRoute(desktopRoute(), () =>
+      submitGenerationTaskInternal(input, options),
+    );
   } catch (error) {
+    if (error instanceof DesktopCloudError)
+      throw new GenerationTaskSubmissionError(error.message, error.status, error.code);
     const rejected = error instanceof GenerationTaskSubmissionError && error.status < 500;
     const reason =
       error instanceof GenerationTaskSubmissionError
@@ -273,6 +280,7 @@ async function submitGenerationTaskInternal(
   input: SubmitGenerationTaskInput,
   options?: SubmitGenerationTaskOptions,
 ) {
+  const cloud = isDesktopCloud();
   assertGenerationPromptAllowed(input.request);
   const replayIdempotencyKey = getValidatedGenerationIdempotencyKey(
     options?.idempotencyKey,
@@ -284,7 +292,7 @@ async function submitGenerationTaskInternal(
     assertImageGenerationParameters(input.request);
     assertMidjourneyPromptLength(input.request);
   }
-  if (input.type === "video_generate" && !existingReplay) {
+  if (!cloud && input.type === "video_generate" && !existingReplay) {
     await refreshPricingTariffsIfStale();
     assertVideoGenerationParameters(input.request, getActivePricingTariffs());
   }
@@ -345,8 +353,17 @@ async function submitGenerationTaskInternal(
     );
   }
 
+  if (cloud) {
+    desktopClient();
+    if (source !== "agent" && options?.approvedMicroUsd === undefined)
+      throw new GenerationTaskSubmissionError(
+        "Review the price before submitting",
+        409,
+        "PRICE_CHANGED",
+      );
+  }
   const [userByok] = await Promise.all([
-    getByokOverridesForUser(input.userId),
+    cloud ? undefined : getByokOverridesForUser(input.userId),
     assertMediaResourceAccess(input.userId, getGenerationMediaReferences(input)),
   ]);
   if (
@@ -357,12 +374,12 @@ async function submitGenerationTaskInternal(
     await assertKlingLongImageReferenceFiles(input.request.referenceImages ?? []);
   }
   const pinnedClip =
-    input.type === "video_edit" && "tool" in input.request
+    !cloud && input.type === "video_edit" && "tool" in input.request
       ? await pinToolClip(input.userId, input.request)
       : undefined;
-  let preparedInputUrls = await evaluateTaskReferenceImages(input);
+  let preparedInputUrls = cloud ? [] : await evaluateTaskReferenceImages(input);
   let museRequest: GenerateVideoTaskRequest | undefined;
-  if (prepareMuse && input.type === "video_generate") {
+  if (!cloud && prepareMuse && input.type === "video_generate") {
     museRequest = await prepareMuseAssets(input.userId, input.request);
     preparedInputUrls = preparedInputUrls.filter((url) => !isMutableMuseImage(url));
     await assertSubmissionMediaModerated({
@@ -384,11 +401,11 @@ async function submitGenerationTaskInternal(
   }
   const effectiveMetadata =
     preparedInputUrls.length > 0 ? { ...input.metadata, preparedInputUrls } : input.metadata;
-  await refreshPricingTariffsIfStale();
+  if (!cloud || options?.approvedMicroUsd === undefined) await refreshPricingTariffsIfStale();
   const tariffs = getActivePricingTariffs();
   const nowMs = Date.now();
   const pricingVersion = rateTableVersion(nowMs);
-  if (input.type === "video_generate" && isCatalogVideoModelId(input.request.model)) {
+  if (!cloud && input.type === "video_generate" && isCatalogVideoModelId(input.request.model)) {
     assertVideoGenerationParameters(input.request, tariffs);
     const catalogEntry = getValidatedCatalogVideoModel(input.request.model, tariffs);
     if (!catalogEntry) {
@@ -410,10 +427,13 @@ async function submitGenerationTaskInternal(
     };
     input = { ...input, request };
   }
-  const quote = await getTaskQuote(
-    museRequest ? { type: "video_generate", request: museRequest } : input,
-    { nowMs, tariffs },
-  );
+  const quote =
+    cloud && options?.approvedMicroUsd !== undefined
+      ? null
+      : await getTaskQuote(museRequest ? { type: "video_generate", request: museRequest } : input, {
+          nowMs,
+          tariffs,
+        });
   const initialMediaInputs = getWorkflowMediaInputs(input);
   const capabilityProvider =
     desiredExecutionEngine === "cloudflare_workflow"
@@ -428,21 +448,23 @@ async function submitGenerationTaskInternal(
     options?.idempotencyKey,
     capabilityProvider ? desiredExecutionEngine : "legacy_worker",
   );
-  const routedProvider = await runWithUserMediaByok(userByok, async () => {
-    const routed = getGenerationTaskProvider({
-      taskType: input.type,
-      providerModel,
-      request: input.type === "image_generate" ? input.request : undefined,
-    });
-    assertCanExecuteGenerationTaskProvider(input.aiService, {
-      provider: capabilityProvider ?? routed.provider,
-      registeredProvider: routed.registeredProvider,
-      taskType: input.type,
-      providerModel,
-    });
-    assertProviderRequest(input, capabilityProvider ?? routed.provider, { tariffs });
-    return routed;
-  });
+  const routedProvider = cloud
+    ? { provider: "desktop_cloud" as const }
+    : await runWithUserMediaByok(userByok, async () => {
+        const routed = getGenerationTaskProvider({
+          taskType: input.type,
+          providerModel,
+          request: input.type === "image_generate" ? input.request : undefined,
+        });
+        assertCanExecuteGenerationTaskProvider(input.aiService, {
+          provider: capabilityProvider ?? routed.provider,
+          registeredProvider: routed.registeredProvider,
+          taskType: input.type,
+          providerModel,
+        });
+        assertProviderRequest(input, capabilityProvider ?? routed.provider, { tariffs });
+        return routed;
+      });
 
   const preparedInput =
     effectiveMetadata === input.metadata ? input : { ...input, metadata: effectiveMetadata };
@@ -467,7 +489,7 @@ async function submitGenerationTaskInternal(
       "GENERATION_INPUT_STAGING_FAILED",
     );
   }
-  if (input.metadata?.deliverable && executionEngine !== "cloudflare_workflow") {
+  if (!cloud && input.metadata?.deliverable && executionEngine !== "cloudflare_workflow") {
     throw new GenerationTaskSubmissionError(
       "Deliverable materialization requires Workflow",
       409,
@@ -494,7 +516,9 @@ async function submitGenerationTaskInternal(
     executionEngine === "cloudflare_workflow" ||
     pinnedClip ||
     museRequest ||
-    (preparedInput.type === "video_generate" && isCatalogVideoModelId(preparedInput.request.model))
+    (!cloud &&
+      preparedInput.type === "video_generate" &&
+      isCatalogVideoModelId(preparedInput.request.model))
   ) {
     try {
       const compiled =
@@ -503,7 +527,10 @@ async function submitGenerationTaskInternal(
           : pinnedClip && preparedInput.type === "video_edit"
             ? { ...preparedInput, request: { ...preparedInput.request, videoUrl: pinnedClip } }
             : preparedInput;
-      executionSpec = compileGenerationExecutionSpec(compiled, provider, { tariffs });
+      executionSpec =
+        provider === "desktop_cloud"
+          ? null
+          : compileGenerationExecutionSpec(compiled, provider, { tariffs });
     } catch (error) {
       throw new GenerationTaskSubmissionError(
         error instanceof Error ? error.message : "Invalid provider request",
@@ -620,6 +647,7 @@ async function submitGenerationTaskInternal(
         executionPhase: executionEngine === "cloudflare_workflow" ? "dispatching" : null,
       });
 
+      await pinTaskRoute(tx, taskId, options?.approvedMicroUsd ?? quote?.microUsd);
       await reserveTaskChargeTx(
         tx,
         {

@@ -21,6 +21,8 @@ import {
   prepareExtractionInput,
   type RecognizedPage,
 } from "./brand-kit-extraction";
+import { DesktopCloudError } from "./desktop-cloud-client";
+import { isDesktopCloud } from "./desktop-cloud-session";
 
 export const MAX_BRAND_MANUAL_BYTES = 50 * 1024 * 1024;
 const MAX_RECOGNIZED_CHARS = 500_000;
@@ -145,6 +147,7 @@ export function assertBrandManualPdf(bytes: Uint8Array): void {
 }
 
 export async function recognizeBrandManual(pdfPath: string): Promise<RecognizedPage[]> {
+  if (isDesktopCloud()) throw new DesktopCloudError("CLOUD_FEATURE_UNAVAILABLE");
   const paddle = new PaddleOCRClient({ token: requiredEnv("PADDLEOCR_ACCESS_TOKEN") });
   const recognized = await paddle.parseDocument({
     filePath: pdfPath,

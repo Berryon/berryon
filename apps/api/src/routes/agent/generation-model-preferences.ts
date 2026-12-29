@@ -1,5 +1,6 @@
 import { type AIModel, aiModelSchema, getImageModelConfig, type VideoModel } from "@repo/shared";
 import { isApiAvailableVideoModel } from "../../lib/catalog-video-model";
+import { isDesktopCloud } from "../../lib/desktop-cloud-session";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { isSelfHostMode } from "../../lib/self-host-mode";
 import { DEFAULT_VIDEO_MODEL } from "../ai-images/helpers";
@@ -10,7 +11,7 @@ export function resolveAgentImageModel(
   requestedModelId: unknown,
   preferences?: GenerationOverrides,
 ): AIModel {
-  const fallback = isSelfHostMode() ? "nano-banana-2" : AGENT_AUTO_IMAGE_MODEL;
+  const fallback = isSelfHostMode() && !isDesktopCloud() ? "nano-banana-2" : AGENT_AUTO_IMAGE_MODEL;
   for (const candidate of getModelCandidates(
     requestedModelId,
     preferences?.imageModelIds,

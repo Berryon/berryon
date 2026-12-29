@@ -13,6 +13,8 @@ import { createAgentModelAdapter } from "../../lib/agent-model/factory";
 import { type LlmByokCredentials, resolveLlmProvider } from "../../lib/agent-model/llm-provider";
 import { isAgentRunBalanceBlocked } from "../../lib/agent-run-billing";
 import { getByokOverridesForUser } from "../../lib/byok-store";
+import { desktopModelError } from "../../lib/desktop-cloud-client";
+import { isDesktopCloud } from "../../lib/desktop-cloud-session";
 import { isFalConfigured } from "../../lib/fal-ai";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { getFalClient, runWithUserMediaByok } from "../../lib/media-byok-context";
@@ -371,7 +373,8 @@ const extractTextRoute = new Hono().post(
           loadedImage = await readR2Bytes(mediaResourceKey(imageUrl), MAX_UPLOAD_SIZE);
           const extracted = await extractWithVision(user, loadedImage);
           return { source: "vision", ...extracted };
-        } catch {
+        } catch (error) {
+          if (isDesktopCloud()) throw error;
           /* Continue with OCR when the model or tool call is unavailable. */
         }
       }
@@ -379,7 +382,11 @@ const extractTextRoute = new Hono().post(
         return manual;
       const extracted = await extractWithFlorenceOcr(imageUrl, loadedImage);
       return { source: "ocr", ...extracted };
-    }).catch(() => manual);
+    }).catch((error) => {
+      const failure = desktopModelError(error);
+      if (failure) throw failure;
+      return manual;
+    });
     return ok(c, result);
   },
 );

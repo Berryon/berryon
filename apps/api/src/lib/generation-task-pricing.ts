@@ -41,6 +41,7 @@ import {
   resolveImageOutputCount,
 } from "@repo/shared";
 import type { generationTasks } from "../db/schema";
+import { isDesktopCloud } from "./desktop-cloud-session";
 import { getDefaultExpandModelId } from "./expand-model";
 import { GenerationTaskSubmissionError } from "./generation-task-service-helpers";
 import { readVerifiedImageDimensions } from "./media-resource-access";
@@ -158,7 +159,9 @@ export async function getTaskQuote(
 ): Promise<PriceQuote | null> {
   if (input.type === "image_angle") {
     if (!input.request.outputSize) await verifiedAngleSize(input.request.imageData);
-    return isSelfHostMode() ? null : quoteFixedOperationMicroUsd("image-angle", runtime);
+    return isSelfHostMode() && !isDesktopCloud()
+      ? null
+      : quoteFixedOperationMicroUsd("image-angle", runtime);
   }
   if (input.type === "image_inpaint") {
     const dims = await probeImageDimensions(input.request.imageData);
@@ -169,7 +172,7 @@ export async function getTaskQuote(
         "INVALID_INPAINT_DIMENSIONS",
       );
     }
-    if (isSelfHostMode()) return null;
+    if (isSelfHostMode() && !isDesktopCloud()) return null;
     return quoteNanoBanana3InpaintMicroUsd(
       {
         inputWidth: dims.width,
@@ -193,11 +196,11 @@ export async function getTaskQuote(
           );
         }
       }
-      if (isSelfHostMode()) return null;
+      if (isSelfHostMode() && !isDesktopCloud()) return null;
       return quoteNanoBanana3UpscaleMicroUsd({ targetResolution }, runtime);
     }
     const dims = await probeImageDimensions(input.request.imageData);
-    if (isSelfHostMode()) return null;
+    if (isSelfHostMode() && !isDesktopCloud()) return null;
     return quoteUpscaleMicroUsd(
       {
         inputWidth: dims.width,
@@ -208,7 +211,7 @@ export async function getTaskQuote(
     );
   }
 
-  if (isSelfHostMode()) return null;
+  if (isSelfHostMode() && !isDesktopCloud()) return null;
 
   if (input.type === "image_generate") {
     const outputCount = resolveImageOutputCount(

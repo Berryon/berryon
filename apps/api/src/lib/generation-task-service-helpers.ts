@@ -45,6 +45,7 @@ import {
   resolveCatalogVideoAspectRatio,
   resolveCatalogVideoResolution,
 } from "./catalog-video-model";
+import { keyRequiredCode } from "./desktop-cloud-session";
 import {
   isPromptModerationEnabled,
   logModerationUnavailable,
@@ -682,7 +683,7 @@ export function assertCanExecuteGenerationTaskProvider(
     throw new GenerationTaskSubmissionError(
       mediaKeyRequiredMessage(missingKey.provider),
       422,
-      ERROR_CODES.MEDIA_KEY_REQUIRED,
+      keyRequiredCode(ERROR_CODES.MEDIA_KEY_REQUIRED),
       missingKey,
     );
 

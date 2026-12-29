@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import OpenAI from "openai";
 import { createAnthropicMessagesAdapter } from "./anthropic-adapter";
+import { desktopChatAdapter } from "./desktop-chat";
 import {
   LLM_NOT_CONFIGURED_MESSAGE,
   type LlmByokCredentials,
@@ -9,6 +10,7 @@ import {
   resolveLlmProvider,
 } from "./llm-provider";
 import { createOpenAIResponsesAdapter } from "./openai-responses-adapter";
+import type { AgentImageResolver } from "./remote-image-retry";
 import type { AgentModelAdapter } from "./types";
 
 const DEFAULT_ANTHROPIC_ORIGIN = "https://api.anthropic.com";
@@ -29,10 +31,12 @@ export interface AgentModelFactoryEnv extends LlmProviderEnv {
 export function createAgentModelAdapter(
   env: AgentModelFactoryEnv,
   byok?: LlmByokCredentials,
+  resolveImage?: AgentImageResolver,
 ): AgentModelAdapter {
   const choice = resolveLlmProvider(env, byok);
   if (!choice) throw new LlmNotConfiguredError(`[Agent Model] ${LLM_NOT_CONFIGURED_MESSAGE}`);
 
+  if (choice.source === "cloud") return desktopChatAdapter(resolveImage);
   if (choice.vendor === "openai") {
     const baseURL = normalizeOpenAIBaseURL(choice.baseURL);
     const client = new OpenAI({

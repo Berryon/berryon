@@ -5,6 +5,7 @@ import { generationAttempts, generationTasks } from "../db/schema";
 import { clearDelivery } from "../worker/delivery-checkpoint";
 import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-outcome";
 import { refundTaskReservation } from "./balance-service";
+import { isDesktopMode } from "./desktop-security";
 import { getRefundLedgerTypeForTaskType } from "./generation-task-pricing";
 import { toSummary } from "./generation-task-queue-metadata";
 
@@ -218,6 +219,19 @@ export async function cancelGenerationTasks(input: { userId: string; taskIds: st
     const terminalTaskIds: string[] = [];
 
     for (const task of candidates) {
+      if (
+        isDesktopMode() &&
+        task.provider === "desktop_cloud" &&
+        (task.status === "running" || task.status === "queued")
+      ) {
+        const [pending] = await tx
+          .update(generationTasks)
+          .set({ cancellationRequestedAt: now, nextAttemptAt: null, updatedAt: now })
+          .where(eq(generationTasks.id, task.id))
+          .returning();
+        changedTasks.push(pending);
+        continue;
+      }
       const changed =
         task.executionEngine === "cloudflare_workflow"
           ? await cancelWorkflowTask(tx, task, now)

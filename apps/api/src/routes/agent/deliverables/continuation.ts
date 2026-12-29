@@ -14,6 +14,8 @@ import { env } from "../../../env";
 import { designEvalModelFetch } from "../../../lib/agent-model/design-eval-limits";
 import { AgentRunUsageMeter } from "../../../lib/agent-model/usage-meter";
 import { getByokOverridesForUser } from "../../../lib/byok-store";
+import { resumeDesktopRun } from "../../../lib/desktop-ai-routing";
+import { desktopAccountMissing } from "../../../lib/desktop-cloud-session";
 import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
@@ -170,10 +172,14 @@ export async function consumeDeliverable(turn: Turn = nativeTurn, submit: typeof
   const job = await leaseOne();
   if (!job) return false;
   const { scope, lease } = job;
+  return resumeDesktopRun(scope.deliverableId, () => continueLease(scope, lease, turn, submit));
+}
+async function continueLease(scope: Scope, lease: string, turn: Turn, submit: typeof admit) {
   let slotKey: string | undefined;
   let dueAt: Date | null = new Date(Date.now() + 30_000);
   let failure: unknown;
   try {
+    if (desktopAccountMissing()) return true;
     const { pack, progress } = await db.transaction(async (tx) => {
       const pack = await lockPack(tx, scope);
       await reconcile(tx, pack);
@@ -275,6 +281,7 @@ export async function consumeDeliverable(turn: Turn = nativeTurn, submit: typeof
       if (
         nextEligible(pack.slots) &&
         !failure &&
+        !desktopAccountMissing() &&
         process.env.AGENT_DELIVERABLE_SKILLS_ENABLED === "true"
       )
         dueAt = new Date();
@@ -287,14 +294,14 @@ export async function consumeDeliverable(turn: Turn = nativeTurn, submit: typeof
   }
   return true;
 }
-export function startDeliverableSweep() {
+export function startDeliverableSweep(running: () => boolean = () => true) {
   let active = false;
   const timer = setInterval(async () => {
-    if (active || !isDeliverablesEnabled()) return;
+    if (!running() || active || !isDeliverablesEnabled()) return;
     active = true;
     try {
       for (let i = 0; i < 8; i++) {
-        if (!(await consumeDeliverable())) break;
+        if (!running() || !(await consumeDeliverable())) break;
       }
     } catch (err) {
       appLogger.error({ err }, "Deliverable recovery failed");
