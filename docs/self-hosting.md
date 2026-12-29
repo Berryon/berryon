@@ -14,7 +14,7 @@ sh scripts/setup-selfhost.sh
 
 The script creates a private `.env.selfhost` with four independent random secrets. It leaves an existing file untouched. It builds the web app, API and worker, starts PostgreSQL and RustFS, and waits for startup. If an image download fails, check Docker's network access and rerun the same command. Completed build layers can be reused.
 
-1. Open [localhost:8080](http://localhost:8080) in desktop Chrome or Edge. Use the hostname and port printed by the script if you changed the port. You are signed in automatically as the local user. No email, code or password is needed.
+1. Open [localhost:8080](http://localhost:8080) in desktop Chrome or Edge. Use the hostname and port printed by the script if you changed the port. You are signed in automatically as the local user. No email, code or password is needed. The app opens on **Create**, where one composer makes images and videos or starts a Design Agent project. Your generations and recent projects collect on the same page.
 2. Open [localhost:8080/examples/](http://localhost:8080/examples/) on your installation. Choose a skincare or coffee poster, a space short or a product film. Each click creates a new editable project in your local workspace from the bundled original. You can edit and export without any provider keys.
 3. Choose **Video → Templates** to open a starter on an empty installation, or **New → Video** for a blank canvas. Follow [Make a first video](node-flow/quickstart.md) to try an export without paying a model provider.
 

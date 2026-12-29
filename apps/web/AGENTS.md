@@ -15,4 +15,8 @@ Use [berryon-model-launch](../../.agents/skills/berryon-model-launch/SKILL.md) w
 
 ## Self-hosted skills
 
-Keep the shared runtime independent of hosted catalogs, campaign copy, recipes and media. Use neutral fixtures in tests. The bundled examples use local artwork in `public/examples`. For a custom installation, declare IDs in `packages/shared/src/schemas/skill-catalog.ts`, register effects in `apps/api/src/routes/agent/style-catalog.ts` or trusted deliverables in `apps/api/src/routes/agent/deliverable-skills/`, and provide labels in `src/locales/{en,zh-CN}/skill-catalog.ts`. Home cards in `src/pages/home/home-skills.ts` use the same IDs. A skill does not require a public landing page.
+Keep the shared runtime independent of hosted catalogs, campaign copy, recipes and media. Use neutral fixtures in tests. The bundled examples use local artwork in `public/examples`. For a custom installation, declare IDs in `packages/shared/src/schemas/skill-catalog.ts`, register effects in `apps/api/src/routes/agent/style-catalog.ts` or trusted deliverables in `apps/api/src/routes/agent/deliverable-skills/`, and provide labels in `src/locales/{en,zh-CN}/skill-catalog.ts`. Skill picker artwork in `src/pages/home/home-skills.ts` uses the same IDs. A skill does not require a public landing page.
+
+## Create home and Studio
+
+`/app` is Studio. `src/components/studio` holds the only copy of the composer, history and detail dialog, and `src/pages/home` supplies the welcome state and recent projects. Keep templates and style catalogs out of this repository. A deployment that has its own templates replaces `src/components/studio/studio-extension.ts`, so shared Studio code must work with `studioExtension` set to `null`. Self-hosted builds show no prices, refunds or balance wording.

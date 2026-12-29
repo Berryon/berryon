@@ -10,12 +10,17 @@ import { cn } from "@/lib/utils";
 
 interface AppFrameProps {
   children?: ReactNode;
+  fullBleed?: boolean;
   selfHostMode?: boolean;
 }
 
 const SHELL_TOP = "calc(var(--impersonation-height, 0px) + var(--launch-bar-height, 0px))";
 
-export function AppFrame({ children, selfHostMode = env.VITE_SELF_HOST_MODE }: AppFrameProps) {
+export function AppFrame({
+  children,
+  fullBleed = false,
+  selfHostMode = env.VITE_SELF_HOST_MODE,
+}: AppFrameProps) {
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const handleOpenFeedback = () => {
@@ -23,7 +28,7 @@ export function AppFrame({ children, selfHostMode = env.VITE_SELF_HOST_MODE }: A
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background">
+    <div className={cn("relative min-h-screen bg-background", !fullBleed && "overflow-hidden")}>
       <ImpersonationBanner />
       <ReleaseLaunchBar fixed allowDialog />
       <div className="relative flex min-h-screen" style={{ paddingTop: SHELL_TOP }}>
@@ -47,12 +52,18 @@ export function AppFrame({ children, selfHostMode = env.VITE_SELF_HOST_MODE }: A
 
         <div
           className={cn(
-            "flex min-w-0 flex-1 flex-col overflow-hidden px-3 pb-3 pt-3 transition-[margin-left] duration-200 sm:px-4 lg:px-6 lg:pb-6 lg:pt-4",
+            "flex min-w-0 flex-1 flex-col transition-[margin-left] duration-200",
+            fullBleed
+              ? "max-lg:px-3 max-lg:pt-3 sm:max-lg:px-4"
+              : "overflow-hidden px-3 pb-3 pt-3 sm:px-4 lg:px-6 lg:pb-6 lg:pt-4",
             isSidebarExpanded ? "lg:ml-[232px]" : "lg:ml-[80px]",
           )}
         >
           <AppHeader onOpenFeedback={handleOpenFeedback} selfHostMode={selfHostMode} />
-          <main data-release-campaign-ready className="flex-1 overflow-auto pt-3 lg:pt-0">
+          <main
+            data-release-campaign-ready
+            className={cn("flex-1", fullBleed ? "flex flex-col" : "overflow-auto pt-3 lg:pt-0")}
+          >
             {children ?? <Outlet />}
           </main>
         </div>

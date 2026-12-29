@@ -164,6 +164,13 @@ for (const sample of samples) {
     status.scrollIntoView({ block: "nearest" });
   };
 }
+const requested = samples.findIndex(
+  ({ key }) => key === new URLSearchParams(location.search).get("open"),
+);
+if (requested >= 0) {
+  history.replaceState(null, "", location.pathname);
+  gallery.children[requested].click();
+}
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) {
     for (const b of gallery.children) b.disabled = false;

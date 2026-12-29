@@ -17,6 +17,8 @@ interface SidebarNavGroup {
 
 type SidebarLabelKey =
   | "sidebar.home"
+  | "sidebar.create"
+  | "sidebar.tools"
   | "sidebar.explore"
   | "sidebar.examples"
   | "sidebar.groups.workspaces"
@@ -52,7 +54,11 @@ export function buildSidebarNavGroups({
     {
       id: "main",
       items: [
-        { title: t("sidebar.home"), href: ROUTES.HOME, icon: "home" },
+        {
+          title: t(selfHostMode ? "sidebar.create" : "sidebar.home"),
+          href: ROUTES.HOME,
+          icon: "home",
+        },
         selfHostMode
           ? {
               title: t("sidebar.examples"),
@@ -71,6 +77,7 @@ export function buildSidebarNavGroups({
         { title: t("sidebar.brandKits"), href: ROUTES.BRAND_KITS, icon: "brand-kits" },
         { title: t("sidebar.assets"), href: ROUTES.ASSETS, icon: "assets" },
         { title: t("sidebar.moodboards"), href: ROUTES.MOODBOARDS, icon: "moodboards" },
+        { title: t("sidebar.tools"), href: ROUTES.TOOLS, icon: "tools" },
       ],
     },
   ];

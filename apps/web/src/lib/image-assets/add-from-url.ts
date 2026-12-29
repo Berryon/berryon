@@ -8,6 +8,8 @@ import { DEFAULT_MAX_IMAGE_SIZE, getImageDimensions } from "../image-assets-help
 import { safeCreateAssets, safeCreateShape } from "../safe-tldraw";
 import type { ImageMeta } from "./sanitize";
 
+const DEFAULT_VIDEO_SIZE = 512;
+
 export interface PlacedBox {
   x: number;
   y: number;
@@ -85,8 +87,13 @@ export const addVideoFromUrl = async (
   options?: AddFromUrlOptions,
 ): Promise<PlacedBox> => {
   try {
-    const width = 512;
-    const height = 512;
+    const { width, height } =
+      meta?.originalWidth && meta.originalHeight
+        ? fitPlacedSize(
+            { width: meta.originalWidth, height: meta.originalHeight },
+            DEFAULT_VIDEO_SIZE,
+          )
+        : { width: DEFAULT_VIDEO_SIZE, height: DEFAULT_VIDEO_SIZE };
 
     const assetId = AssetRecordType.createId();
     safeCreateAssets(editor, [

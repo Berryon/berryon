@@ -11,6 +11,8 @@ export const app = {
   },
   sidebar: {
     home: "首页",
+    create: "创作",
+    tools: "小工具",
     design: "设计",
     video: "视频",
     groups: {

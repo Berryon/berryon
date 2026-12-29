@@ -11,6 +11,8 @@ export const app = {
   },
   sidebar: {
     home: "Home",
+    create: "Create",
+    tools: "Tools",
     design: "Design",
     video: "Video",
     groups: {

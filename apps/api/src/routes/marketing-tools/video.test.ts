@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: mocks.session,
 }));
-vi.mock("./task-response", () => ({
+vi.mock("./upload", () => ({
   validateMarketingToolUrls: mocks.validateUrls,
 }));
 vi.mock("../ai-images/helpers", async (importOriginal) => ({
