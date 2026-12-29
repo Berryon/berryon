@@ -3,7 +3,7 @@ import type { TFunction } from "i18next";
 import { toast } from "sonner";
 import type { Editor, TLImageShape, TLVideoShape } from "tldraw";
 import { useSession } from "@/lib/auth-client";
-import { billingEnabled, useCostLabel } from "@/lib/billing-display";
+import { useBillingEnabled, useCostLabel } from "@/lib/billing-display";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -70,6 +70,7 @@ export function useToolbarUpscale({
   const submitUpscaleTask = useGenerationTaskStore((s) => s.submitUpscaleTask);
   const bindTask = useGenerationTaskStore((s) => s.bindTask);
   const costLabel = useCostLabel();
+  const billingEnabled = useBillingEnabled();
 
   const translateUpscale = (key: UpscaleLocaleKey, opts?: Record<string, unknown>): string =>
     t(key, opts);

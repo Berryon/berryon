@@ -1,3 +1,5 @@
+import { aiNeeds, priceChanged } from "./ai-service";
+
 export const canvasErrors = {
   projectIdMissing: "未设置项目 ID",
   maxConcurrentImages: "最多同时生成 {{count}} 张图片",
@@ -19,6 +21,8 @@ export const canvasErrors = {
   uploadUnsupportedType: "不支持的文件类型",
   localReferenceUploadRequired: "本地参考图需要先上传后才能生成。",
   generation: {
+    ...aiNeeds,
+    priceChanged,
     generation_input_preparation_failed: "图片预处理失败。",
     generation_attempt_preparation_failed: "生成任务准备失败。",
     generation_lane_admission_failed: "生成任务加入队列失败。",

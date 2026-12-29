@@ -3,14 +3,14 @@ import {
   type NodeFlowNode,
   resolveNodeFlowImageGeneration as resolve,
 } from "@repo/shared";
-import { env } from "@/env";
+import { isBillingEnabled } from "@/lib/billing-mode";
 
 export { getNodeFlowImageDraftSettings };
 export function resolveNodeFlowImageGeneration(
   node: Pick<NodeFlowNode, "draft">,
   referenceImageCount: number,
 ) {
-  return resolve(node, referenceImageCount, !env.VITE_SELF_HOST_MODE);
+  return resolve(node, referenceImageCount, isBillingEnabled());
 }
 
 /** True when the node's stored image settings resolve to a valid generation request. */

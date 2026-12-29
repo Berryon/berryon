@@ -19,6 +19,7 @@ import {
   hasAppliedDecomposeTask,
   prepareAgentDecomposition,
 } from "@/lib/decompose-canvas-task";
+import { refreshDesktopBalance } from "@/lib/desktop-account";
 import { submitGenerationCommand } from "@/lib/generation-command-headers";
 import { shouldRefreshUserCreditsForTaskUpdate } from "@/lib/generation-task-credit-refresh";
 import { restoreRetriedTaskToCanvas } from "@/lib/generation-task-retry-canvas";
@@ -331,6 +332,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
 
     if (creditsMayHaveChanged) {
       void queryClient.invalidateQueries({ queryKey: ["user", "me"] });
+      refreshDesktopBalance();
     }
 
     for (const task of newlySucceeded) {

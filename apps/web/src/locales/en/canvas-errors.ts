@@ -1,3 +1,5 @@
+import { aiNeeds, priceChanged } from "./ai-service";
+
 export const canvasErrors = {
   projectIdMissing: "Project ID is missing",
   maxConcurrentImages: "You can generate up to {{count}} images at the same time",
@@ -19,6 +21,8 @@ export const canvasErrors = {
   uploadUnsupportedType: "Unsupported file type",
   localReferenceUploadRequired: "Local reference images must upload before generation.",
   generation: {
+    ...aiNeeds,
+    priceChanged,
     generation_input_preparation_failed: "Image preparation failed.",
     generation_attempt_preparation_failed: "Generation could not be prepared.",
     generation_lane_admission_failed: "Generation could not enter the processing queue.",

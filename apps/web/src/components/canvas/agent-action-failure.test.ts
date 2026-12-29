@@ -38,3 +38,8 @@ test("other failures replay the turn", () => {
 test("a missing key offers to add one", () => {
   assert.deepEqual(getAgentActionFailureCta(ERROR_CODES.MEDIA_KEY_REQUIRED), { kind: "add-key" });
 });
+
+test("a desktop AI source problem offers its next step", () => {
+  for (const code of ["AI_SOURCE_REQUIRED", "CLOUD_BALANCE_EMPTY", "CLOUD_FEATURE_UNAVAILABLE"])
+    assert.deepEqual(getAgentActionFailureCta(code), { kind: "add-key" });
+});

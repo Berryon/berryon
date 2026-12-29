@@ -22,7 +22,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { InlineRenameInput } from "@/components/ui/inline-rename-input";
 import { env } from "@/env";
+import { useBalance } from "@/hooks/use-balance";
 import { useUserMe } from "@/hooks/use-user-me";
+import { useBillingEnabled } from "@/lib/billing-display";
+import { useDesktopAccount } from "@/lib/desktop-account";
 import { cn } from "@/lib/utils";
 
 export type ProjectSaveStatus = "idle" | "saving" | "saved" | "error";
@@ -75,6 +78,7 @@ function SaveStatusText({
 
 function BalanceReadout({ balanceMicroUsd }: { balanceMicroUsd: number | null | undefined }) {
   const { t } = useTranslation("canvas");
+  const unknown = useDesktopAccount() ? "—" : "…";
   const isLow = balanceMicroUsd != null && balanceMicroUsd < LOW_BALANCE_MICRO_USD;
   return (
     <button
@@ -87,7 +91,7 @@ function BalanceReadout({ balanceMicroUsd }: { balanceMicroUsd: number | null | 
       )}
     >
       <LightningIcon aria-hidden="true" className="h-3.5 w-3.5 text-primary" weight="fill" />
-      {balanceMicroUsd == null ? "…" : formatBalanceUsd(balanceMicroUsd)}
+      {balanceMicroUsd == null ? unknown : formatBalanceUsd(balanceMicroUsd)}
     </button>
   );
 }
@@ -118,10 +122,12 @@ const VARIANT_CLASS: Record<ProjectMenuVariant, string> = {
 export function ProjectMenuAccountItems() {
   const { t } = useTranslation("canvas");
   const { data: user } = useUserMe();
-  const balanceMicroUsd = user?.balanceMicroUsd;
+  const balanceMicroUsd = useBalance(user);
+  const billingEnabled = useBillingEnabled();
+  const unknown = useDesktopAccount() ? "—" : "…";
   return (
     <>
-      {env.VITE_SELF_HOST_MODE ? (
+      {!billingEnabled ? (
         <DropdownMenuItem onSelectAfterClose={() => openSettingsModal("byok")}>
           <KeyIcon className="text-primary" />
           {t("shortcutsMenus.byokKeys")}
@@ -131,7 +137,7 @@ export function ProjectMenuAccountItems() {
           <LightningIcon weight="fill" className="text-primary" />
           <span className="flex-1">{t("topBar.balance")}</span>
           <span className="tabular-nums text-muted-foreground">
-            {balanceMicroUsd == null ? "…" : formatBalanceUsd(balanceMicroUsd)}
+            {balanceMicroUsd == null ? unknown : formatBalanceUsd(balanceMicroUsd)}
           </span>
           <span className="text-xs font-medium text-primary">{t("topBar.topUp")}</span>
         </DropdownMenuItem>
@@ -185,6 +191,8 @@ export function ProjectMenuFrame({
 }) {
   const { t } = useTranslation("canvas");
   const { data: user } = useUserMe({ refetchOnWindowFocus: true, refetchOnMount: "always" });
+  const balance = useBalance(user);
+  const billingEnabled = useBillingEnabled();
 
   useEffect(() => {
     if (!user?.isAdmin || !env.VITE_TURNSTILE_SITE_KEY) return;
@@ -257,10 +265,10 @@ export function ProjectMenuFrame({
         )}
       >
         <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-border" />
-        {env.VITE_SELF_HOST_MODE ? (
-          <ByokKeysTrigger compact={variant === "embedded"} />
+        {billingEnabled ? (
+          <BalanceReadout balanceMicroUsd={balance} />
         ) : (
-          <BalanceReadout balanceMicroUsd={user?.balanceMicroUsd} />
+          <ByokKeysTrigger compact={variant === "embedded"} />
         )}
       </span>
       {trailing}

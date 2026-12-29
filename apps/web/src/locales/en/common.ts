@@ -1,4 +1,8 @@
+import { aiNeeds, aiNeedTitles, aiSteps, desktopAccount, priceChanged } from "./ai-service";
+
 export const common = {
+  aiSteps,
+  desktopAccount,
   languageSwitcher: {
     label: "Language",
     options: {
@@ -37,6 +41,7 @@ export const common = {
     checkingAccess: "Checking access...",
   },
   errors: {
+    priceChanged,
     generationVerificationFailed: "Verification failed. Please try again.",
     generationVerificationClock:
       "Check your device date and time, then refresh the page and try again.",
@@ -48,6 +53,8 @@ export const common = {
     operationFailed: "Operation failed, please try again",
   },
   apiKeys: {
+    ...aiNeeds,
+    ...aiNeedTitles,
     add: "Add API key",
     check: "Check API keys",
     chatRejectedTitle: "Chat model key rejected",

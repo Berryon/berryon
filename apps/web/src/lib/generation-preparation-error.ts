@@ -1,5 +1,5 @@
-import { env } from "@/env";
 import { i18n } from "@/i18n";
+import { isBillingEnabled } from "@/lib/billing-mode";
 import { canvasErrors as enCanvasErrors } from "@/locales/en/canvas-errors";
 import { nodeFlow as enNodeFlow } from "@/locales/en/node-flow";
 
@@ -7,6 +7,12 @@ type GenerationErrorKey = keyof typeof enCanvasErrors.generation;
 export type NodeFlowErrorSubKey = keyof typeof enNodeFlow.errors;
 
 const DOMAIN_ERROR_KEY_BY_CODE: Readonly<Record<string, GenerationErrorKey>> = {
+  price_changed: "priceChanged",
+  ai_source_required: "source",
+  cloud_balance_empty: "cloudBalance",
+  cloud_sign_in_required: "cloudSignIn",
+  cloud_unreachable: "cloudUnreachable",
+  cloud_feature_unavailable: "cloudFeature",
   generation_input_preparation_failed: "generation_input_preparation_failed",
   generation_attempt_preparation_failed: "generation_attempt_preparation_failed",
   generation_lane_admission_failed: "generation_lane_admission_failed",
@@ -40,6 +46,12 @@ const DOMAIN_ERROR_KEY_BY_CODE: Readonly<Record<string, GenerationErrorKey>> = {
 };
 
 const NODE_FLOW_ERROR_SUBKEY_BY_CODE: Readonly<Record<string, NodeFlowErrorSubKey>> = {
+  price_changed: "priceChanged",
+  ai_source_required: "source",
+  cloud_balance_empty: "cloudBalance",
+  cloud_sign_in_required: "cloudSignIn",
+  cloud_unreachable: "cloudUnreachable",
+  cloud_feature_unavailable: "cloudFeature",
   provider_content_policy: "contentPolicy",
   content_policy_violation: "contentPolicy",
   generation_output_blocked: "outputPolicy",
@@ -74,7 +86,7 @@ function normalizeErrorCode(errorCode: string | null | undefined): string | unde
 
 function displayErrorCode(errorCode: string | null | undefined): string | undefined {
   const code = normalizeErrorCode(errorCode);
-  return env.VITE_SELF_HOST_MODE && code === "generation_delivery_timeout"
+  return !isBillingEnabled() && code === "generation_delivery_timeout"
     ? "generation_result_unknown"
     : code;
 }

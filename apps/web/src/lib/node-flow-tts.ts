@@ -11,9 +11,9 @@ import {
   type TtsVoiceList,
 } from "@repo/shared";
 import { z } from "zod";
-import { env } from "@/env";
 import { quietApi, unwrap } from "@/lib/api";
 import { accountRequest } from "@/lib/auth-client";
+import { isBillingEnabled } from "@/lib/billing-mode";
 
 /** Legacy Kokoro script limit, kept for callers that still import the single-model constant. */
 export const TTS_TEXT_LIMIT = TTS_TEXT_MAX;
@@ -89,7 +89,7 @@ export function nodeFlowTtsSupportsSpeed(model: TtsModelId = "kokoro"): boolean 
 
 /** Only balance-backed requests need a cost estimate. */
 export function quoteNodeFlowTtsMicroUsd(model: TtsModelId, textLength: number): number | null {
-  if (env.VITE_SELF_HOST_MODE || !Number.isFinite(textLength) || textLength <= 0) return null;
+  if (!isBillingEnabled() || !Number.isFinite(textLength) || textLength <= 0) return null;
   try {
     return quoteTtsMicroUsd({ modelId: model, textLength }).microUsd;
   } catch {

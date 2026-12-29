@@ -5,13 +5,14 @@ import type {
   FlowTextGenerateResponse,
 } from "@repo/shared";
 import { ApiError, quietApi } from "@/lib/api";
-import { getApiKeyNeed } from "@/lib/api-keys";
+import { type DesktopAiNeed, getApiKeyNeed, getDesktopAiNeed } from "@/lib/api-keys";
 
 export interface FlowAiErrorState {
   kind: "missing-key" | "auth-failed" | "error";
   missingKey: boolean;
   authFailed: boolean;
   openSettings: boolean;
+  need: DesktopAiNeed | null;
   message: string;
 }
 
@@ -23,12 +24,15 @@ export function classifyFlowAiError(error: unknown, fallbackMessage: string): Fl
   const message = error instanceof Error && error.message ? error.message : fallbackMessage;
   const isApiError = error instanceof ApiError;
   const isInvalidUrl = isApiError && error.code === "INVALID_BASE_URL";
+  const need = isApiError ? getDesktopAiNeed(error.code) : null;
   const needsChatKey = isApiError && getApiKeyNeed(error.code) === "chat";
   const isAuthFailed =
     isApiError &&
+    !need &&
     !needsChatKey &&
     (error.code === "BYOK_AUTH_FAILED" || (error.status === 422 && !isInvalidUrl));
   const isMissingKey =
+    !need &&
     !isAuthFailed &&
     !isInvalidUrl &&
     (needsChatKey ||
@@ -44,6 +48,7 @@ export function classifyFlowAiError(error: unknown, fallbackMessage: string): Fl
     missingKey: isMissingKey,
     authFailed: isAuthFailed,
     openSettings: isMissingKey || isAuthFailed || isInvalidUrl,
+    need,
     message,
   };
 }

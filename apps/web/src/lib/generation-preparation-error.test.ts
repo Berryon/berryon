@@ -4,6 +4,7 @@ import { env } from "@/env";
 import { canvasErrors } from "@/locales/en/canvas-errors";
 import { nodeFlow } from "@/locales/en/node-flow";
 import {
+  getNodeFlowErrorKey,
   getNodeFlowErrorSubKey,
   resolveGenerationErrorMessage,
 } from "./generation-preparation-error";
@@ -47,4 +48,11 @@ test("storage and key failures explain what to check", () => {
     assert.equal(getNodeFlowErrorSubKey(code), key);
     assert.ok(nodeFlow.errors[key]);
   }
+});
+
+test("desktop AI source failures name the cause in both canvases", () => {
+  assert.equal(getNodeFlowErrorKey("AI_SOURCE_REQUIRED"), "errors.source");
+  assert.equal(getNodeFlowErrorKey("CLOUD_UNREACHABLE"), "errors.cloudUnreachable");
+  assert.match(resolveGenerationErrorMessage("CLOUD_BALANCE_EMPTY") ?? "", /balance is too low/);
+  assert.match(resolveGenerationErrorMessage("PRICE_CHANGED") ?? "", /price changed/);
 });

@@ -5,7 +5,6 @@ import {
   type VideoModelConfig,
 } from "@repo/shared";
 import { ModelSelect } from "@/components/canvas/model-select";
-import { env } from "@/env";
 
 export function NodeFlowModelPicker<Model extends ImageModelConfig | VideoModelConfig>({
   kind,
@@ -36,7 +35,7 @@ export function NodeFlowModelPicker<Model extends ImageModelConfig | VideoModelC
         models={models}
         currentModel={isVideo ? IMAGE_MODEL_LIST[0]! : (current as ImageModelConfig)}
         currentVideoModel={isVideo ? (current as VideoModelConfig) : VIDEO_MODEL_LIST[0]!}
-        quoteMicroUsd={(model) => (env.VITE_SELF_HOST_MODE ? null : quoteMicroUsd(model as Model))}
+        quoteMicroUsd={(model) => quoteMicroUsd(model as Model)}
         onModelChange={select}
         onVideoModelChange={select}
         onMediaModeChange={() => {}}

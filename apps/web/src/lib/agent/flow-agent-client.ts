@@ -2,6 +2,7 @@ import type { FlowAgentChatRequest, FlowAgentRunReport } from "@repo/shared";
 import { isPaywallError } from "@repo/shared";
 import { env } from "@/env";
 import { i18n } from "@/i18n";
+import { getApiKeyNeed } from "@/lib/api-keys";
 import { trackPaywallShown } from "@/lib/product-analytics";
 import { fetchWithRequestIntegrity } from "@/lib/request-integrity";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -76,7 +77,7 @@ export async function sendFlowAgentMessage({
       const code = failure?.error?.code;
       if (response.status >= 400 && response.status < 500 && response.status !== 408)
         clearAgentSubmission(projectId);
-      if (isPaywallError(code)) {
+      if (!getApiKeyNeed(code) && isPaywallError(code)) {
         trackPaywallShown("insufficient_balance", { error_code: code });
         openRechargeDialog("insufficient_balance");
       }

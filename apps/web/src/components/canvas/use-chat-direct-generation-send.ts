@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import type { Editor } from "tldraw";
 import { useMoodboardDetail } from "@/hooks/use-moodboards";
 import { normalizeAspectRatio } from "@/lib/aspect-ratio";
-import { billingEnabled } from "@/lib/billing-display";
+import { useBillingEnabled } from "@/lib/billing-display";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import {
@@ -80,6 +80,7 @@ export function useChatDirectGenerationSend({
   const submitVideoTask = useGenerationTaskStore((state) => state.submitVideoTask);
   const bindTask = useGenerationTaskStore((state) => state.bindTask);
   const { t } = useTranslation("canvas");
+  const billingEnabled = useBillingEnabled();
 
   const boardId = billingEnabled && mode === "generate-image" ? moodboardId : null;
   const board = useMoodboardDetail(boardId);

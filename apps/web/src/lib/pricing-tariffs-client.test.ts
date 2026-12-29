@@ -9,6 +9,7 @@ import {
   quoteVideoMicroUsd,
 } from "@repo/shared";
 import { env } from "../env";
+import { installDesktopAccount, signedInAccount } from "./desktop-account-test-harness";
 import { installDomTestGlobals } from "./dom-test-setup";
 import {
   refreshWebPricingTariffs,
@@ -262,4 +263,33 @@ test("visible tabs poll, update prices at both promo boundaries and keep the ori
   }
   await tick(WEB_PRICING_TARIFFS_TTL_MS);
   assert.equal(calls, 3);
+});
+
+test("the desktop app loads Cloud tariffs, and asks again while none have arrived", async () => {
+  env.VITE_SELF_HOST_MODE = true;
+  const desktop = installDesktopAccount(signedInAccount);
+  let calls = 0;
+  let tariffs: PricingTariffSnapshot | null = null;
+  const load = (nowMs: number) =>
+    refreshWebPricingTariffs({
+      nowMs,
+      fetchImpl: async () => {
+        calls += 1;
+        return Response.json({ success: true, data: { tariffs } });
+      },
+    });
+  try {
+    desktop.publish({ ...signedInAccount, aiSource: "byok" });
+    assert.equal(await load(1_000), null);
+    assert.equal(calls, 0);
+
+    desktop.publish(signedInAccount);
+    await load(1_000);
+    tariffs = sampleSnapshot;
+    assert.equal((await load(2_000))?.revision, sampleSnapshot.revision);
+    await load(3_000);
+    assert.equal(calls, 2);
+  } finally {
+    desktop.remove();
+  }
 });

@@ -20,7 +20,7 @@ import { useShallow } from "zustand/react/shallow";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { api, unwrap } from "@/lib/api";
-import { billingEnabled } from "@/lib/billing-display";
+import { useBillingEnabled } from "@/lib/billing-display";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { selectAndFocusCanvasShape } from "@/lib/canvas-shape-focus";
 import { downloadFile } from "@/lib/download-utils";
@@ -128,6 +128,7 @@ function TaskStatusIndicator({ task }: { task: CanvasGenerationTask }) {
 
 function TaskRow({ task, onDetail }: { task: CanvasGenerationTask; onDetail: () => void }) {
   const { t } = useTranslation("canvas");
+  const billingEnabled = useBillingEnabled();
   const cancelTasks = useGenerationTaskStore((state) => state.cancelTasks);
   const retryTasks = useGenerationTaskStore((state) => state.retryTasks);
   const [isMutating, setIsMutating] = useState(false);

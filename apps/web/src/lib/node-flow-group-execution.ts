@@ -21,19 +21,19 @@ import {
   planNodeFlowGroupExecution as plan,
   previewNodeFlowGroupStep as preview,
 } from "@repo/shared";
-import { env } from "@/env";
+import { isBillingEnabled } from "@/lib/billing-mode";
 export function planNodeFlowGroupExecution(
   document: NodeFlowDocument,
   source: string | NodeFlowExecutionTarget,
   options: NodeFlowGroupExecutionOptions = {},
 ) {
-  return plan(document, source, { billingEnabled: !env.VITE_SELF_HOST_MODE, ...options });
+  return plan(document, source, { billingEnabled: isBillingEnabled(), ...options });
 }
 export function previewNodeFlowGroupStep(
   document: NodeFlowDocument,
   node: NodeFlowNode,
   recovering = false,
 ) {
-  return preview(document, node, recovering, !env.VITE_SELF_HOST_MODE);
+  return preview(document, node, recovering, isBillingEnabled());
 }
 export const checkNodeFlowGroupStep = check;

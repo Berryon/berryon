@@ -7,7 +7,7 @@ import { BerryonLoader } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { billingEnabled } from "@/lib/billing-display";
+import { useBillingEnabled } from "@/lib/billing-display";
 import { downloadBlob, fetchAsBlob, type ImageExportFormat } from "@/lib/download-utils";
 import type { ImageMeta } from "@/lib/image-assets";
 import {
@@ -71,6 +71,7 @@ function getPresetForQuality(quality: number): CompressQualityPreset | null {
 export function ImageCompressDialog({ projectId, shapeId, onClose }: ImageCompressDialogProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
+  const billingEnabled = useBillingEnabled();
   const [source, setSource] = useState<SourceState>({ status: "loading" });
   const [targetFormat, setTargetFormat] = useState<ImageExportFormat | null>(null);
   const [quality, setQuality] = useState(

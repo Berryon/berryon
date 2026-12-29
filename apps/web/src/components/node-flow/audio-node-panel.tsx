@@ -24,8 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Shimmer } from "@/components/ui/shimmer";
-import { env } from "@/env";
-import { useCostLabel } from "@/lib/billing-display";
+import { useBillingEnabled, useCostLabel } from "@/lib/billing-display";
 import {
   defaultNodeFlowTtsVoiceId,
   listNodeFlowTtsModels,
@@ -132,6 +131,7 @@ export function NodeFlowAudioNodePanel({
   const generating = localGenerating || Boolean(ui?.isNodeSubmitting?.(node.id));
   usePricingTariffVersion();
   const costLabel = useCostLabel();
+  const billingEnabled = useBillingEnabled();
   const textId = useId();
   const modelOptions = useMemo<NodeFlowTtsModel[]>(
     () => models ?? listNodeFlowTtsModels(),
@@ -163,7 +163,7 @@ export function NodeFlowAudioNodePanel({
   const charCount = trimmed.length;
   const tooLong = charCount > textLimit;
   const quoteMicroUsd =
-    tooLong || env.VITE_SELF_HOST_MODE
+    tooLong || !billingEnabled
       ? null
       : mode === "voice"
         ? quoteNodeFlowTtsMicroUsd(model, charCount)
@@ -173,7 +173,7 @@ export function NodeFlowAudioNodePanel({
     !generating &&
     trimmed.length > 0 &&
     !tooLong &&
-    (env.VITE_SELF_HOST_MODE || quoteMicroUsd !== null);
+    (!billingEnabled || quoteMicroUsd !== null);
 
   const generate = () => {
     if (!canGenerate) return;

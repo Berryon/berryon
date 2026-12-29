@@ -1,8 +1,8 @@
 import type { FlowRunView, GenerationTaskSummary, NodeFlowDocument } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { env } from "@/env";
 import { quietApi, unwrap } from "@/lib/api";
+import { useBillingEnabled } from "@/lib/billing-display";
 import { type FlowRunBaseline, previewFlowRuns } from "@/lib/node-flow-run-preview";
 import type { NodeFlowResultActions } from "./node-flow-result-actions";
 
@@ -38,6 +38,7 @@ export function useFlowRunPreview(
     active: readonly FlowRunView[];
   },
 ) {
+  const billingEnabled = useBillingEnabled();
   const baselines = useRef<Map<string, FlowRunBaseline> | null>(null);
   const runs = feed.list?.runs;
   if (runs) {
@@ -64,14 +65,8 @@ export function useFlowRunPreview(
     [measured, runs],
   );
   const preview = useMemo(
-    () =>
-      previewFlowRuns(
-        document,
-        sized ?? [],
-        baselines.current ?? new Map(),
-        !env.VITE_SELF_HOST_MODE,
-      ),
-    [document, sized],
+    () => previewFlowRuns(document, sized ?? [], baselines.current ?? new Map(), billingEnabled),
+    [document, sized, billingEnabled],
   );
 
   const step = feed.active

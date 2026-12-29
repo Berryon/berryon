@@ -7,7 +7,7 @@ import {
   nodeFlowDocumentSchema,
 } from "@repo/shared";
 import { transformSync } from "esbuild";
-import { getApiKeyNeed } from "../../lib/api-keys.ts";
+import { getApiKeyNeed, getDesktopAiNeed } from "../../lib/api-keys.ts";
 import { createCanvasSaveQueue, saveBeforeCanvasDeparture } from "../../lib/canvas-save-queue.ts";
 import {
   beginNodeFlowRun,
@@ -300,6 +300,9 @@ export function setup({
     CanvasSaveTimeoutError,
     ApiError,
     getApiKeyNeed,
+    getDesktopAiNeed,
+    isDesktopCloud: () => false,
+    refreshDesktopBalance: () => {},
     nodeFlowDocumentSchema,
     createCanvasSaveQueue,
     createNodeFlowSaveRetry,
