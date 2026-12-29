@@ -68,6 +68,7 @@ import { requestNodeFlowSubjectCreate } from "@/lib/node-flow-subject-create-int
 import { getCanvasRoute, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { canUseVideoWorkspace } from "@/lib/video-workspace";
+import { videoWorkspaceExtension } from "@/lib/video-workspace-extension";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { NodeFlowClipMetadata } from "./node-flow-clip-metadata";
 import {
@@ -505,6 +506,12 @@ function NodeFlowEditor({
     });
     return Boolean(outcome.runId);
   };
+  const playFilm = hasFinishedNodeFlowVideo(flow.document)
+    ? () => {
+        setFilmRequest({ play: true });
+        chrome.dispatch({ type: "open-film" });
+      }
+    : undefined;
   const save = () => void (flow.persistFailed ? flow.retryPersist() : flow.save());
   const toggleAssets = () => {
     if (left === "assets") chrome.dispatch({ type: "close-left", panel: "assets" });
@@ -962,14 +969,13 @@ function NodeFlowEditor({
             readDocument={flow.readDocument}
             run={agentRun}
             filmAudio={agentFilm}
-            onPlayFilm={
-              hasFinishedNodeFlowVideo(flow.document)
-                ? () => {
-                    setFilmRequest({ play: true });
-                    chrome.dispatch({ type: "open-film" });
-                  }
-                : undefined
-            }
+            onPlayFilm={playFilm}
+            intro={videoWorkspaceExtension.renderProgress?.({
+              document: flow.document,
+              runs: feed.list?.runs ?? [],
+              onStop: feed.stop,
+              onPlay: playFilm,
+            })}
             open={chrome.state.agentOpen}
             locked={locked}
             onClose={() => chrome.dispatch({ type: "close-agent" })}

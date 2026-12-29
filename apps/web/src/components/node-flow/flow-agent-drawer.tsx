@@ -91,6 +91,7 @@ export interface NodeFlowAgentDrawerProps {
   locked?: boolean;
   onClose: () => void;
   header?: ReactNode;
+  intro?: ReactNode;
   side?: AgentPanelSide;
   onToggleSide?: () => void;
   film?: { selectedShotId?: string; onLocate?: (shotId: string) => void };
@@ -176,6 +177,7 @@ function OpenDrawer({
   locked = false,
   onClose,
   header,
+  intro,
   side,
   onToggleSide,
   film,
@@ -214,7 +216,7 @@ function OpenDrawer({
   if (!working) settledFilm.current = filmId;
   const filmReady = !working || settledFilm.current === filmId;
 
-  const hasContent = messages.length > 0 || !!error || requestShown;
+  const hasContent = !!intro || messages.length > 0 || !!error || requestShown;
   const { scrollRef, contentRef, isFollowEnabled, followScroll, jumpToBottom } = useChatFollow(
     hasContent,
     scrollRequest,
@@ -410,6 +412,7 @@ function OpenDrawer({
           className="h-full overflow-y-auto px-4 py-4"
         >
           <div ref={contentRef} aria-live="polite" className="space-y-3">
+            {intro}
             {messages.map((message, index) => {
               const report = reportOf(message);
               if (report) return renderReport(message, report);
