@@ -24,7 +24,7 @@ export function OwnerReviewControls({
   const editor = useAgentStore((state) => state.editorRef);
   const [shareOpen, setShareOpen] = useState(false);
   const getCamera = useReviewCamera(editor);
-  const review = useProjectReview({ projectId }, getCamera);
+  const review = useProjectReview({ projectId, includeDocument: false }, getCamera);
   const presence = review.connection === "connected" ? (review.data?.presence ?? []) : [];
   const viewerId = review.data?.viewer.id ?? null;
   const handleExport = () => {

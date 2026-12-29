@@ -352,6 +352,45 @@ describe("project review authorization and synchronization", () => {
     ).toBeTruthy();
   });
 
+  it("lets only the owner editor skip snapshots while keeping review state in sync", async () => {
+    const { projectId, other } = await setup();
+    const token = await enable(projectId);
+    const editor = {
+      connectionId: randomUUID(),
+      camera: { pageId: "page:1", x: 2, y: 4, z: 1, screenWidth: 800, screenHeight: 600 },
+      includeDocument: false,
+    };
+    const first = await sync(projectId, undefined, editor);
+    expect(first.data.document).toBeUndefined();
+    expect(first.data.presence).toMatchObject([{ camera: editor.camera, isOwner: true }]);
+    await post("comment-add", {
+      projectId,
+      body: "Please review",
+      clientMutationId: randomUUID(),
+      anchor: { pageId: "page:1", x: 2, y: 4 },
+    });
+    await db
+      .update(projects)
+      .set({
+        reviewRevision: 42,
+        canvasData: { document: { store: { "page:1": { id: "page:1", typeName: "page" } } } },
+      })
+      .where(eq(projects.id, projectId));
+    const changed = { ...editor, knownRevision: first.data.revision };
+    const next = await sync(projectId, undefined, changed);
+    expect(next.data.revision).toBe("42");
+    expect(next.data.document).toBeUndefined();
+    expect(next.data.threads[0].comments[0].body).toBe("Please review");
+
+    const page = await sync(projectId, undefined, { knownRevision: first.data.revision });
+    expect(page.data.document?.store["page:1"]).toBeDefined();
+    expect(page.data.threads).toEqual(next.data.threads);
+    state.user = other;
+    expect((await sync(projectId, undefined, { includeDocument: false })).status).toBe(403);
+    const viewer = await sync(projectId, token, { includeDocument: false });
+    expect(viewer.data.document).toEqual(page.data.document);
+  });
+
   it("shares authorized viewer cursors while protecting identities, leases, and revocation", async () => {
     const { projectId, owner, other } = await setup();
     const token = await enable(projectId);

@@ -179,7 +179,8 @@ export const syncRoute = new Hono().post(
           })),
         };
         let rawCanvas: unknown;
-        if (input.knownRevision !== revision) {
+        const skipDocument = auth.isOwner && input.includeDocument === false;
+        if (!skipDocument && input.knownRevision !== revision) {
           const [stored] = await tx
             .select({ canvas: projects.canvasData })
             .from(projects)
