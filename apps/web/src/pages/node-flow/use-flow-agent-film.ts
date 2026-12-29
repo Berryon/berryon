@@ -414,6 +414,7 @@ export function useFlowAgentFilm({
       return;
     }
     seen.current.add(next.id);
+    startedHere.current.add(next.id);
     setProposal((current) => (current?.id === next.id ? null : current));
     await perform(next.id, filmAudioItems(flow.readDocument(), placed.nodeIds, billingEnabled), {
       followUp: next.action.followUp,
@@ -533,7 +534,8 @@ export function useFlowAgentFilm({
       if (next.server) await startServer(next, amount ?? 0);
       else await startPage(next);
     } catch {
-      fail(next, "failed");
+      if (!startedHere.current.has(next.id)) fail(next, "failed");
+      else if (mounted.current) setJob(null);
     } finally {
       working.current = false;
       release();
@@ -727,7 +729,7 @@ export function useFlowAgentFilm({
       return "panel";
     }
     await begin(next);
-    return seen.current.has(next.id) ? "started" : "panel";
+    return startedHere.current.has(next.id) ? "started" : "panel";
   }
 
   async function retry(id: string) {

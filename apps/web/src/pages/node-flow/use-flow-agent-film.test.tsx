@@ -69,6 +69,7 @@ function setup({
   mode = "manual" as FlowGenerationMode,
   approve = async (_command: FlowApproval) => true,
   generate = async (_text: string, _key: string) => {},
+  refresh = async () => {},
   proposal,
   start = film(),
 }: {
@@ -77,6 +78,7 @@ function setup({
   mode?: FlowGenerationMode;
   approve?: (command: FlowApproval) => Promise<boolean>;
   generate?: (text: string, key: string) => Promise<void>;
+  refresh?: () => Promise<void>;
   proposal?: RequestFilmAudioAction;
   start?: NodeFlowDocument;
 } = {}) {
@@ -132,7 +134,7 @@ function setup({
           list,
           ownerId: "owner",
           projectId,
-          refresh: async () => {},
+          refresh,
           stop: async () => {},
           approve: async (command: FlowApproval) => {
             sent.push(structuredClone(command));
@@ -482,4 +484,19 @@ test("a finished server run becomes one result with the charged total", async ()
     result.current.failedItems(record).map(({ title, uncharged }) => [title, uncharged]),
     [["b", true]],
   );
+});
+
+test("a confirmed start never brings the approval back when the status check fails", async () => {
+  const { result, sent, audio } = setup({
+    server: true,
+    refresh: async () => {
+      throw new Error("offline");
+    },
+  });
+  act(() => void result.current.submit(request()));
+  await act(async () => result.current.approve());
+  assert.equal(sent.length, 1);
+  assert.equal(result.current.proposal, null);
+  assert.equal(result.current.problem, null);
+  assert.equal(audio().length, 3);
 });
