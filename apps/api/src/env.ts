@@ -159,6 +159,8 @@ const envSchema = z
     AGENT_LOG_R2_BUCKET: z.string().optional(),
     PRICING_TARIFF_R2_BUCKET: z.string().optional(),
     PRICING_TARIFFS_R2_DISABLED: z.string().optional(),
+    GA_MEASUREMENT_ID: optionalStringEnv,
+    GA_API_SECRET: optionalStringEnv,
     // Sentry error monitoring (optional; disabled when SENTRY_DSN is unset)
     SENTRY_DSN: optionalUrlEnv,
     SENTRY_ENVIRONMENT: z.string().optional(),

@@ -106,6 +106,10 @@ export const user = pgTable(
     referralCode: text("referral_code").unique(),
     referredBy: text("referred_by"),
     signupAttribution: jsonb("signup_attribution").$type<SignupAttribution>(),
+    analyticsIdentity: jsonb("analytics_identity").$type<{
+      clientId: string;
+      sessionId: string | null;
+    }>(),
     signupBonusEvaluatedAt: timestamp("signup_bonus_evaluated_at", {
       mode: "date",
       withTimezone: true,
