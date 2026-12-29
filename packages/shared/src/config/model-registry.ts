@@ -569,6 +569,7 @@ export const VIDEO_MODEL_REGISTRY: Record<BuiltInVideoModel, VideoModelConfig> =
     supportsStartEndFrames: true,
     supportsAudio: true,
     maxReferenceImages: 10,
+    publicMaxReferenceImages: 10,
   },
   "seedance-2.0": {
     id: "seedance-2.0",

@@ -22,7 +22,7 @@ Use repository-relative paths below. Establish which checkout is in scope. Cloud
 
 ## 2. Register capabilities and validate requests
 
-- [ ] Update `packages/shared/src/schemas/generation-model.ts`, `schemas/ai-image.ts` under the same source root, and `config/model-registry.ts`. Match keys to literal IDs in the correct modality.
+- [ ] Update `packages/shared/src/schemas/generation-model.ts`, `schemas/ai-image.ts` under the same source root, and `config/model-registry.ts`. Match keys to literal IDs in the correct modality. For a video model with more than two reference images, set `publicMaxReferenceImages`, because Studio and public pages otherwise allow two.
 - [ ] Exercise supported and rejected sizes, quality, ratios, durations, batch counts, first/last frames, references and mixed inputs. Verify limits agree across public, task and provider request schemas.
 
 ## 3. Verify prices and approvals
