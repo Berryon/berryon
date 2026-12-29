@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import test, { after, afterEach } from "node:test";
 import { quoteTtsMicroUsd, TTS_MODELS } from "@repo/shared";
 import { formatCostLabel } from "@/lib/billing-display";
+import { installDesktopAccount, signedInAccount } from "@/lib/desktop-account-test-harness";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 import { createNodeFlowNode } from "@/lib/node-flow";
 
 const dom = installDomTestGlobals();
-const { cleanup, render, fireEvent } = await import("@testing-library/react");
+const { act, cleanup, render, fireEvent } = await import("@testing-library/react");
 const { I18nextProvider } = await import("react-i18next");
 const i18n = (await import("i18next")).createInstance();
 const { env } = await import("@/env");
@@ -203,4 +204,28 @@ test("music and effects retain separate drafts, controls and caps", async () => 
     { ...music, instrumental: false },
     { model: "effect", text: "Rain", durationSeconds: 7, approvedMicroUsd: 16800 },
   ]);
+});
+
+test("Berryon Cloud says up front that it cannot make audio, and keeps the script", async (t) => {
+  const original = env.VITE_SELF_HOST_MODE;
+  env.VITE_SELF_HOST_MODE = true;
+  const desktop = installDesktopAccount(signedInAccount);
+  t.after(() => {
+    cleanup();
+    desktop.remove();
+    env.VITE_SELF_HOST_MODE = original;
+  });
+  desktop.publish(signedInAccount);
+  const view = await mountLocalized("en");
+  const input = view.container.querySelector("textarea")!;
+  fireEvent.change(input, { target: { value: "Hello there" } });
+  const generate = () =>
+    view.container.querySelector<HTMLButtonElement>("[data-audio-tts-generate] button");
+  assert.ok(view.container.querySelector("[data-audio-unsupported]"));
+  assert.equal(generate()?.disabled, true);
+  assert.equal(view.container.querySelector("[data-composer-price]"), null);
+  act(() => desktop.publish({ ...signedInAccount, aiSource: "byok" }));
+  assert.equal(view.container.querySelector("[data-audio-unsupported]"), null);
+  assert.equal(generate()?.disabled, false);
+  assert.equal(input.value, "Hello there");
 });

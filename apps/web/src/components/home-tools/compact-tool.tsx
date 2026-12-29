@@ -11,7 +11,9 @@ import { useTranslation } from "react-i18next";
 import { BerryonLoader } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { GenerationsPageLink } from "@/components/common/generations-page-link";
+import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
 import { Button } from "@/components/ui/button";
+import { getDesktopAiNeed } from "@/lib/api-keys";
 import {
   downloadBlob,
   encodeImageBlob,
@@ -93,6 +95,7 @@ export function CompactTool({
   const examples = toolMeta?.examples ?? [];
 
   const result = getPrimaryImageResult(task);
+  const need = getDesktopAiNeed(task?.errorCode);
   const [dismissed, setDismissed] = useState<string>();
   const [downloadError, setDownloadError] = useState(false);
   const [size, setSize] = useState("");
@@ -585,6 +588,11 @@ export function CompactTool({
             {error}
           </p>
         )}
+        {error && need ? (
+          <div className="flex flex-wrap gap-2 empty:hidden">
+            <AddApiKeyButton need={need} />
+          </div>
+        ) : null}
       </div>
     </div>
   );
