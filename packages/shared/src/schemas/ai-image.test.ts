@@ -353,7 +353,7 @@ describe("animated GIF image generation", () => {
   });
 });
 
-describe("Seedance 2.6 Flash public video requests", () => {
+describe("Seedance 2.6 family public video requests", () => {
   const request = {
     model: "seedance-2.6-flash",
     prompt: "A fox crosses a sunlit forest",
@@ -363,15 +363,19 @@ describe("Seedance 2.6 Flash public video requests", () => {
   const images = (count: number) =>
     Array.from({ length: count }, (_, index) => `https://img.berryon.ai/ref-${index}.png`);
 
-  it("accepts ten reference images and rejects eleven", () => {
+  it.each([
+    ["seedance-2.6", 30],
+    ["seedance-2.6-flash", 10],
+  ] as const)("accepts %s with %i reference images and rejects one more", (model, limit) => {
     const parse = (count: number) =>
       marketingVideoGenerateSchema.safeParse({
         ...request,
+        model,
         videoInputMode: "reference",
         referenceImages: images(count),
       }).success;
-    expect(parse(10)).toBe(true);
-    expect(parse(11)).toBe(false);
+    expect(parse(limit)).toBe(true);
+    expect(parse(limit + 1)).toBe(false);
   });
 
   it("rejects reference clips and unsupported durations", () => {
