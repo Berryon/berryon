@@ -1443,3 +1443,15 @@ describe("catalog video model runtime contract", () => {
     );
   });
 });
+
+it("validates PixVerse auto before task creation even when the request bypasses the public schema", () => {
+  const input = { model: "pixverse-v7", prompt: "go", aspectRatio: "auto", duration: 5 } as const;
+  expect(() => assertVideoGenerationParameters(input)).toThrow(/auto/);
+  expect(() =>
+    assertVideoGenerationParameters({
+      ...input,
+      videoInputMode: "reference",
+      referenceImages: ["https://example.com/a.png"],
+    }),
+  ).not.toThrow();
+});

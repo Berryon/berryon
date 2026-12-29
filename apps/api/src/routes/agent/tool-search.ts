@@ -96,6 +96,7 @@ const DEFERRED_TOOL_CATALOG: readonly DeferredToolEntry[] = [
       "reel",
       "camera",
       "kling",
+      "pixverse",
       "seedance",
       "wan",
       "happywan",

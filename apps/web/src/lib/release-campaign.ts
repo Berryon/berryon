@@ -114,6 +114,19 @@ export const MAX_ACTIVE_RELEASE_CAMPAIGNS = 3;
 
 export const RELEASE_CAMPAIGNS: ReleaseCampaign[] = [
   {
+    id: "2026-12-pixverse-v7",
+    modelId: "pixverse-v7",
+    label: {
+      en: "PixVerse V7",
+      "zh-CN": "PixVerse V7",
+      ja: "PixVerse V7",
+      ko: "PixVerse V7",
+    },
+    href: "/pixverse-v7",
+    startedAt: "2026-12-30T00:00:00.000Z",
+    activeDays: 30,
+  },
+  {
     id: "2026-12-seedance-2-6-flash",
     modelId: "seedance-2.6-flash",
     label: {

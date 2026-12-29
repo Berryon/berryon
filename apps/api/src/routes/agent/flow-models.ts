@@ -53,6 +53,9 @@ export function describeFlowModels(type: "image" | "video") {
         aspectRatios: model.supportedAspectRatios,
         resolutions: model.supportedResolutions ?? [],
         durations: model.supportedDurations,
+        ...(model.referenceModeAspectRatios && {
+          referenceAspectRatios: model.referenceModeAspectRatios,
+        }),
         startAndEndFrame: model.supportsStartEndFrames === true,
         maxReferenceImages: model.maxReferenceImages ?? 1,
         soundSwitch: model.supportsAudio === true,

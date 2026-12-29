@@ -586,7 +586,15 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
         { modelId: model },
       );
     }
-    const supportedAspectRatios = modelConfig.supportedAspectRatios;
+    const videoInputMode =
+      model === "pixverse-v7" &&
+      (tool.input.videoInputMode === "reference" || tool.input.videoInputMode === "first-frame")
+        ? tool.input.videoInputMode
+        : undefined;
+    const supportedAspectRatios =
+      videoInputMode === "reference" || (!videoInputMode && selectedReferences.images.length > 1)
+        ? (modelConfig.referenceModeAspectRatios ?? modelConfig.supportedAspectRatios)
+        : modelConfig.supportedAspectRatios;
     const defaultAspectRatio = supportedAspectRatios.includes("16:9")
       ? "16:9"
       : supportedAspectRatios[0];
@@ -695,6 +703,7 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
           aspectRatio,
           model,
           duration,
+          ...(videoInputMode && { videoInputMode }),
           referenceImages: compiled.referenceImages,
           ...(resolution === undefined ? {} : { resolution }),
           ...(audio === undefined ? {} : { audio }),

@@ -86,6 +86,9 @@ Every row accepts text. **First frame** starts the shot from an image. **Referen
 | Veo 3.1, Veo 3.1 Fast, Kling 3.0 Pro, Seedance 1.5 Pro | Yes | — | — | — |
 | Kling 4.5 Preview | Yes | Yes | — | — |
 | Seedance 2.0, 2.0 Fast, MiniMax H3 | Yes | Yes | Yes | — |
+| PixVerse V7 | Yes | — | Up to 30 | — |
+| Seedance 2.6 | Yes | Yes | Up to 30 | — |
+| Seedance 2.6 Flash (720p and above on fal.ai) | Yes | Yes | Up to 10 | — |
 | Seedance 2.5, 2.5 Flash | — | — | — | — |
 | Grok Imagine Video 1.5 | See below | — | Yes | — |
 | Happy Horse | Yes | — | Yes | Edit |

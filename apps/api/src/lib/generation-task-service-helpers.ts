@@ -21,8 +21,10 @@ import {
   MuseVideo2RequestError,
   mediaKeyRequiredMessage,
   NANO_BANANA_3_MODEL_ID,
+  PixVerseError,
   type PriceQuote,
   type PricingTariffSnapshot,
+  resolvePixVerse,
 } from "@repo/shared";
 import { and, count, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -317,6 +319,14 @@ export function assertVideoGenerationParameters(
     if (request.referenceAssets?.length || request.videoInputMode === "reference")
       reject("videoInputMode", "Use a first frame or first and last frames");
   }
+  if (request.model === "pixverse-v7") {
+    try {
+      resolvePixVerse(request);
+    } catch (error) {
+      if (!(error instanceof PixVerseError)) throw error;
+      reject(error.field, error.message);
+    }
+  }
   if (request.model === MAGI_2_MODEL_ID) {
     try {
       assertMagi2Generation(request);
@@ -363,6 +373,7 @@ export function assertVideoGenerationParameters(
       );
     }
   } else if (
+    request.model !== "pixverse-v7" &&
     request.model !== MAGI_2_MODEL_ID &&
     !model.supportedAspectRatios.includes(request.aspectRatio)
   ) {

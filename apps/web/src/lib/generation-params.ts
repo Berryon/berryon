@@ -29,7 +29,9 @@ import {
   NANO_BANANA_3_MODEL_ID,
   nanoBanana3MaxImagesForSize,
   resolveImageOutputCount,
+  resolveVideoAspectRatiosForMode,
   resolveVideoDuration,
+  VIDEO_MODEL_REGISTRY,
   validateGifAnimationBudget,
   validateGifFrameDimensions,
   validateGptImage2Dimensions,
@@ -374,10 +376,14 @@ export function clampVideoParamsForModel(
   videoResolution: VideoResolution | undefined;
   videoInputMode: VideoInputMode;
 } {
+  const ratios = resolveVideoAspectRatiosForMode(
+    model,
+    wish.videoInputMode === "reference" ? "reference" : "text",
+  );
   const videoAspectRatio =
-    wish.videoAspectRatio && model.supportedAspectRatios.includes(wish.videoAspectRatio)
+    wish.videoAspectRatio && ratios.includes(wish.videoAspectRatio)
       ? wish.videoAspectRatio
-      : (model.supportedAspectRatios[0] as VideoAspectRatio);
+      : model.supportedAspectRatios[0];
 
   const videoDuration = resolveVideoDuration(model, wish.videoDuration);
 
@@ -411,6 +417,13 @@ export function clampCanvasVideoAspectRatio(input: {
   referenceCount: number;
   aspectRatio: VideoAspectRatio;
 }): VideoAspectRatio {
+  if (input.modelId === "pixverse-v7") {
+    const ratios = resolveVideoAspectRatiosForMode(
+      VIDEO_MODEL_REGISTRY[input.modelId],
+      input.videoInputMode === "reference" && input.referenceCount > 0 ? "reference" : "text",
+    );
+    return ratios.includes(input.aspectRatio) ? input.aspectRatio : "16:9";
+  }
   if (input.modelId !== MAGI_2_MODEL_ID) return input.aspectRatio;
   return clampMagi2AspectRatio({
     mode: magi2CanvasMode({
