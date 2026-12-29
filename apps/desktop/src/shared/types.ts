@@ -14,6 +14,49 @@ export interface DesktopConfig {
   proxyMode: ProxyMode;
   customProxyUrl?: string;
   windowBounds?: WindowBounds;
+  aiSource?: DesktopAiSource;
+  aiSourcePrompted?: boolean;
+  account?: DesktopAccountCache;
+}
+
+export type DesktopAiSource = "cloud" | "byok";
+
+export interface DesktopAccountUser {
+  id: string;
+  name: string | null;
+  email: string;
+  image: string | null;
+}
+
+export interface DesktopAccountCache {
+  user: DesktopAccountUser;
+  lastCheckedAt: number;
+  highestTimeSeen: number;
+}
+
+export type DesktopAccountError = "timeout" | "denied" | "network" | "client_outdated";
+
+export interface DesktopAccountState {
+  required: boolean;
+  status: "loading" | "signed_out" | "connecting" | "signed_in" | "verification_required";
+  user: DesktopAccountUser | null;
+  balanceMicroUsd: number | null;
+  offline: boolean;
+  aiSource: DesktopAiSource | null;
+  aiSourcePrompted: boolean;
+  error: DesktopAccountError | null;
+}
+
+export interface DesktopAccountBridge {
+  getState(): Promise<DesktopAccountState>;
+  signIn(): Promise<void>;
+  cancelSignIn(): Promise<void>;
+  signOut(): Promise<void>;
+  refresh(): Promise<void>;
+  setAiSource(source: DesktopAiSource | null): Promise<void>;
+  openTopUp(): Promise<void>;
+  openUsage(): Promise<void>;
+  onChange(listener: (state: DesktopAccountState) => void): () => void;
 }
 
 export interface DesktopInfo {
@@ -75,4 +118,5 @@ export interface BerryonDesktopBridge {
   checkForUpdates(): Promise<void>;
   installUpdate(): Promise<void>;
   onUpdateStatus(listener: (event: UpdateStatusEvent) => void): () => void;
+  account: DesktopAccountBridge;
 }

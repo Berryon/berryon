@@ -1,10 +1,17 @@
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import type { DesktopConfig, DesktopSettingsPatch, WindowBounds } from "../shared/types";
+import type {
+  DesktopAccountCache,
+  DesktopAccountUser,
+  DesktopConfig,
+  DesktopSettingsPatch,
+  WindowBounds,
+} from "../shared/types";
 
 export const DEFAULT_DESKTOP_PORT = 43117;
 
 const CONFIG_FILENAME = "desktop-config.json";
+const MAX_TIMESTAMP = Date.UTC(2100, 0);
 
 export function defaultDesktopConfig(): DesktopConfig {
   return {
@@ -29,6 +36,30 @@ function sanitizeBounds(value: unknown): WindowBounds | undefined {
     ...(typeof raw.x === "number" ? { x: Math.round(raw.x) } : {}),
     ...(typeof raw.y === "number" ? { y: Math.round(raw.y) } : {}),
   };
+}
+
+export function parseAccountUser(value: unknown): DesktopAccountUser | null {
+  if (!value || typeof value !== "object") return null;
+  const { id, email, name, image } = value as Record<string, unknown>;
+  if (typeof id !== "string" || !id || typeof email !== "string") return null;
+  return {
+    id,
+    email,
+    name: typeof name === "string" ? name : null,
+    image: typeof image === "string" ? image : null,
+  };
+}
+
+function isTimestamp(value: unknown): value is number {
+  return typeof value === "number" && value > 0 && value < MAX_TIMESTAMP;
+}
+
+function sanitizeAccount(value: unknown): DesktopAccountCache | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const { user: rawUser, lastCheckedAt, highestTimeSeen } = value as Record<string, unknown>;
+  const user = parseAccountUser(rawUser);
+  if (!user || !isTimestamp(lastCheckedAt) || !isTimestamp(highestTimeSeen)) return undefined;
+  return { user, lastCheckedAt, highestTimeSeen };
 }
 
 export function loadDesktopConfig(configDir: string): DesktopConfig {
@@ -59,6 +90,10 @@ export function loadDesktopConfig(configDir: string): DesktopConfig {
         ? { customProxyUrl: parsed.customProxyUrl.trim() }
         : {}),
       windowBounds: sanitizeBounds(parsed.windowBounds),
+      aiSource:
+        parsed.aiSource === "cloud" || parsed.aiSource === "byok" ? parsed.aiSource : undefined,
+      aiSourcePrompted: parsed.aiSourcePrompted === true,
+      account: sanitizeAccount(parsed.account),
     };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return defaults;
