@@ -1,4 +1,12 @@
-import { isValidElement, lazy, type ReactNode, Suspense, useEffect, useState } from "react";
+import {
+  Fragment,
+  isValidElement,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useState,
+} from "react";
 import {
   Links,
   Meta,
@@ -17,6 +25,7 @@ import { GoogleAnalytics } from "./components/analytics/google-analytics";
 import { SentryUserSync } from "./components/analytics/sentry-user-sync";
 import { GoogleOneTapPrompt } from "./components/auth/google-one-tap-prompt";
 import { PaymentDialogLoading } from "./components/common/payment-dialog-loading";
+import { DesktopAccountGate } from "./components/desktop/desktop-account-gate";
 import { LoadingScreen } from "./components/loading-screen";
 import "./index.css";
 import "./marketing.css";
@@ -39,6 +48,7 @@ const PublicPaymentDialogs = lazy(() =>
 );
 
 const IS_SELF_HOST = import.meta.env?.VITE_SELF_HOST_MODE === "true";
+const AccountGate = import.meta.env?.VITE_DESKTOP_MODE === "true" ? DesktopAccountGate : Fragment;
 
 export async function loader() {
   await i18nReady;
@@ -161,8 +171,12 @@ export function HydrateFallback() {
   return <LoadingScreen label={common.status.loaderLabel} />;
 }
 
-export default function Root() {
+function PricingTariffsBootstrap() {
   usePricingTariffsBootstrap();
+  return null;
+}
+
+export default function Root() {
   const matches = useMatches();
   const location = useLocation();
   const rechargeOpen = useRechargeStore((state) => state.isOpen);
@@ -175,21 +189,24 @@ export default function Root() {
   return (
     <ThemeProvider>
       <Toaster position="top-right" richColors closeButton />
-      <GoogleOneTapPrompt />
-      <SentryUserSync />
-      <AccountSignUpAnalytics />
-      <Outlet />
-      {showPaymentDialogs ? (
-        <Suspense
-          fallback={
-            <PaymentDialogLoading
-              language={normalizeLanguage(getPublicLocale(location.pathname))}
-            />
-          }
-        >
-          <PublicPaymentDialogs />
-        </Suspense>
-      ) : null}
+      <AccountGate>
+        <PricingTariffsBootstrap />
+        <GoogleOneTapPrompt />
+        <SentryUserSync />
+        <AccountSignUpAnalytics />
+        <Outlet />
+        {showPaymentDialogs ? (
+          <Suspense
+            fallback={
+              <PaymentDialogLoading
+                language={normalizeLanguage(getPublicLocale(location.pathname))}
+              />
+            }
+          >
+            <PublicPaymentDialogs />
+          </Suspense>
+        ) : null}
+      </AccountGate>
     </ThemeProvider>
   );
 }
