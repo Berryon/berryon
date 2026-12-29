@@ -40,6 +40,8 @@ export function buildImageDescription(): string {
     "Set baseReferenceId: null for new designs using supporting refs; set exact image ID for edits.",
     "kling-v4-long-image (tall ecommerce/webpage image, not video): requires longImageSkill, imageSize 1K|2K, numberOfImages 1, no aspectRatio/width/height/watermark; ecommerce needs 1-3 referenceIds + longImageLength; webpage omits length, 0-2 refs (1 ref uses longImageWebpageRole; 2 refs = style, subject).",
     "muse-image-2: 1K/2K, one image, up to 10 references, no quality parameter.",
+    "flux-3.1-image: 1K/2K/4K, one image, up to 10 references, no quality parameter.",
+    "flux-3.1-image-fast: 1K/2K/4K, one image, up to 10 references, no quality parameter.",
     "nano-banana-3: 1K-8K (numberOfImages 1 at 8K), 14 ratios incl. 1:4/4:1/1:8/8:1, <=14 refs, background: transparent for RGBA.",
     `Models: ${IMAGE_MODEL_LIST.filter(offeredModel)
       .map((model) => model.id)

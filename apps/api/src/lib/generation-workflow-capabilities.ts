@@ -19,6 +19,8 @@ const APIMART_IMAGE_MODELS = [
   "kling-v4-image",
   "flux-2-pro",
   "muse-image-2",
+  "flux-3.1-image",
+  "flux-3.1-image-fast",
   "flux-3-image-klein",
   "gpt-image-1.5",
   "gpt-image-2",

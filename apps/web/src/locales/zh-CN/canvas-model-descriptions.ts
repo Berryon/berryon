@@ -17,6 +17,8 @@ export const modelDescriptions = {
     flux_2_pro: "风格表现强，适合概念图",
     flux_3_image: "通用出图与多参考图编辑",
     muse_image_2: "生成或编辑 1K、2K 图片，最多支持 10 张参考图",
+    flux_3_1_image: "标准模式，支持 1K 至 4K，最多 10 张参考图",
+    flux_3_1_image_fast: "快速模式，支持 1K 至 4K，最多 10 张参考图",
     flux_3_image_klein: "更快的 FLUX.3 出图与参考图编辑",
     ideogram_4_5: "文字表现清晰；编辑第一张参考图",
     gpt_image_1_5: "稳定备用，适合通用生成",

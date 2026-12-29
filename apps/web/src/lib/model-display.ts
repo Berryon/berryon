@@ -16,6 +16,8 @@ type ModelDisplay = {
 
 export const IMAGE_MODEL_DISPLAY = {
   "muse-image-2": { descriptionKey: "modelDescriptions.image.muse_image_2" },
+  "flux-3.1-image": { descriptionKey: "modelDescriptions.image.flux_3_1_image" },
+  "flux-3.1-image-fast": { descriptionKey: "modelDescriptions.image.flux_3_1_image_fast" },
   "nano-banana-3": {
     descriptionKey: "modelDescriptions.image.nano_banana_3",
   },

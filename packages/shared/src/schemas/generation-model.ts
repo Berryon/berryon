@@ -15,6 +15,8 @@ export const aiModelSchema = z.enum([
   "flux-2-pro",
   "flux-3-image",
   "muse-image-2",
+  "flux-3.1-image",
+  "flux-3.1-image-fast",
   "flux-3-image-klein",
   "ideogram-4.5",
   "gpt-image-1.5",

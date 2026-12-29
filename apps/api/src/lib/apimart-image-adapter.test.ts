@@ -975,3 +975,39 @@ it("maps muse-image-2 tiers and automatic ratios", () => {
   ])
     expect(() => buildApimartImageGenerationBody({ ...base, ...invalid })).toThrow();
 });
+
+it.each([
+  ["flux-3.1-image", "quality"],
+  ["flux-3.1-image-fast", "fast"],
+] as const)("maps %s tiers and automatic ratios", (model, mode) => {
+  const base = { model, prompt: "studio photo", aspectRatio: "auto" };
+  const images = Array.from({ length: 10 }, (_, n) => `https://example.com/${n}.png`);
+  for (const [imageSize, resolution] of [
+    ["1K", "1MP"],
+    ["2K", "4MP"],
+    ["4K", "16MP"],
+  ] as const) {
+    for (const refs of [[], images]) {
+      const params = { ...base, imageSize, referenceImages: refs };
+      expect(buildApimartImageGenerationBody(params)).toEqual({
+        model: "flux-3.1-image",
+        prompt: base.prompt,
+        n: 1,
+        resolution,
+        mode,
+        output_format: "png",
+        aspect_ratio: refs.length ? "match_first_image" : "auto",
+        ...(refs.length ? { image_urls: refs } : {}),
+      });
+      expect(buildApimartImageGenerationBody({ ...params, aspectRatio: "4:5" })).toMatchObject({
+        aspect_ratio: "4:5",
+      });
+    }
+  }
+  for (const invalid of [
+    { referenceImages: [...images, "https://example.com/extra.png"] },
+    { numberOfImages: 2 },
+    { imageSize: "3K" as const },
+  ])
+    expect(() => buildApimartImageGenerationBody({ ...base, ...invalid })).toThrow();
+});

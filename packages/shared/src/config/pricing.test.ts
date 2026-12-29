@@ -110,6 +110,24 @@ describe("supplier pricing transparency catalog", () => {
     const expectedQuotes: Record<string, number> = {
       "muse-image-2-1k": quoteImageMicroUsd({ modelId: "muse-image-2", imageSize: "1K" }).microUsd,
       "muse-image-2-2k": quoteImageMicroUsd({ modelId: "muse-image-2", imageSize: "2K" }).microUsd,
+      "flux-3.1-image-1k": quoteImageMicroUsd({ modelId: "flux-3.1-image", imageSize: "1K" })
+        .microUsd,
+      "flux-3.1-image-2k": quoteImageMicroUsd({ modelId: "flux-3.1-image", imageSize: "2K" })
+        .microUsd,
+      "flux-3.1-image-4k": quoteImageMicroUsd({ modelId: "flux-3.1-image", imageSize: "4K" })
+        .microUsd,
+      "flux-3.1-image-fast-1k": quoteImageMicroUsd({
+        modelId: "flux-3.1-image-fast",
+        imageSize: "1K",
+      }).microUsd,
+      "flux-3.1-image-fast-2k": quoteImageMicroUsd({
+        modelId: "flux-3.1-image-fast",
+        imageSize: "2K",
+      }).microUsd,
+      "flux-3.1-image-fast-4k": quoteImageMicroUsd({
+        modelId: "flux-3.1-image-fast",
+        imageSize: "4K",
+      }).microUsd,
       "image-angle": quoteFixedOperationMicroUsd("image-angle").microUsd,
       "nano-banana-2-1k": quoteImageMicroUsd({ modelId: "nano-banana-2", imageSize: "1K" })
         .microUsd,

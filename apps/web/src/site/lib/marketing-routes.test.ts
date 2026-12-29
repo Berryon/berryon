@@ -58,6 +58,7 @@ test("Muse navigation and the footer open the dedicated model page in each local
 
 for (const [modelId, modelName, modelHref] of [
   ["muse-image-2", "Meta Muse Image 2", "/muse-image-2"],
+  ["flux-3.1-image", "FLUX 3.1 Image", "/flux-3-1-image"],
   ["seedance-2.6", "Seedance 2.6", "/seedance-2-6"],
   ["pixverse-v7", "PixVerse V7", "/pixverse-v7"],
   ["seedance-2.6-flash", "Seedance 2.6 Flash", "/seedance-2-6-flash"],
@@ -81,3 +82,8 @@ for (const [modelId, modelName, modelHref] of [
     }
   });
 }
+
+test("FLUX 3.1 Fast shares the family page", () => {
+  assert.equal(getMarketingModelRoute("flux-3.1-image-fast"), "/flux-3-1-image");
+  assert.equal(getMarketingModelName("flux-3.1-image-fast"), "FLUX 3.1 Image Fast");
+});

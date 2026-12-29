@@ -740,3 +740,34 @@ describe("compileGenerationExecutionSpec", () => {
     });
   });
 });
+
+it.each([
+  ["flux-3.1-image", "quality"],
+  ["flux-3.1-image-fast", "fast"],
+] as const)("preserves %s mode in the immutable upstream request", (model, mode) => {
+  expect(
+    compileGenerationExecutionSpec(
+      {
+        type: "image_generate",
+        request: {
+          model,
+          prompt: "blue scarf",
+          imageSize: "4K",
+          aspectRatio: "auto",
+          numberOfImages: 1,
+          referenceImages: ["https://cdn.berryon.ai/fox.jpg"],
+        },
+      },
+      "apimart",
+    ),
+  ).toMatchObject({
+    adapterKind: "apimart-image",
+    input: {
+      model: "flux-3.1-image",
+      mode,
+      resolution: "16MP",
+      aspect_ratio: "match_first_image",
+      output_format: "png",
+    },
+  });
+});

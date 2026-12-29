@@ -233,10 +233,24 @@ export function singleImageRequestIssue(value: {
   quality?: string;
   background?: string;
 }) {
-  if (value.model !== "muse-image-2") return;
+  if (
+    value.model !== "muse-image-2" &&
+    value.model !== "flux-3.1-image" &&
+    value.model !== "flux-3.1-image-fast"
+  )
+    return;
   const model = IMAGE_MODEL_REGISTRY[value.model];
   if ((value.numberOfImages ?? 1) !== 1) return "numberOfImages";
-  if ((value.referenceImages?.length ?? 0) > model.maxReferenceImages!) return "referenceImages";
+  if ((value.referenceImages?.length ?? 0) > (model.maxReferenceImages ?? 0))
+    return "referenceImages";
+  if (
+    value.referenceImages?.some((url) =>
+      /\.(?:pdf|mp4|webm|mov|m4v|avi|mkv|mp3|wav|aac|m4a|flac|ogg)$/i.test(
+        url.split(/[?#]/, 1)[0] ?? "",
+      ),
+    )
+  )
+    return "referenceImages";
   if (!model.supportedSizes.some((size) => size === (value.imageSize ?? "1K"))) return "imageSize";
   if (!model.supportedAspectRatios.some((ratio) => ratio === (value.aspectRatio ?? "1:1")))
     return "aspectRatio";

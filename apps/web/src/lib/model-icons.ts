@@ -63,6 +63,8 @@ function MagiMark({ className, size = 24 }: { className?: string; size?: number 
 // Model-specific overrides (when a model's icon differs from its provider)
 const MODEL_ICONS: Record<string, IconSet> = {
   "muse-image-2": { Mono: Meta, Color: Meta.Color },
+  "flux-3.1-image": { Mono: Flux, Color: Flux },
+  "flux-3.1-image-fast": { Mono: Flux, Color: Flux },
   "nano-banana-3": { Mono: NanoBanana, Color: NanoBanana.Color },
   "nano-banana-2.1": { Mono: NanoBanana, Color: NanoBanana.Color },
   "nano-banana-2": { Mono: NanoBanana, Color: NanoBanana.Color },

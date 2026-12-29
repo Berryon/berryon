@@ -127,6 +127,20 @@ export const RELEASE_CAMPAIGNS: ReleaseCampaign[] = [
     activeDays: 30,
   },
   {
+    id: "2026-12-flux-3-1-image",
+    modelId: "flux-3.1-image",
+    modelIds: ["flux-3.1-image", "flux-3.1-image-fast"],
+    label: {
+      en: "FLUX 3.1 Image",
+      "zh-CN": "FLUX 3.1 Image",
+      ja: "FLUX 3.1 Image",
+      ko: "FLUX 3.1 Image",
+    },
+    href: "/flux-3-1-image",
+    startedAt: "2026-12-30T00:00:00.000Z",
+    activeDays: 30,
+  },
+  {
     id: "2026-12-muse-image-2",
     modelId: "muse-image-2",
     label: {

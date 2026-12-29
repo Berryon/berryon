@@ -8,6 +8,7 @@ import { singleImageRequestIssue } from "@repo/shared";
  */
 export interface ApimartModelConfig {
   model: string;
+  fluxMode?: "quality" | "fast";
   supportsQuality?: boolean;
   /** Text-to-image GIF output through `output_format: "gif"`. */
   supportsGif?: boolean;
@@ -40,6 +41,8 @@ export const APIMART_IMAGE_MODEL_CONFIGS: Record<string, ApimartModelConfig> = {
   "flux-2-pro": { model: "flux-2-pro" },
   "flux-3-image": { model: "flux-3-image", lowerCaseResolution: true, sendAutoSize: true },
   "muse-image-2": { model: "muse-image-2-ext" },
+  "flux-3.1-image": { model: "flux-3.1-image", fluxMode: "quality" },
+  "flux-3.1-image-fast": { model: "flux-3.1-image", fluxMode: "fast" },
   "flux-3-image-klein": { model: "flux-3-image-klein", lowerCaseResolution: true },
   "gpt-image-1.5": {
     model: "gpt-image-1.5-official",

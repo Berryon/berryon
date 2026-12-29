@@ -26,6 +26,8 @@ export const IMAGE_MODEL_PRICING_MAP: Partial<Record<AIModel, ModelPricingBindin
   "flux-2-pro": { profileId: "image-flat" },
   "flux-3-image": { profileId: "image-flux3" },
   "muse-image-2": { profileId: "image-muse-image-2" },
+  "flux-3.1-image": { profileId: "image-flux-3.1-image" },
+  "flux-3.1-image-fast": { profileId: "image-flux-3.1-image-fast" },
   "flux-3-image-klein": { profileId: "image-flux3-klein" },
   "ideogram-4.5": { profileId: "image-ideogram" },
   // GPT Image 1.5: see image-matrix profile.

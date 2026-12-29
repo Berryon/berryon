@@ -90,3 +90,17 @@ describe("agent image parameters for Nano Banana 3", () => {
     ).toThrow(/background/i);
   });
 });
+
+it.each([
+  ["muse-image-2", "2K"],
+  ["flux-3.1-image", "4K"],
+  ["flux-3.1-image-fast", "4K"],
+] as const)("keeps %s agent settings within the single-image contract", (model, imageSize) => {
+  expect(resolveAgentImageParameters(model, { imageSize, aspectRatio: "auto" })).toEqual({
+    imageSize,
+    aspectRatio: "auto",
+    numberOfImages: 1,
+  });
+  expect(() => resolveAgentImageParameters(model, { imageSize: "3K" })).toThrow(/resolution tiers/);
+  expect(() => resolveAgentImageParameters(model, { numberOfImages: 2 })).toThrow(/at most 1/);
+});
