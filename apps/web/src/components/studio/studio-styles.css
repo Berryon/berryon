@@ -1,0 +1,38 @@
+.studio-dock {
+  background: #1b1b20;
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 20px 44px -14px rgba(0, 0, 0, 0.82);
+}
+
+.studio-cta {
+  background: linear-gradient(180deg, #f6eeac 0%, #ead67e 100%);
+  color: #191711;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 6px 16px -8px rgba(246, 238, 172, 0.42);
+}
+
+.studio-cta:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+@keyframes studio-bar-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.studio-shimmer-bar {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.25), #f5ecab, rgba(255, 255, 255, 0.25));
+  background-size: 200% 100%;
+  animation: studio-bar-shimmer 2.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-shimmer-bar {
+    animation: none;
+  }
+}

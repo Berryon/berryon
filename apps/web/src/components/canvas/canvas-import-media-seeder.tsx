@@ -30,7 +30,7 @@ function toCanvasMeta(media: InitialCanvasImportMedia): Partial<ImageMeta> {
     source: "ai-generated",
     mediaType: media.mediaType === "video" ? "video" : "image",
     imageId: media.id,
-    name: "Marketing tool result",
+    ...(media.prompt?.trim() && { name: media.prompt.trim().slice(0, 80) }),
     prompt: media.prompt ?? undefined,
     modelId: media.model ?? undefined,
     aspectRatio: media.aspectRatio ?? undefined,

@@ -128,6 +128,16 @@ const shapes = {
       <path strokeWidth="2.4" d="M12 4v16M4 12h16" />
     </>
   ),
+  tools: (
+    <>
+      <path
+        d="m4 17.2 9.6-9.6 2.8 2.8L6.8 20a2 2 0 0 1-2.8-2.8Z"
+        fill="currentColor"
+        fillOpacity=".2"
+      />
+      <path d="m11.4 9.8 2.8 2.8M17.5 2.5v4m-2-2h4M20 11v3m-1.5-1.5h3M7.5 3.5v3M6 5h3" />
+    </>
+  ),
   toggle: (
     <>
       <rect x="2.5" y="4" width="19" height="16" rx="3" />

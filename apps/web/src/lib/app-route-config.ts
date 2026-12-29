@@ -26,11 +26,12 @@ export const APP_ROUTE_CONFIG = [
   { id: "login", path: ROUTES.LOGIN },
   { id: "register", path: "/register" },
   { id: "contentLayout", hostedOnly: true, children: [{ id: "profile", path: ROUTES.PROFILE }] },
-  { id: "home", path: ROUTES.HOME },
   { id: "exploreDetail", path: ROUTES.EXPLORE_DETAIL, modal: true, hostedOnly: true },
   {
     id: "appLayout",
     children: [
+      { id: "home", path: ROUTES.HOME },
+      { id: "tools", path: ROUTES.TOOLS },
       { id: "projects", path: ROUTES.PROJECTS },
       { id: "brandKits", path: ROUTES.BRAND_KITS },
       { id: "brandKitNew", path: ROUTES.BRAND_KIT_NEW },
