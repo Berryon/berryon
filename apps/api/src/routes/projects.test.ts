@@ -439,8 +439,11 @@ describe("project list search, sort, filter, and total", () => {
       { page: 3, limit: 2, total: 5 },
     ]);
     const pagedIds = pages.flatMap((page) => page.data.projects.map((project) => project.id));
-    expect(pagedIds).toHaveLength(5);
-    expect(new Set(pagedIds)).toEqual(new Set(created.map((project) => project.id)));
+    const ascendingIds = created.map((project) => project.id).sort();
+    expect(pagedIds).toEqual([...ascendingIds].reverse());
+
+    const ascending = await listProjectData({ sort: "updatedAt", order: "asc", page: 2, limit: 2 });
+    expect(ascending.data.projects.map((project) => project.id)).toEqual(ascendingIds.slice(2, 4));
 
     // Repeating the request keeps the id tiebreaker order stable for equal sort values.
     const repeat = await listProjectData({ sort: "updatedAt", order: "desc", page: 1, limit: 2 });

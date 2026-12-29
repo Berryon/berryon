@@ -117,11 +117,12 @@ describe("POST /assets/list pagination", () => {
         { id: assetId(2), createdAt: "2026-10-20T12:00:00.123789Z" },
         { id: assetId(9), createdAt: "2026-10-20T12:00:00.123788Z" },
         { id: assetId(8), createdAt: "2026-10-20T12:00:00.123789Z" },
+        { id: assetId(5), createdAt: "2026-10-20T12:00:00.123789Z" },
         { id: assetId(1), createdAt: "2026-10-20T12:00:00.123001Z" },
         { id: assetId(3), createdAt: "2026-10-20T12:00:00.122999Z" },
       ]);
 
-      expect(await collectPages({ limit })).toEqual([8, 2, 9, 1, 3].map(assetId));
+      expect(await collectPages({ limit })).toEqual([8, 5, 2, 9, 1, 3].map(assetId));
     },
   );
 

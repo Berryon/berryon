@@ -150,8 +150,11 @@ async function listUserProjects(
   }
 
   const where = and(...conditions);
-  const direction = order === "asc" ? asc : desc;
   const sortColumn = projectSortColumns[sort];
+  function direction(column: typeof sortColumn | typeof projects.id) {
+    if (sort !== "updatedAt" || editorType) return order === "asc" ? asc(column) : desc(column);
+    return order === "asc" ? sql`${column} asc nulls first` : sql`${column} desc nulls last`;
+  }
 
   const [userProjects, [{ total }]] = await Promise.all([
     db.query.projects.findMany({

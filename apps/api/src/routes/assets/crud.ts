@@ -6,7 +6,7 @@ import {
   listAssetsSchema,
   updateAssetSchema,
 } from "@repo/shared";
-import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Hono } from "hono";
 import { getDb } from "../../db";
@@ -67,11 +67,12 @@ export const crudRoute = new Hono()
       conditions.push(sql`(${assets.createdAt}, ${assets.id}) < ${cursorRow}`);
     }
 
+    const newestFirst = scope.kind === "personal" ? sql`desc nulls last` : sql`desc`;
     const rows = await db
       .select()
       .from(assets)
       .where(and(...conditions))
-      .orderBy(desc(assets.createdAt), desc(assets.id))
+      .orderBy(sql`${assets.createdAt} ${newestFirst}`, sql`${assets.id} ${newestFirst}`)
       .limit(limit + 1);
 
     const items = rows.slice(0, limit);
