@@ -9,7 +9,17 @@ export async function signedInPage() {
   return response.ok && Boolean((await response.json())?.user?.id);
 }
 
-export async function checkPage(url) {
+export async function accountPage(required) {
+  const state = await window.berryonDesktop.account.getState();
+  return (
+    state.required === required &&
+    state.status === "signed_out" &&
+    state.user === null &&
+    state.balanceMicroUsd === null
+  );
+}
+
+export async function checkPage(url, requireAccount) {
   const socket = new WebSocket(url);
   try {
     return await new Promise((resolve, reject) => {
@@ -25,7 +35,7 @@ export async function checkPage(url) {
             id: 1,
             method: "Runtime.evaluate",
             params: {
-              expression: `(${signedInPage.toString()})()`,
+              expression: `(${signedInPage.toString()})().then((ready) => ready && (${accountPage.toString()})(${requireAccount}))`,
               awaitPromise: true,
               returnByValue: true,
             },

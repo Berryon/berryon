@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { signedInPage } from "./smoke-page.mjs";
+import { accountPage, signedInPage } from "./smoke-page.mjs";
 
 afterEach(() => vi.unstubAllGlobals());
 it("rejects titled login, blank and unauthorized pages", async () => {
@@ -17,4 +17,13 @@ it("rejects titled login, blank and unauthorized pages", async () => {
   fetch.mockResolvedValueOnce(new Response("Forbidden", { status: 403 }));
   expect(await signedInPage()).toBe(false);
   expect(await signedInPage()).toBe(true);
+});
+
+it("rejects a build whose account requirement or signed-out state is wrong", async () => {
+  const state = { required: true, status: "signed_out", user: null, balanceMicroUsd: null };
+  vi.stubGlobal("window", { berryonDesktop: { account: { getState: async () => state } } });
+  expect(await accountPage(true)).toBe(true);
+  expect(await accountPage(false)).toBe(false);
+  state.status = "signed_in";
+  expect(await accountPage(true)).toBe(false);
 });

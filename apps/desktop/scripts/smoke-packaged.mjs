@@ -7,6 +7,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { checkPage } from "./smoke-page.mjs";
 
 const START_TIMEOUT_MS = 45_000;
+const requireAccount = process.env.BERRYON_DESKTOP_REQUIRE_ACCOUNT === "true";
 const releaseDir = path.resolve(import.meta.dirname, "../release");
 const executables = {
   darwin: ["mac-arm64", "mac"].map((dir) => `${dir}/Berryon.app/Contents/MacOS/Berryon`),
@@ -46,7 +47,10 @@ const child = spawn(
     "--use-mock-keychain",
     ...(process.platform === "linux" ? ["--no-sandbox"] : []),
   ],
-  { stdio: ["ignore", "pipe", "pipe"] },
+  {
+    stdio: ["ignore", "pipe", "pipe"],
+    env: { ...process.env, BERRYON_DESKTOP_REQUIRE_ACCOUNT: String(!requireAccount) },
+  },
 );
 const exited = new Promise((resolve) => {
   child.once("error", (error) => {
@@ -72,7 +76,7 @@ async function probe() {
     );
     return health.status === 403 &&
       page?.webSocketDebuggerUrl &&
-      (await checkPage(page.webSocketDebuggerUrl))
+      (await checkPage(page.webSocketDebuggerUrl, requireAccount))
       ? page
       : null;
   } catch {
