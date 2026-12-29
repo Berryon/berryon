@@ -2,6 +2,7 @@
 export function createCanvasSaveQueue() {
   let changeVersion = 0;
   let savedVersion = 0;
+  let waiting = 0;
   let queue = Promise.resolve();
   return {
     markDirty() {
@@ -11,8 +12,11 @@ export function createCanvasSaveQueue() {
       savedVersion = changeVersion;
     },
     isDirty: () => changeVersion !== savedVersion,
+    needsAutoSave: () => changeVersion !== savedVersion && waiting === 0,
     save(persist: () => Promise<void>, dirtyOnly = false) {
+      waiting += 1;
       const save = queue.then(async () => {
+        waiting -= 1;
         if (dirtyOnly && changeVersion === savedVersion) return;
         const version = changeVersion;
         await persist();
