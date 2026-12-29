@@ -59,8 +59,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function fixture(count: 1 | 2 = 1, agent = false) {
-  const { id: owner } = await createTestUser({ balanceMicroUsd: 50_000_000 });
+async function fixture(count: 1 | 2 = 1, agent = false, existingOwner?: string) {
+  const owner = existingOwner ?? (await createTestUser({ balanceMicroUsd: 50_000_000 })).id;
   const { id: projectId } = await createTestProject(owner);
   const doc = createNodeFlowDocument();
   for (const id of ["a", "b", "v"])
@@ -371,6 +371,15 @@ it("retries a paused step without consuming retries or making duplicate charges"
   const ledger = await db.select().from(balanceLedger);
   expect(ledger).toHaveLength(3);
   expect(ledger.reduce((sum, row) => sum - row.amountMicroUsd, 0)).toBe(f.input.total);
+});
+
+it("a paused run releases the lane and capacity for the same user's other work", async () => {
+  const f = await pauseAfterFirstStep();
+  await db.update(user).set({ balanceMicroUsd: f.input.total }).where(eq(user.id, f.owner));
+  const other = await fixture(1, false, f.owner);
+  await advanceFlowRun();
+  expect((await other.read()).steps[0].phase).toBe("admitted");
+  expect(await f.read()).toMatchObject({ status: "active", reason: "INSUFFICIENT_BALANCE" });
 });
 
 it.each(["stop", "timeout", "change"])("ends a paused run on %s", async (end) => {
