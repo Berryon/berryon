@@ -1,5 +1,6 @@
 import { ERROR_CODES } from "@repo/shared";
 import { redactImageDataUrls } from "../../lib/agent-model/remote-image-retry";
+import { desktopModelError } from "../../lib/desktop-cloud-client";
 import { getProviderAccountError } from "../../lib/provider-account-error";
 import { isSelfHostMode } from "../../lib/self-host-mode";
 import { ImageReferenceCorrectionError } from "./image-reference-recovery";
@@ -68,6 +69,15 @@ export function buildAgentRuntimeFailure(input: RuntimeFailureInput) {
       logError: { name: input.error.name, message },
     };
   }
+  const cloudFailure = desktopModelError(input.error);
+  if (cloudFailure)
+    return {
+      code: cloudFailure.code,
+      message: cloudFailure.message,
+      userMessage: cloudFailure.message,
+      retryable: !input.submittedGenerationTask,
+      logError: { name: "DesktopCloudError", message: cloudFailure.message },
+    };
   const account =
     isSelfHostMode() && !input.timedOut && !input.submittedGenerationTask
       ? getProviderAccountError(input.error)

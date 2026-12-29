@@ -7,6 +7,8 @@ import {
   pricingTariffSnapshotSchema,
   setActivePricingTariffs,
 } from "@repo/shared";
+import { desktopTariffs } from "./desktop-cloud-client";
+import { isDesktopCloud } from "./desktop-cloud-session";
 import { appLogger } from "./logger";
 import { computePricingVersionHex } from "./pricing-version";
 import { isR2Configured, type R2ConditionalJsonResult, readR2JsonConditional } from "./r2";
@@ -82,6 +84,11 @@ export async function refreshPricingTariffsIfStale(options?: {
   force?: boolean;
   nowMs?: number;
 }): Promise<PricingTariffSnapshot | null> {
+  if (isDesktopCloud()) {
+    const { tariffs } = await desktopTariffs();
+    setActivePricingTariffs(tariffs);
+    return tariffs;
+  }
   if (shouldSkipTariffLoad()) {
     return isSelfHostMode() ? null : getActivePricingTariffs();
   }

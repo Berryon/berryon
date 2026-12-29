@@ -1,23 +1,27 @@
 import { zValidator } from "@hono/zod-validator";
 import {
+  ALLOWED_IMAGE_TYPES,
   ERROR_CODES,
-  isMediaCdnHost,
   MAX_UPLOAD_SIZE,
   marketingReferenceMediaUploadConfirmSchema,
   marketingReferenceMediaUploadSchema,
   marketingToolUploadConfirmSchema,
   marketingToolUploadSchema,
-  mediaKeyFromUrl,
 } from "@repo/shared";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { Hono } from "hono";
+import { db } from "../../db";
+import { aiImages, assets, mediaUploads } from "../../db/schema";
+import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { assertMediaResourceAccess } from "../../lib/media-resource-access";
 import {
   confirmMediaUpload,
   createMediaUpload,
   MediaUploadError,
 } from "../../lib/media-upload-service";
-import { mediaCdnUrl } from "../../lib/media-url";
 import { getSessionOrMock } from "../../lib/mock-session";
+import { ownMediaKeyFromUrl } from "../../lib/own-media-url";
+import { publicResources } from "../../lib/public-media-by-key";
 import {
   checkRateLimit,
   getPresignRateLimitKey,
@@ -26,7 +30,6 @@ import {
   PRESIGN_LIMIT_SECOND,
 } from "../../lib/rate-limit";
 import { err, errors, ok } from "../../lib/response";
-import { isSelfHostMode } from "../../lib/self-host-mode";
 import { checkWorkspaceStorageQuota } from "../../lib/storage-service";
 import type { IR2Service } from "../../services/types";
 
@@ -46,54 +49,111 @@ function checkUploadRateLimit(userId: string) {
 }
 
 export function getMarketingToolUploadKeyFromUrl(value: string, userId: string) {
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    return null;
-  }
-
-  // Uploads keep their prefix check; the host check accepts every Berryon media alias so a
-  // reference uploaded before a canonical-host switch still validates.
-  const ownHttpStorage =
-    isSelfHostMode() &&
-    url.protocol === "http:" &&
-    url.origin === new URL(mediaCdnUrl("object")).origin;
-  if (!ownHttpStorage && (url.protocol !== "https:" || !isMediaCdnHost(url.hostname))) return null;
-
-  const key = ownHttpStorage ? mediaKeyFromUrl(value) : url.pathname.replace(/^\/+/, "");
-  if (!key) return null;
-  const prefix = `users/${userId}/${MARKETING_TOOL_UPLOAD_PREFIX}/`;
-  return key.startsWith(prefix) ? key : null;
+  const key = ownMediaKeyFromUrl(value);
+  return key?.startsWith(`users/${userId}/${MARKETING_TOOL_UPLOAD_PREFIX}/`) ? key : null;
 }
 
-export async function validateMarketingToolImageUrl({
-  r2Service,
-  url,
-  userId,
-}: {
+const unconfirmedImage = "Image must be confirmed before generation";
+const invalidImage = "Reference must be an image resource";
+const oversizedImage = `Uploaded image exceeds limit (${Math.round(MAX_UPLOAD_SIZE / 1024 / 1024)}MB)`;
+
+function isImageMime(value: string | null) {
+  const mime = value?.split(";")[0]?.trim().toLowerCase();
+  return ALLOWED_IMAGE_TYPES.some((type) => type === mime);
+}
+
+type ReferenceValidation = {
   r2Service: Pick<IR2Service, "headObject">;
-  url: string;
   userId: string;
-}) {
-  if (url.trim().toLowerCase().startsWith("data:")) {
-    return "Image must be uploaded before generation";
+};
+
+export async function validateMarketingToolImageUrl({
+  url,
+  ...input
+}: ReferenceValidation & { url: string }) {
+  return validateMarketingToolUrls({ ...input, urls: [url] });
+}
+
+export async function validateMarketingToolUrls({
+  r2Service,
+  urls,
+  userId,
+}: ReferenceValidation & { urls: readonly string[] | undefined }) {
+  if (!urls?.length) return null;
+  const uploads = new Set<string>();
+  const stored = new Set<string>();
+  for (const url of urls) {
+    if (url.trim().toLowerCase().startsWith("data:"))
+      return "Image must be uploaded before generation";
+    const upload = getMarketingToolUploadKeyFromUrl(url, userId);
+    if (upload) {
+      uploads.add(upload);
+      continue;
+    }
+    const key = ownMediaKeyFromUrl(url);
+    if (!key) return "Image URL must be a valid Berryon media resource";
+    const official = publicResources.get(key);
+    if (official) {
+      if (!official.contentType.startsWith("image/")) return invalidImage;
+      continue;
+    }
+    stored.add(key);
   }
-
-  const key = getMarketingToolUploadKeyFromUrl(url, userId);
-  if (!key) return "Image URL must be a Berryon marketing upload URL";
-
   try {
-    await assertMediaResourceAccess(userId, [url]);
-  } catch {
-    return "Image must be confirmed before generation";
-  }
-  const head = await r2Service.headObject(key);
-  if (!head) return "Uploaded image was not found in storage";
-  if (head.size > MAX_UPLOAD_SIZE) {
-    return `Uploaded image exceeds limit (${Math.round(MAX_UPLOAD_SIZE / 1024 / 1024)}MB)`;
+    await assertMediaResourceAccess(userId, urls);
+  } catch (error) {
+    if (error instanceof GenerationTaskSubmissionError && error.status < 500)
+      return unconfirmedImage;
+    throw error;
   }
 
+  if (stored.size) {
+    const keys = [...stored];
+    const rows = await db
+      .select({ key: assets.r2Key, mimeType: assets.mimeType })
+      .from(assets)
+      .where(and(eq(assets.userId, userId), eq(assets.type, "image"), inArray(assets.r2Key, keys)))
+      .unionAll(
+        db
+          .select({ key: aiImages.r2Key, mimeType: aiImages.mimeType })
+          .from(aiImages)
+          .where(
+            and(
+              eq(aiImages.userId, userId),
+              eq(aiImages.status, "completed"),
+              eq(aiImages.mediaType, "image"),
+              inArray(aiImages.r2Key, keys),
+            ),
+          ),
+      );
+    for (const row of rows) {
+      if (!isImageMime(row.mimeType)) return invalidImage;
+      if (row.key) stored.delete(row.key);
+    }
+    if (stored.size) return unconfirmedImage;
+  }
+
+  if (uploads.size) {
+    const rows = await db
+      .select({ key: mediaUploads.r2Key, mimeType: mediaUploads.mimeType })
+      .from(mediaUploads)
+      .where(
+        and(
+          eq(mediaUploads.userId, userId),
+          isNotNull(mediaUploads.confirmedAt),
+          inArray(mediaUploads.r2Key, [...uploads]),
+        ),
+      );
+    if (rows.length !== uploads.size) return unconfirmedImage;
+    for (const { key, mimeType } of rows) {
+      if (!isImageMime(mimeType)) return invalidImage;
+      const head = await r2Service.headObject(key);
+      if (!head) return "Uploaded image was not found in storage";
+      if (head.size > MAX_UPLOAD_SIZE) return oversizedImage;
+      const mime = head.metadata?.["mime-type"] ?? head.contentType;
+      if (mime && !isImageMime(mime)) return invalidImage;
+    }
+  }
   return null;
 }
 

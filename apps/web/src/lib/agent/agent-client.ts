@@ -240,7 +240,7 @@ export async function sendAgentMessageDetailed({
       }
       const keyNeed = getApiKeyNeed(errorCode);
       if (keyNeed) errorMessage = getApiKeyCopy(keyNeed).message;
-      if (isPaywallError(errorCode)) {
+      else if (isPaywallError(errorCode)) {
         trackPaywallShown("insufficient_balance", { error_code: errorCode });
         openRechargeDialog("insufficient_balance");
         errorMessage = i18n.t("canvas:chat.agentError.insufficientBalance");

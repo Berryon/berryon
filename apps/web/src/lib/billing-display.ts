@@ -1,15 +1,15 @@
 import { formatCostUsd } from "@repo/shared";
-import { env } from "@/env";
+import { isBillingEnabled } from "./billing-mode";
 import { usePricingTariffVersion } from "./pricing-tariffs-client";
 
-export const billingEnabled = !env.VITE_SELF_HOST_MODE;
+export { isBillingEnabled, useBillingEnabled } from "./billing-mode";
 
 export function formatCostLabel(microUsd: number, billing: boolean): string {
   return billing ? formatCostUsd(microUsd) : "";
 }
 
 function costLabel(microUsd: number) {
-  return formatCostLabel(microUsd, billingEnabled);
+  return formatCostLabel(microUsd, isBillingEnabled());
 }
 
 export function useCostLabel() {

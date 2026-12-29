@@ -11,6 +11,11 @@ import { savePendingGenerationDraft } from "@/lib/pending-generation-draft-stora
 import { getCanvasRoute, ROUTES } from "@/lib/routes";
 import { createSkincarePackagingTrialDraft } from "@/lib/skincare-packaging-launch";
 
+function readProjectName(state: unknown): string {
+  const name = (state as { projectName?: unknown } | null)?.projectName;
+  return typeof name === "string" ? name.trim().slice(0, 50) : "";
+}
+
 export function CanvasNewPage() {
   const { t } = useTranslation(["projects", "canvas"]);
   const location = useLocation();
@@ -39,7 +44,7 @@ export function CanvasNewPage() {
       const project = createdProjectRef.current
         ? { id: createdProjectRef.current }
         : await createProject.mutateAsync({
-            name: t("home.untitled"),
+            name: readProjectName(location.state) || t("home.untitled"),
             isPublic: false,
           });
       createdProjectRef.current = project.id;
@@ -66,7 +71,7 @@ export function CanvasNewPage() {
     } catch {
       // The mutation state renders the recoverable error UI.
     }
-  }, [createProject, location.search, navigate, t]);
+  }, [createProject, location.search, location.state, navigate, t]);
 
   useEffect(() => {
     if (hasStartedRef.current) return;

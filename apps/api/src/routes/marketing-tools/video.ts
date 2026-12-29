@@ -13,6 +13,7 @@ import {
   reviewPrivateAvatar,
 } from "../../lib/apimart-private-avatar";
 import { getBalanceMicroUsd } from "../../lib/balance-service";
+import { isDesktopCloud } from "../../lib/desktop-cloud-session";
 import {
   GenerationTaskSubmissionError,
   replayPrivateAvatarTask,
@@ -25,7 +26,7 @@ import { err, errors, ok } from "../../lib/response";
 import { isSelfHostMode } from "../../lib/self-host-mode";
 import "../../services/types";
 import { checkAIRateLimit, generationApprovalSchema } from "../ai-images/helpers";
-import { validateMarketingToolUrls } from "./task-response";
+import { validateMarketingToolUrls } from "./upload";
 
 const PRIVATE_AVATAR_REFUSED_MESSAGE =
   "These photos were rejected by the private-likeness review. Use clear, front-facing photos of people you have permission to feature, then try again.";
@@ -83,6 +84,13 @@ export default new Hono()
 
       const { approvedMicroUsd, ...data } = c.req.valid("json");
       const idempotencyKey = c.req.header("idempotency-key");
+      if (isDesktopCloud())
+        return err(
+          c,
+          503,
+          "This feature is unavailable on Berryon Cloud",
+          "CLOUD_FEATURE_UNAVAILABLE",
+        );
       const privateAvatarRequestHash = createHash("sha256")
         .update(JSON.stringify(data, Object.keys(data).sort()))
         .digest("hex");

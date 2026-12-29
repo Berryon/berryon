@@ -4,9 +4,12 @@ import { useTranslation } from "react-i18next";
 import { usePointerDrag } from "@/hooks/use-pointer-drag";
 import type { NodeFlowTimelinePlan } from "@/lib/node-flow-timeline";
 import { cn } from "@/lib/utils";
-import { clock, type Shot, startOf, type Trim, trimBy } from "./film-editor-cut";
+import { clock, type Shot, startOf, stripFrames, type Trim, trimBy } from "./film-editor-cut";
 
-const Frames = memo(function Frames({ shot }: { shot: Shot }) {
+const STRIP_HEIGHT = 64;
+const MAX_CANVAS_WIDTH = 16_000;
+
+const Frames = memo(function Frames({ shot, width }: { shot: Shot; width: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
   const { mediaUrl, trimStart, duration } = shot;
@@ -18,50 +21,49 @@ const Frames = memo(function Frames({ shot }: { shot: Shot }) {
     video.muted = true;
     video.playsInline = true;
     video.preload = "auto";
-    const count = Math.min(14, Math.max(1, Math.ceil(duration * 1.8)));
-    const cell = 96;
-    canvas.width = count * cell;
-    canvas.height = 144;
+    const scale = Math.min(window.devicePixelRatio || 1, 2, MAX_CANVAS_WIDTH / width);
+    const height = STRIP_HEIGHT * scale;
     const ctx = canvas.getContext("2d");
+    let cells = stripFrames(width, STRIP_HEIGHT, 1, duration);
     let index = 0;
     function sample() {
-      const target = Math.max(
-        0,
-        Math.min(video.duration - 0.02, trimStart + ((index + 0.35) * duration) / count),
-      );
+      const target = Math.max(0, Math.min(video.duration - 0.02, trimStart + cells.times[index]));
       if (target === video.currentTime && video.readyState >= 2) draw();
       else video.currentTime = target;
     }
     function draw() {
-      if (!ctx || video.readyState < 2 || index >= count) return;
-      const scale = Math.max(cell / video.videoWidth, 144 / video.videoHeight);
-      const w = cell / scale,
-        h = 144 / scale;
-      for (let i = index; i < count; i++)
-        ctx.drawImage(
-          video,
-          (video.videoWidth - w) / 2,
-          (video.videoHeight - h) / 2,
-          w,
-          h,
-          i * cell,
-          0,
-          cell,
-          144,
-        );
+      if (!ctx || !canvas || video.readyState < 2 || index >= cells.times.length) return;
+      if (!index) {
+        canvas.width = Math.round(width * scale);
+        canvas.height = Math.round(height);
+      }
+      const cell = cells.width * scale;
+      const fit = Math.max(cell / video.videoWidth, height / video.videoHeight);
+      const w = cell / fit;
+      const h = height / fit;
+      const x = (video.videoWidth - w) / 2;
+      const y = (video.videoHeight - h) / 2;
+      for (let i = cells.firstCell(index); i < cells.count; i++)
+        ctx.drawImage(video, x, y, w, h, i * cell, 0, cell, height);
       index++;
-      if (index < count) sample();
+      if (index < cells.times.length) sample();
     }
-    video.onloadedmetadata = sample;
+    video.onloadedmetadata = () => {
+      cells = stripFrames(width, STRIP_HEIGHT, video.videoWidth / video.videoHeight, duration);
+      sample();
+    };
     video.onseeked = draw;
     video.onerror = () => setFailed(true);
-    video.src = mediaUrl;
+    const timer = setTimeout(() => {
+      video.src = mediaUrl;
+    }, 120);
     return () => {
+      clearTimeout(timer);
       video.onloadedmetadata = video.onseeked = video.onerror = null;
       video.removeAttribute("src");
       video.load();
     };
-  }, [mediaUrl, trimStart, duration]);
+  }, [mediaUrl, trimStart, duration, width]);
   return (
     <>
       <canvas ref={ref} className="absolute inset-0 size-full object-cover" />
@@ -288,7 +290,10 @@ export function FilmStrip({
                         if (other) onReorder(shot.nodeId, other.nodeId);
                       }}
                     >
-                      <Frames shot={shot} />
+                      <Frames
+                        shot={shot}
+                        width={Math.max(4, Math.round(shot.duration * pps - 4))}
+                      />
                       <span className="absolute bottom-1 left-3 max-w-[calc(100%-1.5rem)] truncate rounded bg-background/80 px-1.5 py-0.5 text-[11px] tabular-nums">
                         {duration.toFixed(1)}s
                       </span>

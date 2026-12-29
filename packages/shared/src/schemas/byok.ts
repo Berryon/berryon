@@ -276,6 +276,7 @@ export const byokSettingsResponseSchema = z.object({
   byokEnabled: z.boolean(),
   storageMode: z.enum(["r2", "s3-compatible", "fs", "unconfigured"]),
   providers: z.array(byokProviderStatusSchema),
+  mediaModelProviders: z.record(z.string(), z.array(z.enum(["apimart", "fal"]))),
 });
 export type ByokSettingsResponse = z.infer<typeof byokSettingsResponseSchema>;
 

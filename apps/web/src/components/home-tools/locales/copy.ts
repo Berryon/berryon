@@ -2,8 +2,6 @@ export const en = {
   title: "Quick tools",
   subtitle: "Ready-to-use AI edits and free browser tools. No canvas needed.",
   history: "History",
-  scrollPrev: "Scroll tools left",
-  scrollNext: "Scroll tools right",
   badges: {
     ai: "AI",
     local: "Free",
@@ -189,10 +187,8 @@ export const en = {
 
 export const zhCN: typeof en = {
   title: "快捷工具",
-  subtitle: "不用进画布，横滑挑选 AI 修图与免费本地小工具，点开即用",
+  subtitle: "AI 修图和免费的本地小工具，点开就能用，不用进画布",
   history: "生成记录",
-  scrollPrev: "向左滑动工具",
-  scrollNext: "向右滑动工具",
   badges: {
     ai: "AI",
     local: "免费",

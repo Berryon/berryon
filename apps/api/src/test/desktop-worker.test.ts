@@ -390,7 +390,7 @@ it("reports a terminal provider error and completes a user retry", async () => {
     });
   await api("byok/apimart", undefined, "DELETE");
   try {
-    await expect(retry()).rejects.toThrow(/422.*MEDIA_KEY_REQUIRED/);
+    await expect(retry()).rejects.toThrow(/422.*AI_SOURCE_REQUIRED/);
   } finally {
     await configureProvider();
   }

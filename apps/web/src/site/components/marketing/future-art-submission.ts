@@ -3,7 +3,7 @@ import { z } from "zod";
 import { GenerationVerificationTimeoutError } from "@/components/auth/turnstile-widget";
 import { ApiError } from "@/lib/api";
 import { getCurrentUserId } from "@/lib/auth-client";
-import { billingEnabled } from "@/lib/billing-display";
+import { isBillingEnabled } from "@/lib/billing-display";
 import {
   buildMarketingToolImageBody,
   type MarketingToolImageBody,
@@ -61,7 +61,7 @@ export function readMarketingSubmission(
   const record = pendingSchema.parse(JSON.parse(serialized));
   if (record.owner !== owner || record.body.toolSlug !== tool)
     throw new Error("Invalid submission identity");
-  if (billingEnabled) record.body.approvedMicroUsd ??= 0;
+  if (isBillingEnabled()) record.body.approvedMicroUsd ??= 0;
   return record;
 }
 

@@ -22,6 +22,7 @@ import {
   requestFlowRunActionSchema,
 } from "@repo/shared";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { isAuthAdminUserId } from "../auth-admin-ids";
 import { db } from "../db";
 import {
   agentEvents,
@@ -37,6 +38,8 @@ import { getDefaultAIService } from "../middleware/services";
 import { prepareFlowImageGeneration } from "../routes/ai-images/generate";
 import { prepareFlowVideoGeneration } from "../routes/ai-images/video";
 import { getLockedBalanceMicroUsd } from "./balance-service";
+import { pinRunRoute, resumeDesktopRun } from "./desktop-ai-routing";
+import { isAiSourceUnchosen, isDesktopCloud } from "./desktop-cloud-session";
 import { publishLocalTaskEvents } from "./generation-task-finalization";
 import { normalizeGenerationTaskResults } from "./generation-task-result-compat";
 import {
@@ -61,7 +64,7 @@ const version = sql`${flowRuns.version}+1`;
 const due = sql`now()`;
 const active = and(isNull(flowRuns.finishedAt), isNotNull(flowRuns.dueAt));
 const satisfied: FlowStepPhase[] = ["succeeded", "partial", "skipped"];
-function reject(code: string, status: 400 | 402 | 404 | 409 = 409): never {
+function reject(code: string, status: 400 | 402 | 404 | 409 | 422 = 409): never {
   throw new GenerationTaskSubmissionError("Flow run could not continue", status, code);
 }
 
@@ -104,9 +107,17 @@ export async function hasActiveFlowTarget(
   return !!row;
 }
 
+export function flowServerRunsEnabled(userId: string) {
+  return (
+    env.FLOW_SERVER_RUNS === "true" ||
+    (env.FLOW_SERVER_RUNS === "canary" && isAuthAdminUserId(userId))
+  );
+}
+
 export async function approveFlowRun(userId: string, input: FlowApproval) {
   const hash = createHash("sha256").update(canonicalFlowValue(input)).digest("hex");
   const { projectId, approvalId, groupId } = input;
+  if (isAiSourceUnchosen()) reject("AI_SOURCE_REQUIRED", 422);
   await refreshPricingTariffsIfStale();
   return db.transaction(async (tx) => {
     const balance = await getLockedBalanceMicroUsd(tx, userId);
@@ -177,14 +188,14 @@ export async function approveFlowRun(userId: string, input: FlowApproval) {
       ? flowRegenerationBaselines(doc, proposal.nodeIds)
       : undefined;
     if (canonicalFlowValue(baselines) !== canonicalFlowValue(expected)) reject("FLOW_CHANGED");
-    if (env.FLOW_SERVER_RUNS !== "true") reject("FLOW_DISABLED");
+    if (!flowServerRunsEnabled(userId)) reject("FLOW_DISABLED");
     if (doc.revision !== input.revision) reject("FLOW_CHANGED");
     const plan = planNodeFlowGroupExecution(
       doc,
       proposal
         ? { id: groupId, title: "", nodeIds: proposal.nodeIds, regenerate: expected }
         : groupId,
-      { billingEnabled: !isSelfHostMode() },
+      { billingEnabled: !isSelfHostMode() || isDesktopCloud() },
     );
     if (!plan?.canRun || (await flowPlanDigest(plan)) !== input.digest) reject("FLOW_CHANGED");
     if (
@@ -220,6 +231,7 @@ export async function approveFlowRun(userId: string, input: FlowApproval) {
         snapshot: storeMediaKeys(doc),
       })
       .returning({ id: flowRuns.id });
+    await pinRunRoute(tx, run.id);
     await tx.insert(steps).values(
       plan.steps.map((step, ordinal) => ({
         runId: run.id,
@@ -274,6 +286,7 @@ async function pendingProposal(tx: Tx, userId: string, projectId: string) {
 }
 
 export async function listFlowRuns(userId: string, projectId: string): Promise<FlowRunList> {
+  const enabled = flowServerRunsEnabled(userId);
   return db.transaction(
     async (tx) => {
       const [p] = await tx
@@ -331,11 +344,8 @@ export async function listFlowRuns(userId: string, projectId: string): Promise<F
             .orderBy(asc(steps.ordinal))
         : [];
       return {
-        enabled: env.FLOW_SERVER_RUNS === "true",
-        proposal:
-          env.FLOW_SERVER_RUNS === "true"
-            ? await pendingProposal(tx, userId, projectId)
-            : undefined,
+        enabled,
+        proposal: enabled ? await pendingProposal(tx, userId, projectId) : undefined,
         revision: p.revision,
         runs: runs.map(({ agent, continued, ...run }) => ({
           agent: agent && { titles: agent.titles, followUp: agent.proposal.followUp, continued },
@@ -613,7 +623,7 @@ async function prepare(c: Claim, checkpoint?: Checkpoint) {
             step.nodeId,
             c.projectId,
             step.id,
-            !isSelfHostMode(),
+            !isSelfHostMode() || isDesktopCloud(),
           );
         } catch {
           step.phase = "failed";
@@ -704,6 +714,8 @@ async function afterAdmission(c: Claim, step: Step, error?: unknown) {
       .where(eq(steps.id, step.id));
     if (stored.phase === "admitted") return release(tx, c, 2);
     const problem = error instanceof GenerationTaskSubmissionError ? error : null;
+    if (problem?.code === "CLOUD_SIGN_IN_REQUIRED" || problem?.code === "CLOUD_UNREACHABLE")
+      return release(tx, c, 10);
     if (problem?.status === 429) return release(tx, c, 10);
     if ((!problem || problem.status >= 500) && step.failures < 3) {
       await tx
@@ -730,37 +742,41 @@ async function afterAdmission(c: Claim, step: Step, error?: unknown) {
 export async function advanceFlowRun(checkpoint?: Checkpoint) {
   const c = await claimRun();
   if (!c) return false;
-  const action = await prepare(c, checkpoint);
-  if (action?.kind === "cancel") {
-    const changed = await cancelGenerationTasks({ userId: c.userId, taskIds: [action.id] });
-    if (isSelfHostMode())
-      for (const task of changed)
-        if (task.status === "cancelled") publishLocalTaskEvents(task, task.status);
-  }
-  if (action?.kind === "finished") {
-    await checkpoint?.("finished", c.id);
-    if (action.revision !== undefined)
-      publishRealtimeEvent({
-        kind: "project_review",
-        projectId: c.projectId,
-        revision: action.revision,
-      });
-  }
-  if (action?.kind === "admit") {
-    await checkpoint?.("prepared", action.step.id);
-    try {
-      await admit(c, action.step, checkpoint);
-    } catch (error) {
-      await afterAdmission(c, action.step, error);
-      return true;
+  return resumeDesktopRun(c.id, async () => {
+    const action = await prepare(c, checkpoint);
+    if (action?.kind === "cancel") {
+      const changed = await cancelGenerationTasks({ userId: c.userId, taskIds: [action.id] });
+      if (isSelfHostMode())
+        for (const task of changed)
+          if (task.status === "cancelled") publishLocalTaskEvents(task, task.status);
     }
-    await checkpoint?.("admitted", action.step.id);
-    await afterAdmission(c, action.step);
-  }
-  return true;
+    if (action?.kind === "finished") {
+      await checkpoint?.("finished", c.id);
+      if (action.revision !== undefined)
+        publishRealtimeEvent({
+          kind: "project_review",
+          projectId: c.projectId,
+          revision: action.revision,
+        });
+    }
+    if (action?.kind === "admit") {
+      await checkpoint?.("prepared", action.step.id);
+      try {
+        await admit(c, action.step, checkpoint);
+      } catch (error) {
+        await afterAdmission(c, action.step, error);
+        return true;
+      }
+      await checkpoint?.("admitted", action.step.id);
+      await afterAdmission(c, action.step);
+    }
+    return true;
+  });
 }
 
 const SWEEP_LANES = 4;
+const SWEEP_INTERVAL_MS = 2500;
+const DISABLED_SWEEP_TICKS = 12;
 
 export async function reclaimDesktopFlowLeases() {
   if (!isSelfHostMode() || env.DB_DRIVER !== "pglite") return;
@@ -789,7 +805,12 @@ export function startFlowSweep() {
         running = undefined;
       });
   }
-  const timer = setInterval(tick, env.FLOW_SERVER_RUNS === "true" ? 2500 : 30000);
+  let skipped = 0;
+  const timer = setInterval(() => {
+    if (env.FLOW_SERVER_RUNS === "false" && ++skipped < DISABLED_SWEEP_TICKS) return;
+    skipped = 0;
+    tick();
+  }, SWEEP_INTERVAL_MS);
   timer.unref();
   tick();
   const stop = async () => {

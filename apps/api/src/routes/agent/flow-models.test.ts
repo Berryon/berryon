@@ -27,3 +27,21 @@ describe("describeFlowModels", () => {
     expect(describeFlowModels("image").every((model) => !("fromUsd" in model))).toBe(true);
   });
 });
+
+it("offers the models available to the desktop run, regardless of later settings changes", async () => {
+  vi.stubEnv("DESKTOP_MODE", "true");
+  vi.stubEnv("SELF_HOST_MODE", "true");
+  const { withDesktopRoute } = await import("../../lib/desktop-cloud-session");
+  const cloud = withDesktopRoute({ aiSource: "cloud", accountId: "a" }, () =>
+    describeFlowModels("image"),
+  );
+  const personal = (fal: boolean, apimart: boolean) =>
+    withDesktopRoute({ aiSource: "byok", accountId: null, mediaProviders: { fal, apimart } }, () =>
+      describeFlowModels("image"),
+    );
+  expect(cloud.length).toBeGreaterThan(5);
+  expect(personal(false, false)).toHaveLength(0);
+  expect(personal(true, false).length).toBeGreaterThan(0);
+  expect(personal(false, true).length).toBeGreaterThan(0);
+  expect(personal(true, false).length).toBeLessThan(cloud.length);
+});

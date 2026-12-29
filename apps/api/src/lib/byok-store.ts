@@ -6,9 +6,10 @@ import {
   type UpdateByokSettingsInput,
   validateSafeByokUrl,
 } from "@repo/shared";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { userByokKeys } from "../db/schema-byok";
 import { env } from "../env";
+import { desktopRoute, isDesktopCloud, providerKeysBlocked } from "./desktop-cloud-session";
 
 async function loadDb() {
   const { db } = await import("../db");
@@ -17,7 +18,7 @@ async function loadDb() {
 
 import type { FlowLlmCredentials } from "../routes/agent/flow-ai-llm";
 import { decryptApiKey, encryptApiKey, maskApiKey } from "./byok-crypto";
-import { isLocalByokUrlsAllowed } from "./desktop-security";
+import { isDesktopMode, isLocalByokUrlsAllowed } from "./desktop-security";
 import { getStorageMode } from "./r2";
 import { isSelfHostMode } from "./self-host-mode";
 
@@ -103,7 +104,7 @@ export async function getByokOverridesForUser(
   legacySubmission?: { provider: string; startedAt: Date },
 ): Promise<UserByokCredentials | undefined> {
   // Cloud mode never allows user-supplied API keys and must never query user_byok_keys.
-  if (!isSelfHostMode()) {
+  if (providerKeysBlocked() || !isSelfHostMode()) {
     return undefined;
   }
 
@@ -120,7 +121,7 @@ export async function getByokOverridesForUser(
     if (!original?.encryptedKey || original.updatedAt >= legacySubmission.startedAt)
       throw new Error("Cannot verify the original personal API key.");
   }
-  if (rows.length === 0) return undefined;
+  if (rows.length === 0 && !isDesktopMode()) return undefined;
 
   const credentials: UserByokCredentials = {};
   let hasAnyOverride = false;
@@ -185,13 +186,34 @@ export async function getByokOverridesForUser(
     }
   }
 
+  if (isDesktopMode())
+    desktopRoute().mediaProviders = {
+      fal:
+        !credentials.blockedProviders?.fal &&
+        Boolean(credentials.falApiKey || isServerConfigured("fal")),
+      apimart:
+        !credentials.blockedProviders?.apimart &&
+        Boolean(credentials.apimartApiKey || isServerConfigured("apimart")),
+    };
   return hasAnyOverride ? credentials : undefined;
 }
 
 /** Returns masked BYOK configuration status for all supported providers. */
 export async function getByokSettingsForUser(userId: string): Promise<ByokSettingsResponse> {
   const db = await loadDb();
-  const rows = await db.select().from(userByokKeys).where(eq(userByokKeys.userId, userId));
+  const cloud = isDesktopCloud();
+  const rows = cloud
+    ? await db
+        .select({
+          provider: userByokKeys.provider,
+          baseUrl: userByokKeys.baseUrl,
+          model: userByokKeys.model,
+          keyHint: userByokKeys.keyHint,
+          hasKey: sql<boolean>`${userByokKeys.encryptedKey} IS NOT NULL`,
+        })
+        .from(userByokKeys)
+        .where(eq(userByokKeys.userId, userId))
+    : await db.select().from(userByokKeys).where(eq(userByokKeys.userId, userId));
 
   const byProvider = new Map(rows.map((row) => [row.provider, row]));
   const selfHost = isSelfHostMode();
@@ -200,7 +222,7 @@ export async function getByokSettingsForUser(userId: string): Promise<ByokSettin
   const providers: ByokProviderStatus[] = BYOK_PROVIDER_IDS.map((provider) => {
     const row = byProvider.get(provider);
     let decryptFailed = false;
-    if (row?.encryptedKey) {
+    if (row && "encryptedKey" in row && row.encryptedKey) {
       try {
         decryptApiKey(row.encryptedKey, { aad: buildByokAad(userId, provider) });
       } catch {
@@ -214,8 +236,10 @@ export async function getByokSettingsForUser(userId: string): Promise<ByokSettin
       validateSafeByokUrl(row!.baseUrl!, { allowHttp: true, allowLoopback: true }).valid;
     return {
       provider,
-      configuredByUser: Boolean(row?.encryptedKey || isKeylessLocalOpenAi),
-      configuredByServer: selfHost ? isServerConfigured(provider) : false,
+      configuredByUser: Boolean(
+        (row && ("hasKey" in row ? row.hasKey : row.encryptedKey)) || isKeylessLocalOpenAi,
+      ),
+      configuredByServer: selfHost && !cloud ? isServerConfigured(provider) : false,
       keyPreview: row?.keyHint ?? null,
       baseUrl: row?.baseUrl ?? null,
       model: row?.model ?? null,
@@ -223,7 +247,9 @@ export async function getByokSettingsForUser(userId: string): Promise<ByokSettin
     };
   });
 
+  const { getMediaModelProviders } = await import("./image-provider-routing");
   return {
+    mediaModelProviders: getMediaModelProviders(),
     selfHostMode: selfHost,
     byokEnabled: isByokEnabled(),
     storageMode: selfHost ? getStorageMode() : "unconfigured",

@@ -2,6 +2,7 @@ import { readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { parseAccountBuild } from "../src/main/account-build.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const desktopDir = path.resolve(__dirname, "..");
@@ -28,6 +29,8 @@ const bundledDeliverableSkills = {
   },
 };
 
+const accountBuild = parseAccountBuild(process.env);
+
 rmSync(distDir, { recursive: true, force: true });
 
 await build({
@@ -38,6 +41,7 @@ await build({
   format: "cjs",
   target: "node24",
   external: ["electron", "electron-updater"],
+  define: { __BERRYON_ACCOUNT_BUILD__: JSON.stringify(accountBuild) },
   sourcemap: true,
 });
 
@@ -79,4 +83,6 @@ await build({
   sourcemap: true,
 });
 
-console.log("[desktop:build] Built main, preload, and backend bundles.");
+console.log(
+  `[desktop:build] Built main, preload, and backend bundles (account ${accountBuild.requireAccount ? "required" : "optional"}, web ${accountBuild.webOrigin}, api ${accountBuild.apiOrigin}).`,
+);

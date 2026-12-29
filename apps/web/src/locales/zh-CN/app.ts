@@ -11,6 +11,8 @@ export const app = {
   },
   sidebar: {
     home: "首页",
+    create: "创作",
+    tools: "小工具",
     design: "设计",
     video: "视频",
     groups: {
@@ -39,6 +41,7 @@ export const app = {
     mobileMenuDescription: "打开作品、余额及账户操作。",
     openCommerceCenter: "打开余额与计费",
     balance: "余额",
+    balanceUnknown: "暂时无法获取",
     addBalance: "充值",
     more: "更多",
     settings: "设置",

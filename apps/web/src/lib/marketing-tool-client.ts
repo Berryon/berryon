@@ -22,7 +22,7 @@ import {
 } from "@repo/shared";
 import { ApiError, api, unwrap } from "@/lib/api";
 import { getCurrentUserId } from "@/lib/auth-client";
-import { billingEnabled } from "@/lib/billing-display";
+import { isBillingEnabled } from "@/lib/billing-display";
 import { submitGenerationCommand } from "@/lib/generation-command-headers";
 import { normalizeImageFile } from "@/lib/image-upload-file";
 
@@ -159,7 +159,7 @@ export function buildMarketingToolImageBody({
   let referenceImages: string[] | undefined;
   if (referenceImageUrls?.length) referenceImages = referenceImageUrls;
   else if (referenceImageUrl) referenceImages = [referenceImageUrl];
-  const approvedMicroUsd = billingEnabled
+  const approvedMicroUsd = isBillingEnabled()
     ? estimateMarketingToolImageMicroUsd(
         toolSlug === "ai-background-changer" ? "nano-banana-2.1" : model,
         aspectRatio,
@@ -268,7 +268,7 @@ export async function runMarketingToolOperation({
                 imageUrl,
                 toolSlug: "ai-image-upscaler",
                 upscaleFactor,
-                approvedMicroUsd: billingEnabled
+                approvedMicroUsd: isBillingEnabled()
                   ? quoteUpscaleMicroUsd(
                       {
                         inputWidth: width,
@@ -295,7 +295,7 @@ export async function runMarketingToolOperation({
             json: {
               imageUrl,
               toolSlug: "ai-background-remover",
-              approvedMicroUsd: billingEnabled
+              approvedMicroUsd: isBillingEnabled()
                 ? quoteFixedOperationMicroUsd("background-remove", quoteRuntime).microUsd
                 : undefined,
             },
@@ -370,7 +370,7 @@ export async function runMarketingLayerize(
           {
             json: {
               ...buildMarketingLayerizeRequest(imageUrl, { model, textMode }),
-              approvedMicroUsd: !billingEnabled
+              approvedMicroUsd: !isBillingEnabled()
                 ? undefined
                 : model === "bria-ad-delayer"
                   ? quoteFixedOperationMicroUsd("image-bria-delayer", quoteRuntime).microUsd

@@ -20,7 +20,7 @@ import {
   validateGptImage2Dimensions,
 } from "@repo/shared";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { db } from "../../db";
 import { aiImages, generationTasks } from "../../db/schema";
@@ -31,12 +31,14 @@ import {
   getGenerationTaskStatuses,
   submitGenerationTask,
 } from "../../lib/generation-task-service";
+import { appLogger } from "../../lib/logger";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import { isSelfHostMode } from "../../lib/self-host-mode";
 import { defaultMarketingRatio } from "./style-generation";
 import "../../services/types";
 import { checkAIRateLimit, generationApprovalSchema } from "../ai-images/helpers";
+import { describeStudioGeneration } from "./generation-detail";
 import {
   normalizeMarketingGenerationData,
   type ResolvedMarketingGenerationData,
@@ -49,8 +51,12 @@ import {
   isSupportedMarketingTool,
   validateMarketingToolReferenceImages,
 } from "./marketing-tool-policy";
-import { serializeMarketingToolTask, validateMarketingToolUrls } from "./task-response";
-import { marketingToolUploadRoute, validateMarketingToolImageUrl } from "./upload";
+import { serializeMarketingToolTask } from "./task-response";
+import {
+  marketingToolUploadRoute,
+  validateMarketingToolImageUrl,
+  validateMarketingToolUrls,
+} from "./upload";
 
 import marketingVideoRoute from "./video";
 
@@ -280,6 +286,7 @@ async function findSucceededMarketingToolTask({
       eq(generationTasks.userId, userId),
       eq(generationTasks.source, "marketing_tool"),
       isNull(generationTasks.projectId),
+      isNull(generationTasks.deletedAt),
     ),
   });
 
@@ -308,14 +315,21 @@ async function findMarketingToolImportMedia({
   }
 
   const taskMedia = task.results?.find(
-    (entry) => entry.mediaId === mediaId && entry.mediaType === "image",
+    (entry) =>
+      entry.mediaId === mediaId && (entry.mediaType === "image" || entry.mediaType === "video"),
   );
   if (!taskMedia) {
     return null;
   }
 
   const media = await database.query.aiImages.findFirst({
-    where: and(eq(aiImages.id, mediaId), eq(aiImages.userId, userId), isNull(aiImages.projectId)),
+    where: and(
+      eq(aiImages.id, mediaId),
+      eq(aiImages.userId, userId),
+      isNull(aiImages.projectId),
+      eq(aiImages.mediaType, taskMedia.mediaType),
+      eq(aiImages.status, "completed"),
+    ),
   });
   if (!media) {
     return null;
@@ -361,6 +375,8 @@ function serializeImportMedia(media: typeof aiImages.$inferSelect) {
     imageSize: media.imageSize,
     width: media.width,
     height: media.height,
+    duration: media.duration,
+    coverUrl: media.coverR2Url,
   };
 }
 
@@ -369,6 +385,14 @@ function getCanvasUrl(taskId: string, mediaId?: string) {
     ? new URLSearchParams({ importMedia: mediaId, marketingTask: taskId })
     : new URLSearchParams({ marketingTask: taskId });
   return `/canvas/new?${params}`;
+}
+
+function submissionFailure(c: Context, error: unknown, fallback: string) {
+  if (error instanceof GenerationTaskSubmissionError && error.status !== 500) {
+    return err(c, error.status, error.message, error.code, undefined, error.details);
+  }
+  appLogger.error({ err: error, route: c.req.path }, "failed to submit marketing tool task");
+  return errors.internal(c, fallback);
 }
 
 const marketingToolsRoute = new Hono()
@@ -435,13 +459,7 @@ const marketingToolsRoute = new Hono()
 
       return ok(c, { task }, 201);
     } catch (error) {
-      if (error instanceof GenerationTaskSubmissionError) {
-        return err(c, error.status, error.message, error.code, undefined, error.details);
-      }
-
-      const message =
-        error instanceof Error ? error.message : "Failed to submit marketing tool task";
-      return errors.internal(c, message);
+      return submissionFailure(c, error, "Failed to submit marketing tool task");
     }
   })
   .post("/upscale", zValidator("json", upscaleMarketingToolSchema), async (c) => {
@@ -493,13 +511,7 @@ const marketingToolsRoute = new Hono()
 
       return ok(c, { task }, 201);
     } catch (error) {
-      if (error instanceof GenerationTaskSubmissionError) {
-        return err(c, error.status, error.message, error.code, undefined, error.details);
-      }
-
-      const message =
-        error instanceof Error ? error.message : "Failed to submit marketing tool upscale task";
-      return errors.internal(c, message);
+      return submissionFailure(c, error, "Failed to submit marketing tool upscale task");
     }
   })
   .post(
@@ -553,15 +565,11 @@ const marketingToolsRoute = new Hono()
 
         return ok(c, { task }, 201);
       } catch (error) {
-        if (error instanceof GenerationTaskSubmissionError) {
-          return err(c, error.status, error.message, error.code, undefined, error.details);
-        }
-
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Failed to submit marketing tool background removal task";
-        return errors.internal(c, message);
+        return submissionFailure(
+          c,
+          error,
+          "Failed to submit marketing tool background removal task",
+        );
       }
     },
   )
@@ -627,7 +635,11 @@ const marketingToolsRoute = new Hono()
     const last = page.at(-1);
     const nextCursor =
       taskIds.length > limit && last ? { createdAt: last.createdAt, id: last.id } : null;
-    if (page.length === 0) return ok(c, { tasks: [], nextCursor: null });
+    const mediaFacts: Record<
+      string,
+      { width: number; height: number; fileSize: number; mimeType: string }
+    > = {};
+    if (page.length === 0) return ok(c, { tasks: [], nextCursor: null, mediaFacts });
 
     const tasks = await getGenerationTaskStatuses({
       userId: session.user.id,
@@ -636,13 +648,39 @@ const marketingToolsRoute = new Hono()
     });
     const tasksById = new Map(tasks.map((task) => [task.id, task]));
 
-    return ok(c, {
-      nextCursor,
-      tasks: page.flatMap(({ id }) => {
-        const task = tasksById.get(id);
-        return task ? [serializeMarketingToolTask(task)] : [];
-      }),
+    const serialized = page.flatMap(({ id }) => {
+      const task = tasksById.get(id);
+      return task
+        ? [{ ...serializeMarketingToolTask(task), generation: describeStudioGeneration(task) }]
+        : [];
     });
+    const ids = new Set(
+      serialized.flatMap((task) =>
+        (task.results ?? []).flatMap((result) =>
+          result.mediaType === "image" ? [result.mediaId] : [],
+        ),
+      ),
+    );
+    if (ids.size) {
+      const rows = await db
+        .select({
+          id: aiImages.id,
+          width: aiImages.width,
+          height: aiImages.height,
+          fileSize: aiImages.fileSize,
+          mimeType: aiImages.mimeType,
+        })
+        .from(aiImages)
+        .where(
+          and(
+            eq(aiImages.userId, session.user.id),
+            eq(aiImages.mediaType, "image"),
+            inArray(aiImages.id, [...ids]),
+          ),
+        );
+      for (const { id, ...facts } of rows) mediaFacts[id] = facts;
+    }
+    return ok(c, { tasks: serialized, nextCursor, mediaFacts });
   })
   .post("/import-media", zValidator("json", importMarketingToolMediaSchema), async (c) => {
     const session = await getSessionOrMock(c);

@@ -11,6 +11,7 @@ import type { Editor } from "tldraw";
 import { z } from "zod";
 import { env } from "@/env";
 import { i18n } from "@/i18n";
+import { getApiKeyCopy, getDesktopAiNeed, showApiKeyToast } from "@/lib/api-keys";
 import { getCurrentUserId } from "@/lib/auth-client";
 import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
 import { trackPaywallShown } from "@/lib/product-analytics";
@@ -92,6 +93,11 @@ async function postQuestion(
   if (!response.ok) {
     const result = await response.json().catch(() => null);
     const code: string | undefined = result?.error?.code;
+    const need = getDesktopAiNeed(code);
+    if (need) {
+      showApiKeyToast(need);
+      throw new AgentQuestionError(response.status, getApiKeyCopy(need).message);
+    }
     if (isPaywallError(code)) {
       trackPaywallShown("insufficient_balance", { error_code: code });
       openRechargeDialog("insufficient_balance");

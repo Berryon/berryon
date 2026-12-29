@@ -1,3 +1,5 @@
+import { desktopClient } from "../desktop-cloud-client";
+import { isAiSourceUnchosen, isDesktopCloud } from "../desktop-cloud-session";
 import { isSelfHostMode } from "../self-host-mode";
 
 /**
@@ -11,7 +13,7 @@ export interface LlmProviderChoice {
   vendor: LlmVendor;
   /** Wire protocol family: DeepSeek and OpenAI-compatible endpoints share "openai". */
   protocol: "openai" | "anthropic";
-  source: "byok" | "env";
+  source: "byok" | "env" | "cloud";
   apiKey: string;
   /** Unset means the consumer applies its own default endpoint. */
   baseURL?: string;
@@ -114,6 +116,16 @@ export function resolveLlmProvider(
   byok?: LlmByokCredentials,
   options: { selfHost?: boolean } = {},
 ): LlmProviderChoice | null {
+  if (isDesktopCloud())
+    return {
+      source: "cloud",
+      vendor: "openai",
+      protocol: "openai",
+      baseURL: desktopClient().llmBase,
+      apiKey: "desktop",
+      model: "berryon-agent",
+    };
+  if (isAiSourceUnchosen()) return null;
   const fromByok = resolveByok(byok);
   if (fromByok) return fromByok;
   const blocked = byok?.blockedProviders;

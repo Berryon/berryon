@@ -17,7 +17,7 @@ test("self-hosted navigation swaps Explore for the static example projects page"
   assert.deepEqual(
     main?.items.map(({ title, href, outsideRouter }) => [title, href, outsideRouter]),
     [
-      ["sidebar.home", ROUTES.HOME, undefined],
+      ["sidebar.create", ROUTES.HOME, undefined],
       ["sidebar.examples", "/examples/", true],
     ],
   );
@@ -31,7 +31,7 @@ test("the main sidebar contains only discovery, workspaces and library destinati
     [
       ["main", [ROUTES.HOME, ROUTES.EXPLORE]],
       ["workspaces", [ROUTES.PROJECTS, ROUTES.FLOW_SHOWCASES]],
-      ["library", [ROUTES.BRAND_KITS, ROUTES.ASSETS, ROUTES.MOODBOARDS]],
+      ["library", [ROUTES.BRAND_KITS, ROUTES.ASSETS, ROUTES.MOODBOARDS, ROUTES.TOOLS]],
     ],
   );
 });

@@ -13,7 +13,7 @@ import { submitCompactImage } from "@/components/home-tools/compact-tool-submiss
 import { BackgroundDirection } from "@/components/home-tools/tool-options";
 import { ApiError } from "@/lib/api";
 import { getCurrentUserId, useSession } from "@/lib/auth-client";
-import { billingEnabled } from "@/lib/billing-display";
+import { isBillingEnabled } from "@/lib/billing-display";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import { ensureAppGenerationClearance } from "@/lib/generation-command-headers";
 import {
@@ -119,7 +119,7 @@ export function MarketingToolRunner({
   const [futureArtRatio, setFutureArtRatio] = useState<FutureArtTextRatio>("1:1");
   const [thumbnailRatio, setThumbnailRatio] = useState<ThumbnailRatio>("16:9");
   const thumbnailMicroUsd =
-    billingEnabled && isThumbnail
+    isBillingEnabled() && isThumbnail
       ? estimateMarketingToolImageMicroUsd(
           "gpt-image-2.6-flare",
           thumbnailRatio,
@@ -226,7 +226,7 @@ export function MarketingToolRunner({
   const needsReferenceImage = page.requiresReferenceImage;
   const draftReady =
     (!isThumbnail ||
-      (prompt.trim().length <= 1000 && (!billingEnabled || thumbnailMicroUsd !== null))) &&
+      (prompt.trim().length <= 1000 && (!isBillingEnabled() || thumbnailMicroUsd !== null))) &&
     (isInternalPromptTool || prompt.trim().length > 0 || hasFutureArtReference) &&
     (!isBackgroundChanger || isBackgroundDirection(prompt)) &&
     (!isFutureArt || prompt.trim().length <= 6000) &&
@@ -731,7 +731,7 @@ export function MarketingToolRunner({
           ) : undefined
         }
         thumbnailCost={
-          isThumbnail && billingEnabled ? (
+          isThumbnail && isBillingEnabled() ? (
             <div className="max-w-xl text-sm">
               <p className="font-medium">
                 {thumbnailMicroUsd === null

@@ -43,7 +43,7 @@ The registry adds the model to every picker. These entries are separate:
 - [ ] Check `STORYBOARD_VIDEO_MODELS` in the storyboard floating bar and the video keywords in `apps/api/src/routes/agent/tool-search.ts`. Both are hand-written lists, and nothing fails when they miss a model.
 - [ ] Check defaults. The first video model in the registry is the Design default, and the lowest `order` is the Studio default. Change either one only on purpose.
 
-Studio (Cloud only, in the web app's `src/cloud/studio` directory):
+Studio (the shared composer in the web app's `src/components/studio` directory):
 
 - [ ] Add the model to `VIDEO_MODEL_META` or `IMAGE_MODEL_META` in `studio-models.ts`: short name, accent, group, order, badge, tagline and defaults in both languages. Typecheck fails when an entry is missing, and the tests reject defaults the model does not support.
 - [ ] Run `studio-models.test.ts`. It builds payloads for every model and mode. For an image page with its own tool slug, update `MODEL_PAGE_SLUGS` in `studio-source.ts` and its test.
@@ -75,7 +75,7 @@ Design and Flow:
 ## 9. Land both repositories
 
 - [ ] Merge the shared half upstream first: schemas, registry, pricing, API adapter, icons, copy and campaign.
-- [ ] Add the Cloud half to the sync pull request: runtime adapter, Studio entry, landing page, changelog, and the audit inventory, examples, baseline and parity in the `billing-audit` scripts. The sync checks fail when one of these is missing.
+- [ ] Add the Cloud half to the sync pull request: runtime adapter, landing page, changelog, and the audit inventory, examples, baseline and parity in the `billing-audit` scripts. The sync checks fail when one of these is missing.
 - [ ] Publish only after the sync merges, then run one real generation in each workspace where paid runs are authorized. Compare the supplier charge with the quote.
 
 ## 10. Verify and hand off

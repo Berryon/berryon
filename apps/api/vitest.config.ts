@@ -29,6 +29,9 @@ const unitTests = [
   "byok-store",
   "cloud-security-loader",
   "deepseek-prompt-moderation",
+  "desktop-cloud-client",
+  "desktop-cloud-session",
+  "agent-model/desktop-chat",
   "email-risk",
   "fal-ai.angle",
   "fal-ai-utils",
@@ -144,7 +147,12 @@ unitTests.push(
 );
 
 const rollbackTests = ["src/routes/agent/reference-cards.test.ts"];
-const pgliteTests = ["src/db/pglite-driver.test.ts", "src/desktop-runtime.test.ts"];
+const pgliteTests = [
+  "src/db/pglite-driver.test.ts",
+  "src/desktop-runtime.test.ts",
+  "src/lib/desktop-ai-routing.test.ts",
+  "src/lib/desktop-cloud-worker.test.ts",
+];
 
 const defaultWorkers = Math.min(4, os.availableParallelism());
 const workers = Number(process.env.API_TEST_WORKERS || defaultWorkers);

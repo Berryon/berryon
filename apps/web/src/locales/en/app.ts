@@ -11,6 +11,8 @@ export const app = {
   },
   sidebar: {
     home: "Home",
+    create: "Create",
+    tools: "Tools",
     design: "Design",
     video: "Video",
     groups: {
@@ -39,6 +41,7 @@ export const app = {
     mobileMenuDescription: "Open your work, your balance, and account actions.",
     openCommerceCenter: "Open balance and billing",
     balance: "Balance",
+    balanceUnknown: "Unavailable",
     addBalance: "Add balance",
     more: "More",
     settings: "Settings",

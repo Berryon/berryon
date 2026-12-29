@@ -19,9 +19,8 @@ import {
 import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
 import { Button } from "@/components/ui/button";
 import { Shimmer } from "@/components/ui/shimmer";
-import { env } from "@/env";
 import { getApiKeyNeed } from "@/lib/api-keys";
-import { useCostLabel } from "@/lib/billing-display";
+import { useBillingEnabled, useCostLabel } from "@/lib/billing-display";
 import {
   FLOW_IMAGE_MODEL,
   getNodeFlowInputs,
@@ -111,6 +110,7 @@ function videoFramePlanPreview(
 function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean }) {
   const { t } = useTranslation("nodeFlow");
   const costLabel = useCostLabel();
+  const billingEnabled = useBillingEnabled();
   const batchResultMode = useNodeFlowBatchResultMode();
   const ui = useNodeFlowUI();
   const imageEdit = useNodeFlowImageEdit();
@@ -221,7 +221,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   const unavailableQuote = isImage
     ? t("invalidImageParameters")
     : (hint ?? t("invalidVideoParameters"));
-  const estimate = env.VITE_SELF_HOST_MODE
+  const estimate = !billingEnabled
     ? null
     : microUsd === null
       ? unavailableQuote
@@ -276,7 +276,11 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
             {runError}
           </p>
         )}
-        {keyNeed ? <AddApiKeyButton need={keyNeed} className="mb-1 h-7" /> : null}
+        {keyNeed ? (
+          <div className="mb-1 flex flex-wrap gap-2 empty:hidden">
+            <AddApiKeyButton need={keyNeed} className="h-7" />
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -291,8 +295,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
       : undefined;
   const images = references.filter((reference) => reference.type === "image");
   const submit = () => {
-    if (!runDisabled)
-      ui.onRun(node.id, env.VITE_SELF_HOST_MODE ? undefined : (microUsd ?? undefined));
+    if (!runDisabled) ui.onRun(node.id, billingEnabled ? (microUsd ?? undefined) : undefined);
   };
   const notes = [
     hint,
@@ -396,7 +399,9 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
             </p>
           )}
           {keyNeed ? (
-            <AddApiKeyButton need={keyNeed} className="my-1 h-7 justify-self-start" />
+            <div className="my-1 flex flex-wrap gap-2 empty:hidden">
+              <AddApiKeyButton need={keyNeed} className="h-7" />
+            </div>
           ) : null}
         </div>
       )}

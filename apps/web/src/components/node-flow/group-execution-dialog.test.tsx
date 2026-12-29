@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { after, afterEach } from "node:test";
 import { createNodeFlowDocument, type NodeFlowDocument } from "@repo/shared";
+import { installDesktopAccount, signedInAccount } from "@/lib/desktop-account-test-harness";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 
 const dom = installDomTestGlobals();
@@ -133,6 +134,20 @@ test("while running, only unstarted steps are queued; a failed step shows Failed
   assert.match(text("Node b"), /Failed/);
   assert.doesNotMatch(text("Node b"), /Queued/);
   assert.match(text("Node c"), /Queued/);
+});
+
+test("a server rerun shows its own progress instead of the previous failure", () => {
+  const phases = { a: "admitted", b: "prepared", c: "waiting" };
+  const { view } = mount({
+    document: ["a", "b", "c"].reduce((doc, id) => withRun(doc, id), fixture()),
+    execution: { ...RUNNING, activeNodeIds: [] },
+    serverRun: {
+      status: "active",
+      steps: Object.entries(phases).map(([nodeId, phase]) => ({ nodeId, phase })),
+    },
+  });
+  assert.equal(view.queryByText("Failed"), null);
+  assert.equal(view.getAllByText("Queued").length, 2);
 });
 
 test("an idle dialog still closes through Cancel", () => {
@@ -302,4 +317,24 @@ test("self-host confirms output counts and duration without displaying prices", 
   assert.ok(view.getByRole("button", { name: "Run group" }));
   assert.ok(view.getByText("Pending output · Images 3 · Videos 1 (5s total)"));
   assert.doesNotMatch(document.body.textContent ?? "", /\$|Estimated total|Cost estimate/);
+});
+
+test("a group the Cloud balance cannot cover offers a top-up", () => {
+  const options = { billingEnabled: true, availableMicroUsd: 0, execution: IDLE_VIEW };
+  assert.equal(
+    mount(options).view.container.ownerDocument.querySelector("[data-add-api-key]"),
+    null,
+  );
+  cleanup();
+  const desktop = installDesktopAccount(signedInAccount);
+  try {
+    desktop.publish(signedInAccount);
+    const button = mount(options).view.container.ownerDocument.querySelector("[data-add-api-key]");
+    assert.equal(button?.getAttribute("data-add-api-key"), "topUp");
+    fireEvent.click(button!);
+    assert.deepEqual(desktop.calls, ["openTopUp"]);
+  } finally {
+    cleanup();
+    desktop.remove();
+  }
 });

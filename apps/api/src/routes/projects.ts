@@ -34,12 +34,14 @@ import { hasActiveFlowTarget } from "../lib/flow-runs";
 import { resolveMediaKeys, storeMediaKeys } from "../lib/media-storage-normalize";
 import { mediaCdnUrl, resolveStoredMediaUrl } from "../lib/media-url";
 import { getSessionOrMock } from "../lib/mock-session";
+import { findProjectCanvasCovers } from "../lib/project-canvas-cover";
 import {
   isCrossProcessRealtimeActive,
   publishRealtimeEvent,
   subscribeProjectEvents,
 } from "../lib/realtime-bus";
 import { err, errors, ok } from "../lib/response";
+import { isSelfHostMode } from "../lib/self-host-mode";
 
 const { canvasData: _canvasData, ...projectMetadataColumns } = getTableColumns(projects);
 
@@ -189,25 +191,34 @@ async function listUserProjects(
     db.select({ total: count() }).from(projects).where(where),
   ]);
 
+  const canvasCovers = isSelfHostMode()
+    ? await findProjectCanvasCovers(
+        userProjects.filter(({ images }) => images.length === 0).map(({ id }) => id),
+      )
+    : null;
+
   return {
     projects: userProjects.map((project) => ({
       ...project,
-      images: project.images.map((image) => {
-        // Resolve from the durable key so a bucket/domain move never changes stored data.
-        const r2Url = image.r2Key ? mediaCdnUrl(image.r2Key) : image.r2Url;
-        return {
-          id: image.id,
-          r2Url,
-          mediaType: image.mediaType,
-          width: image.width,
-          height: image.height,
-          coverUrl: image.coverR2Url
-            ? resolveStoredMediaUrl(image.coverR2Url)
-            : image.mediaType === "image"
-              ? r2Url
-              : null,
-        };
-      }),
+      images:
+        project.images.length === 0 && canvasCovers?.has(project.id)
+          ? [canvasCovers.get(project.id)!]
+          : project.images.map((image) => {
+              // Resolve from the durable key so a bucket/domain move never changes stored data.
+              const r2Url = image.r2Key ? mediaCdnUrl(image.r2Key) : image.r2Url;
+              return {
+                id: image.id,
+                r2Url,
+                mediaType: image.mediaType,
+                width: image.width,
+                height: image.height,
+                coverUrl: image.coverR2Url
+                  ? resolveStoredMediaUrl(image.coverR2Url)
+                  : image.mediaType === "image"
+                    ? r2Url
+                    : null,
+              };
+            }),
     })),
     total,
   };

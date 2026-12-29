@@ -5,6 +5,7 @@
       "@repo/api/desktop-backup": [
         "../api/.turbo/typecheck/types/apps/api/src/db/desktop-backup.d.ts"
       ],
+      "@repo/api/desktop-database": ["../api/.turbo/typecheck/types/apps/api/src/db/index.d.ts"],
       "@repo/api/desktop-runtime": [
         "../api/.turbo/typecheck/types/apps/api/src/desktop-runtime.d.ts"
       ]

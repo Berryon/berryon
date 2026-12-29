@@ -1,4 +1,10 @@
-import { type AIProvider, getProviderForModel, isCatalogVideoModelId } from "@repo/shared";
+import {
+  type AIProvider,
+  getAvailableVideoModels,
+  getProviderForModel,
+  IMAGE_MODEL_LIST,
+  isCatalogVideoModelId,
+} from "@repo/shared";
 import type { IAIService } from "../services/types";
 import { canApimartExecuteModel as canApimartExecuteImageModel } from "./apimart-image-adapter";
 import { getApimartImageRequestError } from "./apimart-image-model-configs";
@@ -55,6 +61,14 @@ function canFalHandleModel(model: string, registeredProvider: AIProvider): boole
   );
 }
 
+export function supportsDesktopModel(model: string, providers: { fal: boolean; apimart: boolean }) {
+  if (isCatalogVideoModelId(model)) return false;
+  return (
+    (providers.apimart && canApimartHandleModel(model)) ||
+    (providers.fal && canFalHandleModel(model, getProviderForModel(model)))
+  );
+}
+
 export function getGenerationTaskProvider(params: ProviderRoutingParams): {
   provider: AIProvider;
   registeredProvider: AIProvider;
@@ -100,42 +114,51 @@ export function getGenerationTaskProvider(params: ProviderRoutingParams): {
   return { provider, registeredProvider };
 }
 
-export function getMissingMediaKey(params: {
+type MediaRouting = {
   provider: AIProvider;
   registeredProvider: AIProvider;
   providerModel: string;
   taskType: string;
-}): { provider?: "apimart" | "fal" } | null {
+};
+
+function mediaKeyProviders(
+  model: string,
+  registeredProvider: AIProvider,
+  provider = registeredProvider,
+): ("apimart" | "fal")[] {
+  const providers: ("apimart" | "fal")[] = [];
+  if (canApimartHandleModel(model)) providers.push("apimart");
+  if (canFalHandleModel(model, registeredProvider)) providers.push("fal");
+  return providers.length ? providers : [provider === "fal" ? "fal" : "apimart"];
+}
+
+export function getMediaModelProviders(): Record<string, ("apimart" | "fal")[]> {
+  return Object.fromEntries(
+    [...IMAGE_MODEL_LIST, ...getAvailableVideoModels()].map(({ id, provider }) => [
+      id,
+      mediaKeyProviders(id, provider),
+    ]),
+  );
+}
+
+export function getMissingMediaKey(params: MediaRouting): { provider?: "apimart" | "fal" } | null {
   if (!isSelfHostMode()) return null;
   const configured = {
     apimart: Boolean(getActiveApimartCredentials().apiKey),
     fal: Boolean(getActiveFalApiKey()),
   };
-  const capable = new Set<"apimart" | "fal">();
-  const required = params.provider === "fal" ? "fal" : "apimart";
-  if (
+  const providers: ("apimart" | "fal")[] =
     isImageTool(params.taskType) ||
     (params.taskType === "video_edit" && params.providerModel === "happywan")
-  ) {
-    capable.add(required);
-  } else {
-    if (canApimartHandleModel(params.providerModel)) capable.add("apimart");
-    if (canFalHandleModel(params.providerModel, params.registeredProvider)) capable.add("fal");
-    if (capable.size === 0) capable.add(required);
-  }
-  const providers = [...capable];
+      ? [params.provider === "fal" ? "fal" : "apimart"]
+      : mediaKeyProviders(params.providerModel, params.registeredProvider, params.provider);
   if (providers.some((provider) => configured[provider])) return null;
   return providers.length === 1 ? { provider: providers[0] } : {};
 }
 
 export function canExecuteGenerationTaskProvider(
   aiService: ProviderAvailabilityService,
-  params: {
-    provider: AIProvider;
-    registeredProvider: AIProvider;
-    providerModel: string;
-    taskType: string;
-  },
+  params: MediaRouting,
 ): boolean {
   if (
     isSelfHostMode() &&

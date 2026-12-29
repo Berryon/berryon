@@ -60,3 +60,49 @@ it("replaces the settings file atomically and refuses to discard a broken worksp
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it("keeps the account settings and drops corrupt ones without losing the rest", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "berryon-config-account-"));
+  try {
+    const file = path.join(dir, "desktop-config.json");
+    const account = {
+      user: { id: "u", email: "u@example.com", name: null, image: null },
+      lastCheckedAt: 1_750_000_000_000,
+      highestTimeSeen: 1_750_000_100_000,
+    };
+    saveDesktopConfig(dir, {
+      ...loadDesktopConfig(dir),
+      aiSource: "cloud",
+      aiSourcePrompted: true,
+      account,
+    });
+    expect(loadDesktopConfig(dir)).toMatchObject({
+      aiSource: "cloud",
+      aiSourcePrompted: true,
+      account,
+    });
+    for (const broken of [
+      "account",
+      { ...account, user: { id: 1 } },
+      { ...account, lastCheckedAt: "yesterday" },
+      { ...account, highestTimeSeen: 1e300 },
+    ]) {
+      writeFileSync(
+        file,
+        JSON.stringify({
+          customDataDir: "/custom",
+          aiSource: "other",
+          aiSourcePrompted: "yes",
+          account: broken,
+        }),
+      );
+      const loaded = loadDesktopConfig(dir);
+      expect(loaded.customDataDir).toBe("/custom");
+      expect(loaded.aiSource).toBeUndefined();
+      expect(loaded.aiSourcePrompted).toBe(false);
+      expect(loaded.account).toBeUndefined();
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

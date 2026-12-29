@@ -10,7 +10,8 @@ function matchedIds(path: string, development = false) {
 
 test("app routes retain their public, content, app and canvas layouts", () => {
   for (const [path, ids] of [
-    ["/app", ["home"]],
+    ["/app", ["appLayout", "home"]],
+    ["/app/tools", ["appLayout", "tools"]],
     ["/login", ["login"]],
     ["/register", ["register"]],
     ["/u/creator", ["contentLayout", "profile"]],
@@ -120,8 +121,9 @@ test("production hosting derives every app path except labs and the terminal fal
     "/login",
     "/register",
     "/u/:handle",
-    "/app",
     "/explore/:slugOrId",
+    "/app",
+    "/app/tools",
     "/projects",
     "/brand-kits",
     "/brand-kits/new",
@@ -188,7 +190,8 @@ test("self-hosted builds drop Explore and public profile routes, hosted builds k
     ["/u/creator", ["contentLayout", "profile"], ["notFound"]],
     ["/u/old/nested", ["legacyProfile"], ["notFound"]],
     ["/u", ["legacyProfileBase"], ["legacyProfileBase"]],
-    ["/app", ["home"], ["home"]],
+    ["/app", ["appLayout", "home"], ["appLayout", "home"]],
+    ["/app/tools", ["appLayout", "tools"], ["appLayout", "tools"]],
     ["/flows", ["appLayout", "flowShowcases"], ["appLayout", "flowShowcases"]],
     ["/review/project/project-1", ["review"], ["review"]],
     ["/review/invite/invite-1", ["reviewInvite"], ["reviewInvite"]],

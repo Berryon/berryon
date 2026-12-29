@@ -1,5 +1,6 @@
 import { BlockList, isIP } from "node:net";
 import { env } from "../../env";
+import { providerKeysBlocked } from "../../lib/desktop-cloud-session";
 import { appLogger } from "../../lib/logger";
 
 const OFFICIAL_DEEPSEEK_WEB_RESEARCH_HOST = "api.deepseek.com";
@@ -53,12 +54,16 @@ function deepSeekHost(baseUrl: string): string {
 
 /** Search and Fetch stay pinned to api.deepseek.com, so a custom model host cannot enable them. */
 export function isAgentWebResearchEnabled(config: { apiKey?: string; baseUrl?: string }): boolean {
-  return Boolean(config.apiKey) && isOfficialDeepSeekWebResearchHost(config.baseUrl);
+  return (
+    !providerKeysBlocked() &&
+    Boolean(config.apiKey) &&
+    isOfficialDeepSeekWebResearchHost(config.baseUrl)
+  );
 }
 
 export function includeAgentWebResearch(
   config: { apiKey?: string; baseUrl?: string } = {
-    apiKey: env.DEEPSEEK_API_KEY,
+    apiKey: providerKeysBlocked() ? undefined : env.DEEPSEEK_API_KEY,
     baseUrl: env.DEEPSEEK_BASE_URL,
   },
   warning: { warned: boolean } = customBaseUrlWarning,

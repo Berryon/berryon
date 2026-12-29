@@ -13,6 +13,7 @@ import {
 import { eq, sql } from "drizzle-orm";
 import fc from "fast-check";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { authAdminUserIds } from "../auth-admin-ids";
 import { db } from "../db";
 import {
   agentEvents,
@@ -32,6 +33,7 @@ import {
   approveFlowRun,
   type FlowCheckpoint,
   listFlowRuns,
+  startFlowSweep,
   stopFlowRun,
 } from "./flow-runs";
 import {
@@ -230,6 +232,41 @@ it("deduplicates approvals, refuses a different command and another stale start"
   await expect(
     approveFlowRun(f.owner, { ...f.input, approvalId: randomUUID() }),
   ).rejects.toMatchObject({ code: "FLOW_CHANGED" });
+});
+it("canary starts runs for admin accounts only and still finishes accepted ones", async () => {
+  const f = await fixture();
+  const start = () => approveFlowRun(f.owner, { ...f.input, approvalId: randomUUID() });
+  env.FLOW_SERVER_RUNS = "canary";
+  await expect(start()).rejects.toMatchObject({ code: "FLOW_DISABLED" });
+  expect((await listFlowRuns(f.owner, f.projectId)).enabled).toBe(false);
+  await drain(f.projectId);
+  expect((await f.read()).status).toBe("completed");
+  authAdminUserIds.push(f.owner);
+  try {
+    expect((await listFlowRuns(f.owner, f.projectId)).enabled).toBe(true);
+    await expect(start()).rejects.toMatchObject({ code: "FLOW_CHANGED" });
+  } finally {
+    authAdminUserIds.splice(authAdminUserIds.indexOf(f.owner), 1);
+  }
+});
+it("the sweep speeds up when the switch is set after it starts", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  const sweep = startFlowSweep();
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await fixture();
+    const admitted = () => db.select().from(generationTasks);
+    env.FLOW_SERVER_RUNS = "false";
+    vi.advanceTimersByTime(2500);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(await admitted()).toHaveLength(0);
+    env.FLOW_SERVER_RUNS = "canary";
+    vi.advanceTimersByTime(2500);
+    await vi.waitFor(async () => expect(await admitted()).toHaveLength(1), 4000);
+  } finally {
+    await sweep();
+    vi.useRealTimers();
+  }
 });
 it.each(["before", "after"] as const)(
   "Stop %s admission prevents further spending",

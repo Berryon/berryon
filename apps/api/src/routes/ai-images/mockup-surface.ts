@@ -1,3 +1,4 @@
+import { isDesktopCloud } from "../../lib/desktop-cloud-session";
 /**
  * POST /api/ai-images/mockup-surface prepares depth and subject alpha for WebGL decal projection.
  * A configured key enables fal.ai Depth Anything V2 and Bria. Otherwise the client handles fallback.
@@ -159,6 +160,13 @@ const mockupSurfaceRoute = new Hono().post(
       });
     }
 
+    if (isDesktopCloud())
+      return err(
+        c,
+        503,
+        "This feature is unavailable on Berryon Cloud",
+        "CLOUD_FEATURE_UNAVAILABLE",
+      );
     const user = await getByokOverridesForUser(session.user.id);
     const [depthMapDataUrl, foregroundAlphaDataUrl] = await runWithUserMediaByok(user, async () => {
       if (!isFalConfigured()) return [null, null] as const;

@@ -281,12 +281,12 @@ export function useNodeFlowAudioNode(
         )
           clear();
         if (promptNodeFlowTtsKey(error)) toast.dismiss(toastId);
-        else
+        else {
           toast.error(describeNodeFlowTtsFailure(error, t, "audioNode", t("audioNode.failed")), {
             id: toastId,
           });
-        if (classifyNodeFlowTtsError(error).kind === "insufficientBalance") {
-          void openNodeFlowTtsPurchase();
+          if (classifyNodeFlowTtsError(error).kind === "insufficientBalance")
+            void openNodeFlowTtsPurchase();
         }
       } finally {
         if (jobs.get(nodeId) === controller) {

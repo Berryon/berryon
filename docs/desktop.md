@@ -41,6 +41,41 @@ corepack pnpm@12.5.1 package:desktop:dir
 corepack pnpm@12.5.1 package:desktop
 ```
 
+### Berryon account and build switch
+
+Official installers require a Berryon account. A build from a cloned repository does not: sign-in
+is optional there and lives in Settings. The difference is compiled into the main process by
+`apps/desktop/scripts/build.mjs`.
+
+| Build variable | Default | Purpose |
+| --- | --- | --- |
+| `BERRYON_DESKTOP_REQUIRE_ACCOUNT` | `false` | `true` only in `.github/workflows/desktop-release.yml` |
+| `BERRYON_DESKTOP_WEB_ORIGIN` | `https://berryon.ai` | Sign-in, top-up and usage pages |
+| `BERRYON_DESKTOP_API_ORIGIN` | `https://api.berryon.ai` | Cloud API |
+
+Origins must use HTTPS, or HTTP on a loopback host. A packaged app ignores these variables at run
+time. `dev:desktop` reads them on each launch, so a development run can override them.
+
+To test a package against a fake Cloud, start one on a fixed port and build with its origin:
+
+```sh
+node apps/desktop/src/test/fake-cloud.ts 4010
+BERRYON_DESKTOP_REQUIRE_ACCOUNT=true \
+BERRYON_DESKTOP_WEB_ORIGIN=http://127.0.0.1:4010 \
+BERRYON_DESKTOP_API_ORIGIN=http://127.0.0.1:4010 \
+  corepack pnpm@12.5.1 package:desktop:dir
+```
+
+Sign-in opens the system browser and returns to a one-time listener on `127.0.0.1`. The token is
+encrypted with `safeStorage` in `desktop-account.json`, next to `desktop-secrets.json`. On Linux
+without a keyring it has the same weaker protection as the other secrets. The page never receives
+the token. The account name, the last check and the AI source are saved in `desktop-config.json`.
+
+Berryon checks the account at startup, on window focus, after sleep and after a top-up. A network
+failure or server error keeps the account signed in. After 30 days without a successful check the
+app asks for a connection. Signing out keeps projects, media and personal API keys.
+[ADR 006](adr/006-desktop-account-and-cloud.md) has the full contract.
+
 ### Bundled FFmpeg and FFprobe
 
 Package on the target architecture (macOS arm64 or x64, Windows x64, Linux x64).
@@ -145,7 +180,8 @@ generation and may incur another charge.
 
 ### Flow runs and audio clips
 
-Server-side flow approvals are disabled by default (`FLOW_SERVER_RUNS=false`). The sweep
+Server-side flow approvals are disabled by default (`FLOW_SERVER_RUNS=false`).
+`canary` allows them for `ADMIN_EMAILS` accounts only. The sweep
 still checks for unfinished runs. Sleep pauses new sweep claims. On startup the desktop
 backend releases leases left by the previous process and continues from saved steps.
 

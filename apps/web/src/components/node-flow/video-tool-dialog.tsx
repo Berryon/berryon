@@ -6,7 +6,7 @@ import { CdnImage } from "@/components/common/cdn-image";
 import { Shimmer } from "@/components/ui/shimmer";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api";
-import { billingEnabled, useCostLabel } from "@/lib/billing-display";
+import { useBillingEnabled, useCostLabel } from "@/lib/billing-display";
 import { buildVideoEdit, quoteVideoTool } from "@/lib/node-flow-media-requests";
 import type { SubmitMediaEdit } from "./context";
 import { MediaToolDialog, ToolChoices, ToolField, toolTextareaClass } from "./media-tool-dialog";
@@ -34,6 +34,7 @@ export function VideoToolDialog({
   const { t } = useTranslation("nodeFlow");
   const promptId = useId();
   const label = useCostLabel();
+  const billingEnabled = useBillingEnabled();
   const [prompt, setPrompt] = useState("");
   const [refs, setRefs] = useState<string[]>([]);
   const [index, setIndex] = useState(tool === "extend" ? 2 : 0);

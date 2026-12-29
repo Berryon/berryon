@@ -13,6 +13,7 @@ globalThis.fetch = async () => {
       selfHostMode: true,
       byokEnabled: true,
       storageMode: "fs",
+      mediaModelProviders: {},
       providers: [
         {
           provider: "fal",

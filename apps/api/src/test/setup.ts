@@ -85,6 +85,9 @@ const CLEANUP_TABLES = [
   "session",
   "account",
   "verification",
+  "desktop_access_tokens",
+  "desktop_run_routes",
+  "desktop_task_routes",
   "user",
 ] as const;
 const CLEANUP_TABLE_ARRAY_SQL = CLEANUP_TABLES.map((table) => `'${table}'`).join(", ");

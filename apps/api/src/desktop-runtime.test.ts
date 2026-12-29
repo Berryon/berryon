@@ -2,7 +2,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type DesktopRuntimeHandle, startDesktopRuntime } from "./desktop-runtime";
+import {
+  type DesktopRuntimeHandle,
+  setDesktopCloudSession,
+  startDesktopRuntime,
+} from "./desktop-runtime";
 import { DESKTOP_TOKEN_HEADER } from "./lib/desktop-security";
 
 describe("desktop-runtime", () => {
@@ -53,6 +57,22 @@ describe("desktop-runtime", () => {
     const unauth = await fetch(`${handle.origin}/__health`);
     expect(unauth.status).toBe(403);
 
+    setDesktopCloudSession({
+      aiSource: "cloud",
+      token: "secret",
+      apiOrigin: "https://cloud.test",
+      accountId: "a",
+      appVersion: "1",
+    });
+    const aiStatus = await fetch(`${handle.origin}/api/desktop/ai-status`, {
+      headers: { [DESKTOP_TOKEN_HEADER]: token },
+    });
+    expect(await aiStatus.json()).toEqual({
+      aiSource: "cloud",
+      billingEnabled: true,
+      cloudReady: true,
+    });
+    setDesktopCloudSession(null);
     const health = await fetch(`${handle.origin}/__health`, {
       headers: { [DESKTOP_TOKEN_HEADER]: token },
     });

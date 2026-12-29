@@ -1,3 +1,4 @@
+import { desktopModelError } from "../../lib/desktop-cloud-client";
 /**
  * POST /api/ai-images/recognize-point uses native vision tool calls on a clicked point or
  * drawn area. Touch Edit receives a primary label and up to four candidates with boxes.
@@ -177,6 +178,8 @@ const recognizePointRoute = new Hono().post(
         clearTimeout(timeout);
       }
     } catch (error) {
+      const cloudFailure = desktopModelError(error);
+      if (cloudFailure) return err(c, cloudFailure.status, cloudFailure.message, cloudFailure.code);
       console.warn("[recognize-point] Vision lookup fell back cleanly", {
         error: error instanceof Error ? error.message : String(error),
       });

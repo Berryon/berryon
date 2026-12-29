@@ -14,10 +14,11 @@ import { toast } from "sonner";
 import { useConfirm } from "@/components/common/dialogs";
 import { useUpdateProject } from "@/hooks/use-projects";
 import { ApiError, quietApi } from "@/lib/api";
-import { getApiKeyNeed } from "@/lib/api-keys";
+import { getApiKeyNeed, getDesktopAiNeed } from "@/lib/api-keys";
 import { useSession } from "@/lib/auth-client";
 import { useCostLabel } from "@/lib/billing-display";
 import { createCanvasSaveQueue, saveBeforeCanvasDeparture } from "@/lib/canvas-save-queue";
+import { isDesktopCloud, refreshDesktopBalance } from "@/lib/desktop-account";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import {
   submitImageTask,
@@ -904,9 +905,13 @@ export function useNodeFlow(
           attempt
         ) {
           const price = error.details?.microUsd;
-          const message = t("priceChanged", {
-            cost: typeof price === "number" ? costLabel(price) : t("groupExecution.unknownCost"),
-          });
+          const alreadyExplained = typeof price !== "number" && isDesktopCloud();
+          const message = alreadyExplained
+            ? error.message
+            : t("priceChanged", {
+                cost:
+                  typeof price === "number" ? costLabel(price) : t("groupExecution.unknownCost"),
+              });
           setRun(
             failNodeFlowSubmission(
               { ...attempt, errorCode: error.code },
@@ -915,7 +920,7 @@ export function useNodeFlow(
               message,
             ),
           );
-          toast.error(message);
+          if (!alreadyExplained) toast.error(message);
           return {
             status: "failed",
             runId: attempt.id,
@@ -924,11 +929,13 @@ export function useNodeFlow(
             quoteMicroUsd: typeof price === "number" ? price : undefined,
           };
         }
+        const need = error instanceof ApiError ? getDesktopAiNeed(error.code) : null;
         const rejected =
-          error instanceof ApiError &&
-          !!error.status &&
-          error.status < 500 &&
-          ![408, 409].includes(error.status);
+          (need && need !== "cloudUnreachable") ||
+          (error instanceof ApiError &&
+            !!error.status &&
+            error.status < 500 &&
+            ![408, 409].includes(error.status));
         const message = error instanceof Error ? error.message.slice(0, 4000) : t("runFailed");
         if (attempt && getNodeFlowRun(current.current, nodeId)?.id === attempt.id) {
           const failed =
@@ -1062,6 +1069,7 @@ export function useNodeFlow(
           // refresh the balance instead of predicting either one locally.
           if (task) change((doc) => applyTask(doc, attempt.id, task));
           void queryClient.invalidateQueries({ queryKey: ["user", "me"] });
+          refreshDesktopBalance();
         } else if (outcome === "requested") {
           const task = tasks.find((item) => item.id === attempt.taskId);
           // GN11: the server confirmed the request but the run is still in flight. Persist the

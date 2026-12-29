@@ -11,6 +11,7 @@ import { useLocation, useNavigate } from "react-router";
 import { env } from "@/env";
 import { registerApiKeySettings } from "@/lib/api-keys";
 import { useSession } from "@/lib/auth-client";
+import { useDesktopAccountStore } from "@/lib/desktop-account";
 import { SettingsModal, type SettingsTab } from "./settings-modal";
 
 interface SettingsContextValue {
@@ -27,6 +28,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<SettingsTab>("account");
+
+  const signedOut = useDesktopAccountStore(
+    ({ account }) => account?.required === true && account.status === "signed_out",
+  );
+  if (signedOut && isOpen) setIsOpen(false);
 
   const openSettingsModal = useCallback((tab: SettingsTab = "account") => {
     setActiveTab(tab === "byok" && !env.VITE_SELF_HOST_MODE ? "account" : tab);
@@ -49,7 +55,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const tab = params.get("tab");
-    if (tab !== "billing" && tab !== "account") {
+    if (tab !== "billing" && tab !== "account" && (tab !== "usage" || env.VITE_SELF_HOST_MODE)) {
       return;
     }
 

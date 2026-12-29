@@ -1,5 +1,5 @@
 import { ArrowRightIcon } from "@phosphor-icons/react";
-import { billingEnabled } from "@/lib/billing-display";
+import { isBillingEnabled } from "@/lib/billing-display";
 import type { MarketingPrompt, PromptCategory } from "../../data/schemas";
 import { formatQuoteUsd } from "../../lib/format-usd";
 import { DEFAULT_LOCALE, getLocalizedPath, type MarketingLocale } from "../../lib/i18n";
@@ -46,7 +46,7 @@ export function MarketingToolRunSettings({
   const aspectRatio = getStringParam(prompt.suggestedParams.aspectRatio) ?? prompt.aspectRatio;
   const outputCount = getNumberParam(prompt.suggestedParams.outputs) ?? 1;
   const primaryCategory = prompt.category[0];
-  const estimatedMicroUsd = billingEnabled
+  const estimatedMicroUsd = isBillingEnabled()
     ? estimateMarketingToolMicroUsd(prompt, { referenceImageCount })
     : null;
   const compatibleModels = prompt.compatibleModels

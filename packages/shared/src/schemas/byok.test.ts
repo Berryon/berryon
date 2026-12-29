@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createUpdateByokSettingsSchema, isSafeExternalByokUrl } from "./byok";
+import {
+  byokSettingsResponseSchema,
+  createUpdateByokSettingsSchema,
+  isSafeExternalByokUrl,
+} from "./byok";
 
 describe("byok loopback url schema", () => {
   it("allows loopback http endpoints only when allowHttp and allowLoopback are enabled", () => {
@@ -41,4 +45,19 @@ describe("byok loopback url schema", () => {
       isSafeExternalByokUrl("https://api.openai.com/v1", { allowHttp: true, allowLoopback: true }),
     ).toBe(true);
   });
+});
+
+it("requires a provider map restricted to media keys", () => {
+  const response = { selfHostMode: true, byokEnabled: true, storageMode: "fs", providers: [] };
+  expect(byokSettingsResponseSchema.safeParse(response).success).toBe(false);
+  expect(
+    byokSettingsResponseSchema.safeParse({
+      ...response,
+      mediaModelProviders: { demo: ["apimart", "fal"] },
+    }).success,
+  ).toBe(true);
+  expect(
+    byokSettingsResponseSchema.safeParse({ ...response, mediaModelProviders: { demo: ["openai"] } })
+      .success,
+  ).toBe(false);
 });
