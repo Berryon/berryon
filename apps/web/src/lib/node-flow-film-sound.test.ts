@@ -178,7 +178,7 @@ test("sounds without media, or being generated again, count as not ready", () =>
   );
 });
 
-test("captions off removes them from the SRT and the project exports, not the voice", () => {
+test("captions off removes them from the project exports, not the voice or the SRT", () => {
   const on = buildNodeFlowTimeline(film());
   assert.match(buildNodeFlowSrt(on), /Hello/);
   assert.equal(buildNodeFlowEditorCut(on).captions.length, 2);
