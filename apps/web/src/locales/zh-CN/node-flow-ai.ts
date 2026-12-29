@@ -142,6 +142,7 @@ export const nodeFlowAi = {
     undo: "撤销这轮修改",
     placeholder: "描述一支短片、一个镜头或一处改动，用 @ 引用画布内容…",
     placeholderSelected: "告诉 Agent 怎么处理选中的内容…",
+    placeholderFilm: "想怎么改？比如「第二镜短一点」",
     failed: "Agent 没有响应，请重试。",
   },
 };

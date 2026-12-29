@@ -1,12 +1,37 @@
-import { FilmStripIcon, MusicNotesIcon, WarningCircleIcon } from "@phosphor-icons/react";
-import { memo, type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  FilmStripIcon,
+  MicrophoneIcon,
+  MusicNotesIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react";
+import {
+  memo,
+  type PointerEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { usePointerDrag } from "@/hooks/use-pointer-drag";
+import type { AudioPeaks } from "@/lib/audio-peaks";
+import {
+  type FilmVoiceSeconds,
+  filmMusicLevelAt,
+  getFilmMusicUrl,
+  planFilmMusicLevels,
+} from "@/lib/node-flow-film-sound";
 import type { NodeFlowTimelinePlan } from "@/lib/node-flow-timeline";
 import { cn } from "@/lib/utils";
 import { clock, type Shot, startOf, stripFrames, type Trim, trimBy } from "./film-editor-cut";
+import { FilmVoiceLane } from "./film-editor-voice-lane";
+import { type FilmVoiceBlock, filmVoiceBlocks } from "./film-editor-voices";
+import { Waveform } from "./film-editor-waveform";
 
 const STRIP_HEIGHT = 64;
+const MUSIC_WAVE_HEIGHT = 22;
 const MAX_CANVAS_WIDTH = 16_000;
 
 const Frames = memo(function Frames({ shot, width }: { shot: Shot; width: number }) {
@@ -83,7 +108,10 @@ export function FilmStrip({
   playing,
   add,
   music,
-
+  output,
+  peaks,
+  voiceSeconds,
+  generating,
   onSeek,
   onPick,
   onReorder,
@@ -97,7 +125,11 @@ export function FilmStrip({
   zoom: number;
   playing: boolean;
   add: React.ReactNode;
-  music: React.ReactNode;
+  music: (waveform: React.ReactNode) => React.ReactNode;
+  output: NodeFlowTimelinePlan;
+  peaks: ReadonlyMap<string, AudioPeaks>;
+  voiceSeconds: FilmVoiceSeconds;
+  generating: ReadonlySet<string>;
   onSeek: (time: number) => void;
   onPick: (id: string, time: number) => void;
   onReorder: (id: string, target: string) => void;
@@ -113,6 +145,19 @@ export function FilmStrip({
   const { shots, totalSeconds } = plan;
   const pps = Math.max(32, Math.min(92, (viewport - 76) / Math.max(1, totalSeconds))) * zoom;
   const width = pps * totalSeconds;
+  const blocks = useMemo(() => filmVoiceBlocks(plan, voiceSeconds), [plan, voiceSeconds]);
+  const musicUrl = getFilmMusicUrl(output.audio);
+  const musicLevel = useMemo(() => {
+    const audio = { ...output.audio, musicVolume: 1 };
+    const levels = planFilmMusicLevels({ ...output, audio }, voiceSeconds);
+    return (at: number) => filmMusicLevelAt(levels, at);
+  }, [output, voiceSeconds]);
+  const pickRef = useRef(onPick);
+  pickRef.current = onPick;
+  const pickVoice = useCallback(
+    (block: FilmVoiceBlock) => pickRef.current(block.nodeId, block.start),
+    [],
+  );
   const startDrag = usePointerDrag(
     JSON.stringify([locked, shots.map((s) => [s.nodeId, s.trimStart, s.trimEnd])]),
   );
@@ -212,7 +257,12 @@ export function FilmStrip({
         <div className="grid h-16 place-items-center">
           <FilmStripIcon size={16} />
         </div>
-        <div className="grid h-10 place-items-center">
+        {blocks.length > 0 && (
+          <div className="grid h-[38px] place-items-center">
+            <MicrophoneIcon size={16} />
+          </div>
+        )}
+        <div className="grid h-[38px] place-items-center">
           <MusicNotesIcon size={16} />
         </div>
       </div>
@@ -328,8 +378,31 @@ export function FilmStrip({
             })}
             {add}
           </div>
-          <div className="mt-2 h-10 min-w-32" style={{ width }}>
-            {music}
+          {blocks.length > 0 && (
+            <div data-film-voice-lane className="relative mt-2 h-[38px]" style={{ width }}>
+              <FilmVoiceLane
+                blocks={blocks}
+                peaks={peaks}
+                pps={pps}
+                selected={selected}
+                generating={generating}
+                onPick={pickVoice}
+              />
+            </div>
+          )}
+          <div className="mt-2 h-[38px] min-w-32" style={{ width }}>
+            {music(
+              musicUrl && (
+                <Waveform
+                  peaks={peaks.get(musicUrl)}
+                  seconds={totalSeconds}
+                  width={width}
+                  height={MUSIC_WAVE_HEIGHT}
+                  level={musicLevel}
+                  className="text-muted-foreground/60"
+                />
+              ),
+            )}
           </div>
           <div
             className="pointer-events-none absolute inset-y-0 z-30 w-px bg-foreground shadow-sm"

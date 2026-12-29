@@ -148,6 +148,7 @@ export const nodeFlowAi = {
     undo: "Undo these changes",
     placeholder: "Describe a film, a shot or a change, or @ something on the canvas…",
     placeholderSelected: "Tell the Agent what to do with the selection…",
+    placeholderFilm: "What should change? Try “make shot 2 shorter”",
     failed: "The Agent could not respond. Please try again.",
   },
 };
