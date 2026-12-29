@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { afterEach, expect, it, vi } from "vitest";
 import { db, getDb } from "../db";
-import { assets, balanceLedger, ttsRequests } from "../db/schema";
+import { assets, balanceLedger, ttsRequests, userByokKeys } from "../db/schema";
 import { getBalanceMicroUsd } from "../lib/balance-service";
 import { updateByokSettingsForUser } from "../lib/byok-store";
 import * as byok from "../lib/media-byok-context";
@@ -60,6 +60,37 @@ it("synthesizes with a personal key and replays the same finalized asset on retr
   expect(services.r2Service.getUploadCalls()).toHaveLength(1);
   expect(await db.select().from(assets)).toHaveLength(1);
   expect(await db.select().from(balanceLedger)).toHaveLength(0);
+});
+
+it("reports a personal key that cannot be read before it records a request", async () => {
+  vi.stubEnv("SELF_HOST_MODE", "true");
+  vi.stubEnv("FAL_KEY", "server");
+  const owner = await createTestUser({ balanceMicroUsd: 0 });
+  mocks.session.mockResolvedValue({ user: owner });
+  await updateByokSettingsForUser(owner.id, { falApiKey: "tts-personal" });
+  await db
+    .update(userByokKeys)
+    .set({ encryptedKey: "v1:unreadable" })
+    .where(eq(userByokKeys.userId, owner.id));
+  const app = new Hono().use("*", servicesMiddleware(createMockServices())).route("/", ttsRoute);
+  const response = await app.request("/generate", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      text: "Hello",
+      model: "elevenlabs-v4",
+      voiceId: "Rachel",
+      requestKey: "voice-1",
+    }),
+  });
+  expect(response.status).toBe(503);
+  expect(await response.json()).toMatchObject({
+    error: {
+      code: "MODEL_PROVIDER_UNAVAILABLE",
+      message: expect.stringContaining("Re-save it in Settings"),
+    },
+  });
+  expect(await db.select().from(ttsRequests)).toHaveLength(0);
 });
 
 async function setup(balanceMicroUsd = SIGNUP_BONUS_MICRO_USD, selfHost = false) {

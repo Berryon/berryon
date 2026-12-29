@@ -140,8 +140,5 @@ export const nodeFlowAi = {
     placeholder: "Describe a film, a shot or a change, or @ something on the canvas…",
     placeholderSelected: "Tell the Agent what to do with the selection…",
     failed: "The Agent could not respond. Please try again.",
-    missingKeyCallout:
-      "No LLM provider key is configured. Add a provider key in Settings -> BYOK API Keys.",
-    openSettings: "Open Settings",
   },
 };

@@ -2,6 +2,7 @@ import type { MoodboardContext } from "@repo/shared";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "../db";
 import { assets, moodboardItems, moodboards } from "../db/schema";
+import { resolveStoredMediaUrl } from "./media-url";
 
 export async function loadMoodboardContext(
   userId: string,
@@ -42,6 +43,8 @@ export async function loadMoodboardContext(
     id: board.id,
     name: board.name,
     styleSummary: board.styleSummary,
-    referenceImages: rows.map((row) => row.url).filter((url): url is string => Boolean(url)),
+    referenceImages: rows
+      .map((row) => (row.url ? resolveStoredMediaUrl(row.url) : null))
+      .filter((url): url is string => Boolean(url)),
   };
 }

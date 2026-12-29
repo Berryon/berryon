@@ -43,7 +43,10 @@ export function ArtworkExportControls({ shapes }: { shapes: TLShape[] }) {
   const [boundsMode, setBoundsMode] = useState<"original" | "content">("original");
   useEffect(
     () => () => {
-      if (preview) URL.revokeObjectURL(preview.url);
+      if (preview) {
+        const url = preview.url;
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      }
     },
     [preview],
   );
@@ -84,7 +87,9 @@ export function ArtworkExportControls({ shapes }: { shapes: TLShape[] }) {
       const a = document.createElement("a");
       a.href = preview.url;
       a.download = `berryon-${Date.now()}.${preview.action === "jpeg" ? "jpg" : "png"}`;
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
       setPreview(null);
       return;
     }

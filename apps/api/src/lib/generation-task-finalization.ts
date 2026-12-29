@@ -9,11 +9,12 @@ import {
   extractImageTaskPayload,
   extractVideoEditTaskPayload,
   extractVideoTaskPayload,
+  mediaKeyFromUrl,
 } from "@repo/shared";
-import { and, eq, sql } from "drizzle-orm";
-import { db } from "../db";
+import { and, eq, or, sql } from "drizzle-orm";
+import { db, isPgliteDriver } from "../db";
 import { aiImages, aiUsageHistory, generationTasks } from "../db/schema";
-import { clearDelivery } from "../worker/delivery-checkpoint";
+import { clearDelivery, type Submission, saveSubmission } from "../worker/delivery-checkpoint";
 import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-outcome";
 import {
   consumeTaskReservation,
@@ -23,6 +24,8 @@ import {
 import type { ClaimedTaskExecutionPayload, TaskClaimFence } from "./generation-task-repository";
 import { imageDeliveryChargeMicroUsd, imageDeliveryCounts } from "./image-delivery";
 import { isAutomaticLayerize, settleLayerizeSuccessTx } from "./layerize-finalization";
+import { publishRealtimeEvent } from "./realtime-bus";
+import { isSelfHostMode } from "./self-host-mode";
 
 interface UploadedImageAsset {
   compositionBaseUrl?: string;
@@ -55,8 +58,13 @@ function getRefundLedgerTypeForTask(
   task: Pick<typeof generationTasks.$inferSelect, "requestPayload" | "type">,
 ): BalanceLedgerType {
   if (task.type !== "image_generate") return "video_refund";
-  const tagged = extractImageTaskPayload(task.requestPayload);
-  return tagged.operation === "decompose" ? "decompose_refund" : "generation_refund";
+  try {
+    const tagged = extractImageTaskPayload(task.requestPayload);
+    return tagged.operation === "decompose" ? "decompose_refund" : "generation_refund";
+  } catch (error) {
+    if (!isSelfHostMode()) throw error;
+    return "generation_refund";
+  }
 }
 
 function getOperationLabel(
@@ -138,6 +146,23 @@ function splitChargeAcrossAssets(totalMicroUsd: number, assetCount: number): num
   return Array.from({ length: assetCount }, (_, index) => base + (index < remainder ? 1 : 0));
 }
 
+export function publishLocalTaskEvents(
+  task: Pick<ClaimedTaskExecutionPayload, "id" | "projectId" | "userId">,
+  status: "succeeded" | "failed" | "cancelled",
+) {
+  if (!isPgliteDriver()) return;
+  if (task.projectId) {
+    publishRealtimeEvent(
+      { kind: "generation_task", projectId: task.projectId, taskId: task.id, status },
+      { crossProcess: false },
+    );
+  }
+  publishRealtimeEvent(
+    { kind: "generation_task_user", userId: task.userId, taskId: task.id, status },
+    { crossProcess: false },
+  );
+}
+
 export async function finalizeGenerationTaskSuccess(
   task: ClaimedTaskExecutionPayload,
   input:
@@ -156,7 +181,7 @@ export async function finalizeGenerationTaskSuccess(
 ) {
   const now = new Date();
 
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
     if (task.type === "image_generate") {
       if (!("images" in input)) {
@@ -283,7 +308,7 @@ export async function finalizeGenerationTaskSuccess(
       await clearDelivery(task.id, tx);
       await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
 
-      if (task.projectId) {
+      if (task.projectId && !isPgliteDriver()) {
         const payload = JSON.stringify({
           kind: "generation_task",
           projectId: task.projectId,
@@ -314,17 +339,23 @@ export async function finalizeGenerationTaskSuccess(
       task.type === "video_generate" ? extractVideoTaskPayload(task.requestPayload) : undefined;
     const videoRequest =
       taggedVideo?.payload ?? extractVideoEditTaskPayload(task.requestPayload).payload;
+    const sourceVideoUrl =
+      task.type === "video_edit" ? (videoRequest as EditVideo).videoUrl : undefined;
+    const sourceVideoKey =
+      isSelfHostMode() && sourceVideoUrl ? mediaKeyFromUrl(sourceVideoUrl) : null;
     const sourceVideo =
-      task.type === "video_edit"
+      sourceVideoUrl && task.projectId
         ? await tx
             .select({ id: aiImages.id })
             .from(aiImages)
             .where(
               and(
-                eq(aiImages.projectId, task.projectId!),
+                eq(aiImages.projectId, task.projectId),
                 eq(aiImages.userId, task.userId),
                 eq(aiImages.mediaType, "video"),
-                eq(aiImages.r2Url, (videoRequest as EditVideo).videoUrl),
+                sourceVideoKey
+                  ? or(eq(aiImages.r2Url, sourceVideoUrl), eq(aiImages.r2Key, sourceVideoKey))
+                  : eq(aiImages.r2Url, sourceVideoUrl),
               ),
             )
             .limit(1)
@@ -406,7 +437,7 @@ export async function finalizeGenerationTaskSuccess(
     await clearDelivery(task.id, tx);
     await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
 
-    if (task.projectId) {
+    if (task.projectId && !isPgliteDriver()) {
       const payload = JSON.stringify({
         kind: "generation_task",
         projectId: task.projectId,
@@ -425,6 +456,8 @@ export async function finalizeGenerationTaskSuccess(
 
     return { task: updatedTask };
   });
+  if (result) publishLocalTaskEvents(result.task, "succeeded");
+  return result;
 }
 
 export async function finalizeGenerationTaskFailure(
@@ -443,7 +476,7 @@ export async function finalizeGenerationTaskFailure(
 ) {
   const now = new Date();
 
-  return executor.transaction(async (tx) => {
+  const result = await executor.transaction(async (tx) => {
     await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
     const [task] = await tx
       .update(generationTasks)
@@ -499,7 +532,7 @@ export async function finalizeGenerationTaskFailure(
     await clearDelivery(task.id, tx);
     await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
 
-    if (task.projectId) {
+    if (task.projectId && !isPgliteDriver()) {
       const payload = JSON.stringify({
         kind: "generation_task",
         projectId: task.projectId,
@@ -518,11 +551,14 @@ export async function finalizeGenerationTaskFailure(
 
     return task;
   });
+  if (result) publishLocalTaskEvents(result, "failed");
+  return result;
 }
 
 export async function recordGenerationTaskProviderRequestId(
   claim: TaskClaimFence,
   providerRequestId: string,
+  submission?: Submission,
 ) {
   const trimmed = providerRequestId.trim();
   if (!trimmed) {
@@ -546,6 +582,7 @@ export async function recordGenerationTaskProviderRequestId(
       )
       .returning();
 
+    if (task && submission) await saveSubmission(tx, claim, submission);
     return task ?? null;
   });
 }

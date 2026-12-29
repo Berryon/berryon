@@ -1,4 +1,11 @@
-import { CheckCircle, Eye, EyeSlash, Key, Trash, WarningCircle } from "@phosphor-icons/react";
+import {
+  ArrowSquareOut,
+  CheckCircle,
+  Eye,
+  EyeSlash,
+  Trash,
+  WarningCircle,
+} from "@phosphor-icons/react";
 import type {
   ByokProviderId,
   ByokProviderStatus,
@@ -6,7 +13,7 @@ import type {
   UpdateByokSettingsInput,
 } from "@repo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -14,11 +21,47 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { byokSettingsQuery } from "@/hooks/use-api-key-status";
 import { ApiError, api } from "@/lib/api";
+import {
+  type ApiKeyNeed,
+  CHAT_KEY_PROVIDERS,
+  getApiKeyReadiness,
+  MEDIA_KEY_PROVIDERS,
+} from "@/lib/api-keys";
 
-const ORDERED_PROVIDERS: readonly ByokProviderId[] = ["openai", "anthropic", "apimart", "fal"];
+interface ByokDesktopBridge {
+  getInfo(): Promise<{ allowLocalByokUrls: boolean }>;
+  updateSettings(patch: { allowLocalByokUrls?: boolean }): Promise<{ restartRequired: boolean }>;
+}
 
-const MEDIA_PIPELINE_PROVIDERS = new Set<ByokProviderId>(["apimart", "fal"]);
+function getByokDesktopBridge(): ByokDesktopBridge | undefined {
+  if (typeof window === "undefined") return undefined;
+  return (window as Window & { berryonDesktop?: ByokDesktopBridge }).berryonDesktop;
+}
+
+type RequiredKey = Extract<ApiKeyNeed, "chat" | "media">;
+
+const CARD_PROVIDERS: Record<RequiredKey, readonly ByokProviderId[]> = {
+  chat: CHAT_KEY_PROVIDERS.filter((provider) => provider !== "deepseek"),
+  media: MEDIA_KEY_PROVIDERS,
+};
+
+const KEY_LINKS: Record<RequiredKey, readonly { name: string; href: string }[]> = {
+  chat: [
+    { name: "OpenAI", href: "https://platform.openai.com/api-keys" },
+    { name: "DeepSeek", href: "https://platform.deepseek.com/api_keys" },
+    { name: "OpenRouter", href: "https://openrouter.ai/settings/keys" },
+    { name: "Anthropic", href: "https://console.anthropic.com/settings/keys" },
+  ],
+  media: [
+    { name: "APIMart", href: "https://apimart.ai/keys" },
+    { name: "fal", href: "https://fal.ai/dashboard/keys" },
+  ],
+};
+
+const KEY_NEEDS: readonly RequiredKey[] = ["chat", "media"];
 
 interface ProviderCapabilities {
   supportsBaseUrl: boolean;
@@ -32,7 +75,7 @@ const PROVIDER_CAPABILITIES: Record<ByokProviderId, ProviderCapabilities> = {
     supportsBaseUrl: true,
     supportsModel: true,
     baseUrlPlaceholder: "https://api.deepseek.com",
-    modelPlaceholder: "deepseek-chat",
+    modelPlaceholder: "deepseek-flash",
   },
   anthropic: {
     supportsBaseUrl: true,
@@ -155,7 +198,7 @@ function ByokProviderCard({
 }: ProviderCardProps) {
   const { t } = useTranslation("settings");
   const capabilities = PROVIDER_CAPABILITIES[status.provider];
-  const isMediaPipeline = MEDIA_PIPELINE_PROVIDERS.has(status.provider);
+  const isMediaPipeline = MEDIA_KEY_PROVIDERS.includes(status.provider);
   const isDisabledForCloud = !selfHostMode && isMediaPipeline;
   const showBaseUrlField = capabilities.supportsBaseUrl && selfHostMode;
   const [apiKey, setApiKey] = useState("");
@@ -214,14 +257,7 @@ function ByokProviderCard({
               {t(`byok.providers.${status.provider}.description`)}
             </CardDescription>
           </div>
-          <div className="flex items-center gap-1.5">
-            {isMediaPipeline && (
-              <Badge variant="outline" className="font-normal text-muted-foreground">
-                {t("byok.badges.selfHostPipeline")}
-              </Badge>
-            )}
-            <StatusBadge status={status} />
-          </div>
+          <StatusBadge status={status} />
         </div>
       </CardHeader>
 
@@ -340,6 +376,53 @@ interface ByokProviderListProps {
   isDeleting: boolean;
   onSave: (provider: ByokProviderId, payload: UpdateByokSettingsInput) => Promise<void>;
   onDelete: (provider: ByokProviderId) => Promise<void>;
+  chatFooter: ReactNode;
+}
+
+function KeyRequirements({ providers }: { providers: readonly ByokProviderStatus[] }) {
+  const { t } = useTranslation("settings");
+  const readiness = getApiKeyReadiness(providers);
+
+  return (
+    <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+      {KEY_NEEDS.map((need) => (
+        <li key={need} data-key-requirement={need} data-ready={readiness[need]} className="p-4">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-medium">{t(`byok.requirements.${need}.title`)}</p>
+            <Badge
+              variant={readiness[need] ? "default" : "outline"}
+              className="shrink-0 gap-1 font-normal"
+            >
+              {readiness[need] ? (
+                <CheckCircle className="h-3.5 w-3.5" />
+              ) : (
+                <WarningCircle className="h-3.5 w-3.5 text-destructive" />
+              )}
+              {readiness[need] ? t("byok.status.configured") : t("byok.status.missing")}
+            </Badge>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t(`byok.requirements.${need}.providers`)}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            <span className="text-muted-foreground">{t("byok.getKey")}</span>
+            {KEY_LINKS[need].map((link) => (
+              <a
+                key={link.name}
+                href={link.href}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-foreground underline underline-offset-2 hover:opacity-80"
+              >
+                {link.name}
+                <ArrowSquareOut className="h-3 w-3" aria-hidden />
+              </a>
+            ))}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function ByokProviderList({
@@ -351,13 +434,14 @@ function ByokProviderList({
   isDeleting,
   onSave,
   onDelete,
+  chatFooter,
 }: ByokProviderListProps) {
   const { t } = useTranslation("settings");
 
   if (isLoading) {
     return (
       <div className="space-y-3">
-        {ORDERED_PROVIDERS.map((provider) => (
+        {KEY_NEEDS.flatMap((need) => CARD_PROVIDERS[need]).map((provider) => (
           <div key={provider} className="h-36 animate-pulse rounded-xl bg-muted/60" />
         ))}
       </div>
@@ -375,28 +459,35 @@ function ByokProviderList({
   const providerMap = new Map(data.providers.map((item) => [item.provider, item]));
 
   return (
-    <div className="space-y-4">
-      {ORDERED_PROVIDERS.map((provider) => {
-        const status = providerMap.get(provider) ?? {
-          provider,
-          configuredByUser: false,
-          configuredByServer: false,
-          keyPreview: null,
-          baseUrl: null,
-          model: null,
-        };
-        return (
-          <ByokProviderCard
-            key={provider}
-            status={status}
-            selfHostMode={data.selfHostMode}
-            isSaving={isSaving && activeProvider === provider}
-            isDeleting={isDeleting && activeProvider === provider}
-            onSave={onSave}
-            onDelete={onDelete}
-          />
-        );
-      })}
+    <div className="space-y-6">
+      <KeyRequirements providers={data.providers} />
+      {KEY_NEEDS.map((need) => (
+        <section key={need} className="space-y-3">
+          <h4 className="text-sm font-semibold">{t(`byok.requirements.${need}.title`)}</h4>
+          {CARD_PROVIDERS[need].map((provider) => {
+            const status = providerMap.get(provider) ?? {
+              provider,
+              configuredByUser: false,
+              configuredByServer: false,
+              keyPreview: null,
+              baseUrl: null,
+              model: null,
+            };
+            return (
+              <ByokProviderCard
+                key={provider}
+                status={status}
+                selfHostMode={data.selfHostMode}
+                isSaving={isSaving && activeProvider === provider}
+                isDeleting={isDeleting && activeProvider === provider}
+                onSave={onSave}
+                onDelete={onDelete}
+              />
+            );
+          })}
+          {need === "chat" ? chatFooter : null}
+        </section>
+      ))}
     </div>
   );
 }
@@ -405,18 +496,41 @@ export function ByokSettingsPanel() {
   const { t } = useTranslation("settings");
   const queryClient = useQueryClient();
   const [activeProvider, setActiveProvider] = useState<ByokProviderId | null>(null);
+  const [allowLocalByok, setAllowLocalByok] = useState<boolean | null>(null);
+  const [savingLocalToggle, setSavingLocalToggle] = useState(false);
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["byok", "settings"],
-    queryFn: async (): Promise<ByokSettingsResponse> => {
-      const response = await api.api.byok.$get();
-      const json = await response.json();
-      if (!json.success) {
-        throw new Error(t("byok.messages.loadFailed"));
-      }
-      return json.data;
-    },
-  });
+  useEffect(() => {
+    const bridge = getByokDesktopBridge();
+    if (!bridge) return;
+    let active = true;
+    void bridge
+      .getInfo()
+      .then((info) => {
+        if (active) setAllowLocalByok(info.allowLocalByokUrls);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleToggleLocalByok = async (checked: boolean) => {
+    const bridge = getByokDesktopBridge();
+    if (!bridge) return;
+    setSavingLocalToggle(true);
+    try {
+      await bridge.updateSettings({ allowLocalByokUrls: checked });
+      setAllowLocalByok(checked);
+      toast.success(t(checked ? "desktop.localByokEnabled" : "desktop.localByokDisabled"));
+      void queryClient.invalidateQueries({ queryKey: ["byok", "settings"] });
+    } catch {
+      toast.error(t("desktop.updateFailed"));
+    } finally {
+      setSavingLocalToggle(false);
+    }
+  };
+
+  const { data, isLoading, isError } = useQuery(byokSettingsQuery);
 
   const saveMutation = useMutation({
     mutationFn: async ({
@@ -466,28 +580,27 @@ export function ByokSettingsPanel() {
     onSettled: () => setActiveProvider(null),
   });
 
-  return (
-    <div className="space-y-6">
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Key className="h-5 w-5" />
-            <CardTitle>{t("byok.title")}</CardTitle>
-          </div>
-          {data && (
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={data.selfHostMode ? "default" : "secondary"}>
-                {data.selfHostMode ? t("byok.modes.selfHost") : t("byok.modes.cloud")}
-              </Badge>
-              {data.selfHostMode && (
-                <Badge variant="outline">{t(`byok.storageModes.${data.storageMode}`)}</Badge>
-              )}
-            </div>
-          )}
+  const localModelToggle =
+    allowLocalByok !== null ? (
+      <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-3">
+        <div className="space-y-0.5">
+          <Label htmlFor="byok-desktop-allow-local" className="text-sm font-medium">
+            {t("desktop.localByokTitle")}
+          </Label>
+          <p className="text-xs text-muted-foreground">{t("desktop.localByokDescription")}</p>
         </div>
-        <CardDescription>{t("byok.description")}</CardDescription>
-        {data?.selfHostMode && <CardDescription>{t("byok.providerBilling")}</CardDescription>}
-      </section>
+        <Switch
+          id="byok-desktop-allow-local"
+          checked={allowLocalByok}
+          disabled={savingLocalToggle}
+          onCheckedChange={(checked) => void handleToggleLocalByok(checked)}
+        />
+      </div>
+    ) : null;
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-foreground">{t("byok.lead")}</p>
 
       <ByokProviderList
         data={data}
@@ -502,7 +615,25 @@ export function ByokSettingsPanel() {
         onDelete={async (target) => {
           await deleteMutation.mutateAsync(target);
         }}
+        chatFooter={localModelToggle}
       />
+
+      <div className="space-y-2 text-xs text-muted-foreground">
+        <p>{t("byok.description")}</p>
+        {data?.selfHostMode && <p>{t("byok.providerBilling")}</p>}
+        {data && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="outline" className="font-normal text-muted-foreground">
+              {data.selfHostMode ? t("byok.modes.selfHost") : t("byok.modes.cloud")}
+            </Badge>
+            {data.selfHostMode && (
+              <Badge variant="outline" className="font-normal text-muted-foreground">
+                {t(`byok.storageModes.${data.storageMode}`)}
+              </Badge>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

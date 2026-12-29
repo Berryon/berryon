@@ -102,7 +102,7 @@ export default new Hono()
       }
 
       const aiService = c.var.aiService;
-      if (!aiService.isConfigured()) {
+      if (!isSelfHostMode() && !aiService.isConfigured()) {
         return errors.serviceUnavailable(c, "AI video generation is not configured");
       }
 

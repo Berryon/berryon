@@ -4,6 +4,7 @@ import { createAnthropicMessagesAdapter } from "./anthropic-adapter";
 import {
   LLM_NOT_CONFIGURED_MESSAGE,
   type LlmByokCredentials,
+  LlmNotConfiguredError,
   type LlmProviderEnv,
   resolveLlmProvider,
 } from "./llm-provider";
@@ -30,7 +31,7 @@ export function createAgentModelAdapter(
   byok?: LlmByokCredentials,
 ): AgentModelAdapter {
   const choice = resolveLlmProvider(env, byok);
-  if (!choice) throw new Error(`[Agent Model] ${LLM_NOT_CONFIGURED_MESSAGE}`);
+  if (!choice) throw new LlmNotConfiguredError(`[Agent Model] ${LLM_NOT_CONFIGURED_MESSAGE}`);
 
   if (choice.vendor === "openai") {
     const baseURL = normalizeOpenAIBaseURL(choice.baseURL);

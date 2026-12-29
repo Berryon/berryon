@@ -1,5 +1,6 @@
 import { ERROR_CODES } from "@repo/shared";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
+import { getApiKeyNeed, showApiKeyToast } from "./api-keys";
 import { getCurrentUserId } from "./auth-client";
 import { promptFirstPurchase } from "./first-purchase";
 
@@ -71,6 +72,8 @@ export function describeNodeFlowTtsFailure(
   generic: string,
 ): string {
   const failure = classifyNodeFlowTtsError(error);
+  if (error instanceof Error && getApiKeyNeed((error as ApiErrorLike).code as string))
+    return error.message;
   if (
     namespace === "audioNode" &&
     typeof error === "object" &&
@@ -92,6 +95,13 @@ export function describeNodeFlowTtsFailure(
       : t(`${namespace}.retryAfter`, { seconds: failure.retryAfterSeconds });
   }
   return generic;
+}
+
+export function promptNodeFlowTtsKey(error: unknown): boolean {
+  const { code, details } = (error ?? {}) as ApiErrorLike;
+  const need = getApiKeyNeed(typeof code === "string" ? code : null);
+  if (need) showApiKeyToast(need, details as Record<string, unknown> | undefined);
+  return need !== null;
 }
 
 /**

@@ -181,6 +181,7 @@ export const AgentPanelFrame = forwardRef<HTMLElement, AgentPanelFrameProps>(
         <aside
           {...props}
           ref={ref}
+          data-agent-panel={side}
           onWheelCapture={preventHorizontalSwipe}
           onCopy={stopPanelEventPropagation}
           onCut={stopPanelEventPropagation}

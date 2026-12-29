@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { env } from "@/env";
-import { FEEDBACK_ISSUES_URL, getCommunityLink } from "@/lib/community-link";
+import { DESKTOP_RELEASES_URL, FEEDBACK_ISSUES_URL, getCommunityLink } from "@/lib/community-link";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { siteUrl } from "@/site/lib/routes";
@@ -42,6 +42,7 @@ interface SidebarAccountMenuProps {
   onOpenSettings: () => void;
   onOpenFeedback: () => void;
   onSignOut: () => void | Promise<void>;
+  desktopMode?: boolean;
 }
 
 export function SidebarAccountMenu({
@@ -54,6 +55,7 @@ export function SidebarAccountMenu({
   onBeforeModalAction,
   isAdmin,
   selfHostMode,
+  desktopMode = env.VITE_DESKTOP_MODE,
   featureGuideUrl,
   navigationState,
   onOpenSettings,
@@ -257,14 +259,14 @@ export function SidebarAccountMenu({
           </DropdownMenuItem>
         )}
         <DropdownMenuItem asChild>
-          {selfHostMode ? (
+          {selfHostMode && !desktopMode ? (
             <Link to="/releases" state={navigationState} onClick={onBeforeAction}>
               <SidebarIcon name="whats-new" />
               {t("sidebar.changelog")}
             </Link>
           ) : (
             <a
-              href={siteUrl("/changelog")}
+              href={desktopMode ? DESKTOP_RELEASES_URL : siteUrl("/changelog")}
               target="_blank"
               rel="noopener noreferrer"
               onClick={onBeforeAction}
@@ -277,10 +279,12 @@ export function SidebarAccountMenu({
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={handleSignOut}>
-          <SignOut aria-hidden={true} />
-          {t("header.signOut")}
-        </DropdownMenuItem>
+        {!env.VITE_DESKTOP_MODE && (
+          <DropdownMenuItem onSelect={handleSignOut}>
+            <SignOut aria-hidden={true} />
+            {t("header.signOut")}
+          </DropdownMenuItem>
+        )}
         <div className="flex items-center justify-center text-muted-foreground">
           <DropdownMenuItem asChild className="text-xs!">
             <a href={MARKETING_PRIVACY_URL} onClick={onBeforeAction}>

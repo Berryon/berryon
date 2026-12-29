@@ -24,11 +24,13 @@ import {
   floatingComposerClass,
 } from "@/components/canvas/floating-surface";
 import { PillGroup } from "@/components/canvas/settings-panel";
+import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
 import { openSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { Shimmer } from "@/components/ui/shimmer";
 import { env } from "@/env";
 import { ApiError } from "@/lib/api";
+import { getApiKeyNeed, showApiKeyToast } from "@/lib/api-keys";
 import { useCostLabel } from "@/lib/billing-display";
 import { getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
 import { collectUpstreamNodeImages, collectUpstreamNodeTexts } from "@/lib/node-flow-agent-plan";
@@ -182,6 +184,8 @@ export function useTextAi({
         failure.message = t("refreshPrice");
       }
       setError(failure);
+      if (selfHostMode && err instanceof ApiError && getApiKeyNeed(err.code))
+        showApiKeyToast("chat");
     } finally {
       setLoading(false);
     }
@@ -233,6 +237,7 @@ export function useTextAi({
     loading,
     locked,
     error: error && getAlertMessage(error, t, selfHostMode),
+    missingKey: Boolean(selfHostMode && error?.missingKey),
     openSettings: Boolean(selfHostMode && error?.openSettings),
     shots,
     spawnShots,
@@ -307,7 +312,8 @@ export function TextAiComposer({ ai }: { ai: TextAi }) {
       {ai.error && (
         <div role="alert" className="flex items-center gap-2 px-3.5 pt-1 text-xs text-destructive">
           <span className="min-w-0 flex-1">{ai.error}</span>
-          {ai.openSettings && (
+          {ai.missingKey && <AddApiKeyButton className="h-7" />}
+          {ai.openSettings && !ai.missingKey && (
             <Button
               type="button"
               size="sm"

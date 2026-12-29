@@ -12,6 +12,14 @@
       ],
       "ignoreDependencies": ["@fontpkg/noto-sans-cjk-sc", "dejavu-fonts-ttf", "playwright-core"]
     },
+    "apps/desktop": {
+      "entry": [
+        "src/main/index.ts",
+        "src/preload/index.ts",
+        "src/backend/entry.ts",
+        "scripts/*.mjs"
+      ]
+    },
     "apps/web": {
       "entry": [
         "{src,marketing}/**/*.test.{ts,tsx}",

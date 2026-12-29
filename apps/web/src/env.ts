@@ -20,6 +20,11 @@ const envSchema = z.object({
     .transform((v) => v === "true" || v === "1")
     .optional()
     .prefault("false"),
+  VITE_DESKTOP_MODE: z
+    .string()
+    .transform((v) => v === "true" || v === "1")
+    .optional()
+    .prefault("false"),
   VITE_LOCAL_EMAIL_LOGIN: z
     .string()
     .optional()

@@ -12,6 +12,7 @@ export const brandSetup = {
     back: "Back to library",
     emptyTitle: "Your brand library is empty",
     emptyDescription: "Create one from a PDF manual or enter the essentials manually.",
+    emptyFormDescription: "Create one by entering the essentials.",
     bindSuccess: "Brand Kit bound to this project",
   },
   sections: {

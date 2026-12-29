@@ -3,6 +3,7 @@ export const review = {
   back: "Back",
   viewOnly: "View and comment",
   share: "Share",
+  export: "Export",
   comments: "Comments",
   commentsCount: "Comments ({{count}})",
   online: "{{count}} watching",

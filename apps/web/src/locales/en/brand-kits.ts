@@ -10,6 +10,7 @@ export const brandKits = {
     retry: "Try again",
     emptyTitle: "Create your first Brand Kit",
     emptyDescription: "Upload an existing brand manual or start with a simple form.",
+    emptyFormDescription: "Start with a simple form.",
   },
   example: {
     badge: "Complete example",
@@ -62,6 +63,7 @@ export const brandKits = {
     createTitle: "Create a Brand Kit",
     editTitle: "Edit {{name}}",
     createDescription: "Upload a brand manual or fill in the same structured fields manually.",
+    createFormDescription: "Fill in your brand details once and reuse them.",
     exampleEyebrow: "Example Brand Kit",
     exampleTitle: "{{name}} Brand Kit",
     exampleDescription:

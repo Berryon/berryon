@@ -21,10 +21,12 @@ import {
 import { memo, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Shimmer } from "@/components/ui/shimmer";
 import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
+import { getApiKeyCopy, getApiKeyNeed } from "@/lib/api-keys";
 import { billingEnabled } from "@/lib/billing-display";
 import { resolveGenerationErrorMessage } from "@/lib/generation-preparation-error";
 import { keyedMessageSegments, withOccurrenceKeys } from "@/lib/list-keys";
@@ -123,6 +125,8 @@ function ActionStatusCard({ action, onRetry }: { action: ActionStatus; onRetry?:
       defaultValue: t(`${errorKey}.${isFetch ? "WEB_FETCH_FAILED" : "WEB_SEARCH_FAILED"}`),
     });
   }
+  const keyNeed = getApiKeyNeed(action.errorCode);
+  if (keyNeed && error) error = getApiKeyCopy(keyNeed, action.errorDetails).message;
 
   if (isActiveGenerationLimitError(action.errorCode)) {
     return (
@@ -168,6 +172,9 @@ function ActionStatusCard({ action, onRetry }: { action: ActionStatus; onRetry?:
             >
               {t("chat.actionFailure.recharge")}
             </ActionStatusChip>
+          ) : null}
+          {failureCta.kind === "add-key" ? (
+            <AddApiKeyButton need={keyNeed ?? undefined} className="h-7" />
           ) : null}
           {failureCta.kind !== "none" && onRetry ? (
             <ActionStatusChip disabled={isWorking} onClick={onRetry}>
@@ -559,13 +566,17 @@ export const MessageBubble = memo(function MessageBubble({
   const processActions = message.segments.flatMap((segment) =>
     segment.type === "action" && segment.action.toolCallId ? [segment.action] : [],
   );
-  const processTrace = buildAgentProcessTrace(
+  const onlyNeedsKey =
+    processActions.length === 0 &&
+    message.segments.some((segment) => segment.type === "error" && getApiKeyNeed(segment.code));
+  const builtTrace = buildAgentProcessTrace(
     processActions,
     isWorking,
     message.segments.some((segment) => segment.type === "error"),
     t,
     message.run,
   );
+  const processTrace = onlyNeedsKey ? null : builtTrace;
   const balanceBlocked = isBalanceBlockedRun(message.run);
   const hasWebToolAction = message.segments.some(
     (segment) =>

@@ -1,9 +1,23 @@
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 export const FFPROBE_BINARY = process.platform === "darwin" ? "ffprobe" : "/usr/bin/ffprobe";
+
+export function resolveFfprobeBinary(sourceEnv: NodeJS.ProcessEnv = process.env): string {
+  const configured = sourceEnv.FFPROBE_PATH?.trim();
+  if (configured) return configured;
+  for (const candidate of [
+    "/usr/bin/ffprobe",
+    "/opt/homebrew/bin/ffprobe",
+    "/usr/local/bin/ffprobe",
+  ]) {
+    if (existsSync(candidate)) return candidate;
+  }
+  return process.platform === "win32" ? "ffprobe.exe" : FFPROBE_BINARY;
+}
 const MAX_PROBE_OUTPUT_BYTES = 64 * 1024;
 
 export type VideoProbeMetadata = {
@@ -48,7 +62,7 @@ function runFfprobe(
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile(
-      FFPROBE_BINARY,
+      resolveFfprobeBinary(),
       [
         "-v",
         "error",

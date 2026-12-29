@@ -56,3 +56,27 @@ test("the self-hosted home shows skills without tabs or any Explore request", as
     [],
   );
 });
+
+async function renderSignedInHome(selfHostMode: boolean) {
+  const view = render(
+    <I18nextProvider i18n={i18n}>
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <HomePageContent isAuthenticated selfHostMode={selfHostMode} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    </I18nextProvider>,
+  );
+  await act(async () => {});
+  return view;
+}
+
+const keyRequests = () => requests.filter((url) => url.includes("/api/byok"));
+
+test("only the self-hosted home asks which API keys are configured", async () => {
+  await renderSignedInHome(false);
+  assert.equal(keyRequests().length, 0);
+  cleanup();
+  await renderSignedInHome(true);
+  assert.equal(keyRequests().length, 1);
+});

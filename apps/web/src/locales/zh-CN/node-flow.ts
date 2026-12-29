@@ -468,6 +468,12 @@ export const nodeFlow = {
     outputPolicy: "生成结果未通过平台内容审核，已停止交付。",
     contentBlocked: "本次生成请求未通过内容安全检查。",
     deliveryTimeout: "生成等待超时，未交付结果；预扣金额已退回。",
+    resultUnknown: "没能取回这次的生成结果，厂商可能已经扣费。重试前请先查看厂商的使用记录。",
+    storageFailed: "生成结果没能存到磁盘。请清理空间或检查文件夹权限，重试前先查看厂商的使用记录。",
+    keyRejected: "服务商拒绝了你的 API 密钥，请在设置中检查后重试。",
+    providerBalance: "你的服务商账户余额不足，请充值后重试。",
+    keyUnavailable:
+      "这次生成使用的 API Key 不存在或已更换。请在设置中检查 API Key，重试前先查看厂商的使用记录。",
     timeout: "生成请求超时，请稍后重试。",
     cancelled: "生成任务已取消。",
     rateLimited: "请求过于频繁，请稍后再试。",
@@ -475,6 +481,7 @@ export const nodeFlow = {
     invalidRequest: "该模型无法处理请求中的部分内容，请调整提示词或参数后重试。",
     insufficientBalance: "余额不足，无法开始本次生成。",
     activeLimit: "当前进行中的生成任务已达上限。",
+    keyRequired: "请添加你自己的 API 密钥以运行此节点。",
     failed: "生成失败，请稍后重试。",
   },
   assets: {

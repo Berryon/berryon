@@ -1,6 +1,7 @@
 import { CaretDownIcon, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { ComponentProps, ReactNode } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { env } from "@/env";
 import { cn } from "@/lib/utils";
 
 export function BarButton({
@@ -112,6 +113,11 @@ export function MenuRow({
   );
 }
 
+const RAIL_CENTER =
+  "calc((100% + var(--agent-dock-inset, 0px) + var(--left-resource-inset, 0px) - var(--right-drawer-inset, 0px) - var(--agent-right-dock-inset, 0px)) / 2)";
+const RAIL_HALF_WIDTH = "160px";
+const RAIL_CLEAR_OF_ZOOM = `clamp(var(--agent-dock-inset, 0px) + var(--left-resource-inset, 0px) + ${RAIL_HALF_WIDTH}, ${RAIL_CENTER}, 100% - var(--right-drawer-inset, 0px) - var(--agent-right-dock-inset, 0px) - var(--rail-zoom) - ${RAIL_HALF_WIDTH})`;
+
 export function CanvasToolbarNav({
   label,
   hiddenOnPhone,
@@ -129,12 +135,12 @@ export function CanvasToolbarNav({
     <nav
       aria-label={label}
       className={cn(
-        "pointer-events-none absolute bottom-3 z-200 flex -translate-x-1/2 flex-col items-center gap-2 transition-[left] duration-200 ease-out max-sm:bottom-16",
+        "pointer-events-none absolute bottom-3 z-200 flex -translate-x-1/2 flex-col items-center gap-2 transition-[left] duration-200 ease-out [--rail-zoom:272px] max-sm:bottom-16 max-sm:[--rail-zoom:0px]",
         raised && "bottom-16",
         hiddenOnPhone && "max-md:hidden",
       )}
       style={{
-        left: "calc((100% + var(--agent-dock-inset, 0px) + var(--left-resource-inset, 0px) - var(--right-drawer-inset, 0px) - var(--agent-right-dock-inset, 0px)) / 2)",
+        left: env.VITE_SELF_HOST_MODE ? RAIL_CLEAR_OF_ZOOM : RAIL_CENTER,
       }}
     >
       {above}

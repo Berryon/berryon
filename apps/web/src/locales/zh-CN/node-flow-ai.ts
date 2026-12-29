@@ -138,7 +138,5 @@ export const nodeFlowAi = {
     placeholder: "描述一支短片、一个镜头或一处改动，用 @ 引用画布内容…",
     placeholderSelected: "告诉 Agent 怎么处理选中的内容…",
     failed: "Agent 没有响应，请重试。",
-    missingKeyCallout: "未配置大模型密钥。请前往「设置 -> BYOK API 密钥」添加后重试。",
-    openSettings: "前往设置",
   },
 };

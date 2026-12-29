@@ -11,6 +11,7 @@ import { warnIfDevDatabaseNotReady } from "./db/dev-preflight";
 import { env } from "./env";
 import { sweepAgentRunCharges } from "./lib/agent-run-billing";
 import { ensureCloudSecurityReady } from "./lib/cloud-security-loader";
+import { createDesktopSecurityMiddleware, isDesktopMode } from "./lib/desktop-security";
 import { deviceIdentityMiddleware } from "./lib/device-identity";
 import { startFlowSweep } from "./lib/flow-runs";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
@@ -54,6 +55,7 @@ import flowTemplatesRoute from "./routes/flow-templates";
 import generationClearanceRoute from "./routes/generation-clearance";
 import generationTasksRoute from "./routes/generation-tasks";
 import { internalMediaRoute } from "./routes/internal-media";
+import { createLocalMediaRoute, createLocalUploadRoute } from "./routes/local-storage";
 import marketingToolsRoute from "./routes/marketing-tools";
 import moodboardsRoute from "./routes/moodboards";
 import ordersRoute from "./routes/orders";
@@ -85,8 +87,8 @@ const proxyUrl =
 
 if (proxyUrl) {
   import("undici")
-    .then(({ ProxyAgent, setGlobalDispatcher }) => {
-      setGlobalDispatcher(new ProxyAgent(proxyUrl));
+    .then(({ EnvHttpProxyAgent, setGlobalDispatcher }) => {
+      setGlobalDispatcher(new EnvHttpProxyAgent({ httpProxy: proxyUrl, httpsProxy: proxyUrl }));
       appLogger.info({ hasProxyUrl: true }, "http proxy configured");
     })
     .catch(() => {
@@ -141,15 +143,21 @@ baseApp.onError((err, c) => {
 
 baseApp.use("*", requestLogging());
 
+baseApp.use("*", createDesktopSecurityMiddleware());
+
 // Internal generation-runtime media processing endpoints. Mounted before global IP rate
 // limiting and response compression so Cloudflare Worker egress is never throttled by shared IP
 // and binary JPEG previews preserve exact Content-Length headers. Protected by constant-time
 // GENERATION_RUNTIME_SERVICE_TOKEN bearer auth.
 baseApp.route("/internal/media", internalMediaRoute);
+baseApp.route("/api/local-storage", createLocalUploadRoute());
+baseApp.route("/media", createLocalMediaRoute());
 
 // Global IP rate limit — first line of defense against floods on any path.
 // Unauthenticated and authenticated traffic both pass through this.
-baseApp.use("*", ipRateLimit("global", GLOBAL_IP_LIMIT));
+if (!isDesktopMode()) {
+  baseApp.use("*", ipRateLimit("global", GLOBAL_IP_LIMIT));
+}
 
 baseApp.use("*", createCorsMiddleware(env));
 baseApp.use("*", compress({ threshold: 1024 }));
@@ -160,12 +168,14 @@ baseApp.use("/api/*", deviceIdentityMiddleware());
 // Strict per-IP rate limit on all auth endpoints.
 // Must be applied before auth.handler, otherwise Better Auth processes the
 // request (and may hit the DB) before we get a chance to reject it.
-baseApp.use("/api/auth/*", ipRateLimit("auth", AUTH_IP_LIMIT));
-baseApp.use("/api/signup-rewards/*", ipRateLimit("signup-rewards", AUTH_IP_LIMIT));
-baseApp.use(
-  "/api/registration-attribution/*",
-  ipRateLimit("registration-attribution", AUTH_IP_LIMIT),
-);
+if (!isDesktopMode()) {
+  baseApp.use("/api/auth/*", ipRateLimit("auth", AUTH_IP_LIMIT));
+  baseApp.use("/api/signup-rewards/*", ipRateLimit("signup-rewards", AUTH_IP_LIMIT));
+  baseApp.use(
+    "/api/registration-attribution/*",
+    ipRateLimit("registration-attribution", AUTH_IP_LIMIT),
+  );
+}
 baseApp.use("/api/*", requestIntegrityMiddleware());
 
 // Mount Better Auth routes (doesn't need RPC type inference)
@@ -331,14 +341,16 @@ async function startServer() {
   }
 }
 
-const stopFlowSweep = process.env.NODE_ENV !== "test" ? startFlowSweep() : undefined;
 let securityCleanup: Promise<void> | undefined;
 let securityCleanupTimer: ReturnType<typeof setInterval> | undefined;
 let uploadCleanup: Promise<unknown> | undefined;
 let uploadCleanupTimer: ReturnType<typeof setInterval> | undefined;
 // The sweep reads deliverable tables, so it runs only where the release switch enables the feature.
+const autoStartEnabled =
+  process.env.NODE_ENV !== "test" && process.env.BERRYON_DISABLE_AUTOSTART !== "true";
+const stopFlowSweep = autoStartEnabled ? startFlowSweep() : undefined;
 const deliverableTimer =
-  process.env.NODE_ENV !== "test" && process.env.AGENT_DELIVERABLE_SKILLS_ENABLED === "true"
+  autoStartEnabled && process.env.AGENT_DELIVERABLE_SKILLS_ENABLED === "true"
     ? startDeliverableSweep()
     : undefined;
 let questionRecovery: Promise<void> | undefined;
@@ -347,7 +359,7 @@ let healthSweep: Promise<void> | undefined;
 let healthTimer: ReturnType<typeof setInterval> | undefined;
 let agentBillingSweep: Promise<void> | undefined;
 let agentBillingTimer: ReturnType<typeof setInterval> | undefined;
-if (process.env.NODE_ENV !== "test") {
+if (autoStartEnabled) {
   healthTimer = setInterval(
     () => {
       if (healthSweep) return;
@@ -441,9 +453,11 @@ async function gracefulShutdown(signal: string) {
   await uploadCleanup;
 
   // Give load balancer time to stop sending traffic (health check returns 503)
-  const drainDelay = 5000;
-  appLogger.info({ drainDelay }, "waiting for traffic to drain");
-  await new Promise((resolve) => setTimeout(resolve, drainDelay));
+  const drainDelay = isDesktopMode() ? 0 : 5000;
+  if (drainDelay > 0) {
+    appLogger.info({ drainDelay }, "waiting for traffic to drain");
+    await new Promise((resolve) => setTimeout(resolve, drainDelay));
+  }
 
   // Close HTTP server (stop accepting new connections)
   if (server) {
@@ -474,20 +488,22 @@ async function gracefulShutdown(signal: string) {
   process.exit(0);
 }
 
-// Register shutdown handlers
-process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
-process.on("SIGINT", () => gracefulShutdown("SIGINT"));
+if (autoStartEnabled) {
+  // Register shutdown handlers
+  process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
+  process.on("SIGINT", () => gracefulShutdown("SIGINT"));
 
-// Handle uncaught exceptions and unhandled rejections
-process.on("uncaughtException", (err) => {
-  appLogger.fatal({ err }, "uncaught exception");
-  gracefulShutdown("uncaughtException");
-});
+  // Handle uncaught exceptions and unhandled rejections
+  process.on("uncaughtException", (err) => {
+    appLogger.fatal({ err }, "uncaught exception");
+    gracefulShutdown("uncaughtException");
+  });
 
-process.on("unhandledRejection", (reason, promise) => {
-  appLogger.error({ reason, promise }, "unhandled rejection");
-  // Don't exit on unhandled rejection, just log it
-  // This prevents the server from crashing on recoverable errors
-});
+  process.on("unhandledRejection", (reason, promise) => {
+    appLogger.error({ reason, promise }, "unhandled rejection");
+    // Don't exit on unhandled rejection, just log it
+    // This prevents the server from crashing on recoverable errors
+  });
+}
 
 export default app;

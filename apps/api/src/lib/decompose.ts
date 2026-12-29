@@ -10,7 +10,7 @@ import { ApimartImageGenerationAdapter } from "./apimart-image-adapter";
 import { trimTransparentSubjectPng } from "./image-processing";
 import { getActiveApimartCredentials, getFalClient } from "./media-byok-context";
 import { DEFAULT_NUM_LAYERS, runQwenLayered } from "./replicate-decompose-adapter";
-import { runSeedreamLayerize } from "./seedream-layerize-adapter";
+import { downloadSeedreamLayers, runSeedreamLayerize } from "./seedream-layerize-adapter";
 
 const PIPELINE_TIMEOUT_MS = 300_000;
 
@@ -68,6 +68,7 @@ export class DecomposeInpaintError extends Error {
   constructor(cause: unknown) {
     super(
       `Layer decomposition inference failed: ${cause instanceof Error ? cause.message : String(cause)}`,
+      { cause },
     );
     this.name = "DecomposeInpaintError";
   }
@@ -255,12 +256,15 @@ function normalizedSeedreamBbox(
  * Index 0 is the reconstructed opaque background; indices 1..N are transparent
  * foreground layers trimmed tightly around their visible alpha bounds.
  */
-export async function decomposeImageViaNanoBanana3(params: {
-  imageUrl: string;
-  prompt?: string;
-  mode?: DecomposeProcessingMode;
-  onProviderRequestId?: (requestId: string) => void;
-}): Promise<DecomposePipelineResult> {
+export async function decomposeImageViaNanoBanana3(
+  params: {
+    imageUrl: string;
+    prompt?: string;
+    mode?: DecomposeProcessingMode;
+    onProviderRequestId?: (requestId: string) => void;
+  },
+  recovery?: { requestId: string; deadlineMs: number },
+): Promise<DecomposePipelineResult> {
   const start = Date.now();
   return withTimeout(
     (async () => {
@@ -272,8 +276,11 @@ export async function decomposeImageViaNanoBanana3(params: {
       const decompositionStartedAt = Date.now();
       let generated: Awaited<ReturnType<ApimartImageGenerationAdapter["decomposeImage"]>>;
       try {
-        generated = await adapter.decomposeImage(params);
+        generated = recovery
+          ? await adapter.downloadImages(recovery.requestId, start, recovery.deadlineMs)
+          : await adapter.decomposeImage(params);
       } catch (error) {
+        if (recovery) throw error;
         throw new DecomposeInpaintError(error);
       }
       const decompositionMs = Date.now() - decompositionStartedAt;
@@ -326,7 +333,7 @@ export async function decomposeImageViaNanoBanana3(params: {
         },
       };
     })(),
-    PIPELINE_TIMEOUT_MS,
+    recovery ? Math.max(0, recovery.deadlineMs - Date.now()) : PIPELINE_TIMEOUT_MS,
     "Nano Banana 3 layer decomposition pipeline",
   );
 }
@@ -337,11 +344,14 @@ export async function decomposeImageViaNanoBanana3(params: {
  * tells the canvas where to place each crop, so no alpha scan or extra
  * generation/upscale call is required.
  */
-export async function decomposeImageViaApimart(params: {
-  imageUrl: string;
-  mode?: DecomposeProcessingMode;
-  onProviderRequestId?: (requestId: string) => void;
-}): Promise<DecomposePipelineResult> {
+export async function decomposeImageViaApimart(
+  params: {
+    imageUrl: string;
+    mode?: DecomposeProcessingMode;
+    onProviderRequestId?: (requestId: string) => void;
+  },
+  recovery?: { requestId: string; deadlineMs: number },
+): Promise<DecomposePipelineResult> {
   const start = Date.now();
 
   return withTimeout(
@@ -349,8 +359,18 @@ export async function decomposeImageViaApimart(params: {
       const decompositionStartedAt = Date.now();
       let seedream: Awaited<ReturnType<typeof runSeedreamLayerize>>;
       try {
-        seedream = await runSeedreamLayerize(params);
+        if (recovery) {
+          const { apiKey, baseUrl } = getActiveApimartCredentials();
+          if (!apiKey) throw new Error("Missing APIMart key");
+          seedream = await downloadSeedreamLayers(
+            baseUrl.replace(/\/+$/, ""),
+            apiKey,
+            recovery.requestId,
+            recovery.deadlineMs,
+          );
+        } else seedream = await runSeedreamLayerize(params);
       } catch (error) {
+        if (recovery) throw error;
         throw new DecomposeInpaintError(error);
       }
       const decompositionMs = Date.now() - decompositionStartedAt;
@@ -400,7 +420,7 @@ export async function decomposeImageViaApimart(params: {
         },
       };
     })(),
-    PIPELINE_TIMEOUT_MS,
+    recovery ? Math.max(0, recovery.deadlineMs - Date.now()) : PIPELINE_TIMEOUT_MS,
     "Seedream layerize pipeline",
   );
 }

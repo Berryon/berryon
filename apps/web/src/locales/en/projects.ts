@@ -40,6 +40,8 @@ export const projects = {
         requiredPhoto: "1 photo",
         optionalItem: "{{label}} (optional)",
         sampleLabel: "Example {{index}}",
+        previousSample: "Previous example",
+        nextSample: "Next example",
         samplesLabel: "Switch example",
         useSkill: "Use this skill",
         close: "Close",

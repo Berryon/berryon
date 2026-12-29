@@ -7,6 +7,7 @@ import {
   INKVEC_VENDOR_BASE_URL,
   isAnimatedImageBlob,
   isAnimatedImageBytes,
+  resolveInkvecAssetUrl,
 } from "./inkvec-options";
 
 test("Inkvec 0.3.1 tracer asset has pinned length and SHA-256 digest", () => {
@@ -14,6 +15,21 @@ test("Inkvec 0.3.1 tracer asset has pinned length and SHA-256 digest", () => {
   assert.deepEqual(Object.keys(INKVEC_ASSETS), ["inkvec_wasm_bg.wasm"]);
   assert.equal(INKVEC_ASSETS["inkvec_wasm_bg.wasm"].bytes, 3462765);
   assert.match(INKVEC_ASSETS["inkvec_wasm_bg.wasm"].sha256, /^[a-f0-9]{64}$/);
+});
+
+test("asset URLs resolve against the page origin only for bundled paths", () => {
+  assert.equal(
+    resolveInkvecAssetUrl("a.wasm", "https://img.berryon.ai/vendor", "http://127.0.0.1:43117"),
+    "https://img.berryon.ai/vendor/a.wasm",
+  );
+  assert.equal(
+    resolveInkvecAssetUrl("a.wasm", "https://img.berryon.ai/vendor"),
+    "https://img.berryon.ai/vendor/a.wasm",
+  );
+  assert.equal(
+    resolveInkvecAssetUrl("a.wasm", "/vendor/inkvec", "http://127.0.0.1:43117"),
+    "http://127.0.0.1:43117/vendor/inkvec/a.wasm",
+  );
 });
 
 test("only schema options for the selected preset reach prepare", () => {

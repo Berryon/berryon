@@ -119,6 +119,15 @@ function isPrivateOrReservedIpv6(host: string): boolean {
 
 export interface SafeByokUrlOptions {
   allowHttp?: boolean;
+  allowLoopback?: boolean;
+}
+
+const LOOPBACK_ONLY_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
+
+function isLoopbackOnlyHost(host: string): boolean {
+  if (LOOPBACK_ONLY_HOSTS.has(host)) return true;
+  const ipv4 = parseIpv4(host);
+  return Boolean(ipv4 && ipv4[0] === 127);
 }
 
 export type SafeByokUrlValidation = { valid: true; url: string } | { valid: false; reason: string };
@@ -139,14 +148,6 @@ export function validateSafeByokUrl(
     return { valid: false, reason: "Must be a valid URL" };
   }
 
-  const allowHttp = options.allowHttp === true;
-  if (parsed.protocol !== "https:" && (!allowHttp || parsed.protocol !== "http:")) {
-    return {
-      valid: false,
-      reason: allowHttp ? "URL must use http: or https:" : "URL must use https:",
-    };
-  }
-
   if (parsed.username || parsed.password) {
     return { valid: false, reason: "URL must not include credentials" };
   }
@@ -160,6 +161,28 @@ export function validateSafeByokUrl(
     .replace(/\.+$/, "");
   if (!host) {
     return { valid: false, reason: "URL must include a hostname" };
+  }
+
+  const allowHttp = options.allowHttp === true;
+  const allowLoopback = options.allowLoopback === true;
+  const isLoopback = isLoopbackOnlyHost(host);
+
+  if (parsed.protocol === "http:") {
+    if (!allowHttp || !allowLoopback || !isLoopback) {
+      return {
+        valid: false,
+        reason: "URL must use https: (http: is only permitted for allowed loopback addresses)",
+      };
+    }
+    return { valid: true, url: trimmed };
+  }
+
+  if (parsed.protocol !== "https:") {
+    return { valid: false, reason: "URL must use https:" };
+  }
+
+  if (allowLoopback && isLoopback) {
+    return { valid: true, url: trimmed };
   }
 
   if (
@@ -202,39 +225,39 @@ export function isSafeExternalByokUrl(rawUrl: string, options: SafeByokUrlOption
   return validateSafeByokUrl(rawUrl, options).valid;
 }
 
-const optionalTrimmedUrl = z
-  .string()
-  .trim()
-  .refine(
-    (value) => {
-      if (!value) return true;
-      return isSafeExternalByokUrl(value);
-    },
-    {
-      message:
-        "Must be a valid public https:// URL without private/internal addresses, credentials, query strings, or fragments",
-    },
-  )
-  .optional();
+export function createUpdateByokSettingsSchema(options: SafeByokUrlOptions = {}) {
+  const urlField = z
+    .string()
+    .trim()
+    .refine(
+      (value) => {
+        if (!value) return true;
+        return isSafeExternalByokUrl(value, options);
+      },
+      {
+        message:
+          "Must be a valid public https:// URL without private/internal addresses, credentials, query strings, or fragments",
+      },
+    )
+    .optional();
 
-/**
- * User-supplied provider keys for self-hosted BYOK execution.
- * Empty string clears a stored override; omitted fields stay unchanged.
- */
-export const updateByokSettingsSchema = z.object({
-  apimartApiKey: z.string().trim().max(512).optional(),
-  apimartBaseUrl: optionalTrimmedUrl,
-  falApiKey: z.string().trim().max(512).optional(),
-  anthropicApiKey: z.string().trim().max(512).optional(),
-  anthropicBaseUrl: optionalTrimmedUrl,
-  anthropicModel: z.string().trim().max(128).optional(),
-  deepseekApiKey: z.string().trim().max(512).optional(),
-  deepseekBaseUrl: optionalTrimmedUrl,
-  deepseekModel: z.string().trim().max(128).optional(),
-  openaiApiKey: z.string().trim().max(512).optional(),
-  openaiBaseUrl: optionalTrimmedUrl,
-  openaiModel: z.string().trim().max(128).optional(),
-});
+  return z.object({
+    apimartApiKey: z.string().trim().max(512).optional(),
+    apimartBaseUrl: urlField,
+    falApiKey: z.string().trim().max(512).optional(),
+    anthropicApiKey: z.string().trim().max(512).optional(),
+    anthropicBaseUrl: urlField,
+    anthropicModel: z.string().trim().max(128).optional(),
+    deepseekApiKey: z.string().trim().max(512).optional(),
+    deepseekBaseUrl: urlField,
+    deepseekModel: z.string().trim().max(128).optional(),
+    openaiApiKey: z.string().trim().max(512).optional(),
+    openaiBaseUrl: urlField,
+    openaiModel: z.string().trim().max(128).optional(),
+  });
+}
+
+export const updateByokSettingsSchema = createUpdateByokSettingsSchema();
 export type UpdateByokSettingsInput = z.infer<typeof updateByokSettingsSchema>;
 
 export const byokProviderStatusSchema = z.object({
@@ -251,7 +274,17 @@ export type ByokProviderStatus = z.infer<typeof byokProviderStatusSchema>;
 export const byokSettingsResponseSchema = z.object({
   selfHostMode: z.boolean(),
   byokEnabled: z.boolean(),
-  storageMode: z.enum(["r2", "s3-compatible", "unconfigured"]),
+  storageMode: z.enum(["r2", "s3-compatible", "fs", "unconfigured"]),
   providers: z.array(byokProviderStatusSchema),
 });
 export type ByokSettingsResponse = z.infer<typeof byokSettingsResponseSchema>;
+
+export const LLM_KEY_REQUIRED_MESSAGE =
+  "Add a chat model API key in Settings > API Keys to use Agent.";
+
+export function mediaKeyRequiredMessage(provider?: "apimart" | "fal"): string {
+  if (provider === "fal") return "This needs a fal API key. Add one in Settings > API Keys.";
+  if (provider === "apimart")
+    return "This needs an APIMart API key. Add one in Settings > API Keys.";
+  return "Add an APIMart or fal API key in Settings > API Keys to make images and video.";
+}

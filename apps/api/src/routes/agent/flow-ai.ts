@@ -1,5 +1,10 @@
 import { zValidator } from "@hono/zod-validator";
-import { ERROR_CODES, flowTextGenerateRequestSchema, quoteFlowTextMicroUsd } from "@repo/shared";
+import {
+  ERROR_CODES,
+  flowTextGenerateRequestSchema,
+  LLM_KEY_REQUIRED_MESSAGE,
+  quoteFlowTextMicroUsd,
+} from "@repo/shared";
 import { type Context, Hono } from "hono";
 import {
   getBalanceMicroUsd,
@@ -62,6 +67,8 @@ function handleFlowAiError(
   meta: { userId: string; projectId: string; endpoint: "text" },
 ) {
   if (error instanceof FlowLlmNotConfiguredError) {
+    if (isSelfHostMode())
+      return err(c, 422, LLM_KEY_REQUIRED_MESSAGE, ERROR_CODES.LLM_KEY_REQUIRED);
     return errors.serviceUnavailable(c, error.message);
   }
   if (error instanceof FlowLlmAuthError) {

@@ -1,0 +1,32 @@
+{
+  "name": "@repo/desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Berryon cross-platform desktop application powered by Electron",
+  "main": "./dist/main/index.cjs",
+  "scripts": {
+    "build:web": "node scripts/build-web.mjs",
+    "build:code": "node scripts/build.mjs",
+    "build": "corepack pnpm@12.5.1 build:web && corepack pnpm@12.5.1 build:code",
+    "dev": "corepack pnpm@12.5.1 build:code && electron .",
+    "package:dir": "corepack pnpm@12.5.1 build && node scripts/stage-package.mjs && electron-builder --config electron-builder.yml --dir",
+    "package": "corepack pnpm@12.5.1 build && node scripts/stage-package.mjs && electron-builder --config electron-builder.yml",
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:run": "vitest run"
+  },
+  "dependencies": {
+    "@repo/api": "workspace:*",
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.12",
+    "@types/node": "^24.13.3",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2",
+    "vitest": "^4.1.11"
+  }
+}

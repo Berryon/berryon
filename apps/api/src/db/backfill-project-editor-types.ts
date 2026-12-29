@@ -1,4 +1,7 @@
-import type postgres from "postgres";
+export type BackfillSqlTag = <T extends readonly object[]>(
+  strings: TemplateStringsArray,
+  ...values: (string | number)[]
+) => PromiseLike<T>;
 
 const BACKFILL_BATCH_SIZE = 500;
 const SKIPPED_ROW_RETRY_DELAY_MS = 50;
@@ -10,7 +13,7 @@ type BackfillBatchRow = {
 };
 
 export async function backfillPendingProjectEditorTypes(
-  client: postgres.Sql,
+  client: BackfillSqlTag,
   batchSize = BACKFILL_BATCH_SIZE,
 ): Promise<{ batches: number; updated: number }> {
   let batches = 0;

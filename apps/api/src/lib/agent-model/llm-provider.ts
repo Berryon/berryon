@@ -33,6 +33,7 @@ export interface LlmProviderEnv {
 
 /** Per-user keys saved in Settings (self-host BYOK). */
 export interface LlmByokCredentials {
+  blockedProviders?: Partial<Record<LlmVendor | "apimart" | "fal", string>>;
   anthropicApiKey?: string;
   anthropicBaseUrl?: string;
   anthropicModel?: string;
@@ -54,15 +55,31 @@ function clean(value: string | undefined): string | undefined {
   return value?.trim() || undefined;
 }
 
+function isLoopbackBaseUrl(rawUrl: string | undefined): boolean {
+  if (!rawUrl) return false;
+  try {
+    const hostname = new URL(rawUrl).hostname.toLowerCase();
+    return (
+      hostname === "127.0.0.1" ||
+      hostname === "localhost" ||
+      hostname === "[::1]" ||
+      hostname === "::1"
+    );
+  } catch {
+    return false;
+  }
+}
+
 function resolveByok(byok: LlmByokCredentials | undefined): LlmProviderChoice | null {
   const openaiKey = clean(byok?.openaiApiKey);
-  if (openaiKey) {
+  const openaiBaseUrl = clean(byok?.openaiBaseUrl);
+  if (openaiKey || isLoopbackBaseUrl(openaiBaseUrl)) {
     return {
       vendor: "openai",
       protocol: "openai",
       source: "byok",
-      apiKey: openaiKey,
-      baseURL: clean(byok?.openaiBaseUrl) ?? OFFICIAL_LLM_ENDPOINTS.openai.baseURL,
+      apiKey: openaiKey ?? "berryon-local",
+      baseURL: openaiBaseUrl ?? OFFICIAL_LLM_ENDPOINTS.openai.baseURL,
       model: clean(byok?.openaiModel),
     };
   }
@@ -99,8 +116,9 @@ export function resolveLlmProvider(
 ): LlmProviderChoice | null {
   const fromByok = resolveByok(byok);
   if (fromByok) return fromByok;
+  const blocked = byok?.blockedProviders;
 
-  const deepseekKey = clean(env.DEEPSEEK_API_KEY);
+  const deepseekKey = blocked?.deepseek ? undefined : clean(env.DEEPSEEK_API_KEY);
   const deepseek: LlmProviderChoice | null = deepseekKey
     ? {
         vendor: "deepseek",
@@ -111,7 +129,7 @@ export function resolveLlmProvider(
         model: clean(env.DEEPSEEK_MODEL),
       }
     : null;
-  const openaiKey = clean(env.OPENAI_API_KEY);
+  const openaiKey = blocked?.openai ? undefined : clean(env.OPENAI_API_KEY);
   const openai: LlmProviderChoice | null = openaiKey
     ? {
         vendor: "openai",
@@ -126,7 +144,7 @@ export function resolveLlmProvider(
   const openaiCompatible = selfHost ? (openai ?? deepseek) : (deepseek ?? openai);
   if (openaiCompatible) return openaiCompatible;
 
-  const anthropicKey = selfHost ? clean(env.ANTHROPIC_API_KEY) : undefined;
+  const anthropicKey = selfHost && !blocked?.anthropic ? clean(env.ANTHROPIC_API_KEY) : undefined;
   if (anthropicKey) {
     return {
       vendor: "anthropic",
@@ -137,8 +155,12 @@ export function resolveLlmProvider(
       model: clean(env.ANTHROPIC_MODEL),
     };
   }
+  const error = blocked?.openai ?? blocked?.deepseek ?? blocked?.anthropic;
+  if (error) throw new Error(error);
   return null;
 }
 
 export const LLM_NOT_CONFIGURED_MESSAGE =
   "No LLM provider is configured. Set DEEPSEEK_API_KEY, OPENAI_API_KEY (with OPENAI_BASE_URL and OPENAI_MODEL), or ANTHROPIC_API_KEY (with ANTHROPIC_BASE_URL and ANTHROPIC_MODEL), or add your own key in Settings.";
+
+export class LlmNotConfiguredError extends Error {}

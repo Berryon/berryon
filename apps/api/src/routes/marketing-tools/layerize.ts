@@ -7,6 +7,7 @@ import {
 } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 import "../../services/types";
 import { checkAIRateLimit, generationApprovalSchema } from "../ai-images/helpers";
 import { validateMarketingToolImageUrl } from "./upload";
@@ -23,7 +24,7 @@ const layerizeMarketingToolRoute = new Hono().post(
     if (!session) return errors.unauthorized(c);
 
     const aiService = c.var.aiService;
-    if (!aiService.isConfigured()) {
+    if (!isSelfHostMode() && !aiService.isConfigured()) {
       return errors.serviceUnavailable(c, "AI image layer separation is not configured");
     }
 

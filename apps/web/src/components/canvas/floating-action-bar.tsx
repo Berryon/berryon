@@ -11,11 +11,13 @@ import { MUSE_VIDEO_2_MODEL_ID, quoteNanoBanana3InpaintMicroUsd } from "@repo/sh
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
+import { env } from "@/env";
 import { useGenerationHandlers } from "@/hooks/use-generation-handlers";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import { useMoodboardDetail } from "@/hooks/use-moodboards";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
 import { billingEnabled } from "@/lib/billing-display";
+import { getDockedPanelCover } from "@/lib/canvas-reveal";
 import {
   clampGifFrameCount,
   clampGifFrameDurationMs,
@@ -52,7 +54,7 @@ import {
   shouldShowFloatingActionBar,
   shouldShowVideoEditBar,
 } from "./floating-action-bar-utils";
-import { getViewportBoundedFloatingBarCenterX } from "./floating-bar-position";
+import { getFloatingBarPlacement } from "./floating-bar-position";
 import { getReferenceImageQuoteUrls } from "./reference-image-resolver";
 import { resolveShapeNaturalDimensions } from "./studio-mask-utils";
 import type { CanvasRemixSession } from "./use-canvas-remix-session";
@@ -676,16 +678,16 @@ export function FloatingActionBar({
   return (
     <div
       ref={barRef}
+      data-canvas-composer
       className="pointer-events-auto fixed z-50 max-md:top-auto! max-md:bottom-36"
       style={{
-        left: getViewportBoundedFloatingBarCenterX(
+        ...getFloatingBarPlacement(
           screenPosition.centerX,
           typeof window === "undefined" ? undefined : window.innerWidth,
+          env.VITE_SELF_HOST_MODE ? getDockedPanelCover() : { left: 0, right: 0 },
         ),
         top,
         transform: "translateX(-50%)",
-        minWidth: "min(480px, calc(100vw - 48px))",
-        width: "min(620px, calc(100vw - 48px))",
       }}
       onWheel={(e) => {
         if (Math.abs(e.deltaX) > 0) e.preventDefault();

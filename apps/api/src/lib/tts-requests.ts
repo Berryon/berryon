@@ -16,6 +16,7 @@ import { getDb } from "../db";
 import { assets, ttsRequests, user } from "../db/schema";
 import { chargeUsageAllowingNegative } from "./balance-service";
 import { assetOwnerValues } from "./library-scope";
+import { resolveStoredMediaUrl } from "./media-url";
 import { checkWorkspaceStorageQuota, incrementAssetStorageUsage } from "./storage-service";
 
 type DbTransactionCallback = Parameters<ReturnType<typeof getDb>["transaction"]>[0];
@@ -242,7 +243,7 @@ async function loadReplayResult(
   const replay: ReplayAssetRow = asset;
   return {
     assetId: replay.id,
-    url: replay.r2Url ?? "",
+    url: replay.r2Url ? resolveStoredMediaUrl(replay.r2Url) : "",
     title: replay.title,
     mimeType: replay.mimeType ?? "audio/wav",
     durationSeconds: replay.duration,

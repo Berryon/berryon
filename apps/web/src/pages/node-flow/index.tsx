@@ -49,6 +49,7 @@ import { NodeFlowNotice } from "@/components/node-flow/workbench-notice";
 import { NodeFlowProjectMenu } from "@/components/node-flow/workbench-project-menu";
 import type { NodeFlowPointerTool } from "@/components/node-flow/workbench-toolbar";
 import { Button } from "@/components/ui/button";
+import { env } from "@/env";
 import { useSaveFromCanvas } from "@/hooks/use-assets";
 import { useProject } from "@/hooks/use-projects";
 import { useUserMe } from "@/hooks/use-user-me";
@@ -916,7 +917,11 @@ function NodeFlowEditor({
               onCancel={(nodeId) => void flow.cancel(nodeId)}
             />
           }
-          share={<FlowShareDialog key={projectId} projectId={projectId} />}
+          share={
+            env.VITE_DESKTOP_MODE ? null : (
+              <FlowShareDialog key={projectId} projectId={projectId} />
+            )
+          }
         />
         <div ref={setPortalContainer} className="node-flow-portal" />
         {ownerId && (

@@ -12,6 +12,7 @@ export const brandSetup = {
     back: "返回品牌库",
     emptyTitle: "品牌库还是空的",
     emptyDescription: "你可以上传 PDF 品牌手册，或手动填写必要信息。",
+    emptyFormDescription: "手动填写必要信息即可创建。",
     bindSuccess: "Brand Kit 已绑定到这个项目",
   },
   sections: {

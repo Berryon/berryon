@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+  <title>Hills landscape</title>
   <g>
     <path fill="#a9dded" d="M-20-20h680v440H-20z"/>
     <circle fill="#ffe37e" cx="206" cy="119" r="62"/>

@@ -6,6 +6,15 @@ import { join } from "node:path";
 import sharp from "sharp";
 
 export const FFMPEG_BINARY = "/usr/bin/ffmpeg";
+
+export function resolveFfmpegBinary(sourceEnv: NodeJS.ProcessEnv = process.env): string | null {
+  const configured = sourceEnv.FFMPEG_PATH?.trim();
+  if (configured) return existsSync(configured) ? configured : null;
+  for (const candidate of [FFMPEG_BINARY, "/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"]) {
+    if (existsSync(candidate)) return candidate;
+  }
+  return process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg";
+}
 const COVER_WIDTH = 960;
 const COVER_QUALITY = 80;
 const MIN_TIME_SECONDS = 0.5;
@@ -29,10 +38,16 @@ export function videoCoverTimestamp(duration?: number): number {
   return Number(target.toFixed(3));
 }
 
-function runFfmpeg(input: string, output: string, time: number, timeoutMs: number): Promise<void> {
+function runFfmpeg(
+  binary: string,
+  input: string,
+  output: string,
+  time: number,
+  timeoutMs: number,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     execFile(
-      FFMPEG_BINARY,
+      binary,
       [
         "-v",
         "error",
@@ -56,15 +71,20 @@ function runFfmpeg(input: string, output: string, time: number, timeoutMs: numbe
   });
 }
 
-async function extractFrame(input: string, time: number, timeoutMs: number): Promise<Buffer> {
+async function extractFrame(
+  binary: string,
+  input: string,
+  time: number,
+  timeoutMs: number,
+): Promise<Buffer> {
   const directory = await mkdtemp(join(tmpdir(), "berryon-cover-"));
   const framePath = join(directory, "frame.png");
   try {
     try {
-      await runFfmpeg(input, framePath, time, timeoutMs);
+      await runFfmpeg(binary, input, framePath, time, timeoutMs);
     } catch (error) {
       if (time === 0) throw error;
-      await runFfmpeg(input, framePath, 0, timeoutMs);
+      await runFfmpeg(binary, input, framePath, 0, timeoutMs);
     }
     return await readFile(framePath);
   } finally {
@@ -77,12 +97,13 @@ export async function renderVideoCoverFrame(
   duration: number | undefined,
   timeoutMs: number,
 ): Promise<VideoCoverFrame | null> {
-  if (!existsSync(FFMPEG_BINARY)) return null;
+  const binary = resolveFfmpegBinary();
+  if (!binary) return null;
   const directory = await mkdtemp(join(tmpdir(), "berryon-cover-source-"));
   const inputPath = join(directory, "source-media");
   try {
     await writeFile(inputPath, bytes, { mode: 0o600 });
-    const png = await extractFrame(inputPath, videoCoverTimestamp(duration), timeoutMs);
+    const png = await extractFrame(binary, inputPath, videoCoverTimestamp(duration), timeoutMs);
     const webp = await sharp(png)
       .rotate()
       .resize({

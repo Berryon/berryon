@@ -29,11 +29,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { env } from "@/env";
 import { useBrandKits, useDeleteBrandKit } from "@/hooks/use-brand-brief";
 import { formatDate } from "@/i18n/format";
 import { withOccurrenceKeys } from "@/lib/list-keys";
 import { getBrandKitRoute, ROUTES } from "@/lib/routes";
-import { BRAND_KIT_EXAMPLE_ID } from "./model";
+import { BRAND_KIT_EXAMPLE_ID, brandKitExampleAsset } from "./model";
 
 const EXAMPLE_COLORS = ["#171719", "#EEEAE1", "#2146C7", "#761532", "#D66A59"];
 
@@ -48,7 +49,7 @@ function ExampleBrandKitCard() {
     >
       <div className="relative aspect-2/1 overflow-hidden bg-muted">
         <img
-          src="/release-campaign/2026-08-brand-kits-agent-chat/brand-world-hero.webp"
+          src={brandKitExampleAsset("brand-world-hero.webp")}
           alt=""
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.015]"
         />
@@ -256,7 +257,7 @@ export function BrandKitsPage() {
                 </span>
                 <p className="mt-4 text-sm font-medium text-foreground">{t("page.emptyTitle")}</p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  {t("page.emptyDescription")}
+                  {t(env.VITE_DESKTOP_MODE ? "page.emptyFormDescription" : "page.emptyDescription")}
                 </p>
                 <Button asChild size="sm" className="mt-4 h-9 rounded-full px-4">
                   <Link to={ROUTES.BRAND_KIT_NEW}>

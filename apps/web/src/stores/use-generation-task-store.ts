@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { create } from "zustand";
 import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
+import { isApiKeyError } from "@/lib/api-keys";
 import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
 import {
   getAgentDecomposition,
@@ -371,6 +372,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       get().upsertTasks([task]);
       return task;
     } catch (error) {
+      if (isApiKeyError(error)) throw error;
       throw new Error(toErrorMessage(error, i18n.t("canvas:actionBar.generateFailed")));
     }
   },
@@ -385,6 +387,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       get().upsertTasks([task]);
       return task;
     } catch (error) {
+      if (isApiKeyError(error)) throw error;
       throw new Error(toErrorMessage(error, i18n.t("canvas:actionBar.generateVideoFailed")));
     }
   },

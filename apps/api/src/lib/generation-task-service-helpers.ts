@@ -19,6 +19,7 @@ import {
   Magi2RequestError,
   MUSE_VIDEO_2_MODEL_ID,
   MuseVideo2RequestError,
+  mediaKeyRequiredMessage,
   NANO_BANANA_3_MODEL_ID,
   type PriceQuote,
   type PricingTariffSnapshot,
@@ -59,8 +60,10 @@ import {
 import type { GenerateImageParams } from "./generation-types";
 import {
   canExecuteGenerationTaskProvider,
+  getMissingMediaKey,
   type ProviderAvailabilityService,
 } from "./image-provider-routing";
+import { getActiveMediaByok } from "./media-byok-context";
 import { rateTableVersion } from "./pricing-tariffs-loader";
 import { AI_GENERATION_LIMIT, resolveRateLimit } from "./rate-limit";
 import { isSelfHostMode } from "./self-host-mode";
@@ -670,7 +673,18 @@ export function assertCanExecuteGenerationTaskProvider(
   aiService: ProviderAvailabilityService,
   params: ProviderAvailabilityParams,
 ) {
+  const blocked = getActiveMediaByok()?.blockedProviders?.[params.provider];
+  if (blocked) throw new GenerationTaskSubmissionError(blocked, 503, "MODEL_PROVIDER_UNAVAILABLE");
   if (canExecuteGenerationTaskProvider(aiService, params)) return;
+
+  const missingKey = getMissingMediaKey(params);
+  if (missingKey)
+    throw new GenerationTaskSubmissionError(
+      mediaKeyRequiredMessage(missingKey.provider),
+      422,
+      ERROR_CODES.MEDIA_KEY_REQUIRED,
+      missingKey,
+    );
 
   throw new GenerationTaskSubmissionError(
     `Model ${params.providerModel} is not available with the current provider configuration`,

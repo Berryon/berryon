@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { transformSync } from "esbuild";
+import { isApiKeyError } from "../lib/api-keys";
 import { canvasVideoInputs } from "../lib/generation-params";
 
 const source = readFileSync(new URL("./use-generation-handlers.ts", import.meta.url), "utf8");
@@ -21,6 +22,7 @@ function setup({
   gate = async (_userId: string) => true,
   mask = (async () => ({})) as () => Promise<unknown>,
   generationParams = {},
+  submitError = null as Error | null,
 }: {
   mode?: string;
   prompt?: string;
@@ -31,8 +33,10 @@ function setup({
   gate?: (userId: string) => Promise<boolean>;
   mask?: () => Promise<unknown>;
   generationParams?: Record<string, unknown>;
+  submitError?: Error | null;
 } = {}) {
   const events: string[] = [];
+  let draft = prompt;
   const videoCalls: Record<string, unknown>[] = [];
   const inpaintCalls: unknown[][] = [];
   const aiState = {
@@ -47,6 +51,7 @@ function setup({
   };
   const submit = async () => {
     events.push("submit");
+    if (submitError) throw submitError;
     return { id: "task" };
   };
   const taskStore = {
@@ -111,6 +116,7 @@ function setup({
       return "shape";
     },
     requestCanvasSave: () => events.push("save"),
+    isApiKeyError,
     enhancePrompt: (text: string) => text,
     toast: {
       error: () => events.push("error"),
@@ -126,7 +132,10 @@ function setup({
   )({
     selection: { type: "none" },
     prompt,
-    setPrompt: () => events.push("clear-prompt"),
+    setPrompt: (next: string | ((current: string) => string)) => {
+      events.push("clear-prompt");
+      draft = typeof next === "function" ? next(draft) : next;
+    },
     manualRefImages: [],
     generationParams: {
       currentModel: { id: "model", maxReferenceImages: 2 },
@@ -137,7 +146,7 @@ function setup({
       ...generationParams,
     },
   });
-  return { hook, events, aiState, inpaintCalls, videoCalls };
+  return { hook, events, aiState, inpaintCalls, videoCalls, draft: () => draft };
 }
 
 test("first-use image/video prompts preserve drafts and create no tasks or placeholders", async () => {
@@ -335,5 +344,20 @@ test("design video requests distinguish text, frames and reference images", asyn
       JSON.parse(JSON.stringify({ videoInputMode, startImage, endImage, referenceImages })),
       expected,
     );
+  }
+});
+
+test("a missing API key keeps the prompt, other failures behave as before", async () => {
+  for (const mode of ["image", "video"]) {
+    for (const [code, kept] of [
+      ["MEDIA_KEY_REQUIRED", "draw a forest"],
+      ["SERVICE_UNAVAILABLE", ""],
+    ]) {
+      const submitError = Object.assign(new Error("rejected"), { code });
+      const app = setup({ mode, submitError, gate: async () => false });
+      assert.equal(await app.hook.handleGenerate(), false, mode);
+      assert.ok(app.events.includes("submit"), mode);
+      assert.equal(app.draft(), kept, `${mode} ${code}`);
+    }
   }
 });

@@ -8,7 +8,9 @@ import { spawn } from "node:child_process";
 import { existsSync, globSync, readdirSync, readFileSync, statSync } from "node:fs";
 import os from "node:os";
 import { join, relative, resolve } from "node:path";
+import { enterHeavyQueue } from "../../../scripts/heavy-queue.mjs";
 
+const QUEUE_FROM_FILE_COUNT = 50;
 const WEB_ROOT = resolve(import.meta.dirname, "..");
 const targets = process.argv.slice(2).filter((arg) => !arg.startsWith("-"));
 
@@ -125,6 +127,7 @@ async function main() {
   const serialDomShards = shardFiles(lanes["serial-dom"], cpus >= 8 ? 2 : 1, 15);
   const isolatedConcurrency = Math.max(2, Math.min(8, cpus));
 
+  if (all.length >= QUEUE_FROM_FILE_COUNT) await enterHeavyQueue(`${all.length} web test files`);
   const started = Date.now();
   console.log(
     `[web:test] ${all.length} files (${pure.length} pure x${pureShards.length}, ${dom.length} shared-dom x${domShards.length}, ${lanes["serial-node"].length} serial x1, ${lanes["serial-dom"].length} serial-dom x${serialDomShards.length}, ${isolated.length} isolated @${isolatedConcurrency})`,

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApimartApiError, ApimartTimeoutError } from "./apimart-provider-http";
 import { getProviderTaskFailure } from "./provider-errors";
 
@@ -84,5 +84,21 @@ describe("provider error normalization", () => {
       errorCode: "PROVIDER_MAX_RETRIES_EXCEEDED",
       errorMessage: "429 rate limit",
     });
+  });
+});
+
+describe("a personal media key the provider does not accept", () => {
+  const code = (status: number, recovery = false) =>
+    getProviderTaskFailure(new ApimartApiError("refused", status), { retryable: false, recovery })
+      .errorCode;
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("names the key or the balance in self-host only", () => {
+    vi.stubEnv("SELF_HOST_MODE", "true");
+    expect(code(401)).toBe("MEDIA_KEY_REJECTED");
+    expect(code(402)).toBe("MEDIA_BALANCE_EMPTY");
+    expect(code(401, true)).toBe("PROVIDER_EXECUTION_FAILED");
+    vi.stubEnv("SELF_HOST_MODE", "false");
+    expect(code(401)).toBe("PROVIDER_EXECUTION_FAILED");
   });
 });

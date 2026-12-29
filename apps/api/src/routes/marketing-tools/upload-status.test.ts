@@ -221,6 +221,22 @@ describe("marketing tool upload and status contracts", () => {
     ).resolves.toBe("Image URL must be a Berryon marketing upload URL");
   });
 
+  it.each([
+    ["true", true],
+    ["false", false],
+  ])("accepts local storage URLs only with self-host %s", (selfHost, accepted) => {
+    vi.stubEnv("SELF_HOST_MODE", selfHost);
+    vi.stubEnv("S3_PUBLIC_URL", "http://127.0.0.1:43117/media");
+    const key = "users/owner/marketing-tools/uploads/a.png";
+    const read = (url: string) => getMarketingToolUploadKeyFromUrl(url, "owner");
+    expect(read(`http://127.0.0.1:43117/media/${key}`)).toBe(accepted ? key : null);
+    expect(read(`http://127.0.0.1:9999/media/${key}`)).toBeNull();
+    expect(
+      read(`http://127.0.0.1:43117/media/users/other/marketing-tools/uploads/a.png`),
+    ).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
   it("returns lightweight marketing status without request payload or queue metadata", async () => {
     const user = await createSignedInUser();
     const { app } = createTestApp();

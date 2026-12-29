@@ -208,15 +208,36 @@ async function runLegacyExpand(params: ExpandImageParams): Promise<GenerateImage
   });
 
   params.onProviderRequestId?.(result.requestId);
-  const data = result.data as {
-    images?: Array<{ url: string; width?: number; height?: number; content_type?: string }>;
-  };
-  const img = data.images?.[0];
+  return downloadFalExpansion(
+    result.data,
+    LEGACY_EXPAND_MODEL_ID,
+    targetWidth,
+    targetHeight,
+    startTime,
+  );
+}
+
+export async function downloadFalExpansion(
+  data: unknown,
+  modelId: string,
+  targetWidth: number,
+  targetHeight: number,
+  startTime: number,
+) {
+  const output = data as Parameters<typeof getFirstResultImage>[0];
+  const img = modelId === LEGACY_EXPAND_MODEL_ID ? output.images?.[0] : getFirstResultImage(output);
   if (!img?.url) {
-    throw new Error("No expanded image returned from fal.ai");
+    throw new Error(
+      modelId === LEGACY_EXPAND_MODEL_ID
+        ? "No expanded image returned from fal.ai"
+        : `No expanded image returned from ${modelId}`,
+    );
   }
 
-  const response = await downloadFalFile(img.url, "expand");
+  const response = await downloadFalFile(
+    img.url,
+    modelId === LEGACY_EXPAND_MODEL_ID ? "expand" : `expand:${modelId}`,
+  );
   if (!response.ok) {
     throw new Error(`Failed to download fal.ai expanded image: ${response.status}`);
   }
@@ -225,7 +246,7 @@ async function runLegacyExpand(params: ExpandImageParams): Promise<GenerateImage
     imageData: Buffer.from(await response.arrayBuffer()),
     width: img.width ?? targetWidth,
     height: img.height ?? targetHeight,
-    mimeType: img.content_type ?? "image/png",
+    mimeType: img.content_type ?? (modelId === LEGACY_EXPAND_MODEL_ID ? "image/png" : "image/jpeg"),
     durationMs: Date.now() - startTime,
   };
 }
@@ -263,28 +284,13 @@ async function runDirectOutpaint(
   });
 
   params.onProviderRequestId?.(result.requestId);
-  const img = getFirstResultImage(
-    result.data as {
-      images?: Array<{ url: string; width?: number; height?: number; content_type?: string }>;
-      image?: { url: string; width?: number; height?: number; content_type?: string };
-    },
+  return downloadFalExpansion(
+    result.data,
+    modelId,
+    geometry.targetWidth,
+    geometry.targetHeight,
+    startTime,
   );
-  if (!img?.url) {
-    throw new Error(`No expanded image returned from ${modelId}`);
-  }
-
-  const response = await downloadFalFile(img.url, `expand:${modelId}`);
-  if (!response.ok) {
-    throw new Error(`Failed to download fal.ai expanded image: ${response.status}`);
-  }
-
-  return {
-    imageData: Buffer.from(await response.arrayBuffer()),
-    width: img.width ?? geometry.targetWidth,
-    height: img.height ?? geometry.targetHeight,
-    mimeType: img.content_type ?? "image/jpeg",
-    durationMs: Date.now() - startTime,
-  };
 }
 
 export async function expandFalImage(params: ExpandImageParams): Promise<GenerateImageResult> {

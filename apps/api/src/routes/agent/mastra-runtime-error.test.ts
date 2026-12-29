@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildAgentRuntimeFailure,
   emptyResponseMessage,
@@ -69,5 +69,35 @@ describe("Mastra runtime failure classification", () => {
       expect(resumeFailureMessage(reason, english)).not.toMatch(/\p{Script=Han}/u);
     }
     expect(resumeFailureMessage("question_not_saved", "做一张海报")).toContain("请重新发送");
+  });
+});
+
+describe("a personal key the provider does not accept", () => {
+  const failure = (statusCode: number, submittedGenerationTask = false) =>
+    buildAgentRuntimeFailure({
+      error: Object.assign(new Error("Authentication Fails"), { statusCode }),
+      timedOut: false,
+      timeoutMs: 1,
+      userMessage: "做一张海报",
+      submittedGenerationTask,
+    });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("names the key or the balance in self-host", () => {
+    vi.stubEnv("SELF_HOST_MODE", "true");
+    expect(failure(401)).toMatchObject({
+      code: "LLM_KEY_REJECTED",
+      userMessage: expect.stringContaining("API 密钥"),
+    });
+    expect(failure(402)).toMatchObject({
+      code: "LLM_BALANCE_EMPTY",
+      userMessage: expect.stringContaining("余额不足"),
+    });
+    expect(failure(401, true).code).toBe("AGENT_RUNTIME_FAILED");
+  });
+
+  it("keeps the generic failure on hosted", () => {
+    vi.stubEnv("SELF_HOST_MODE", "false");
+    expect(failure(401).code).toBe("AGENT_RUNTIME_FAILED");
   });
 });

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { sql } from "drizzle-orm";
 import postgres from "postgres";
-import { db } from "../db";
+import { db, isPgliteDriver } from "../db";
 import { appLogger } from "./logger";
 
 const REALTIME_CHANNEL = "berryon_realtime";
@@ -119,6 +119,7 @@ export function ensureRealtimeListener(): void {
     listenSetup ||
     process.env.NODE_ENV === "test" ||
     process.env.REALTIME_PG_LISTEN === "false" ||
+    isPgliteDriver() ||
     !process.env.DATABASE_URL
   ) {
     return;
@@ -189,6 +190,7 @@ export function publishRealtimeEvent(
   if (
     options.crossProcess === false ||
     process.env.NODE_ENV === "test" ||
+    isPgliteDriver() ||
     !process.env.DATABASE_URL
   ) {
     return;

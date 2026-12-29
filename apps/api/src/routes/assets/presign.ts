@@ -18,7 +18,7 @@ import {
   LIBRARY_FORBIDDEN_MESSAGE,
   resolveLibraryScope,
 } from "../../lib/library-scope";
-import { mediaCdnUrl } from "../../lib/media-url";
+import { mediaCdnUrl, resolveStoredMediaUrl } from "../../lib/media-url";
 import { getSessionOrMock } from "../../lib/mock-session";
 import {
   checkRateLimit,
@@ -186,7 +186,7 @@ export const presignRoute = new Hono()
         }
         return ok(c, {
           id: existing.id,
-          r2Url: existing.r2Url,
+          r2Url: existing.r2Url ? resolveStoredMediaUrl(existing.r2Url) : existing.r2Url,
           type: existing.type,
           title: existing.title,
         });
@@ -209,7 +209,7 @@ export const presignRoute = new Hono()
           }
           return ok(c, {
             id: duplicate.id,
-            r2Url: duplicate.r2Url,
+            r2Url: duplicate.r2Url ? resolveStoredMediaUrl(duplicate.r2Url) : duplicate.r2Url,
             type: duplicate.type,
             title: duplicate.title,
             deduplicated: true,

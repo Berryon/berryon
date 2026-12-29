@@ -19,8 +19,10 @@ const unitTests = [
   "agent-model/anthropic-adapter-required-tool",
   "agent-model/anthropic-tools",
   "agent-model/factory",
+  "agent-model/local-image-inline",
   "agent-model/openai-responses-adapter",
   "agent-model/request",
+  "agent-model/self-host-model-failure",
   "allowed-origins",
   "apimart-image-adapter",
   "apimart-image-model-configs",
@@ -50,6 +52,7 @@ const unitTests = [
   "generation-task-pricing.angle",
   "generation-task-result-compat",
   "generation-video-validation",
+  "local-storage",
   "media-provider-coverage.property",
   "public-media-by-key",
   "generation-workflow-capabilities",
@@ -74,6 +77,7 @@ const unitTests = [
   "pricing/quote-video-seedance",
   "pricing-tariffs-loader",
   "pricing-version",
+  "provider-account-error",
   "provider-errors",
   "provider-retry",
   "r2-read",
@@ -88,6 +92,8 @@ const unitTests = [
 ].map((name) => `src/lib/${name}.test.ts`);
 
 unitTests.push(
+  "src/test/desktop-worker.test.ts",
+  "src/db/desktop-backup.test.ts",
   "src/routes/ai-images/angle.test.ts",
   "src/db/dev-preflight.test.ts",
   "src/lib/internal-media/video-storyboard.test.ts",
@@ -136,13 +142,14 @@ unitTests.push(
   "src/services/apimart-ai.service.test.ts",
   "src/services/composite-ai.service.test.ts",
   "src/services/fal-ai.service.test.ts",
+  "src/test/fresh-file-setup.test.ts",
   "src/test/workspace-config.test.ts",
   ...(workspace.unitTests ?? []),
 );
 
 const rollbackTests = ["src/routes/agent/reference-cards.test.ts"];
 
-const defaultWorkers = Math.min(8, Math.max(4, os.availableParallelism()));
+const defaultWorkers = Math.min(4, os.availableParallelism());
 const workers = Number(process.env.API_TEST_WORKERS || defaultWorkers);
 if (!Number.isSafeInteger(workers) || workers < 1)
   throw new Error("API_TEST_WORKERS must be a positive integer");
@@ -152,13 +159,16 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
+    globalSetup: ["../../scripts/heavy-queue-vitest.mjs"],
     projects: [
       {
         extends: true,
         test: {
           name: "unit",
           include: unitTests,
-          setupFiles: ["./src/test/unit-setup.ts"],
+          isolate: false,
+          setupFiles: ["./src/test/fresh-file-setup.ts", "./src/test/unit-setup.ts"],
+          sequence: { setupFiles: "list" },
         },
       },
       {
@@ -180,13 +190,15 @@ export default defineConfig({
           exclude: [...unitTests, ...rollbackTests, ...(workspace.databaseExcludes ?? [])],
           globalSetup: ["./src/test/database-global-setup.ts"],
           sequence: { setupFiles: "list" },
-          setupFiles: [databaseSetup, "./src/test/setup.ts"],
+          isolate: false,
+          setupFiles: ["./src/test/fresh-file-setup.ts", databaseSetup, "./src/test/setup.ts"],
         },
       },
     ],
     testTimeout: 30000,
     hookTimeout: 30000,
     pool: "forks",
+    execArgv: ["--max-old-space-size=1024"],
     maxWorkers: workers,
     env: {
       // Database projects replace this in their first setup file.

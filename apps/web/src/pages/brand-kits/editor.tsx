@@ -9,6 +9,7 @@ import { BerryonLoader, Skeleton } from "@/components/common/berryon-loader";
 import { AppContentShell } from "@/components/layout/app-content-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { env } from "@/env";
 import {
   useBindBrandKit,
   useBrandKit,
@@ -173,6 +174,7 @@ export function BrandKitEditorPage() {
   const { t } = useTranslation("brandKits");
   const isCreating = !brandKitId;
   const isExample = isCreating && searchParams.get("template") === BRAND_KIT_EXAMPLE_ID;
+  const showManualImport = isCreating && !isExample && !env.VITE_DESKTOP_MODE;
   const { data: brandKit, isLoading, isError, refetch } = useBrandKit(brandKitId);
   const createBrandKit = useCreateBrandKit();
   const updateBrandKit = useUpdateBrandKit();
@@ -213,7 +215,9 @@ export function BrandKitEditorPage() {
   if (isCreating) {
     eyebrow = t("editor.createEyebrow");
     title = t("editor.createTitle");
-    description = t("editor.createDescription");
+    description = t(
+      env.VITE_DESKTOP_MODE ? "editor.createFormDescription" : "editor.createDescription",
+    );
   }
   if (isExample) {
     eyebrow = t("editor.exampleEyebrow");
@@ -336,13 +340,13 @@ export function BrandKitEditorPage() {
 
       <main
         className={
-          isCreating && !isExample
+          showManualImport
             ? "grid gap-5 py-6 lg:grid-cols-[minmax(0,1fr)_320px]"
             : "mx-auto max-w-5xl py-6"
         }
       >
         <BrandBriefForm brief={draft} onChange={setDraft} />
-        {isCreating && !isExample ? <ManualImportPanel draft={draft} onChange={setDraft} /> : null}
+        {showManualImport ? <ManualImportPanel draft={draft} onChange={setDraft} /> : null}
       </main>
     </AppContentShell>
   );

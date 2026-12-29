@@ -40,6 +40,21 @@ function isImageTool(taskType: string): boolean {
   return taskType.startsWith("image_") && taskType !== "image_generate";
 }
 
+function canApimartHandleModel(model: string): boolean {
+  return (
+    model === "gpt-image-2-official" ||
+    canApimartExecuteImageModel(model) ||
+    canApimartMidjourneyExecuteModel(model) ||
+    canApimartExecuteVideoModel(model)
+  );
+}
+
+function canFalHandleModel(model: string, registeredProvider: AIProvider): boolean {
+  return (
+    canFalExecuteImageModel(model) || canFalExecuteVideoModel(model) || registeredProvider === "fal"
+  );
+}
+
 export function getGenerationTaskProvider(params: ProviderRoutingParams): {
   provider: AIProvider;
   registeredProvider: AIProvider;
@@ -68,15 +83,8 @@ export function getGenerationTaskProvider(params: ProviderRoutingParams): {
 
   const hasApimart = Boolean(getActiveApimartCredentials().apiKey);
   const hasFal = Boolean(getActiveFalApiKey());
-  const canApimartHandle =
-    params.providerModel === "gpt-image-2-official" ||
-    canApimartExecuteImageModel(params.providerModel) ||
-    canApimartMidjourneyExecuteModel(params.providerModel) ||
-    canApimartExecuteVideoModel(params.providerModel);
-  const canFalHandle =
-    canFalExecuteImageModel(params.providerModel) ||
-    canFalExecuteVideoModel(params.providerModel) ||
-    registeredProvider === "fal";
+  const canApimartHandle = canApimartHandleModel(params.providerModel);
+  const canFalHandle = canFalHandleModel(params.providerModel, registeredProvider);
 
   if (preferPersonalFal() && canFalHandle) return { provider: "fal", registeredProvider };
   if (hasFal && canFalHandle && params.request && getApimartImageRequestError(params.request)) {
@@ -90,6 +98,34 @@ export function getGenerationTaskProvider(params: ProviderRoutingParams): {
   }
 
   return { provider, registeredProvider };
+}
+
+export function getMissingMediaKey(params: {
+  provider: AIProvider;
+  registeredProvider: AIProvider;
+  providerModel: string;
+  taskType: string;
+}): { provider?: "apimart" | "fal" } | null {
+  if (!isSelfHostMode()) return null;
+  const configured = {
+    apimart: Boolean(getActiveApimartCredentials().apiKey),
+    fal: Boolean(getActiveFalApiKey()),
+  };
+  const capable = new Set<"apimart" | "fal">();
+  const required = params.provider === "fal" ? "fal" : "apimart";
+  if (
+    isImageTool(params.taskType) ||
+    (params.taskType === "video_edit" && params.providerModel === "happywan")
+  ) {
+    capable.add(required);
+  } else {
+    if (canApimartHandleModel(params.providerModel)) capable.add("apimart");
+    if (canFalHandleModel(params.providerModel, params.registeredProvider)) capable.add("fal");
+    if (capable.size === 0) capable.add(required);
+  }
+  const providers = [...capable];
+  if (providers.some((provider) => configured[provider])) return null;
+  return providers.length === 1 ? { provider: providers[0] } : {};
 }
 
 export function canExecuteGenerationTaskProvider(

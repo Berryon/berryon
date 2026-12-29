@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { env } from "@/env";
+import { registerApiKeySettings } from "@/lib/api-keys";
 import { useSession } from "@/lib/auth-client";
 import { SettingsModal, type SettingsTab } from "./settings-modal";
 
@@ -33,6 +34,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(() => ({ openSettingsModal }), [openSettingsModal]);
+
+  useEffect(() => registerApiKeySettings(() => openSettingsModal("byok")), [openSettingsModal]);
 
   useEffect(() => {
     externalOpenSettingsModal = openSettingsModal;

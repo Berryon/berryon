@@ -17,8 +17,7 @@ import { AgentPanelFrame } from "@/components/canvas/agent-panel-frame";
 import { CHAT_MODE_CONTENT } from "@/components/canvas/chat-mode-content";
 import { isChatAtBottom, useChatFollow } from "@/components/canvas/use-chat-follow";
 import { BerryOrbit } from "@/components/common/berryon-loader";
-import { openSettingsModal } from "@/components/settings/settings-context";
-import { env } from "@/env";
+import { getApiKeyNeed } from "@/lib/api-keys";
 import { flowAgentFocus } from "@/lib/flow-agent-steps";
 import { flowAgentSuggestions } from "@/lib/flow-agent-suggestions";
 import { getNodeFlowNodeSize } from "@/lib/node-flow";
@@ -383,25 +382,9 @@ function OpenDrawer({
                 <AgentMessageErrorCard
                   error={{
                     type: "error",
-                    code: "AGENT_REQUEST_FAILED",
-                    message:
-                      error.kind === "not-configured"
-                        ? t(
-                            env.VITE_SELF_HOST_MODE
-                              ? "flowAgent.missingKeyCallout"
-                              : "flowAgent.failed",
-                          )
-                        : error.message || t("flowAgent.failed"),
+                    code: getApiKeyNeed(error.code) ? error.code : "AGENT_REQUEST_FAILED",
+                    message: (error.kind === "error" && error.message) || t("flowAgent.failed"),
                   }}
-                  action={
-                    env.VITE_SELF_HOST_MODE && error.kind === "not-configured" ? (
-                      <div className="mt-3">
-                        <FlowAgentCardButton primary onClick={() => openSettingsModal("byok")}>
-                          {t("flowAgent.openSettings")}
-                        </FlowAgentCardButton>
-                      </div>
-                    ) : null
-                  }
                 />
               </div>
             ) : null}

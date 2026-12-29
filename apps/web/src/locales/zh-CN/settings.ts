@@ -136,12 +136,38 @@ export const settings = {
     subtitle: "上传文件和已保存资产占用的空间",
     workspace: "工作区",
   },
+  desktop: {
+    title: "桌面工作空间",
+    subtitle: "本机数据库、媒体存储与本地模型连接设置",
+    dataDirLabel: "工作空间数据目录",
+    openDataFolder: "打开数据目录",
+    openLogsFolder: "打开日志目录",
+    localByokTitle: "允许本地模型端点（Ollama / LM Studio）",
+    localByokDescription:
+      "允许在“设置 → API 密钥 (BYOK)”中填写 http://127.0.0.1 或 localhost 地址。",
+    localByokEnabled: "已开启本地模型端点支持",
+    localByokDisabled: "已关闭本地模型端点支持",
+    restartRequired: "重启 Berryon 后生效",
+    updateFailed: "更新桌面设置失败",
+    weakSecretStorageWarning:
+      "当前系统不支持安全钥匙串加密，本地主密钥仅通过文件权限保护，请注意设备安全。",
+  },
   byok: {
     providerBilling:
       "使用自己的 API 密钥时，费用由供应商直接收取。用量和账单请在供应商控制台查看。",
-    title: "API 密钥 (BYOK)",
-    description:
-      "使用 AES-256-GCM 加密保存你自己的服务商密钥，配置后将优先覆盖服务端默认凭据。Agent 与 Node Flow 对话规划只需配置 OpenAI 兼容协议（OpenAI / DeepSeek / OpenRouter / Ollama）或 Anthropic 兼容协议（Claude / MiniMax）中的任意一个；图片与视频生成只需配置 APIMart 或 fal.ai 中的任意一个（同时配置时优先使用 APIMart）。",
+    lead: "添加一个对话模型密钥和一个图片与视频密钥。",
+    getKey: "获取密钥：",
+    requirements: {
+      chat: {
+        title: "对话模型密钥",
+        providers: "用于 Agent。支持 OpenAI、DeepSeek、OpenRouter、Anthropic 或兼容接口。",
+      },
+      media: {
+        title: "图片与视频密钥",
+        providers: "用于生成图片和视频。APIMart 或 fal 任选其一。",
+      },
+    },
+    description: "密钥以 AES-256-GCM 加密保存，并优先于服务端密钥。",
     modes: {
       selfHost: "自部署模式",
       cloud: "云端模式",
@@ -149,6 +175,7 @@ export const settings = {
     storageModes: {
       r2: "存储：Cloudflare R2",
       "s3-compatible": "存储：S3 / RustFS",
+      fs: "存储：本地文件系统",
       unconfigured: "存储：未配置",
     },
     status: {
@@ -156,10 +183,8 @@ export const settings = {
       configuredWithHint: "已配置 ({{hint}})",
       serverDefault: "服务端默认",
       notConfigured: "未配置",
+      missing: "缺少",
       decryptFailed: "需要重新配置",
-    },
-    badges: {
-      selfHostPipeline: "自部署流水线",
     },
     fields: {
       apiKey: "API 密钥",
@@ -192,24 +217,21 @@ export const settings = {
         description: "用于 Flow 文本生成与工作流规划的默认大模型。",
       },
       anthropic: {
-        name: "Anthropic 兼容协议（Claude / MiniMax）",
-        description:
-          "用于 Agent 与 Node Flow 对话规划（与 OpenAI 兼容协议二选一），支持 Claude 官方或兼容 Anthropic Messages 的端点（如 MiniMax）。",
+        name: "Anthropic 兼容协议",
+        description: "Claude，或 MiniMax 等兼容 Anthropic Messages 的接口。",
       },
       openai: {
-        name: "OpenAI 兼容协议（OpenAI / DeepSeek / OpenRouter / Ollama）",
+        name: "OpenAI 兼容协议",
         description:
-          "用于 Agent 与 Node Flow 对话规划。支持 OpenAI、DeepSeek（Base URL: https://api.deepseek.com，模型: deepseek-chat）、OpenRouter 或 Ollama。",
+          "OpenAI、DeepSeek、OpenRouter 或 Ollama。DeepSeek 请填 https://api.deepseek.com 和 deepseek-flash。",
       },
       apimart: {
         name: "APIMart",
-        description:
-          "自部署图片与视频生成流水线。与 fal.ai 二选一即可；同时配置时优先使用 APIMart。",
+        description: "图片与视频生成。两个密钥都配置时优先使用。",
       },
       fal: {
         name: "fal.ai",
-        description:
-          "自部署图片与视频生成流水线。可与 APIMart 二选一单独使用，或在同时配置 APIMart 时作为备用。",
+        description: "图片与视频生成。配音和部分编辑工具也需要它。",
       },
     },
   },

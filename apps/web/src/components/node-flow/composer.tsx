@@ -16,9 +16,11 @@ import {
   ComposerModeTabs,
   VIDEO_INPUT_MODE_ICONS,
 } from "@/components/canvas/video-input-mode-select";
+import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
 import { Button } from "@/components/ui/button";
 import { Shimmer } from "@/components/ui/shimmer";
 import { env } from "@/env";
+import { getApiKeyNeed } from "@/lib/api-keys";
 import { useCostLabel } from "@/lib/billing-display";
 import {
   FLOW_IMAGE_MODEL,
@@ -113,6 +115,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   const ui = useNodeFlowUI();
   const imageEdit = useNodeFlowImageEdit();
   const lifecycle = getNodeFlowRunLifecycle(ui.document, node.id);
+  const keyNeed = getApiKeyNeed(lifecycle.errorCode);
   const run = getNodeFlowRun(ui.document, node.id);
   const active = isNodeFlowRunActive(run);
   const inputs = active && run ? run.inputs : getNodeFlowInputs(ui.document, node.id);
@@ -124,7 +127,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   const runError = lifecycle.errorCode
     ? t(getNodeFlowErrorKey(lifecycle.errorCode))
     : lifecycle.error;
-  const composerError = node.media ? runError : null;
+  const composerError = node.media || keyNeed ? runError : null;
   const recovering = lifecycle.kind === "unknown";
   const cancelling = lifecycle.kind === "cancelling";
   const isImage = node.type === "image";
@@ -273,6 +276,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
             {runError}
           </p>
         )}
+        {keyNeed ? <AddApiKeyButton need={keyNeed} className="mb-1 h-7" /> : null}
       </div>
     );
   }
@@ -391,6 +395,9 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
               {composerError}
             </p>
           )}
+          {keyNeed ? (
+            <AddApiKeyButton need={keyNeed} className="my-1 h-7 justify-self-start" />
+          ) : null}
         </div>
       )}
       {visible && (

@@ -3,9 +3,9 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { resolveFfmpegBinary } from "./video-cover";
 import { probeUploadedVideo } from "./video-probe";
 
-const FFMPEG = process.platform === "darwin" ? "ffmpeg" : "/usr/bin/ffmpeg";
 const TIMEOUT_MS = 20_000;
 export const VIDEO_STORYBOARD_FRAMES = 4;
 
@@ -23,6 +23,8 @@ export async function renderVideoStoryboard(
   const container = videoContainer(bytes);
   const { width, height, duration } = await probeUploadedVideo(bytes, container);
   if (!duration) throw new Error("Video has no duration");
+  const binary = resolveFfmpegBinary();
+  if (!binary) throw new Error("FFmpeg is unavailable");
   const directory = await mkdtemp(join(tmpdir(), "berryon-storyboard-"));
   const input = join(directory, "source-media");
   const output = join(directory, "storyboard.jpg");
@@ -33,7 +35,7 @@ export async function renderVideoStoryboard(
   try {
     await writeFile(input, bytes, { mode: 0o600 });
     await run(
-      FFMPEG,
+      binary,
       [
         ...["-v", "error", "-protocol_whitelist", "file", "-f", container, "-i", input, "-an"],
         "-vf",

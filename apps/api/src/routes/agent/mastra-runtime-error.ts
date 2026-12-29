@@ -1,5 +1,7 @@
+import { ERROR_CODES } from "@repo/shared";
 import { redactImageDataUrls } from "../../lib/agent-model/remote-image-retry";
-
+import { getProviderAccountError } from "../../lib/provider-account-error";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 import { ImageReferenceCorrectionError } from "./image-reference-recovery";
 import { type CopyLanguageHint, chineseCopyFor } from "./response-language";
 
@@ -15,6 +17,17 @@ const RESUME_FAILURE_COPY = {
   question_not_saved: [
     "问题未能保存，请重新发送请求。",
     "The question could not be saved. Please send the request again.",
+  ],
+} as const;
+
+const ACCOUNT_FAILURE_COPY = {
+  key: [
+    "模型服务商拒绝了你的 API 密钥，请检查后重试。",
+    "The model provider rejected your API key. Check it, then try again.",
+  ],
+  balance: [
+    "你的模型服务商账户余额不足，请充值后重试。",
+    "Your model provider account is out of credit. Top it up, then try again.",
   ],
 } as const;
 
@@ -53,6 +66,20 @@ export function buildAgentRuntimeFailure(input: RuntimeFailureInput) {
       userMessage: message,
       retryable: input.error.retryable,
       logError: { name: input.error.name, message },
+    };
+  }
+  const account =
+    isSelfHostMode() && !input.timedOut && !input.submittedGenerationTask
+      ? getProviderAccountError(input.error)
+      : null;
+  if (account) {
+    const [zh, en] = ACCOUNT_FAILURE_COPY[account];
+    return {
+      code: account === "key" ? ERROR_CODES.LLM_KEY_REJECTED : ERROR_CODES.LLM_BALANCE_EMPTY,
+      message,
+      userMessage: isChinese ? zh : en,
+      retryable: true,
+      logError: { name: "Error", message, ...readProviderErrorMetadata(input.error) },
     };
   }
   const remoteImageFailure = REMOTE_IMAGE_FAILURE.test(rawMessage);

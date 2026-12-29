@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { type TLImageShape, type TLShapeId, type TLVideoShape, useEditor } from "tldraw";
+import { env } from "@/env";
 import { adminQueryKeys } from "@/lib/admin-query-cache";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
@@ -12,6 +13,7 @@ import { InfoPopover } from "./toolbar-info-popover";
 type InfoShape = TLImageShape | TLVideoShape;
 
 function isLocalDebugHost() {
+  if (env.VITE_SELF_HOST_MODE && !import.meta.env?.DEV) return false;
   if (typeof window === "undefined") return false;
   const { hostname } = window.location;
   return (

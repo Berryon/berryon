@@ -2,6 +2,7 @@ import type { MoodboardDetail, MoodboardImage, MoodboardSummary } from "@repo/sh
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { getDb } from "../../db";
 import { assets, moodboardItems, moodboards } from "../../db/schema";
+import { resolveStoredMediaUrl } from "../../lib/media-url";
 
 type AssetRow = typeof assets.$inferSelect;
 type MoodboardImageAsset = Pick<
@@ -24,8 +25,8 @@ function toMoodboardImage(asset: MoodboardImageAsset): MoodboardImage {
   return {
     assetId: asset.id,
     title: asset.title,
-    url: asset.r2Url ?? "",
-    thumbnailUrl: asset.thumbnailR2Url ?? null,
+    url: asset.r2Url ? resolveStoredMediaUrl(asset.r2Url) : "",
+    thumbnailUrl: asset.thumbnailR2Url ? resolveStoredMediaUrl(asset.thumbnailR2Url) : null,
     width: asset.width,
     height: asset.height,
   };

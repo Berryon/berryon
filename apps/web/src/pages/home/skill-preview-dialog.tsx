@@ -4,6 +4,7 @@ import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
+import { ExamplePager } from "@/components/common/example-pager";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,11 +17,11 @@ import type { AppLanguage } from "@/i18n/config";
 import { billingEnabled } from "@/lib/billing-display";
 import { skillPreviewMedia } from "@/lib/skill-preview-media";
 import { cn } from "@/lib/utils";
+import { posterStyles } from "@/site/data/poster-styles";
 import { getToolPageExampleSection } from "@/site/data/tool-page-examples";
 import { homeSkills } from "./home-skills";
 
 const DEFAULT_COMPARE_SPLIT = 35;
-const MAX_PREVIEW_SAMPLES = 4;
 
 export type SkillPreviewSample =
   | {
@@ -44,11 +45,11 @@ export type SkillPreviewSample =
       fit: "cover" | "contain";
     };
 
-export function resolveSkillPreviewSamples(
-  skill: AgentSkillCatalogEntry,
+export function resolveStyleSamples(
+  styleId: string,
   locale: AppLanguage,
-): SkillPreviewSample[] {
-  const style = homeSkills.find((item) => item.route === `/${skill.id}`);
+): SkillPreviewSample[] | undefined {
+  const style = homeSkills.find((item) => item.route === `/${styleId}`);
   if (style) {
     const primary: SkillPreviewSample = {
       kind: "pair",
@@ -60,10 +61,20 @@ export function resolveSkillPreviewSamples(
       position: style.position,
       fit: "contain",
     };
-    const extraSection = getToolPageExampleSection(skill.id, locale);
+    const extraSection = getToolPageExampleSection(styleId, locale);
     const extras: SkillPreviewSample[] = [];
+    const alternateSrc = posterStyles.find((item) => item.id === styleId)?.alternateSrc;
+    if (alternateSrc) {
+      extras.push({
+        kind: "single",
+        key: alternateSrc,
+        src: alternateSrc,
+        alt: style.copy[locale][0],
+        thumbSrc: alternateSrc,
+        fit: "contain",
+      });
+    }
     for (const example of extraSection?.examples ?? []) {
-      if (extras.length >= MAX_PREVIEW_SAMPLES - 1) break;
       if (!example.beforeSrc || !example.afterSrc) continue;
       if (example.afterSrc === style.afterSrc) continue;
       extras.push({
@@ -78,6 +89,15 @@ export function resolveSkillPreviewSamples(
     }
     return [primary, ...extras];
   }
+  return undefined;
+}
+
+export function resolveSkillPreviewSamples(
+  skill: AgentSkillCatalogEntry,
+  locale: AppLanguage,
+): SkillPreviewSample[] {
+  const styleSamples = resolveStyleSamples(skill.id, locale);
+  if (styleSamples) return styleSamples;
 
   return skillPreviewMedia(skill).map((sample) => ({
     kind: "single",
@@ -123,16 +143,9 @@ export function formatSkillRequirements(
   return parts.join(" · ");
 }
 
-function CompareStage({
-  sample,
-  split,
-  onSplitChange,
-}: {
-  sample: Extract<SkillPreviewSample, { kind: "pair" }>;
-  split: number;
-  onSplitChange: (value: number) => void;
-}) {
+function CompareStage({ sample }: { sample: Extract<SkillPreviewSample, { kind: "pair" }> }) {
   const { t } = useTranslation("projects");
+  const [split, setSplit] = useState(DEFAULT_COMPARE_SPLIT);
   const [loadedKey, setLoadedKey] = useState<{ key: string; before: boolean; after: boolean }>({
     key: sample.key,
     before: false,
@@ -230,7 +243,7 @@ function CompareStage({
         max={100}
         step={1}
         value={split}
-        onChange={(event) => onSplitChange(Number(event.currentTarget.value))}
+        onChange={(event) => setSplit(Number(event.currentTarget.value))}
         aria-label={t("home.catalog.preview.sliderLabel")}
         aria-valuetext={t("home.catalog.preview.sliderValueText", {
           before: split,
@@ -301,6 +314,52 @@ function SingleSampleStage({
   );
 }
 
+export function SkillSampleStage({
+  samples,
+  index,
+  onIndexChange,
+}: {
+  samples: readonly SkillPreviewSample[];
+  index: number;
+  onIndexChange: (index: number) => void;
+}) {
+  const { t } = useTranslation("projects");
+  const sample = samples[index] ?? samples[0];
+
+  if (!sample) {
+    return (
+      <div
+        data-skill-preview-stage
+        className="flex aspect-[4/3] w-full items-center justify-center bg-muted/40 md:aspect-auto md:h-full"
+      >
+        <GameController aria-hidden={true} className="size-12 text-muted-foreground" />
+      </div>
+    );
+  }
+
+  return (
+    <ExamplePager
+      index={index}
+      count={samples.length}
+      onIndexChange={onIndexChange}
+      previousLabel={t("home.catalog.preview.previousSample")}
+      nextLabel={t("home.catalog.preview.nextSample")}
+      className="overflow-hidden md:h-full"
+    >
+      <div
+        key={sample.key}
+        className="duration-200 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-right-4 md:h-full"
+      >
+        {sample.kind === "pair" ? (
+          <CompareStage sample={sample} />
+        ) : (
+          <SingleSampleStage sample={sample} />
+        )}
+      </div>
+    </ExamplePager>
+  );
+}
+
 function SkillPreviewBody({
   skill,
   title,
@@ -316,10 +375,8 @@ function SkillPreviewBody({
 }) {
   const { t } = useTranslation("projects");
   const [sampleIndex, setSampleIndex] = useState(0);
-  const [split, setSplit] = useState(DEFAULT_COMPARE_SPLIT);
 
   const samples = resolveSkillPreviewSamples(skill, locale);
-  const activeSample = samples[sampleIndex] ?? samples[0];
   const outputCount = skill.slots.reduce((total, slot) => total + slot.count, 0);
   const requirements = formatSkillRequirements(skill, locale, t);
   const localizedStyleDesc = homeSkills.find((item) => item.route === `/${skill.id}`)?.copy[
@@ -329,23 +386,11 @@ function SkillPreviewBody({
     defaultValue: localizedStyleDesc ?? skill.description,
   });
 
-  let stage: React.ReactNode = (
-    <div
-      data-skill-preview-stage
-      className="flex aspect-[4/3] w-full items-center justify-center bg-muted/40 md:aspect-auto md:h-full"
-    >
-      <GameController aria-hidden={true} className="size-12 text-muted-foreground" />
-    </div>
-  );
-  if (activeSample?.kind === "pair") {
-    stage = <CompareStage sample={activeSample} split={split} onSplitChange={setSplit} />;
-  } else if (activeSample?.kind === "single") {
-    stage = <SingleSampleStage sample={activeSample} />;
-  }
-
   return (
     <div className="grid max-h-[88dvh] overflow-y-auto md:h-[min(640px,84dvh)] md:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)] md:overflow-hidden">
-      <div className="min-w-0 bg-background md:h-full">{stage}</div>
+      <div className="min-w-0 bg-background md:h-full">
+        <SkillSampleStage samples={samples} index={sampleIndex} onIndexChange={setSampleIndex} />
+      </div>
 
       <div className="flex min-w-0 flex-col gap-3.5 border-t border-border/60 p-5 md:border-l md:border-t-0">
         <div className="space-y-1.5 pr-7">
@@ -395,10 +440,7 @@ function SkillPreviewBody({
                   type="button"
                   aria-pressed={isSelected}
                   aria-label={t("home.catalog.preview.sampleLabel", { index: index + 1 })}
-                  onClick={() => {
-                    setSampleIndex(index);
-                    setSplit(DEFAULT_COMPARE_SPLIT);
-                  }}
+                  onClick={() => setSampleIndex(index)}
                   className={cn(
                     "h-8 w-12 overflow-hidden rounded-[6px] border bg-muted transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                     isSelected
@@ -409,7 +451,7 @@ function SkillPreviewBody({
                   <CdnImage
                     src={sample.thumbSrc}
                     alt=""
-                    loading="eager"
+                    loading="lazy"
                     decoding="async"
                     className="h-full w-full object-cover"
                   />

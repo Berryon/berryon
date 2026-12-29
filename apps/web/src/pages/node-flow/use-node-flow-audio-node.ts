@@ -33,6 +33,7 @@ import {
   classifyNodeFlowTtsError,
   describeNodeFlowTtsFailure,
   openNodeFlowTtsPurchase,
+  promptNodeFlowTtsKey,
   shouldResetNodeFlowTtsAttempt,
 } from "@/lib/node-flow-tts-error";
 import type { useNodeFlowEditor } from "./use-node-flow-editor";
@@ -279,9 +280,11 @@ export function useNodeFlowAudioNode(
             error.code === "QUOTE_CHANGED")
         )
           clear();
-        toast.error(describeNodeFlowTtsFailure(error, t, "audioNode", t("audioNode.failed")), {
-          id: toastId,
-        });
+        if (promptNodeFlowTtsKey(error)) toast.dismiss(toastId);
+        else
+          toast.error(describeNodeFlowTtsFailure(error, t, "audioNode", t("audioNode.failed")), {
+            id: toastId,
+          });
         if (classifyNodeFlowTtsError(error).kind === "insufficientBalance") {
           void openNodeFlowTtsPurchase();
         }

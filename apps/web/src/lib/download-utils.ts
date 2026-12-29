@@ -57,7 +57,7 @@ export function triggerBlobDownload(blob: Blob, fileName: string): void {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(blobUrl);
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
 }
 
 /** Trigger a browser download for an in-memory blob (e.g. a compressed copy). */

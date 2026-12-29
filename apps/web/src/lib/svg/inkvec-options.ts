@@ -9,6 +9,10 @@ export const INKVEC_ASSETS = {
   },
 } as const;
 
+export function resolveInkvecAssetUrl(name: string, baseUrl: string, origin?: string): string {
+  return new URL(`${baseUrl}/${name}`, origin).href;
+}
+
 const presets = {
   color: {},
   detail: { precision: 0.05, min_area: 1, colors: 128, merge: 0.02 },
