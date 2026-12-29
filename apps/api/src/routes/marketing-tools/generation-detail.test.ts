@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { describeStudioGeneration } from "./generation-detail";
+import { describeStudioGeneration, ownerVisiblePrompt } from "./generation-detail";
 
 const metadata = { marketingTool: { toolSlug: "model-generator" } };
 const local = "http://localhost:8080/media";
@@ -143,5 +143,15 @@ describe("Studio remix details", () => {
         requestPayload: { operation: "bg_remove" },
       }),
     ).toBeNull();
+  });
+
+  it("shows the owner their own words instead of a tool's prompt", () => {
+    const saved = "Turn the photo into a wax crayon drawing with twelve strict rules";
+    const visible = (metadata: unknown) => ownerVisiblePrompt({ metadata }, saved);
+    const marketingTool = { toolSlug: "photo-to-crayon" };
+    expect(visible({ marketingTool })).toBe("Photo to crayon");
+    expect(visible({ marketingTool, displayPrompt: "softer colours" })).toBe("softer colours");
+    expect(visible({ marketingTool: { toolSlug: "model-generator" } })).toBe(saved);
+    expect(visible(undefined)).toBe(saved);
   });
 });

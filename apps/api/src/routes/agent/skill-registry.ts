@@ -132,7 +132,11 @@ export function getProductSkillCatalog(
 }
 
 function formatDeliverableSkillInstructions(skill: ProductSkillDefinition): string {
-  if (skill.category === "style") return skill.instructions;
+  if (skill.category === "style")
+    return skill.instructions.replace(
+      "The bundled recipe.md describes the effect.",
+      "The server applies the effect's recipe to generate_image.",
+    );
 
   const inputs = skill.inputs.map(
     (role) =>
@@ -198,7 +202,7 @@ export function toNativeSkill(skill: ProductSkillDefinition) {
     name: skill.id,
     description: skill.description,
     instructions,
-    references: skill.references,
+    ...(skill.category === "style" ? {} : { references: skill.references }),
     metadata: { version: skill.version, origin: "official" },
   });
 }

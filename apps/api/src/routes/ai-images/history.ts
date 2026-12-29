@@ -1,7 +1,6 @@
 /**
  * AI Images History Routes
  * GET /ai-images/project/:id - List images in a project
- * GET /ai-images/history - Get user's generation history
  */
 
 import { zValidator } from "@hono/zod-validator";
@@ -54,36 +53,6 @@ const historyRoute = new Hono()
 
       return ok(c, { images, pagination: { page, limit } });
     },
-  )
-
-  /**
-   * GET /ai-images/history
-   * Get user's generation history across all projects
-   */
-  .get("/history", zValidator("query", generationHistorySchema), async (c) => {
-    const session = await getSessionOrMock(c);
-    if (!session) {
-      return errors.unauthorized(c);
-    }
-
-    const { page, limit, projectId } = c.req.valid("query");
-    const offset = (page - 1) * limit;
-
-    const whereClause = projectId
-      ? and(eq(aiImages.userId, session.user.id), eq(aiImages.projectId, projectId))
-      : eq(aiImages.userId, session.user.id);
-
-    const images = await db.query.aiImages.findMany({
-      where: whereClause,
-      limit,
-      offset,
-      orderBy: [desc(aiImages.createdAt)],
-      with: {
-        project: { columns: { id: true, name: true } },
-      },
-    });
-
-    return ok(c, { images, pagination: { page, limit } });
-  });
+  );
 
 export default historyRoute;
