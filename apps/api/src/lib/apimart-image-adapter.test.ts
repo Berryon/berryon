@@ -972,6 +972,10 @@ it("maps muse-image-2 tiers and automatic ratios", () => {
     { referenceImages: [...images, "https://example.com/extra.png"] },
     { numberOfImages: 2 },
     { imageSize: "3K" as const },
+    { imageSize: "4K" as const },
+    { quality: "high" as const },
+    { background: "transparent" as const },
+    { aspectRatio: "1:4" },
   ])
     expect(() => buildApimartImageGenerationBody({ ...base, ...invalid })).toThrow();
 });
@@ -995,7 +999,7 @@ it.each([
         n: 1,
         resolution,
         mode,
-        output_format: "png",
+        output_format: "jpeg",
         aspect_ratio: refs.length ? "match_first_image" : "auto",
         ...(refs.length ? { image_urls: refs } : {}),
       });

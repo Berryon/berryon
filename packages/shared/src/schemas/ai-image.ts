@@ -232,6 +232,8 @@ export function singleImageRequestIssue(value: {
   referenceImages?: readonly string[];
   quality?: string;
   background?: string;
+  width?: number;
+  height?: number;
 }) {
   if (
     value.model !== "muse-image-2" &&
@@ -256,6 +258,7 @@ export function singleImageRequestIssue(value: {
     return "aspectRatio";
   if (value.quality !== undefined) return "quality";
   if (value.background !== undefined) return "background";
+  if (value.width !== undefined || value.height !== undefined) return "width";
 }
 
 function validateGenerateImageRequest(

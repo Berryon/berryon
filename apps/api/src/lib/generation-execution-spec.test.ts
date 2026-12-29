@@ -767,7 +767,7 @@ it.each([
       mode,
       resolution: "16MP",
       aspect_ratio: "match_first_image",
-      output_format: "png",
+      output_format: "jpeg",
     },
   });
 });

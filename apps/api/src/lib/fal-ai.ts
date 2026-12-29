@@ -71,6 +71,14 @@ function notifyProviderRequestId(
   callback?.(requestId);
 }
 
+async function detectImageMimeType(buffer: Buffer): Promise<string> {
+  const format = await sharp(buffer)
+    .metadata()
+    .then((metadata) => metadata.format)
+    .catch(() => undefined);
+  return `image/${format ?? "png"}`;
+}
+
 export async function generateFalImages(
   params: GenerateImageParams,
 ): Promise<GenerateMultipleImagesResult> {
@@ -186,7 +194,7 @@ export async function downloadFalImages(
       imageData: buffer,
       width: img.width ?? size.width,
       height: img.height ?? size.height,
-      mimeType: img.contentType ?? "image/png",
+      mimeType: img.contentType ?? (await detectImageMimeType(buffer)),
       durationMs: Date.now() - startTime,
     });
   }

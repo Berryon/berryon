@@ -391,31 +391,34 @@ describe("Seedance 2.6 family public video requests", () => {
   });
 });
 
-it.each(["muse-image-2", "flux-3.1-image", "flux-3.1-image-fast"])(
-  "validates %s before submission and replay",
-  (model) => {
-    const base = {
-      model,
-      projectId: "00000000-0000-4000-8000-000000000001",
-      prompt: "studio photo",
-      aspectRatio: "auto",
-      referenceImages: Array.from({ length: 10 }, (_, n) => referenceImage(String(n))),
-    };
-    for (const schema of [generateImageSchema, generateImageTaskSchema]) {
-      expect(schema.safeParse(base).success).toBe(true);
-      for (const invalid of [
-        { imageSize: "3K" },
-        { numberOfImages: 2 },
-        { referenceImages: ["https://example.com/file.pdf?token=1"] },
-        { referenceImages: ["https://example.com/file.mp4"] },
-        { referenceImages: ["https://example.com/file.mp3"] },
-        { referenceImages: [...base.referenceImages, referenceImage("extra")] },
-        { quality: "high" },
-        { outputFormat: "gif" },
-        { background: "transparent" },
-        { aspectRatio: "1:4" },
-      ])
-        expect(schema.safeParse({ ...base, ...invalid }).success).toBe(false);
-    }
-  },
-);
+it.each([
+  ["muse-image-2", ["1K", "2K"]],
+  ["flux-3.1-image", ["1K", "2K", "4K"]],
+  ["flux-3.1-image-fast", ["1K", "2K", "4K"]],
+])("validates %s before submission and replay", (model, sizes) => {
+  const base = {
+    model,
+    projectId: "00000000-0000-4000-8000-000000000001",
+    prompt: "studio photo",
+    aspectRatio: "auto",
+    referenceImages: Array.from({ length: 10 }, (_, n) => referenceImage(String(n))),
+  };
+  for (const schema of [generateImageSchema, generateImageTaskSchema]) {
+    expect(schema.safeParse(base).success).toBe(true);
+    for (const imageSize of ["0.5K", "1K", "2K", "3K", "4K", "8K"])
+      expect(schema.safeParse({ ...base, imageSize }).success).toBe(sizes.includes(imageSize));
+    for (const invalid of [
+      { width: 2048, height: 1536 },
+      { numberOfImages: 2 },
+      { referenceImages: ["https://example.com/file.pdf?token=1"] },
+      { referenceImages: ["https://example.com/file.mp4"] },
+      { referenceImages: ["https://example.com/file.mp3"] },
+      { referenceImages: [...base.referenceImages, referenceImage("extra")] },
+      { quality: "high" },
+      { outputFormat: "gif" },
+      { background: "transparent" },
+      { aspectRatio: "1:4" },
+    ])
+      expect(schema.safeParse({ ...base, ...invalid }).success).toBe(false);
+  }
+});

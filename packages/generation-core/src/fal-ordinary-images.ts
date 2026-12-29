@@ -117,7 +117,7 @@ export const FAL_ORDINARY_IMAGE_MODEL_CONFIGS = {
     sizeMode: "resolution-string",
     supportsNumImages: false,
     maxReferenceImages: 10,
-    defaults: { output_format: "png" },
+    defaults: { output_format: "jpeg" },
   },
   "flux-3.1-image-fast": {
     endpoint: "blackforestlabs/flux-3.1/fast/text-to-image",
@@ -125,7 +125,7 @@ export const FAL_ORDINARY_IMAGE_MODEL_CONFIGS = {
     sizeMode: "resolution-string",
     supportsNumImages: false,
     maxReferenceImages: 10,
-    defaults: { output_format: "png" },
+    defaults: { output_format: "jpeg" },
   },
   "flux-3-image-klein": {
     endpoint: "blackforestlabs/flux-3/klein/text-to-image",

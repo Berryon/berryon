@@ -210,7 +210,7 @@ export function buildApimartImageGenerationBody(
   const size = getApimartSize(params, config);
   if (config.fluxMode) {
     body.mode = config.fluxMode;
-    body.output_format = "png";
+    body.output_format = "jpeg";
     body.resolution =
       params.imageSize === "4K" ? "16MP" : params.imageSize === "2K" ? "4MP" : "1MP";
     body.aspect_ratio = size ?? (params.referenceImages?.length ? "match_first_image" : "auto");

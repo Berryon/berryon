@@ -604,6 +604,21 @@ describe("fal image provider contracts", () => {
     });
   });
 
+  it("labels Muse WebP output correctly when fal omits its content type", async () => {
+    const webp = await sharp({
+      create: { width: 16, height: 16, channels: 3, background: "red" },
+    })
+      .webp()
+      .toBuffer();
+    subscribe.mockResolvedValueOnce({
+      requestId: "muse",
+      data: { images: [{ url: "https://example.org/out", width: 16, height: 16 }] },
+    });
+    download.mockResolvedValueOnce(new Response(new Uint8Array(webp)));
+    const result = await generateFalImages({ model: "muse-image-2", prompt: "a red square" });
+    expect(result.images[0]?.mimeType).toBe("image/webp");
+  });
+
   it("uses catalog dimensions for Klein auto edits without reading the local bucket", async () => {
     const url = publicMediaAssets["/changelog/v0-24-0/midjourney-v7-600.webp"].url;
     const read = vi.spyOn(r2, "readR2Bytes").mockRejectedValue(new Error("Missing object"));
@@ -742,7 +757,7 @@ it.each([
         prompt: "studio photo",
         resolution: imageSize.toLowerCase(),
         aspect_ratio: "auto",
-        output_format: "png",
+        output_format: "jpeg",
         ...(references.length ? { image_urls: references } : {}),
       });
     }
