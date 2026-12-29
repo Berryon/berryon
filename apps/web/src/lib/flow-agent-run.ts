@@ -14,8 +14,25 @@ import {
 } from "./node-flow-group-execution";
 import type { NodeFlowGroupExecutionStepOutcome } from "./node-flow-group-execution-runner";
 
+export type FlowGenerationMode = "manual" | "automatic";
+
+export function canAutoGenerate(
+  mode: FlowGenerationMode,
+  total: number | null,
+  available?: number,
+) {
+  return (
+    mode === "automatic" &&
+    total !== null &&
+    available !== undefined &&
+    Number.isFinite(available) &&
+    total <= available
+  );
+}
+
 export interface FlowAgentRunRequest extends NodeFlowExecutionTarget {
   proposal?: RequestFlowRunAction;
+  server?: boolean;
   followUp?: string;
   automaticRedo?: boolean;
 }
@@ -48,6 +65,26 @@ function missingSources(document: NodeFlowDocument, target: NodeFlowExecutionTar
     .map((node) => node.title);
 }
 
+export function createFlowAgentRequest(
+  document: NodeFlowDocument,
+  action: Pick<
+    RequestFlowRunAction,
+    "toolCallId" | "nodeIds" | "regenerate" | "automaticRedo" | "followUp"
+  >,
+  title: string,
+): FlowAgentRunRequest {
+  return {
+    id: `flow-agent:${action.toolCallId}`,
+    title,
+    nodeIds: action.nodeIds,
+    ...(action.followUp && { followUp: action.followUp }),
+    ...(action.automaticRedo && { automaticRedo: true }),
+    ...(action.regenerate && {
+      regenerate: flowRegenerationBaselines(document, action.nodeIds),
+    }),
+  };
+}
+
 export function prepareFlowAgentRun(
   document: NodeFlowDocument,
   action: Pick<
@@ -58,23 +95,17 @@ export function prepareFlowAgentRun(
     title: string;
     billingEnabled: boolean;
     availableMicroUsd?: number;
-    autoBudgetMicroUsd: number | null;
+    mode: FlowGenerationMode;
   },
 ): { request: FlowAgentRunRequest; receipt: FlowAgentRunReceipt } | { error: string } {
   const changed = findChangedFlowAgentNodes(document, action.expectedRevisions);
   if (changed) return { error: `${changed} Nothing was requested.` };
-  const request: FlowAgentRunRequest = {
-    id: `flow-agent:${action.toolCallId}`,
-    title: options.title,
-    nodeIds: action.nodeIds,
-    ...(action.followUp && { followUp: action.followUp }),
-    ...(action.automaticRedo && { automaticRedo: true }),
-    ...(action.regenerate && {
-      regenerate: flowRegenerationBaselines(document, action.nodeIds),
-    }),
-  };
+  const request = createFlowAgentRequest(document, action, options.title);
   const plan = planNodeFlowGroupExecution(document, request, options);
-  if (!plan?.canRun || (options.billingEnabled && plan.totalMicroUsd === null)) {
+  if (
+    !plan ||
+    plan.reasons.some((reason) => reason !== "insufficientBalance" && reason !== "unknownCost")
+  ) {
     const missing = missingSources(document, request);
     const reasons = (plan?.reasons ?? ["unknownCost" as const]).map((reason) => REASONS[reason]);
     const hint = missing.length ? ` Without media: ${missing.join(", ")}. Include them too.` : "";
@@ -82,9 +113,7 @@ export function prepareFlowAgentRun(
   }
   const totalMicroUsd = options.billingEnabled ? plan.totalMicroUsd : null;
   const automatic =
-    totalMicroUsd !== null &&
-    options.autoBudgetMicroUsd !== null &&
-    totalMicroUsd <= options.autoBudgetMicroUsd;
+    plan.canRun && canAutoGenerate(options.mode, totalMicroUsd, options.availableMicroUsd);
   return {
     request,
     receipt: {

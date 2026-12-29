@@ -114,6 +114,7 @@ export interface FlowRunView {
   status: FlowRunStatus;
   reason: string | null;
   total: number;
+  remainingMicroUsd?: number;
   version: number;
   projectedRevision: number | null;
   steps: {

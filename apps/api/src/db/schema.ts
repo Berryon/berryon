@@ -371,7 +371,7 @@ export const flowRunSteps = pgTable(
     approvedMicroUsd: bigint("approved_micro_usd", { mode: "number" }).notNull(),
     submissionKey: uuid("submission_key").notNull().defaultRandom(),
     phase: text("phase").$type<FlowStepPhase>().notNull(),
-    submission: jsonb("submission").$type<NodeFlowSubmission>(),
+    submission: jsonb("submission").$type<NodeFlowSubmission & { balancePausedAt?: number }>(),
     receipt: jsonb("receipt").$type<NodeFlowRunRecord>(),
     attached: boolean("attached").notNull().default(false),
     failures: integer("failures").notNull().default(0),

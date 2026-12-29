@@ -12,12 +12,23 @@ const { I18nextProvider } = await import("react-i18next");
 const i18n = (await import("i18next")).createInstance();
 await i18n.init({ lng: "en", resources: {} });
 const { useFlowAgentRun } = await import("./use-flow-agent-run");
-afterEach(cleanup);
+const { useRechargeStore } = await import("@/stores/use-recharge-store");
+const { flowTopUp } = await import("@/lib/flow-agent-top-up");
+const { ApiError } = await import("@/lib/api");
+afterEach(() => {
+  cleanup();
+  useRechargeStore.getState().close();
+  window.sessionStorage.clear();
+});
 after(() => dom.restore());
 
 const projectId = "11111111-1111-4111-8111-111111111111";
 
-function setup(outcomes: Record<string, "succeeded" | "failed" | "blocked"> = {}, feed?: unknown) {
+function setup(
+  outcomes: Record<string, "succeeded" | "failed" | "blocked"> = {},
+  feed?: unknown,
+  balance = 100_000_000,
+) {
   const document = createNodeFlowDocument();
   for (const id of ["a", "b"])
     document.nodes.push(
@@ -52,8 +63,7 @@ function setup(outcomes: Record<string, "succeeded" | "failed" | "blocked"> = {}
   };
   const queryClient = new QueryClient();
   const hook = renderHook(
-    () =>
-      useFlowAgentRun({ flow: flow as never, feed: feed as never, availableMicroUsd: 100_000_000 }),
+    () => useFlowAgentRun({ flow: flow as never, feed: feed as never, availableMicroUsd: balance }),
     {
       wrapper: ({ children }) => (
         <QueryClientProvider client={queryClient}>
@@ -62,7 +72,16 @@ function setup(outcomes: Record<string, "succeeded" | "failed" | "blocked"> = {}
       ),
     },
   );
-  return { ...hook, paid };
+  return {
+    ...hook,
+    paid,
+    document,
+    queryClient,
+    setBalance: (amount: number) => {
+      balance = amount;
+      hook.rerender();
+    },
+  };
 }
 
 const request = (extra: Partial<RequestFlowRunAction> = {}): RequestFlowRunAction => ({
@@ -110,28 +129,23 @@ test("dismissing a request spends nothing", () => {
   assert.deepEqual(paid, []);
 });
 
-test("an automatic budget is reduced by the price and never exceeded", async () => {
+test("switching modes never submits a pending proposal or replays a started one", async () => {
   const { result, paid } = setup();
-  let price = 0;
+  assert.equal(result.current.mode, "manual");
+  act(() => void result.current.submit(request()));
+  act(() => result.current.setMode("automatic"));
+  assert.equal(paid.length, 0);
+  act(() => result.current.dismiss());
+  const next = request({ toolCallId: "new" });
   act(() => {
-    const quote = result.current.submit(request());
-    price = "receipt" in quote ? quote.receipt.totalMicroUsd! : 0;
-    result.current.dismiss();
-  });
-  act(() => result.current.setAutoBudgetMicroUsd(price + 1));
-  act(() => {
-    const first = result.current.submit(request({ toolCallId: "first" }));
+    const first = result.current.submit(next);
     assert.equal("receipt" in first && first.receipt.state, "started");
-    const second = result.current.submit(request({ toolCallId: "second" }));
-    assert.match("error" in second ? second.error : "", /still running/);
+    assert.ok("error" in result.current.submit(request({ toolCallId: "race" })));
   });
-  assert.equal(result.current.autoBudgetMicroUsd, 1);
   await waitFor(() => assert.equal(result.current.running, false));
-  assert.equal(paid.length, 2);
-  act(() => {
-    const next = result.current.submit(request({ toolCallId: "next", regenerate: true }));
-    assert.equal("receipt" in next && next.receipt.state, "awaiting_approval");
-  });
+  act(() => result.current.setMode("manual"));
+  act(() => result.current.setMode("automatic"));
+  assert.ok("error" in result.current.submit(next));
   assert.equal(paid.length, 2);
 });
 
@@ -172,7 +186,7 @@ test("a run stopped before submission stays on the card without calling the Agen
   assert.ok(result.current.request);
 });
 
-test("an uncertain server start holds the grant, replays the same command and debits exactly once", async () => {
+test("an uncertain server start holds the approval, replays the same command and debits exactly once", async () => {
   const sent: FlowApproval[] = [];
   const feed = {
     projectId,
@@ -184,8 +198,8 @@ test("an uncertain server start holds the grant, replays the same command and de
       return true;
     },
   };
-  const { result, paid } = setup({}, feed);
-  act(() => result.current.setAutoBudgetMicroUsd(100_000_000));
+  const { result, paid, setBalance } = setup({}, feed);
+  act(() => result.current.setMode("automatic"));
   act(() => {
     const ack = result.current.submit(
       request({ regenerate: true, automaticRedo: true, followUp: "Next" }),
@@ -194,8 +208,8 @@ test("an uncertain server start holds the grant, replays the same command and de
   });
   await waitFor(() => assert.equal(result.current.problem, "unconfirmed"));
   assert.equal(result.current.held, true);
-  assert.equal(result.current.autoBudgetMicroUsd, 100_000_000);
   assert.ok("error" in result.current.submit(request({ toolCallId: "race" })));
+  setBalance(0);
   await act(async () => {
     await Promise.all([result.current.approve(), result.current.approve()]);
   });
@@ -205,12 +219,11 @@ test("an uncertain server start holds the grant, replays the same command and de
   assert.equal(result.current.startedHere("flow-agent:other"), false);
   assert.deepEqual(sent[0].baselines, { a: null, b: null });
   assert.equal(sent[0].proposal?.automaticRedo, true);
-  assert.equal(result.current.autoBudgetMicroUsd, 100_000_000 - sent[0].total);
   assert.equal(result.current.held, false);
   assert.equal(result.current.report, null);
   assert.deepEqual(paid, []);
 });
-test("an unaccepted purchase leaves the grant intact and never falls back to browser generation", async () => {
+test("an unaccepted purchase never falls back to browser generation", async () => {
   const feed = {
     projectId,
     list: { enabled: true, revision: 0, runs: [] },
@@ -218,16 +231,15 @@ test("an unaccepted purchase leaves the grant intact and never falls back to bro
     approve: async () => false,
   };
   const { result, paid } = setup({}, feed);
-  act(() => result.current.setAutoBudgetMicroUsd(100_000_000));
+  act(() => result.current.setMode("automatic"));
   act(() => void result.current.submit(request()));
   await waitFor(() => assert.equal(result.current.running, false));
   assert.equal(result.current.held, false);
-  assert.equal(result.current.autoBudgetMicroUsd, 100_000_000);
   assert.ok(result.current.request);
   assert.deepEqual(paid, []);
 });
 
-test("a second tab restores a proposal without auto-starting, even with an available grant", async () => {
+test("a second tab restores a proposal without auto-starting, even in automatic mode", async () => {
   let sends = 0;
   const feed = {
     projectId,
@@ -239,17 +251,16 @@ test("a second tab restores a proposal without auto-starting, even with an avail
     },
   };
   const { result, paid } = setup({}, feed);
-  act(() => result.current.setAutoBudgetMicroUsd(100_000_000));
+  act(() => result.current.setMode("automatic"));
   assert.ok(result.current.request);
   assert.equal(sends, 0);
   await act(async () => {
     await result.current.approve();
   });
   assert.equal(sends, 1);
-  assert.equal(result.current.autoBudgetMicroUsd, 100_000_000);
   assert.deepEqual(paid, []);
 });
-test("a lost response reconciles a held budget once from the feed without submitting again", async () => {
+test("a lost response reconciles a held approval once from the feed without submitting again", async () => {
   let command: FlowApproval | undefined;
   const runs: unknown[] = [];
   const feed = {
@@ -262,7 +273,7 @@ test("a lost response reconciles a held budget once from the feed without submit
     },
   };
   const { result, rerender } = setup({}, feed);
-  act(() => result.current.setAutoBudgetMicroUsd(100_000_000));
+  act(() => result.current.setMode("automatic"));
   act(() => void result.current.submit(request()));
   await waitFor(() => assert.equal(result.current.problem, "unconfirmed"));
   assert.ok(command);
@@ -274,8 +285,114 @@ test("a lost response reconciles a held budget once from the feed without submit
   });
   rerender();
   rerender();
-  assert.equal(result.current.autoBudgetMicroUsd, 100_000_000 - command.total);
   assert.equal(result.current.held, false);
   assert.equal(result.current.request, null);
   assert.equal(result.current.report, null);
+});
+
+function rechargeFeed(enabled = true) {
+  const sent: FlowApproval[] = [];
+  return {
+    ownerId: "owner",
+    projectId,
+    sent,
+    list: {
+      enabled,
+      revision: 0,
+      runs: [],
+      proposal: undefined as RequestFlowRunAction | undefined,
+    },
+    refresh: async () => {},
+    approve: async (input: FlowApproval) => {
+      sent.push(input);
+      return true;
+    },
+  };
+}
+
+for (const server of [true, false]) {
+  test(`a shortfall returns a proposal and top-up survives remount once with server=${server}`, async () => {
+    const feed = rechargeFeed(server);
+    const first = setup({}, feed, 0);
+    act(() => first.result.current.setMode("automatic"));
+    act(() => {
+      const result = first.result.current.submit(request());
+      assert.equal("receipt" in result && result.receipt.state, "awaiting_approval");
+    });
+    assert.deepEqual(first.result.current.plan?.reasons, ["insufficientBalance"]);
+    act(() => first.result.current.recharge());
+    assert.equal(useRechargeStore.getState().reason, "insufficient_balance");
+    first.unmount();
+    useRechargeStore.getState().close();
+    if (server) feed.list.proposal = request();
+    const next = setup({}, feed, 0);
+    assert.equal(next.result.current.mode, "manual");
+    assert.ok(next.result.current.request);
+    assert.equal(feed.sent.length, 0);
+    next.setBalance(100_000_000);
+    await waitFor(() => assert.equal(next.result.current.request, null));
+    next.rerender();
+    next.rerender();
+    assert.equal(feed.sent.length, server ? 1 : 0);
+    assert.equal(next.paid.length, server ? 0 : 2);
+    assert.equal(flowTopUp(feed.ownerId, projectId).read(), undefined);
+  });
+}
+
+for (const change of ["price", "revision", "document", "dismiss", "expired"]) {
+  test(`top-up authorization is dropped on ${change}`, async () => {
+    const feed = rechargeFeed();
+    feed.list.proposal = request();
+    const hook = setup({}, feed, 0);
+    const topUp = flowTopUp(feed.ownerId, projectId);
+    act(() => hook.result.current.recharge());
+    const stored = topUp.read()!;
+    assert.ok(stored);
+    if (change === "price") topUp.remember({ ...stored, total: stored.total + 1 });
+    if (change === "document") hook.document.revision++;
+    if (change === "revision") hook.document.nodes[0].draft.prompt = "new";
+    if (change === "dismiss") act(() => hook.result.current.dismiss());
+    if (change === "expired") {
+      const key = window.sessionStorage.key(0)!;
+      window.sessionStorage.setItem(key, JSON.stringify({ ...stored, expires: Date.now() - 1 }));
+    }
+    act(() => useRechargeStore.getState().close());
+    hook.setBalance(100_000_000);
+    assert.equal(topUp.read(), undefined);
+    assert.equal(feed.sent.length, 0);
+    assert.equal(!!hook.result.current.request, change !== "dismiss");
+    if (change === "revision" || change === "price")
+      assert.equal(hook.result.current.problem, "changed");
+  });
+}
+
+test("a 402 refreshes the balance, closing recharge refreshes again and the intent starts once", async () => {
+  const feed = rechargeFeed();
+  feed.list.proposal = request();
+  const approve = feed.approve;
+  let rejected = false;
+  feed.approve = async (input) => {
+    if (rejected) return approve(input);
+    rejected = true;
+    throw new ApiError("Not enough", undefined, undefined, 402);
+  };
+  const hook = setup({}, feed);
+  const key = ["user", "me", feed.ownerId];
+  hook.queryClient.setQueryData(key, {});
+  await act(async () => {
+    await hook.result.current.approve();
+  });
+  assert.equal(hook.result.current.problem, "balance");
+  assert.equal(hook.result.current.held, false);
+  assert.equal(hook.queryClient.getQueryState(key)?.isInvalidated, true);
+  hook.queryClient.setQueryData(key, {});
+  hook.setBalance(0);
+  act(() => hook.result.current.recharge());
+  act(() => useRechargeStore.getState().close());
+  assert.equal(hook.queryClient.getQueryState(key)?.isInvalidated, true);
+  assert.equal(feed.sent.length, 0);
+  hook.setBalance(100_000_000);
+  await waitFor(() => assert.equal(feed.sent.length, 1));
+  hook.rerender();
+  assert.equal(feed.sent.length, 1);
 });

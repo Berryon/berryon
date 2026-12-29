@@ -4,6 +4,7 @@ import { useCostLabel } from "@/lib/billing-display";
 import { type FlowAgentItemState, flowAgentItem } from "@/lib/flow-agent-steps";
 import type { FlowAgentMediaController } from "@/pages/node-flow/use-flow-agent-media";
 import {
+  FlowAgentBalanceCard,
   FlowAgentCard,
   FlowAgentCardButton,
   FlowAgentNote,
@@ -28,6 +29,21 @@ export function FlowAgentMediaCard({
   const { phase, items, results, totalMicroUsd } = batch;
   const cost = totalMicroUsd === null ? "" : costLabel(totalMicroUsd);
   const pending = phase === "pending" || phase === "changed";
+  if (
+    pending &&
+    totalMicroUsd !== null &&
+    media.availableMicroUsd !== undefined &&
+    totalMicroUsd > media.availableMicroUsd
+  )
+    return (
+      <FlowAgentBalanceCard
+        remaining={totalMicroUsd}
+        available={media.availableMicroUsd}
+        onRecharge={media.recharge}
+        onCancel={media.dismiss}
+        disabled={disabled}
+      />
+    );
   const itemState = (index: number): FlowAgentItemState => {
     if (phase === "running") return "active";
     const result = results?.[index]?.result;
@@ -35,7 +51,8 @@ export function FlowAgentMediaCard({
     return result === "succeeded" ? "done" : "failed";
   };
   let title = t("flowAgent.media.title");
-  if (phase === "running") title = t("flowAgent.media.running");
+  if (phase === "running")
+    title = cost ? t("flowAgent.media.pricedProgress", { cost }) : t("flowAgent.media.running");
   else if (phase === "checking") title = t("flowAgent.media.checking");
   else if (phase === "failed") title = t("flowAgent.media.failed");
   const errors = [...new Set(results?.flatMap(({ error }) => error ?? []))];

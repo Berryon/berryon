@@ -63,6 +63,8 @@ type Checkpoint = (point: FlowCheckpoint, id: string) => void | Promise<void>;
 const version = sql`${flowRuns.version}+1`;
 const due = sql`now()`;
 const active = and(isNull(flowRuns.finishedAt), isNotNull(flowRuns.dueAt));
+const balancePause = "INSUFFICIENT_BALANCE";
+const balanceTimeoutMs = 24 * 60 * 60 * 1000;
 const satisfied: FlowStepPhase[] = ["succeeded", "partial", "skipped"];
 function reject(code: string, status: 400 | 402 | 404 | 409 | 422 = 409): never {
   throw new GenerationTaskSubmissionError("Flow run could not continue", status, code);
@@ -321,6 +323,7 @@ export async function listFlowRuns(userId: string, projectId: string): Promise<F
               attached: steps.attached,
               receipt: steps.receipt,
               errorCode: steps.errorCode,
+              cap: steps.approvedMicroUsd,
               charged: generationTasks.chargedMicroUsd,
               reserved: sql<number>`coalesce(${generationTasks.reservedMicroUsd},0)`,
               hidden: generationTasks.deletedAt,
@@ -350,9 +353,16 @@ export async function listFlowRuns(userId: string, projectId: string): Promise<F
         runs: runs.map(({ agent, continued, ...run }) => ({
           agent: agent && { titles: agent.titles, followUp: agent.proposal.followUp, continued },
           ...run,
+          remainingMicroUsd: items.reduce(
+            (sum, step) =>
+              step.runId === run.id && (step.phase === "waiting" || step.phase === "prepared")
+                ? sum + step.cap
+                : sum,
+            0,
+          ),
           steps: items
             .filter((s) => s.runId === run.id)
-            .map(({ hidden, receipt, ...step }) => ({
+            .map(({ hidden, receipt, cap, ...step }) => ({
               ...step,
               receipt: hidden ? null : resolveMediaKeys(receipt),
             })),
@@ -538,7 +548,7 @@ async function reconcile(tx: Tx, run: Run, step: Step) {
   if (!task || !step.submission) throw new Error("Missing admitted flow task");
   if (task.status !== "succeeded" && task.status !== "failed" && task.status !== "cancelled")
     return false;
-  const sub = step.submission;
+  const { balancePausedAt, ...sub } = step.submission;
   const results =
     task.deletedAt || task.reservationStatus === "refunded"
       ? []
@@ -590,6 +600,11 @@ async function prepare(c: Claim, checkpoint?: Checkpoint) {
     }
     const waiting = all.filter((s) => s.phase === "waiting" || s.phase === "prepared");
     if (doc && waiting.some((s) => !compatible(run, doc, s))) run.reason = "FLOW_CHANGED";
+    if (run.reason === balancePause) {
+      const since = waiting.find((s) => s.phase === "prepared")?.submission?.balancePausedAt;
+      if (run.status === "stopping" || (since && Date.now() - since < balanceTimeoutMs))
+        run.reason = null;
+    }
     for (const step of waiting) {
       if (
         run.status === "stopping" ||
@@ -682,7 +697,7 @@ async function admit(c: Claim, step: Step, checkpoint?: Checkpoint) {
             429,
             "ACTIVE_GENERATION_LIMIT_REACHED",
           );
-        await tx.update(flowRuns).set({ version }).where(eq(flowRuns.id, c.id));
+        await tx.update(flowRuns).set({ version, reason: null }).where(eq(flowRuns.id, c.id));
         const [bound] = await tx
           .update(steps)
           .set({ phase: "admitted" })
@@ -716,6 +731,18 @@ async function afterAdmission(c: Claim, step: Step, error?: unknown) {
     const problem = error instanceof GenerationTaskSubmissionError ? error : null;
     if (problem?.code === "CLOUD_SIGN_IN_REQUIRED" || problem?.code === "CLOUD_UNREACHABLE")
       return release(tx, c, 10);
+    if (problem?.code === balancePause && step.submission) {
+      if (!step.submission.balancePausedAt) {
+        await tx
+          .update(steps)
+          .set({
+            submission: { ...step.submission, balancePausedAt: Date.now() },
+          })
+          .where(eq(steps.id, step.id));
+        await tx.update(flowRuns).set({ reason: balancePause }).where(eq(flowRuns.id, c.id));
+      }
+      return release(tx, c, 15);
+    }
     if (problem?.status === 429) return release(tx, c, 10);
     if ((!problem || problem.status >= 500) && step.failures < 3) {
       await tx
@@ -730,6 +757,8 @@ async function afterAdmission(c: Claim, step: Step, error?: unknown) {
       "Flow admission rejected",
     );
     if (problem?.status === 400) {
+      if (run.reason === balancePause)
+        await tx.update(flowRuns).set({ reason: null }).where(eq(flowRuns.id, c.id));
       await tx
         .update(steps)
         .set({ phase: "failed", errorCode: code, submission: null })

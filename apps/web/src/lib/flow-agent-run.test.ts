@@ -13,7 +13,7 @@ const options = {
   title: "Generate",
   billingEnabled: true,
   availableMicroUsd: 1_000_000_000,
-  autoBudgetMicroUsd: null,
+  mode: "manual" as const,
 };
 const action = (nodeIds: string[], extra = {}) => ({
   toolCallId: "call",
@@ -74,21 +74,36 @@ test("a node the user changed after it was read is not requested", () => {
   assert.match("error" in prepared ? prepared.error : "", /user changed Hero/);
 });
 
-test("only a budget that covers the whole price starts without approval", () => {
+test("automatic mode requires a known price and sufficient balance", () => {
   const { document, ids } = agentFilm(2);
   const total = planNodeFlowGroupExecution(document, {
     id: "all",
     title: "",
     nodeIds: Object.values(ids),
   })!.totalMicroUsd!;
+  const unknownBalance = prepareFlowAgentRun(document, action(Object.values(ids)), {
+    ...options,
+    mode: "automatic",
+    availableMicroUsd: undefined,
+  });
+  assert.equal("receipt" in unknownBalance && unknownBalance.receipt.state, "awaiting_approval");
+  const invalid = createNodeFlowDocument();
+  const node = createNodeFlowNode("image", { x: 0, y: 0 }, { id: "x", prompt: "test" });
+  node.draft.image = { model: "invalid" } as never;
+  invalid.nodes.push(node);
+  const unknown = prepareFlowAgentRun(invalid, action(["x"]), { ...options, mode: "automatic" });
+  assert.ok("receipt" in unknown);
+  assert.equal(unknown.receipt.totalMicroUsd, null);
+  assert.equal(unknown.receipt.state, "awaiting_approval");
   fc.assert(
-    fc.property(fc.integer({ min: 0, max: total * 2 }), (autoBudgetMicroUsd) => {
+    fc.property(fc.integer({ min: 0, max: total * 2 }), (availableMicroUsd) => {
       const prepared = prepareFlowAgentRun(document, action(Object.values(ids)), {
         ...options,
-        autoBudgetMicroUsd,
+        mode: "automatic",
+        availableMicroUsd,
       });
       assert.ok("receipt" in prepared);
-      assert.equal(prepared.receipt.state === "started", autoBudgetMicroUsd >= total);
+      assert.equal(prepared.receipt.state === "started", availableMicroUsd >= total);
     }),
   );
 });

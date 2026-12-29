@@ -132,7 +132,7 @@ test("rejects a wrong type, missing media, and a swapped result even when the ti
   }
 });
 
-test("an interrupted image probe cannot produce a late budget approval", async () => {
+test("an interrupted image probe cannot produce a late approval", async () => {
   const controller = new AbortController();
   const pending = prepareFlowMedia(
     document,

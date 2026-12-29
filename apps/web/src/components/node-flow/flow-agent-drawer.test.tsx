@@ -37,7 +37,7 @@ const originalFetch = globalThis.fetch;
 const run = {
   request: null,
   report: null,
-  autoBudgetMicroUsd: null,
+  mode: "manual",
   billingEnabled: true,
   takeReport: () => {},
   awaitingNodeIds: () => new Set(),
@@ -409,4 +409,32 @@ test("a canvas with content offers changes to it, with a real reference and no i
   );
   assert.match(input.textContent ?? "", /^Turn .*Shot 1.* into a night scene$/);
   assert.doesNotMatch(useAgentStore.getState().composerDraft, /node:/);
+});
+
+test("the composer has two generation modes and hides them without billing", async () => {
+  let mode: FlowAgentRunController["mode"] = "manual";
+  let billingEnabled = true;
+  const ui = setup(() => ({
+    ...run,
+    mode,
+    billingEnabled,
+    setMode: (value) => {
+      if (typeof value === "string") mode = value;
+    },
+  }));
+  fireEvent.click(ui.getByRole("button", { name: "Generation mode, Manual" }));
+  const manual = await ui.findByRole("button", { name: /Manual Ask me before each generation/ });
+  assert.equal(manual.getAttribute("aria-pressed"), "true");
+  const automatic = ui.getByRole("button", {
+    name: /Automatic Generate without asking, charged to your balance/,
+  });
+  assert.equal(automatic.getAttribute("aria-pressed"), "false");
+  assert.equal(automatic.parentElement?.querySelectorAll("button").length, 2);
+  assert.doesNotMatch(automatic.parentElement?.textContent ?? "", /\$/);
+  fireEvent.click(automatic);
+  ui.refresh();
+  assert.ok(ui.getByRole("button", { name: "Generation mode, Automatic" }));
+  billingEnabled = false;
+  ui.refresh();
+  assert.equal(ui.queryByRole("button", { name: /Generation mode/ }), null);
 });

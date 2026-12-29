@@ -16,15 +16,24 @@ const { useFlowAgentMedia } = await import("./use-flow-agent-media");
 const { I18nextProvider } = await import("react-i18next");
 const i18n = (await import("i18next")).createInstance();
 await i18n.init({ lng: "en", resources: {} });
+const { flowTopUp } = await import("@/lib/flow-agent-top-up");
+const { useRechargeStore } = await import("@/stores/use-recharge-store");
 const original = globalThis.fetch;
 afterEach(() => {
   cleanup();
+  useRechargeStore.getState().close();
+  window.sessionStorage.clear();
   globalThis.fetch = original;
 });
 after(() => dom.restore());
-function setup(budget: number | null = null, fail = false) {
+function setup(
+  automatic = false,
+  fail = false,
+  availableMicroUsd = 500000,
+  projectId: string = crypto.randomUUID(),
+) {
   const doc = createNodeFlowDocument();
-  const projectId = crypto.randomUUID();
+  const topUp = flowTopUp("owner", projectId);
   const reports: FlowAgentRunReport[] = [];
   const paid: number[] = [];
   let price = 120000;
@@ -99,11 +108,10 @@ function setup(budget: number | null = null, fail = false) {
       useFlowAgentMedia({
         flow: flow as never,
         billingEnabled: true,
-        reserve: (total) => {
-          if (budget === null || budget < total) return false;
-          budget -= total;
-          return true;
-        },
+        mode: automatic ? "automatic" : "manual",
+        availableMicroUsd,
+        topUp,
+        canResume: !useRechargeStore.getState().isOpen,
         onReport: (r) => reports.push(r),
       }),
     { wrapper: ({ children }) => <I18nextProvider i18n={i18n}>{children}</I18nextProvider> },
@@ -114,14 +122,13 @@ function setup(budget: number | null = null, fail = false) {
     action,
     reports,
     doc,
-    remaining: () => budget,
     changePrice: () => {
       price += 1;
     },
   };
 }
 test("refreshes the full price and charges once per item under double approval", async () => {
-  const { result, action, paid, reports, changePrice } = setup(239999);
+  const { result, action, paid, reports, changePrice } = setup();
   await act(async () => {
     await result.current.submit(action);
   });
@@ -139,16 +146,15 @@ test("refreshes the full price and charges once per item under double approval",
   assert.equal(result.current.batch, null);
   assert.equal(reports.length, 0);
 });
-test("automatic budget covers the total once, reports only requested continuation or failure", async () => {
+test("automatic mode pays for the edits once, reports only requested continuation or failure", async () => {
   for (const fail of [true, false]) {
-    const { result, action, paid, reports, remaining, unmount } = setup(250000, fail);
+    const { result, action, paid, reports, unmount } = setup(true, fail);
     if (!fail) action.followUp = "Compare both clips";
     await act(async () => {
       await result.current.submit(action);
     });
     await waitFor(() => assert.equal(reports.length, 1));
     assert.deepEqual(paid, [120000, 120000]);
-    assert.equal(remaining(), 10000);
     assert.equal(reports[0]?.followUp, action.followUp);
     assert.deepEqual(
       reports[0]?.nodes.map((r) => r.result),
@@ -172,11 +178,26 @@ test("swapping media before approval blocks submission", async () => {
   assert.deepEqual(paid, []);
 });
 
-test("a stopped turn cannot consume a session budget while a video is being priced", async () => {
-  const { result, action, paid, remaining } = setup(500000);
+test("a stopped turn cannot start an edit while a video is being priced", async () => {
+  const { result, action, paid } = setup(true);
   const response = await result.current.submit(action, () => false);
   assert.ok("error" in response);
-  assert.equal(remaining(), 500000);
   assert.deepEqual(paid, []);
   assert.equal(result.current.batch, null);
+});
+
+test("an unaffordable automatic edit waits for top-up and rechecks prices on return", async () => {
+  const first = setup(true, false, 0);
+  await act(async () => {
+    const response = await first.result.current.submit(first.action);
+    assert.equal("receipt" in response && response.receipt.state, "awaiting_approval");
+  });
+  act(() => first.result.current.recharge());
+  assert.deepEqual(first.paid, []);
+  first.unmount();
+  useRechargeStore.getState().close();
+  const next = setup(false, false, 500000, first.action.projectId);
+  await waitFor(() => assert.deepEqual(next.paid, [120000, 120000]));
+  next.rerender();
+  assert.equal(next.paid.length, 2);
 });

@@ -59,8 +59,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function fixture(count: 1 | 2 = 1, agent = false) {
-  const { id: owner } = await createTestUser({ balanceMicroUsd: 50_000_000 });
+async function fixture(count: 1 | 2 = 1, agent = false, existingOwner?: string) {
+  const owner = existingOwner ?? (await createTestUser({ balanceMicroUsd: 50_000_000 })).id;
   const { id: projectId } = await createTestProject(owner);
   const doc = createNodeFlowDocument();
   for (const id of ["a", "b", "v"])
@@ -322,26 +322,86 @@ it.each(["edit", "delete", "move"])("preserves %s while a paid step settles", as
     expect(stored.runs).toHaveLength(3);
   }
 });
-it.each(["QUOTE_CHANGED", "INSUFFICIENT_BALANCE"])(
-  "stops at %s without a second reservation",
-  async (reason) => {
-    const f = await fixture();
+it("stops at QUOTE_CHANGED without a second reservation", async () => {
+  const f = await fixture();
+  await advanceFlowRun();
+  await settle(f.projectId);
+  const quote = pricing.getTaskQuote;
+  vi.spyOn(pricing, "getTaskQuote").mockImplementation(async (...args) => {
+    const q = await quote(...args);
+    return q ? { ...q, microUsd: q.microUsd + 1 } : null;
+  });
+  await drain(f.projectId);
+  expect(await f.read()).toMatchObject({ status: "review", reason: "QUOTE_CHANGED" });
+  expect(await db.select().from(balanceLedger)).toHaveLength(1);
+});
+
+async function pauseAfterFirstStep() {
+  const f = await fixture(1, true);
+  f.id = await approveFlowRun(f.owner, f.input);
+  await advanceFlowRun();
+  await settle(f.projectId);
+  await db.update(user).set({ balanceMicroUsd: 0 }).where(eq(user.id, f.owner));
+  await expire();
+  await advanceFlowRun();
+  expect(await f.read()).toMatchObject({
+    status: "active",
+    reason: "INSUFFICIENT_BALANCE",
+    remainingMicroUsd: f.input.total - f.input.caps[0].amount,
+  });
+  expect(await advanceFlowRun()).toBe(false);
+  return f;
+}
+
+it("retries a paused step without consuming retries or making duplicate charges", async () => {
+  const f = await pauseAfterFirstStep();
+  for (let i = 0; i < 5; i++) {
+    await expire();
     await advanceFlowRun();
-    await settle(f.projectId);
-    if (reason === "INSUFFICIENT_BALANCE")
-      await db.update(user).set({ balanceMicroUsd: 0 }).where(eq(user.id, f.owner));
-    else {
-      const quote = pricing.getTaskQuote;
-      vi.spyOn(pricing, "getTaskQuote").mockImplementation(async (...args) => {
-        const q = await quote(...args);
-        return q ? { ...q, microUsd: q.microUsd + 1 } : null;
-      });
-    }
-    await drain(f.projectId);
-    expect(await f.read()).toMatchObject({ status: "review", reason });
-    expect(await db.select().from(balanceLedger)).toHaveLength(1);
-  },
-);
+  }
+  const [waiting] = await db.select().from(flowRunSteps).where(eq(flowRunSteps.phase, "prepared"));
+  expect(waiting.failures).toBe(0);
+  expect(await db.select().from(balanceLedger)).toHaveLength(1);
+  await db.update(user).set({ balanceMicroUsd: f.input.total }).where(eq(user.id, f.owner));
+  await expire();
+  await Promise.all([advanceFlowRun(), advanceFlowRun()]);
+  expect(await f.read()).toMatchObject({ status: "active", reason: null });
+  await drain(f.projectId);
+  expect((await f.read()).status).toBe("completed");
+  const ledger = await db.select().from(balanceLedger);
+  expect(ledger).toHaveLength(3);
+  expect(ledger.reduce((sum, row) => sum - row.amountMicroUsd, 0)).toBe(f.input.total);
+});
+
+it("a paused run releases the lane and capacity for the same user's other work", async () => {
+  const f = await pauseAfterFirstStep();
+  await db.update(user).set({ balanceMicroUsd: f.input.total }).where(eq(user.id, f.owner));
+  const other = await fixture(1, false, f.owner);
+  await advanceFlowRun();
+  expect((await other.read()).steps[0].phase).toBe("admitted");
+  expect(await f.read()).toMatchObject({ status: "active", reason: "INSUFFICIENT_BALANCE" });
+});
+
+it.each(["stop", "timeout", "change"])("ends a paused run on %s", async (end) => {
+  const f = await pauseAfterFirstStep();
+  if (end === "stop") await stopFlowRun(f.owner, f.projectId, f.id);
+  if (end === "timeout") {
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now + 86400001);
+  }
+  if (end === "change") {
+    f.doc.nodes[1].draft.prompt = "a new shot";
+    await db.update(projects).set({ canvasData: f.doc }).where(eq(projects.id, f.projectId));
+  }
+  await db.update(user).set({ balanceMicroUsd: f.input.total }).where(eq(user.id, f.owner));
+  await expire();
+  await advanceFlowRun();
+  expect(await f.read()).toMatchObject({
+    status: end === "stop" ? "stopped" : "review",
+    reason: end === "stop" ? null : end === "change" ? "FLOW_CHANGED" : "INSUFFICIENT_BALANCE",
+  });
+  expect(await db.select().from(balanceLedger)).toHaveLength(1);
+});
 it("keeps self-host reservations at zero", async () => {
   vi.stubEnv("SELF_HOST_MODE", "true");
   const f = await fixture();
