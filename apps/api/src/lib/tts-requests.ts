@@ -398,8 +398,12 @@ export async function admitTtsRequest(
     // The lease is refreshed on every takeover, so an attempt that already entered the provider
     // cannot be taken over again immediately (R1).
     const leaseAgeMs = now.getTime() - existing.lastAttemptAt.getTime();
+    const resumeFlowTask = input.flowRequestId && existing.providerAudioUrl?.startsWith("audio:");
     if (leaseAgeMs < TTS_PENDING_STALE_MS) {
-      if (!input.clip || existing.errorCode !== "AUDIO_WAITING" || !existing.providerAudioUrl)
+      if (
+        (!resumeFlowTask && (!input.clip || existing.errorCode !== "AUDIO_WAITING")) ||
+        !existing.providerAudioUrl
+      )
         return { kind: "in-progress" };
       if (input.approvedMicroUsd === undefined || input.chargeMicroUsd > input.approvedMicroUsd)
         return { kind: "quote-changed" };
@@ -431,7 +435,7 @@ export async function admitTtsRequest(
       return { kind: "submit-unknown" };
     if (
       retryOf.attemptCount >= TTS_MAX_ATTEMPTS &&
-      !(input.clip && recoveredProviderAudioUrl?.startsWith("audio:"))
+      !((input.clip || input.flowRequestId) && recoveredProviderAudioUrl?.startsWith("audio:"))
     )
       return { kind: "attempts-exhausted" };
   }

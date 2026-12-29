@@ -14,7 +14,14 @@ import {
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { getDb } from "../db";
 import type { IR2Service } from "../services/types";
-import { decodeClipReceipt, encodeClipReceipt, pollClip, submitClip } from "./audio-clip-provider";
+import {
+  decodeClipReceipt,
+  encodeClipReceipt,
+  pollClip,
+  pollFalAudio,
+  submitClip,
+  submitFalVoice,
+} from "./audio-clip-provider";
 import { getByokOverridesForUser } from "./byok-store";
 import { isDesktopCloud, keyRequiredCode } from "./desktop-cloud-session";
 import {
@@ -140,20 +147,16 @@ type UntypedTtsFalResult = {
 
 type SubscribeUntyped = (
   endpointId: string,
-  options: { input: Record<string, unknown>; logs: boolean; abortSignal?: AbortSignal },
+  options: { input: Record<string, unknown>; logs: boolean },
 ) => Promise<UntypedTtsFalResult>;
 
-async function subscribeTtsAudio(
-  input: TtsGenerateInput,
-  abortSignal?: AbortSignal,
-): Promise<string | null> {
+async function subscribeTtsAudio(input: TtsGenerateInput): Promise<string | null> {
   const fal = getFalClient();
   if (input.model !== "kokoro") {
     const subscribeUntyped = fal.subscribe as unknown as SubscribeUntyped;
     const result = await subscribeUntyped(resolveTtsFalEndpoint(input), {
       input: buildTtsFalInput(input),
       logs: false,
-      ...(abortSignal && { abortSignal }),
     });
     return result.data?.audio?.url ?? null;
   }
@@ -167,14 +170,12 @@ async function subscribeTtsAudio(
     const result = await fal.subscribe(TTS_FAL_BRITISH_ENDPOINT, {
       input: britishInput,
       logs: false,
-      ...(abortSignal && { abortSignal }),
     });
     return result.data.audio?.url ?? null;
   }
   const result = await fal.subscribe(TTS_FAL_ENDPOINT, {
     input: { prompt, voice, speed },
     logs: false,
-    ...(abortSignal && { abortSignal }),
   });
   return result.data.audio?.url ?? null;
 }
@@ -427,8 +428,8 @@ export async function generateAudio(
 
   let measuredDuration: number | null = null;
   let audioUrl: string | null = admission.providerAudioUrl;
-  if ("durationSeconds" in input) {
-    if (!audioUrl) {
+  if ("durationSeconds" in input || (flow && (!audioUrl || audioUrl.startsWith("audio:")))) {
+    if (clip && !audioUrl) {
       try {
         const prompt = { prompt: input.text };
         assertGenerationPromptAllowed(prompt);
@@ -438,33 +439,51 @@ export async function generateAudio(
         return failure(403, "Not allowed", ERROR_CODES.GENERATION_CONTENT_BLOCKED);
       }
     }
-    try {
-      const stored = audioUrl ? decodeClipReceipt(audioUrl) : null;
-      const result =
-        stored && "url" in stored
-          ? stored
-          : await runWithUserMediaByok(userByok, async () =>
-              stored ? pollClip(input, stored.taskId) : submitClip(input),
-            );
-      if (result === "failed") {
-        await recordFailure("AUDIO_TASK_FAILED", { clearProviderAudioUrl: true });
-        return failure(502, "Audio generation failed", "AUDIO_TASK_FAILED");
-      }
-      const receipt = result === "waiting" ? stored : result;
-      if (!receipt) throw new Error("Missing audio task");
-      const waiting = "taskId" in receipt;
-      const persisted = await recordTtsProviderResult({
+    const persist = (providerAudioUrl: string, waiting = false) =>
+      recordTtsProviderResult({
         userId,
         requestId,
         attemptCount,
-        providerAudioUrl: encodeClipReceipt(receipt),
+        providerAudioUrl,
         waiting,
       });
+    try {
+      const stored = audioUrl ? decodeClipReceipt(audioUrl) : null;
+      const result = await runWithUserMediaByok(userByok, async () => {
+        if (stored && "url" in stored) return stored;
+        if ("durationSeconds" in input)
+          return stored ? pollClip(input, stored.taskId) : submitClip(input);
+        const endpoint = resolveTtsFalEndpoint(input);
+        const task = stored ?? (await submitFalVoice(endpoint, buildTtsFalInput(input)));
+        if (!stored) {
+          audioUrl = encodeClipReceipt(task);
+          if (!(await persist(audioUrl))) return "superseded" as const;
+        }
+        return pollFalAudio(endpoint, task.taskId, null);
+      });
+      if (result === "superseded") return failure(409, "Audio request superseded", "CONFLICT");
+      if (result === "failed") {
+        const code = clip ? "AUDIO_TASK_FAILED" : "TTS_GENERATION_FAILED";
+        await recordFailure(code, { clearProviderAudioUrl: true });
+        return failure(502, "Audio generation failed", code);
+      }
+      const receipt = result === "waiting" && audioUrl ? decodeClipReceipt(audioUrl) : result;
+      if (receipt === "waiting") throw new Error("Missing audio task");
+      const waiting = "taskId" in receipt;
+      const persisted = await persist(
+        waiting || clip ? encodeClipReceipt(receipt) : receipt.url,
+        waiting,
+      );
       if (!persisted) return failure(409, "Audio request superseded", "CONFLICT");
       if (waiting) return { kind: "pending" };
       audioUrl = receipt.url;
       measuredDuration = receipt.durationSeconds;
     } catch {
+      if (flow && audioUrl && "taskId" in decodeClipReceipt(audioUrl)) {
+        if (!(await persist(audioUrl, true)))
+          return failure(409, "Audio request superseded", "CONFLICT");
+        return { kind: "pending" };
+      }
       await recordFailure(audioUrl ? "AUDIO_POLL_FAILED" : "AUDIO_SUBMIT_UNKNOWN");
       return failure(
         502,
@@ -476,9 +495,7 @@ export async function generateAudio(
     console.info("[TTS] Reusing persisted provider result:", { requestId });
   } else {
     try {
-      audioUrl = await runWithUserMediaByok(userByok, () =>
-        subscribeTtsAudio(input, flow ? AbortSignal.timeout(60000) : undefined),
-      );
+      audioUrl = await runWithUserMediaByok(userByok, () => subscribeTtsAudio(input));
     } catch (error) {
       console.error("[TTS] fal generation failed:", { requestId, error: errorMessage(error) });
     }

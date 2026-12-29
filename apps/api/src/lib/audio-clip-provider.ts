@@ -88,6 +88,22 @@ export async function pollClip(
     const track = data.result.music[0];
     return { url: track.audio_url, durationSeconds: track.duration ?? null };
   }
+  return pollFalAudio(endpoint, requestId, input.durationSeconds);
+}
+
+export async function submitFalVoice(endpointId: string, input: Record<string, unknown>) {
+  const response = await getFalClient().queue.submit(endpointId, {
+    input,
+    abortSignal: AbortSignal.timeout(15000),
+  });
+  return { taskId: taskId.parse(response.request_id) };
+}
+
+export async function pollFalAudio(
+  endpointId: string,
+  requestId: string,
+  durationSeconds: number | null,
+): Promise<z.infer<typeof clipResult> | "waiting" | "failed"> {
   const queue = getFalClient().queue;
   const options = { requestId, abortSignal: AbortSignal.timeout(15000) };
   const status = z
@@ -96,10 +112,13 @@ export async function pollClip(
       request_id: taskId,
       error: z.string().nullish(),
     })
-    .parse(await queue.status(endpoint, options));
-  if (status.request_id !== requestId) throw new Error("Unexpected sound effect task");
+    .parse(await queue.status(endpointId, options));
+  if (status.request_id !== requestId) throw new Error("Unexpected audio task");
   if (status.status !== "COMPLETED") return "waiting";
   if (status.error) return "failed";
-  const result = await queue.result(endpoint, options);
-  return { url: audioUrl.parse(result.data.audio.url), durationSeconds: input.durationSeconds };
+  const result = await queue.result(endpointId, options);
+  return {
+    url: z.object({ audio: z.object({ url: audioUrl }) }).parse(result.data).audio.url,
+    durationSeconds,
+  };
 }
