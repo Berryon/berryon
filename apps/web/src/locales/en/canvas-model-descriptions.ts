@@ -32,8 +32,7 @@ export const modelDescriptions = {
     seedance_v1_5_pro: "Clean short clips with native audio",
     seedance_2_6:
       "4–30s at 720p/1080p/4K with native audio, start/end frames, and up to 30 references",
-    pixverse_v7:
-      "Create 3–45 second videos up to 2K with optional audio, a first frame or up to 30 reference images.",
+    pixverse_v7: "3–45s at 480p to 2K with optional audio, a first frame, or up to 30 references",
     seedance_2_6_flash:
       "Lower-cost 2.6: 4–30s at 480p/720p/1080p, start/end frames, and up to 10 references",
     seedance_2_5: "Text-to-video with sound, up to 30 seconds",
