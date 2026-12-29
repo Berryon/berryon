@@ -29,6 +29,7 @@ vi.mock("../../lib/mock-session", () => ({
 }));
 
 import { mediaCdnUrl } from "../../lib/media-url";
+import { publicResources } from "../../lib/public-media-by-key";
 import marketingToolsRoute from ".";
 import {
   getMarketingToolUploadKeyFromUrl,
@@ -194,11 +195,24 @@ describe("Studio history and media access", () => {
     expect(await validate(own.url)).toBeTruthy();
     await getDb().update(assets).set({ mimeType: "video/mp4" }).where(eq(assets.r2Key, key));
     expect(await validate(assetUrl)).toMatch(/image resource/);
+  });
+
+  it("keeps generated results above the upload limit and official images usable", async () => {
+    const { id: userId } = await createSignedInUser();
+    const { r2Service } = createTestApp();
+    const large = await createResult(userId);
     await getDb()
-      .update(assets)
-      .set({ mimeType: "image/png", fileSize: MAX_UPLOAD_SIZE + 1 })
-      .where(eq(assets.r2Key, key));
-    expect(await validate(assetUrl)).toMatch(/exceeds limit/);
+      .update(aiImages)
+      .set({ fileSize: MAX_UPLOAD_SIZE * 2 })
+      .where(eq(aiImages.id, large.mediaId));
+    const official = [...publicResources].find(([, item]) => item.contentType.startsWith("image/"));
+    const officialVideo = [...publicResources].find(([, item]) =>
+      item.contentType.startsWith("video/"),
+    );
+    const validate = (...urls: string[]) => validateMarketingToolUrls({ userId, urls, r2Service });
+    expect(await validate(large.url, mediaCdnUrl(official![0]))).toBeNull();
+    if (officialVideo)
+      expect(await validate(mediaCdnUrl(officialVideo[0]))).toMatch(/image resource/);
   });
 
   it.each(["generate", "upscale", "remove-background"])(

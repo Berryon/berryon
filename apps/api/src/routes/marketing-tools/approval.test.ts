@@ -39,6 +39,17 @@ beforeEach(() => {
   submit.mockReset().mockResolvedValue({ id: "task", status: "queued" });
 });
 
+it.each(cases.slice(0, 3))("$path hides unexpected errors from the browser", async (entry) => {
+  submit.mockRejectedValueOnce(new Error("connect ECONNREFUSED db.internal:5432"));
+  const response = await app.request(entry.path, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(entry.body),
+  });
+  expect(response.status).toBe(500);
+  expect(await response.text()).not.toMatch(/ECONNREFUSED|db\.internal/);
+});
+
 describe.each(cases)("$path", ({ path, body }) => {
   const post = (approvedMicroUsd: number) =>
     app.request(path, {

@@ -20,7 +20,7 @@ import {
   validateGptImage2Dimensions,
 } from "@repo/shared";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { db } from "../../db";
 import { aiImages, generationTasks } from "../../db/schema";
@@ -31,6 +31,7 @@ import {
   getGenerationTaskStatuses,
   submitGenerationTask,
 } from "../../lib/generation-task-service";
+import { appLogger } from "../../lib/logger";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import { isSelfHostMode } from "../../lib/self-host-mode";
@@ -386,6 +387,14 @@ function getCanvasUrl(taskId: string, mediaId?: string) {
   return `/canvas/new?${params}`;
 }
 
+function submissionFailure(c: Context, error: unknown, fallback: string) {
+  if (error instanceof GenerationTaskSubmissionError && error.status !== 500) {
+    return err(c, error.status, error.message, error.code, undefined, error.details);
+  }
+  appLogger.error({ err: error, route: c.req.path }, "failed to submit marketing tool task");
+  return errors.internal(c, fallback);
+}
+
 const marketingToolsRoute = new Hono()
   .route("/video", marketingVideoRoute)
   .route("/upload", marketingToolUploadRoute)
@@ -450,13 +459,7 @@ const marketingToolsRoute = new Hono()
 
       return ok(c, { task }, 201);
     } catch (error) {
-      if (error instanceof GenerationTaskSubmissionError) {
-        return err(c, error.status, error.message, error.code, undefined, error.details);
-      }
-
-      const message =
-        error instanceof Error ? error.message : "Failed to submit marketing tool task";
-      return errors.internal(c, message);
+      return submissionFailure(c, error, "Failed to submit marketing tool task");
     }
   })
   .post("/upscale", zValidator("json", upscaleMarketingToolSchema), async (c) => {
@@ -508,13 +511,7 @@ const marketingToolsRoute = new Hono()
 
       return ok(c, { task }, 201);
     } catch (error) {
-      if (error instanceof GenerationTaskSubmissionError) {
-        return err(c, error.status, error.message, error.code, undefined, error.details);
-      }
-
-      const message =
-        error instanceof Error ? error.message : "Failed to submit marketing tool upscale task";
-      return errors.internal(c, message);
+      return submissionFailure(c, error, "Failed to submit marketing tool upscale task");
     }
   })
   .post(
@@ -568,15 +565,11 @@ const marketingToolsRoute = new Hono()
 
         return ok(c, { task }, 201);
       } catch (error) {
-        if (error instanceof GenerationTaskSubmissionError) {
-          return err(c, error.status, error.message, error.code, undefined, error.details);
-        }
-
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Failed to submit marketing tool background removal task";
-        return errors.internal(c, message);
+        return submissionFailure(
+          c,
+          error,
+          "Failed to submit marketing tool background removal task",
+        );
       }
     },
   )
