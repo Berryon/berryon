@@ -1,13 +1,12 @@
 import {
   ArrowClockwiseIcon,
   CheckIcon,
-  MusicNotesIcon,
   PauseIcon,
   PlayIcon,
   PlusIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -254,6 +253,8 @@ function Tracks({
 }
 export function MusicPicker({
   label,
+  waveform,
+  pending,
   selected,
   open,
   locked,
@@ -266,6 +267,8 @@ export function MusicPicker({
   error,
 }: {
   label: string | null;
+  waveform?: ReactNode;
+  pending?: boolean;
   selected: boolean;
   open: boolean;
   locked: boolean;
@@ -301,19 +304,31 @@ export function MusicPicker({
           aria-pressed={selected}
           disabled={locked}
           className={cn(
-            "flex size-full items-center justify-start gap-2 rounded-lg border px-3 text-xs",
+            "relative flex size-full items-center justify-start gap-2 rounded-lg border px-2.5 text-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-inset",
             label
-              ? "border-border bg-accent"
+              ? "border-transparent bg-muted hover:bg-accent/70"
               : "border-dashed border-border bg-muted/30 text-muted-foreground hover:bg-muted",
             selected && "ring-1 ring-foreground",
           )}
         >
-          <span className="sticky left-3 flex min-w-0 max-w-64 items-center gap-2">
-            {label ? <MusicNotesIcon size={16} /> : <PlusIcon size={16} />}
+          {label && (
+            <span aria-hidden className="absolute inset-0 flex items-center rounded-lg">
+              {waveform}
+            </span>
+          )}
+          <span
+            className={cn(
+              "sticky left-2.5 flex min-w-0 max-w-64 items-center gap-2",
+              label && "rounded-md bg-background/85 px-2 py-1",
+            )}
+          >
+            {!label && <PlusIcon size={16} />}
             {uploading ? (
               <Shimmer>{t("timeline.uploading")}</Shimmer>
             ) : (
-              <span className="truncate">{label || t("timeline.addMusic")}</span>
+              <Shimmer active={pending ?? false} className="truncate">
+                {label || t("timeline.addMusic")}
+              </Shimmer>
             )}
             {error && (
               <span role="alert" data-timeline-music-upload-error className="text-destructive">

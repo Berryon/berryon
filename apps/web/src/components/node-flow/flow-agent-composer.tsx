@@ -79,6 +79,7 @@ export function FlowAgentComposer({
   run,
   document,
   selectedIds,
+  inFilm = false,
   working,
   disabled,
   uploads,
@@ -91,6 +92,7 @@ export function FlowAgentComposer({
   run: GenerationMode;
   document: NodeFlowDocument;
   selectedIds: readonly string[];
+  inFilm?: boolean;
   working: boolean;
   disabled: boolean;
   uploads: ReturnType<typeof useFlowAgentUploads>;
@@ -211,6 +213,7 @@ export function FlowAgentComposer({
   let placeholder = t("flowAgent.placeholder");
   if (working) placeholder = t("flowAgent.placeholderWorking");
   else if (selectionShown) placeholder = t("flowAgent.placeholderSelected");
+  else if (inFilm) placeholder = t("flowAgent.placeholderFilm");
 
   return (
     <div className="px-3 pb-3 pt-2">

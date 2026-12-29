@@ -84,6 +84,7 @@ export interface NodeFlowAgentDrawerProps {
   header?: ReactNode;
   side?: AgentPanelSide;
   onToggleSide?: () => void;
+  film?: { selectedShotId?: string };
 }
 
 function reportOf(message: ChatMessage): FlowAgentRunReport | undefined {
@@ -155,6 +156,7 @@ function OpenDrawer({
   header,
   side,
   onToggleSide,
+  film,
   chat,
   uploads,
   queue,
@@ -416,7 +418,8 @@ function OpenDrawer({
         <FlowAgentComposer
           run={run}
           document={flow}
-          selectedIds={editor.selectedIds}
+          selectedIds={film ? [] : editor.selectedIds}
+          inFilm={!!film}
           working={working}
           disabled={locked || loadingHistory}
           projectId={projectId}

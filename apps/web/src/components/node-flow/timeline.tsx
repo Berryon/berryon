@@ -1,7 +1,6 @@
 import {
   ArrowClockwiseIcon,
   ArrowCounterClockwiseIcon,
-  ArrowLeftIcon,
   ArrowsClockwiseIcon,
   FilmStripIcon,
   GearSixIcon,
@@ -12,15 +11,21 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import type { NodeFlowDocument } from "@repo/shared";
-import { type Ref, useEffect, useMemo, useState } from "react";
+import { type ReactNode, type Ref, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { useAudioPeaks } from "@/hooks/use-audio-peaks";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import type {
   NodeFlowFilmExportOptions,
   NodeFlowFilmExportProgress,
   NodeFlowFilmExportResult,
 } from "@/lib/node-flow-film-export";
+import {
+  countPendingFilmAudio,
+  getFilmMusicUrl,
+  isFilmMusicPending,
+} from "@/lib/node-flow-film-sound";
 import {
   buildNodeFlowTimeline,
   type NodeFlowTimelinePlan,
@@ -30,16 +35,17 @@ import {
 } from "@/lib/node-flow-timeline";
 import { isEditableKeyboardTarget } from "@/lib/overlay-keyboard";
 import { cn } from "@/lib/utils";
+import { useOptionalNodeFlowUI } from "./context";
 import { NodeFlowEditorHandoff } from "./editor-handoff";
 import type { NodeFlowFilmEditorProps } from "./film-editor";
-import { clock, filmCut, frameAt, reorder, startOf, type Trim } from "./film-editor-cut";
+import { clock, filmCut, frameAt, reorder, type Shot, startOf, type Trim } from "./film-editor-cut";
 import { Inspector } from "./film-editor-inspector";
 import { ClipPicker, MusicPicker } from "./film-editor-pickers";
 import { FilmPreview } from "./film-editor-preview";
 import { FilmStrip } from "./film-editor-strip";
 import { FilmTransport } from "./film-editor-transport";
 import { appendFilmClips, useTimelineData } from "./timeline-data";
-import { VoiceoverControl } from "./timeline-voiceover";
+import { type RequestFilmVoice, VoiceoverControl } from "./timeline-voiceover";
 import type { BeginVoiceoverChange } from "./voiceover-changes";
 
 /** Upload target: the film soundtrack or one shot's voiceover. */
@@ -85,8 +91,12 @@ export interface NodeFlowTimelineProps {
   onUploadAudio?: NodeFlowTimelineAudioUpload;
   beginVoiceoverChange?: BeginVoiceoverChange;
   open?: boolean;
-  /** Locates a shot's node on the canvas. */
-  onSelectShot?: (nodeId: string) => void;
+  onSelectedShotChange?: (nodeId: string | undefined) => void;
+  onRequestVoice?: RequestFilmVoice;
+  confirmPendingExport?: (count: number) => Promise<boolean>;
+  headerStart?: ReactNode;
+  headerEnd?: ReactNode;
+  compact?: boolean;
   handleRef?: Ref<NodeFlowTimelineHandle>;
   onExportingChange?: (exporting: boolean) => void;
 }
@@ -109,8 +119,15 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
     handleRef,
     onExportingChange,
     closeInspector,
+    onSelectedShotChange,
+    onRequestVoice,
+    confirmPendingExport,
+    headerStart,
+    headerEnd,
+    compact = false,
   } = props;
   const { t } = useTranslation("nodeFlow");
+  const isNodeSubmitting = useOptionalNodeFlowUI()?.isNodeSubmitting;
   const {
     plan,
     beginChange,
@@ -132,8 +149,28 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
   const cut = useMemo(() => filmCut(plan), [plan]);
   const output = useMemo(() => (subtitles ? cut : filmCut(cut, false)), [cut, subtitles]);
   const { shots, totalSeconds } = cut;
+  const peaks = useAudioPeaks([
+    ...shots.map((shot) => shot.voiceoverUrl),
+    getFilmMusicUrl(plan.audio),
+  ]);
+  const voiceSeconds = useCallback(
+    (shot: Shot) => peaks.get(shot.voiceoverUrl ?? "")?.seconds ?? shot.voiceoverSeconds,
+    [peaks],
+  );
+  const busyShots = JSON.stringify(
+    shots
+      .filter((shot) => shot.voiceoverNodeId && isNodeSubmitting?.(shot.voiceoverNodeId))
+      .map((shot) => shot.nodeId),
+  );
+  const generatingVoices = useMemo(
+    () => new Set<string>(JSON.parse(busyShots) as string[]),
+    [busyShots],
+  );
+  const musicBusy = !!plan.audio.musicNodeId && !!isNodeSubmitting?.(plan.audio.musicNodeId);
   const [selection, select] = useState<string | null | undefined>(shots[0]?.nodeId);
-  const [mobile, setMobile] = useState(false);
+  const [picked, setPicked] = useState(false);
+  const [panelOpen, setMobile] = useState(false);
+  const mobile = panelOpen && compact;
   useEffect(() => {
     if (!closeInspector || !mobile) return;
     closeInspector.current = () => setMobile(false);
@@ -148,6 +185,11 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
   const selected =
     selection == null ? undefined : (shots.find((s) => s.nodeId === selection) ?? shots[0]);
   const time = Math.min(position, totalSeconds);
+  const reported = picked ? selected?.nodeId : undefined;
+  useEffect(() => {
+    onSelectedShotChange?.(reported);
+  }, [onSelectedShotChange, reported]);
+  useEffect(() => () => onSelectedShotChange?.(undefined), [onSelectedShotChange]);
   if (!open) return null;
   const pause = () => play(false);
   const toggle = () => {
@@ -161,6 +203,7 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
     setPosition(Math.min(totalSeconds, Math.max(0, n)));
   };
   const pick = (id: string, n: number) => {
+    setPicked(true);
     select(id);
     seek(n);
   };
@@ -223,7 +266,7 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
   ).length;
   const showFilm = () => {
     select(undefined);
-    setMobile(window.matchMedia?.("(max-width: 767px)").matches ?? false);
+    setMobile(compact);
   };
   const picker = {
     videos,
@@ -275,7 +318,9 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
         }
         if (
           e.key === " " &&
-          !(e.target as Element).closest('[role="switch"],summary,[aria-haspopup="menu"]')
+          !(e.target as Element).closest(
+            '[role="switch"],summary,[aria-haspopup="menu"],[data-film-voice-play]',
+          )
         ) {
           e.preventDefault();
           if (!e.repeat) toggle();
@@ -286,18 +331,8 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
         }
       }}
     >
-      <header className="relative z-20 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-card px-3 sm:px-5">
-        {onClose && (
-          <Button
-            className={icon}
-            variant="ghost"
-            size="icon"
-            aria-label={t("close")}
-            onClick={onClose}
-          >
-            <ArrowLeftIcon />
-          </Button>
-        )}
+      <header className="relative z-20 flex h-[53px] shrink-0 items-center gap-2 border-b border-border bg-card px-3 sm:px-5">
+        {headerStart}
         <div className="mr-auto min-w-0">
           <div className="flex items-center gap-2">
             <h1 className="truncate text-sm font-medium">{name || t("timeline.film")}</h1>
@@ -334,9 +369,17 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
         {shots.length > 0 && (
           <NodeFlowEditorHandoff
             plan={output}
-            film={{ sink: onExport, handleRef, onBusy: onExportingChange, pause }}
+            film={{
+              sink: onExport,
+              handleRef,
+              onBusy: onExportingChange,
+              pause,
+              pendingAudio: countPendingFilmAudio(output, isNodeSubmitting),
+              confirmPending: confirmPendingExport,
+            }}
           />
         )}
+        {headerEnd}
       </header>
       {!shots.length ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-sm">
@@ -360,6 +403,7 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
                   time={time}
                   playing={playing}
                   trim={trim}
+                  voiceSeconds={voiceSeconds}
                   onTime={(n) => {
                     setPosition(n);
                     if (n >= totalSeconds) pause();
@@ -380,19 +424,24 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
             </div>
             <aside
               className={cn(
-                "z-10 w-72 shrink-0 overflow-y-auto overscroll-contain border-l border-border bg-card max-md:absolute max-md:inset-0 max-md:w-full",
-                !mobile && "max-md:hidden",
+                "z-10 shrink-0 overflow-y-auto overscroll-contain border-border bg-card",
+                compact
+                  ? "absolute inset-y-0 right-0 w-full sm:w-80 sm:border-l sm:shadow-2xl"
+                  : "w-72 border-l",
+                compact && !mobile && "hidden",
               )}
             >
-              <Button
-                size="icon"
-                variant="ghost"
-                className="float-right m-2 size-8 md:hidden"
-                aria-label={t("close")}
-                onClick={() => setMobile(false)}
-              >
-                <XIcon />
-              </Button>
+              {compact && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="float-right m-2 size-8"
+                  aria-label={t("close")}
+                  onClick={() => setMobile(false)}
+                >
+                  <XIcon />
+                </Button>
+              )}
               <Inspector
                 plan={cut}
                 shot={selected}
@@ -407,7 +456,15 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
                   selected && (
                     <VoiceoverControl
                       key={selected.nodeId}
+                      document={document}
                       shot={selected}
+                      peaks={peaks.get(selected.voiceoverUrl ?? "")}
+                      seconds={voiceSeconds(selected)}
+                      generating={generatingVoices.has(selected.nodeId)}
+                      filmPlaying={playing}
+                      disabled={locked}
+                      onPlay={pause}
+                      onRequestVoice={onRequestVoice}
                       audioNodes={audioNodes}
                       beginChange={beginChange}
                       uploadAudio={onUploadAudio}
@@ -500,16 +557,19 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
                 >
                   <PlusIcon />
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-8 md:hidden"
-                  disabled={!shots.length}
-                  aria-label={t("timeline.settings")}
-                  onClick={() => setMobile(!mobile)}
-                >
-                  <SlidersHorizontalIcon />
-                </Button>
+                {compact && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-8"
+                    disabled={!shots.length}
+                    aria-label={t("timeline.settings")}
+                    aria-pressed={mobile}
+                    onClick={() => setMobile(!mobile)}
+                  >
+                    <SlidersHorizontalIcon />
+                  </Button>
+                )}
               </div>
             </div>
             <FilmStrip
@@ -520,9 +580,15 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
               locked={locked}
               playing={playing}
               add={<ClipPicker placement="end" {...picker} />}
-              music={
+              output={output}
+              peaks={peaks}
+              voiceSeconds={voiceSeconds}
+              generating={generatingVoices}
+              music={(waveform) => (
                 <MusicPicker
                   label={track}
+                  waveform={waveform}
+                  pending={musicBusy || isFilmMusicPending(plan.audio)}
                   selected={musicSelected}
                   open={musicOpen}
                   locked={locked}
@@ -536,7 +602,7 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
                       pause();
                       if (track) {
                         select(null);
-                        setMobile(window.matchMedia?.("(max-width: 767px)").matches ?? false);
+                        setMobile(compact);
                         return;
                       }
                     }
@@ -545,10 +611,10 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
                   onSelect={(value) => {
                     changeMusicTrack(value);
                     select(null);
-                    setMobile(window.matchMedia?.("(max-width: 767px)").matches ?? false);
+                    setMobile(compact);
                   }}
                 />
-              }
+              )}
               onSeek={onSeek}
               onPick={(id, n) => {
                 pick(id, n);

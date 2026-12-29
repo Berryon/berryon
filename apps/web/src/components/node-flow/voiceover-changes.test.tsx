@@ -97,10 +97,12 @@ function mount(canCommit = () => true) {
       assert.ok(uploads.has(name));
     },
     finish: async (name: string) => act(async () => uploads.get(name)?.()),
-    click: async (attr: string) =>
-      act(async () => {
-        fireEvent.click(find(`[data-${attr}]`));
-      }),
+    chooseVoice: async (selector: string) => {
+      fireEvent.keyDown(find("[data-film-voice-menu]"), { key: "Enter" });
+      await act(async () => {
+        fireEvent.click(window.document.querySelector(selector)!);
+      });
+    },
   };
 }
 
@@ -122,14 +124,9 @@ test("a second upload after switching tabs wins even when the first finishes las
 test("picking a node and then clearing it supersedes an earlier upload", async () => {
   const film = mount();
   film.upload("first.wav");
-  await act(async () => {
-    fireEvent.click(window.document.querySelector("[data-timeline-voiceover-node]")!);
-  });
-  await act(async () => {
-    fireEvent.click(window.document.querySelector('[data-voice-choice="voice"]')!);
-  });
+  await film.chooseVoice('[data-voice-choice="voice"]');
   assert.equal(film.shot()?.voiceoverNodeId, "voice");
-  await film.click("timeline-voiceover-clear");
+  await film.chooseVoice("[data-timeline-voiceover-clear]");
   await film.finish("first.wav");
   assert.equal(film.shot()?.voiceoverUrl, null);
 });
