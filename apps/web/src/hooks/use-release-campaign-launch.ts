@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { APP_VERSION } from "@/lib/app-version";
 import {
   getActiveCampaigns,
   isReleaseCampaignLaunchActive,
@@ -15,13 +16,16 @@ export function useReleaseCampaignLaunch(days: number) {
   return active;
 }
 
-/** Announcements the bar should rotate right now. Empty until the effect runs, so SSR is stable. */
+const builtAt = Date.parse(APP_VERSION);
+const FIRST_RENDER_AT = Number.isNaN(builtAt) ? Date.now() : builtAt;
+
+/** Starts from the build time, so prerendered pages already reserve the bar, then uses the clock. */
 export function useActiveReleaseCampaigns(
   limit: number = MAX_ACTIVE_RELEASE_CAMPAIGNS,
 ): ReleaseCampaign[] {
-  const [campaigns, setCampaigns] = useState<ReleaseCampaign[]>([]);
+  const [now, setNow] = useState(FIRST_RENDER_AT);
   useEffect(() => {
-    setCampaigns(getActiveCampaigns(Date.now(), limit));
-  }, [limit]);
-  return campaigns;
+    setNow(Date.now());
+  }, []);
+  return useMemo(() => getActiveCampaigns(now, limit), [now, limit]);
 }
