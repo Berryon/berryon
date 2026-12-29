@@ -197,6 +197,12 @@ export const nodeFlow = {
     askAgent: "Ask the Agent to make or change a film…",
     upload: "Upload media",
     uploadShort: "Upload",
+    uploadStatus: {
+      announce: "Uploading {{current}} of {{total}}: {{name}}",
+      processing: "Processing",
+      progress: "Upload progress",
+      cancel: "Cancel upload",
+    },
     add: {
       text: "Add text",
       image: "Add image",
@@ -516,6 +522,7 @@ export const nodeFlow = {
     loading: "Loading images…",
     loadFailed: "Images could not be loaded.",
     uploadFailed: "The uploaded image could not be used.",
+    uploadWait: "A file is already uploading to this node. Wait for it to finish, then try again.",
     uploadNotApplied:
       "The file was uploaded to your assets, but the canvas changed. Choose it from Assets to use it.",
     empty: "No images yet. Upload an image to start.",

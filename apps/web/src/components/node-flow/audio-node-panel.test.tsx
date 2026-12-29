@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test, { after, afterEach } from "node:test";
-import { quoteTtsMicroUsd, TTS_MODELS } from "@repo/shared";
+import { DEFAULT_FILM_VOICE, type NodeFlowNode, quoteTtsMicroUsd, TTS_MODELS } from "@repo/shared";
 import { formatCostLabel } from "@/lib/billing-display";
 import { installDesktopAccount, signedInAccount } from "@/lib/desktop-account-test-harness";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
@@ -50,7 +50,8 @@ test("audio generation uses the connected script unless locally overridden and v
   assert.deepEqual(
     caps,
     submissions.map(
-      (text) => quoteTtsMicroUsd({ modelId: "kokoro", textLength: text.length }).microUsd,
+      (text) =>
+        quoteTtsMicroUsd({ modelId: "minimax-speech-2.8", textLength: text.length }).microUsd,
     ),
   );
 });
@@ -100,18 +101,19 @@ test("a live quote follows the script length and the selected model", async () =
 
   const input = view.container.querySelector("textarea")!;
   fireEvent.change(input, { target: { value: "x".repeat(100) } });
-  const kokoro = quoteTtsMicroUsd({ modelId: "kokoro", textLength: 100 }).microUsd;
-  assert.equal(estimate(), formatCostLabel(kokoro, true));
+  const short = quoteTtsMicroUsd({ modelId: "minimax-speech-2.8", textLength: 100 }).microUsd;
+  assert.equal(estimate(), formatCostLabel(short, true));
 
   fireEvent.change(input, { target: { value: "x".repeat(400) } });
-  const longer = quoteTtsMicroUsd({ modelId: "kokoro", textLength: 400 }).microUsd;
-  assert.ok(longer > kokoro);
+  const longer = quoteTtsMicroUsd({ modelId: "minimax-speech-2.8", textLength: 400 }).microUsd;
+  assert.ok(longer > short);
   assert.equal(estimate(), formatCostLabel(longer, true));
 
-  await selectModel(labels["elevenlabs-v4"]);
-  const eleven = quoteTtsMicroUsd({ modelId: "elevenlabs-v4", textLength: 400 }).microUsd;
-  assert.ok(eleven > longer);
-  assert.equal(estimate(), formatCostLabel(eleven, true));
+  for (const modelId of ["elevenlabs-v4", "kokoro"] as const) {
+    await selectModel(labels[modelId]);
+    const quote = quoteTtsMicroUsd({ modelId, textLength: 400 }).microUsd;
+    assert.equal(estimate(), formatCostLabel(quote, true));
+  }
 });
 
 test("self-hosted audio nodes never quote a price when switching models", async (t) => {
@@ -228,4 +230,82 @@ test("Berryon Cloud says up front that it cannot make audio, and keeps the scrip
   assert.equal(view.container.querySelector("[data-audio-unsupported]"), null);
   assert.equal(generate()?.disabled, false);
   assert.equal(input.value, "Hello there");
+});
+
+async function mountVoice(draft: Partial<NodeFlowNode["draft"]>, lng: "en" | "zh-CN" = "en") {
+  const node = createNodeFlowNode("audio", { x: 0, y: 0 }, { id: "audio", title: "Voice" });
+  Object.assign(node.draft, draft);
+  const submissions: unknown[] = [];
+  const { container } = render(
+    <I18nextProvider i18n={await localizedI18n(lng)}>
+      <NodeFlowAudioNodePanel
+        node={node}
+        onGenerate={(input) => submissions.push(input)}
+        onUpload={() => {}}
+      />
+    </I18nextProvider>,
+  );
+  const text = container.querySelector("textarea")!;
+  return {
+    text,
+    submissions,
+    type: (value: string) => fireEvent.change(text, { target: { value } }),
+    note: () => container.querySelector("[data-audio-english-only]")?.textContent ?? null,
+    generate: () => fireEvent.click(container.querySelector("[data-audio-tts-generate] button")!),
+  };
+}
+
+test("a new node starts with the film voice, which speaks Chinese", async () => {
+  const view = await mountVoice({});
+  view.type("你好");
+  assert.equal(view.note(), null);
+  view.generate();
+  assert.deepEqual(view.submissions, [
+    {
+      ...DEFAULT_FILM_VOICE,
+      text: "你好",
+      withSubtitles: false,
+      approvedMicroUsd: quoteTtsMicroUsd({ modelId: DEFAULT_FILM_VOICE.model, textLength: 2 })
+        .microUsd,
+    },
+  ]);
+});
+
+test("a node made by the Agent starts from its own script, voice, model and speed", async () => {
+  const voice = { model: "minimax-speech-2.8", voiceId: "Wise_Woman", speed: 1.2 } as const;
+  const view = await mountVoice({ prompt: "Good morning", audio: { mode: "voice", ...voice } });
+  assert.equal(view.text.value, "Good morning");
+  view.generate();
+  assert.deepEqual(view.submissions, [
+    {
+      ...voice,
+      text: "Good morning",
+      withSubtitles: false,
+      approvedMicroUsd: quoteTtsMicroUsd({ modelId: voice.model, textLength: 12 }).microUsd,
+    },
+  ]);
+});
+
+test("a voice its model no longer offers falls back to that model's default", async () => {
+  const view = await mountVoice({
+    prompt: "Hi",
+    audio: { mode: "voice", model: "minimax-speech-2.8", voiceId: "retired", speed: 1 },
+  });
+  view.generate();
+  assert.equal((view.submissions[0] as { voiceId: string }).voiceId, "Calm_Woman");
+});
+
+test("Kokoro says it only speaks English while the script has CJK characters", async () => {
+  const audio = { mode: "voice", model: "kokoro", voiceId: "af_heart", speed: 1 } as const;
+  const english = await mountVoice({ prompt: "Hello", audio });
+  assert.equal(english.note(), null);
+  for (const script of ["Hello 世界", "こんにちは", "안녕하세요"]) {
+    english.type(script);
+    assert.equal(english.note(), "This model only speaks English");
+  }
+  english.type("Hello");
+  assert.equal(english.note(), null);
+  cleanup();
+  const chinese = await mountVoice({ prompt: "你好", audio }, "zh-CN");
+  assert.equal(chinese.note(), "这个模型只会英文");
 });
