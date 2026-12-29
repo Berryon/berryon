@@ -229,7 +229,12 @@ export function NodeFlowGroupExecutionDialog({
     const inFlight = execution.activeNodeIds.includes(step.nodeId);
     // While the group runs, only members that have not started yet wait for a free slot or
     // upstream; a failed/unknown member shows its real status immediately.
-    if (running && !inFlight && step.runStatus === "idle") {
+    if (running && phaseOnServer === "admitted") return t("groupExecution.status.active");
+    if (
+      running &&
+      !inFlight &&
+      (step.runStatus === "idle" || phaseOnServer === "waiting" || phaseOnServer === "prepared")
+    ) {
       return t("groupExecution.status.queued");
     }
     if (
