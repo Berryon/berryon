@@ -143,6 +143,7 @@ function LibrarySession({
         isEditableKeyboardTarget(e.target)
       )
         return;
+      if (drawer.current?.closest("[inert]")) return;
       if (e.target instanceof Element && drawer.current?.contains(e.target)) return;
       e.preventDefault();
       onClose();
