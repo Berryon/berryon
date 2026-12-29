@@ -64,6 +64,7 @@ export interface NodeFlowRunOutcome {
 export interface NodeFlowRunApproval {
   imageEdit?: ImageEditIntent;
   requoteRunId?: string;
+  submissionId?: string;
   approvedMicroUsd?: number;
   signal?: AbortSignal;
   check?: () => "changed" | "missing" | null;
@@ -757,7 +758,7 @@ export function useNodeFlow(
               builtAttempt =
                 latestPrev?.status === "unknown"
                   ? { ...latestPrev, status: "submitting", error: null }
-                  : build(latest, retryKey);
+                  : build(latest, retryKey ?? approval.submissionId);
             } catch (error) {
               const message = error instanceof Error ? error.message : "runFailed";
               toast.error(t(message));

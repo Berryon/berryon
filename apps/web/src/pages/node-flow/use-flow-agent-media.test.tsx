@@ -36,6 +36,7 @@ function setup(
   const topUp = flowTopUp("owner", projectId);
   const reports: FlowAgentRunReport[] = [];
   const paid: number[] = [];
+  const made: [string, string | undefined][] = [];
   let price = 120000;
   for (const id of ["a", "b"])
     doc.nodes.push(
@@ -92,6 +93,7 @@ function setup(
     run: async (nodeId: string, approval: NodeFlowRunApproval) => {
       assert.equal(approval.check?.(), null);
       paid.push(approval.approvedMicroUsd!);
+      made.push([nodeId, approval.submissionId]);
       const failed = fail && paid.length === 2;
       doc.runs.push({
         nodeId,
@@ -119,6 +121,7 @@ function setup(
   return {
     ...hook,
     paid,
+    made,
     action,
     reports,
     doc,
@@ -200,4 +203,36 @@ test("an unaffordable automatic edit waits for top-up and rechecks prices on ret
   await waitFor(() => assert.deepEqual(next.paid, [120000, 120000]));
   next.rerender();
   assert.equal(next.paid.length, 2);
+});
+
+test("a duplicated tab does not pay again, and even without its claim it repeats the same task", async () => {
+  const first = setup(true, false, 0);
+  await act(async () => {
+    await first.result.current.submit(first.action);
+  });
+  act(() => first.result.current.recharge());
+  const copy = Array.from({ length: window.sessionStorage.length }, (_, index) => {
+    const key = window.sessionStorage.key(index)!;
+    return [key, window.sessionStorage.getItem(key)!] as const;
+  });
+  first.unmount();
+  useRechargeStore.getState().close();
+  const { projectId } = first.action;
+  const open = () => {
+    for (const [key, value] of copy) window.sessionStorage.setItem(key, value);
+    return setup(false, false, 500000, projectId);
+  };
+  const paying = open();
+  await waitFor(() => assert.equal(paying.paid.length, 2));
+  paying.unmount();
+  const duplicate = open();
+  await waitFor(() => assert.ok(duplicate.result.current.batch));
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+  assert.equal(duplicate.paid.length, 0);
+  duplicate.unmount();
+  window.localStorage.clear();
+  const unclaimed = open();
+  await waitFor(() => assert.equal(unclaimed.paid.length, 2));
+  assert.deepEqual(unclaimed.made, paying.made);
+  assert.equal(new Set(paying.made.flat()).size, 4);
 });

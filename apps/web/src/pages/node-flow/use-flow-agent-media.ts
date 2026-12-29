@@ -10,6 +10,7 @@ import { type MediaProposal, mediaSource, prepareFlowMedia } from "@/lib/flow-ag
 import { canAutoGenerate, type FlowGenerationMode } from "@/lib/flow-agent-run";
 import type { flowTopUp } from "@/lib/flow-agent-top-up";
 import { getNodeFlowRun, isNodeFlowRunActive } from "@/lib/node-flow";
+import { stableId } from "@/lib/stable-id";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
 import type { NodeFlowRunOutcome } from "./use-node-flow";
 import type { NodeFlowEditor } from "./use-node-flow-editor";
@@ -57,12 +58,18 @@ export function useFlowAgentMedia(options: Options) {
   async function start(proposal: MediaProposal, signal: AbortSignal) {
     const running: Batch = { ...proposal, phase: "running" };
     update(running);
+    const key = flowProposalKey(proposal.action);
     const attempts = await Promise.all(
-      proposal.items.map(async ({ edit, title, request }) => {
-        const nodeId = crypto.randomUUID();
+      proposal.items.map(async ({ edit, title, request }, index) => {
+        const [nodeId, submissionId] = await Promise.all(
+          ["node", "run"].map((part) => stableId(["flow-media", key, index, part])),
+        );
+        const made = getNodeFlowRun(flow.readDocument(), nodeId);
+        if (made) return { nodeId, outcome: { status: "submitted" as const, runId: made.id } };
         const outcome = await flow
           .run(nodeId, {
             approvedMicroUsd: request.approvedMicroUsd,
+            submissionId,
             signal,
             check: () =>
               mediaSource(flow.readDocument(), proposal.action, edit.nodeId) ? null : "changed",
@@ -171,6 +178,8 @@ export function useFlowAgentMedia(options: Options) {
     if (!affordable(next.totalMicroUsd)) return update({ ...next, phase: "pending" });
     await start(next, controller.signal);
   }
+  const resume = useRef(approve);
+  resume.current = approve;
   useEffect(() => {
     if (!topUp || !billingEnabled) return;
     const intent = topUp.read();
@@ -190,10 +199,11 @@ export function useFlowAgentMedia(options: Options) {
       if (
         canResume &&
         (batch.phase === "pending" || batch.phase === "changed") &&
-        canAutoGenerate("automatic", intent.total, availableMicroUsd) &&
-        topUp.clear(id)
+        canAutoGenerate("automatic", intent.total, availableMicroUsd)
       )
-        void approve();
+        void topUp.claim(id).then((claimed) => {
+          if (claimed) void resume.current();
+        });
       return;
     }
     if (!canResume || (pending.current && !pending.current.signal.aborted)) return;

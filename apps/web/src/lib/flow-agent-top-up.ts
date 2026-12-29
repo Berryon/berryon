@@ -12,7 +12,11 @@ import {
 } from "@repo/shared";
 import { z } from "zod";
 
+const CLAIM_LIFETIME_MS = 3_600_000;
+const claimsSchema = z.record(z.string(), z.number());
+
 const intentSchema = z.object({
+  token: z.string(),
   action: z.discriminatedUnion("_type", [
     requestFlowRunActionSchema,
     requestFlowMediaActionSchema,
@@ -74,16 +78,43 @@ export function flowTopUp(ownerId?: string, projectId?: string) {
       return false;
     }
   }
-  function remember(intent: Omit<Intent, "expires">) {
+  async function claim(id: string): Promise<boolean> {
+    const stored = read();
+    if (!key || !stored || !clear(id)) return false;
+    const take = () => {
+      try {
+        const now = Date.now();
+        const saved = claimsSchema.safeParse(
+          JSON.parse(window.localStorage.getItem(`${key}:claims`) ?? "{}"),
+        );
+        const claims = Object.entries(saved.success ? saved.data : {}).filter(
+          ([, at]) => now - at < CLAIM_LIFETIME_MS,
+        );
+        if (claims.some(([token]) => token === stored.token)) return false;
+        claims.push([stored.token, now]);
+        window.localStorage.setItem(`${key}:claims`, JSON.stringify(Object.fromEntries(claims)));
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const { locks } = window.navigator;
+    return locks?.request ? locks.request(`${key}:claims`, take) : take();
+  }
+  function remember(intent: Omit<Intent, "expires" | "token">) {
     if (!key || intent.action.projectId !== projectId) return;
     try {
       window.sessionStorage.setItem(
         key,
-        JSON.stringify({ ...intent, expires: Date.now() + 3600000 }),
+        JSON.stringify({
+          ...intent,
+          token: crypto.randomUUID(),
+          expires: Date.now() + CLAIM_LIFETIME_MS,
+        }),
       );
     } catch {
       return;
     }
   }
-  return { read, clear, remember };
+  return { read, clear, claim, remember };
 }
