@@ -10,7 +10,9 @@ import { installDomTestGlobals } from "./dom-test-setup";
 
 const dom = installDomTestGlobals();
 const { act, cleanup, renderHook } = await import("@testing-library/react");
-const { isBillingEnabled, useBillingEnabled } = await import("./billing-mode");
+const { isBillingEnabled, isPaidFromBalance, useBillingEnabled, useOwnKeys } = await import(
+  "./billing-mode"
+);
 const { useCostLabel } = await import("./billing-display");
 const { quoteNodeFlowTtsMicroUsd } = await import("./node-flow-tts");
 const initial = env.VITE_SELF_HOST_MODE;
@@ -43,4 +45,28 @@ test("the desktop app shows prices only for Berryon Cloud, and follows a switch"
 
   act(() => desktop?.publish({ ...signedOutAccount, aiSourcePrompted: true }));
   assert.deepEqual(view.result.current, { enabled: false, cost: "" });
+});
+
+test("personal keys are used in key mode and in builds where an account is optional", () => {
+  env.VITE_SELF_HOST_MODE = true;
+  desktop = installDesktopAccount(signedInAccount);
+  const view = renderHook(useOwnKeys);
+  assert.equal(view.result.current, true);
+  for (const [aiSource, required, expected] of [
+    ["cloud", true, false],
+    ["byok", true, true],
+    [null, true, false],
+    [null, false, true],
+  ] as const) {
+    act(() => desktop?.publish({ ...signedInAccount, aiSource, required }));
+    assert.equal(view.result.current, expected, `${aiSource} required=${required}`);
+  }
+});
+
+test("the task records who paid, whatever the current source is", () => {
+  env.VITE_SELF_HOST_MODE = true;
+  assert.equal(isPaidFromBalance({ provider: "desktop_cloud" }), true);
+  assert.equal(isPaidFromBalance({ provider: "fal" }), false);
+  env.VITE_SELF_HOST_MODE = false;
+  assert.equal(isPaidFromBalance({ provider: "fal" }), true);
 });

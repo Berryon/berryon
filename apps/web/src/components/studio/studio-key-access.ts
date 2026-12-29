@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { byokSettingsQuery } from "@/hooks/use-api-key-status";
 import { getApiKeyReadiness, isProviderReady } from "@/lib/api-keys";
-import { billingEnabled } from "@/lib/billing-display";
+import { useOwnKeys } from "@/lib/billing-mode";
 import type { StudioLocale } from "./studio-models";
 
 export interface StudioKeyAccess {
@@ -44,6 +44,7 @@ export function resolveStudioKeyNotice(
 }
 
 export function useStudioKeyAccess(enabled: boolean): StudioKeyAccess | null {
-  const { data } = useQuery({ ...byokSettingsQuery, enabled: enabled && !billingEnabled });
-  return useMemo(() => (data && !billingEnabled ? resolveStudioKeyAccess(data) : null), [data]);
+  const ownKeys = useOwnKeys();
+  const { data } = useQuery({ ...byokSettingsQuery, enabled: enabled && ownKeys });
+  return useMemo(() => (data && ownKeys ? resolveStudioKeyAccess(data) : null), [data, ownKeys]);
 }

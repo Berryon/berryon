@@ -22,6 +22,7 @@ import {
   DEFAULT_LONG_IMAGE_OPTIONS,
   DEFAULT_MIDJOURNEY_OPTIONS,
   formatStudioUsd,
+  getStudioDefaults,
   getStudioImageModel,
   getStudioVideoModel,
   IMAGE_MODEL_META,
@@ -922,5 +923,17 @@ describe("studio-models full registry", () => {
       resolveStudioDateBucket(new Date(2026, 4, 20, 12, 0, 0).toISOString(), now),
       "earlier",
     );
+  });
+});
+
+describe("getStudioDefaults", () => {
+  it("starts billed installations on video and key installations on image", () => {
+    assert.equal(getStudioDefaults(true).kind, "video");
+    assert.equal(getStudioDefaults(true).videoModelId, getStudioVideoModel(undefined).id);
+    assert.deepEqual(getStudioDefaults(false), {
+      kind: "image",
+      videoModelId: "kling-v3-pro",
+      imageModelId: "nano-banana-2",
+    });
   });
 });

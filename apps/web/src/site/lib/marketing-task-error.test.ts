@@ -34,3 +34,8 @@ test("cancelled tasks use cancelled copy when it exists", () => {
   assert.equal(marketingTaskErrorMessage({ status: "cancelled" }, copy), copy.cancelled);
   assert.equal(marketingTaskErrorMessage({ status: "cancelled" }, { failed: "Failed" }), "Failed");
 });
+
+test("a desktop Cloud problem names its cause", () => {
+  const task = { status: "failed", errorCode: "CLOUD_BALANCE_EMPTY" };
+  assert.match(marketingTaskErrorMessage(task, copy), /balance is too low/);
+});

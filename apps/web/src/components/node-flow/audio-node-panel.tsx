@@ -16,6 +16,7 @@ import {
   floatingComposerClass,
 } from "@/components/canvas/floating-surface";
 import { ComposerModeTabs } from "@/components/canvas/video-input-mode-select";
+import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
 import {
   Select,
   SelectContent,
@@ -24,7 +25,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Shimmer } from "@/components/ui/shimmer";
+import { getApiKeyCopy } from "@/lib/api-keys";
 import { useBillingEnabled, useCostLabel } from "@/lib/billing-display";
+import { selectDesktopCloud, useDesktopAccountStore } from "@/lib/desktop-account";
 import {
   defaultNodeFlowTtsVoiceId,
   listNodeFlowTtsModels,
@@ -132,6 +135,7 @@ export function NodeFlowAudioNodePanel({
   usePricingTariffVersion();
   const costLabel = useCostLabel();
   const billingEnabled = useBillingEnabled();
+  const unsupported = useDesktopAccountStore(selectDesktopCloud);
   const textId = useId();
   const modelOptions = useMemo<NodeFlowTtsModel[]>(
     () => models ?? listNodeFlowTtsModels(),
@@ -163,13 +167,14 @@ export function NodeFlowAudioNodePanel({
   const charCount = trimmed.length;
   const tooLong = charCount > textLimit;
   const quoteMicroUsd =
-    tooLong || !billingEnabled
+    tooLong || !billingEnabled || unsupported
       ? null
       : mode === "voice"
         ? quoteNodeFlowTtsMicroUsd(model, charCount)
         : (pending?.approvedMicroUsd ?? quoteAudioClipMicroUsd(mode, duration[mode]).microUsd);
   const canGenerate =
     !locked &&
+    !unsupported &&
     !generating &&
     trimmed.length > 0 &&
     !tooLong &&
@@ -247,6 +252,15 @@ export function NodeFlowAudioNodePanel({
         >
           {error}
         </p>
+      )}
+      {unsupported && (
+        <div
+          data-audio-unsupported
+          className="flex flex-wrap items-center gap-2 px-3.5 pt-1 text-xs text-muted-foreground"
+        >
+          <span className="min-w-0 flex-1 basis-48">{getApiKeyCopy("cloudFeature").message}</span>
+          <AddApiKeyButton need="cloudFeature" className="h-7" />
+        </div>
       )}
       <ComposerFooter>
         {mode === "voice" ? (

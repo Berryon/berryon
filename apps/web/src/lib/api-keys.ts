@@ -6,7 +6,12 @@ import {
 } from "@repo/shared";
 import { toast } from "sonner";
 import { i18n } from "@/i18n";
-import { isDesktopCloud, runDesktopAccount, useDesktopAccountStore } from "./desktop-account";
+import {
+  isAiSourceUnchosen,
+  isDesktopCloud,
+  runDesktopAccount,
+  useDesktopAccountStore,
+} from "./desktop-account";
 
 const NEED_BY_CODE = {
   [ERROR_CODES.LLM_KEY_REQUIRED]: "chat",
@@ -183,4 +188,17 @@ export function showApiKeyToast(need: ApiKeyNeed, details?: Record<string, unkno
       }),
     });
   }, 0);
+}
+
+export function explainAiNeed(error: unknown): DesktopAiNeed | null {
+  const { code, details } = (error ?? {}) as { code?: string; details?: Record<string, unknown> };
+  const need = getDesktopAiNeed(code);
+  if (need) showApiKeyToast(need, details);
+  return need;
+}
+
+export function offerAiSource(): boolean {
+  if (!isAiSourceUnchosen()) return false;
+  showApiKeyToast("source");
+  return true;
 }

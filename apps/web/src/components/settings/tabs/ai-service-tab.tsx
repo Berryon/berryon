@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   type DesktopAccountState,
   type DesktopAiSource,
+  getAiSource,
   runDesktopAccount,
 } from "@/lib/desktop-account";
 import { BerryonAccountCard } from "../berryon-account-card";
@@ -85,7 +86,7 @@ function CloudPanel({ account }: { account: DesktopAccountState }) {
 export function AiServiceTab({ account }: { account: DesktopAccountState }) {
   const { t } = useTranslation(["settings", "common"]);
   const signedIn = account.status === "signed_in";
-  const current = account.aiSource ?? (account.required ? null : "byok");
+  const current = getAiSource(account);
   const [picked, setPicked] = useState<DesktopAiSource | null>(null);
   const shown = picked ?? (account.status === "connecting" ? "cloud" : current);
 

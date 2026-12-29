@@ -26,6 +26,8 @@ useDesktopAccountStore.subscribe((state, previous) => {
   if (selectDesktopCloud(state) === selectDesktopCloud(previous)) return;
   sourceVersion++;
   nextRefreshAfterMs = 0;
+  inFlightFetch = null;
+  if (!isBillingEnabled()) setActivePricingTariffs(null);
   for (const listener of promoListeners) listener();
 });
 

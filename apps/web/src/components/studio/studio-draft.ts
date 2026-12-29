@@ -13,8 +13,7 @@ import type {
 import {
   DEFAULT_LONG_IMAGE_OPTIONS,
   DEFAULT_MIDJOURNEY_OPTIONS,
-  DEFAULT_STUDIO_IMAGE_MODEL_ID,
-  DEFAULT_STUDIO_VIDEO_MODEL_ID,
+  getStudioDefaults,
   type StudioLongImageState,
   type StudioMediaKind,
   type StudioVideoComposerMode,
@@ -175,11 +174,11 @@ function parseDraftRecord(parsed: unknown, nowMs: number): StudioDraft | null {
     videoModelId:
       typeof raw.videoModelId === "string" && raw.videoModelId.trim()
         ? raw.videoModelId
-        : DEFAULT_STUDIO_VIDEO_MODEL_ID,
+        : getStudioDefaults().videoModelId,
     imageModelId:
       typeof raw.imageModelId === "string" && raw.imageModelId.trim()
         ? raw.imageModelId
-        : DEFAULT_STUDIO_IMAGE_MODEL_ID,
+        : getStudioDefaults().imageModelId,
     videoComposerMode,
     videoAspectRatio,
     videoDuration: asPositiveInt(raw.videoDuration) ?? 5,

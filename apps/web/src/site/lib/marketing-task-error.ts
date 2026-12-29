@@ -1,3 +1,5 @@
+import { getApiKeyCopy, getDesktopAiNeed } from "@/lib/api-keys";
+
 const CONTENT_REVIEW_ERROR_CODES = new Set([
   "provider_content_policy",
   "content_policy_violation",
@@ -19,6 +21,8 @@ export function marketingTaskErrorMessage(
   task: { status: string; errorCode?: string | null },
   copy: MarketingTaskErrorCopy,
 ): string {
+  const need = getDesktopAiNeed(task.errorCode);
+  if (need) return getApiKeyCopy(need).message;
   const code = task.errorCode?.trim().toLowerCase();
   if (code && copy.contentPolicy && CONTENT_REVIEW_ERROR_CODES.has(code)) {
     return copy.contentPolicy;

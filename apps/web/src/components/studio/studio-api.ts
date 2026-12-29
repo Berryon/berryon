@@ -1,6 +1,6 @@
 import { isMediaCdnHost, type MarketingToolHistory } from "@repo/shared";
+import { env } from "@/env";
 import { quietApi, unwrap } from "@/lib/api";
-import { billingEnabled } from "@/lib/billing-display";
 import type { MarketingToolTaskSummary } from "@/site/lib/marketing-tools-api";
 import { studioExtension } from "./studio-extension";
 
@@ -89,7 +89,10 @@ export function getStudioTaskPrompt({ generation }: StudioTask): string {
     : "";
 }
 
-export function isReusableBerryonMediaUrl(url: string, selfHosted = !billingEnabled): boolean {
+export function isReusableBerryonMediaUrl(
+  url: string,
+  selfHosted = env.VITE_SELF_HOST_MODE,
+): boolean {
   let parsed: URL;
   try {
     parsed = new URL(url);
