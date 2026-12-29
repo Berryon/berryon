@@ -237,15 +237,6 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     supplierListUsd: 0.01,
   }),
   createSupplierRow({
-    id: "muse-image-2-2k",
-    modelName: "Meta Muse Image 2",
-    category: "image",
-    spec: "2K",
-    supplier: "APIMart",
-    upstreamModelId: "muse-image-2-ext",
-    supplierListUsd: 0.01,
-  }),
-  createSupplierRow({
     id: "flux-3.1-image-1k",
     modelName: "FLUX 3.1 Image",
     category: "image",
