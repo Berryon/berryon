@@ -109,12 +109,19 @@ it("hands the Cloud session to the backend at start and on change", async () => 
     aiSource: "cloud" as const,
     appVersion: "1.0.0",
   };
-  const pending = launchBackendProcess({ ...params, cloudSession: session });
+  const onAccountRejected = vi.fn();
+  const pending = launchBackendProcess({
+    ...params,
+    cloudSession: session,
+    onAccountRejected,
+  });
   expect(child.postMessage).toHaveBeenCalledWith(
     expect.objectContaining({ type: "init", cloudSession: session }),
   );
   child.emit("message", { type: "ready" });
   const backend = await pending;
+  child.emit("message", { type: "account-rejected" });
+  expect(onAccountRejected).toHaveBeenCalledOnce();
   backend.setCloudSession(null);
   expect(child.postMessage).toHaveBeenLastCalledWith({ type: "set-cloud-session", session: null });
 

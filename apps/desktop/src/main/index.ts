@@ -634,6 +634,7 @@ async function boot() {
   try {
     backend = await launchBackendProcess({
       cloudSession,
+      onAccountRejected: () => void account?.refresh(),
       confirmRestore: async (date) => {
         const { response } = await dialog.showMessageBox({
           type: "warning",

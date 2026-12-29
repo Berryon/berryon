@@ -3,6 +3,7 @@ import {
   desktopAiStatus,
   desktopRoute,
   getDesktopCloudSession,
+  isAiSourceUnchosen,
   isDesktopCloud,
   keyRequiredCode,
   onDesktopCloudSessionChange,
@@ -43,4 +44,14 @@ it("cannot enable the desktop client on a hosted or Docker server", () => {
   setDesktopCloudSession(session);
   expect(isDesktopCloud()).toBe(false);
   expect(keyRequiredCode("LLM_KEY_REQUIRED")).toBe("LLM_KEY_REQUIRED");
+});
+
+it("tells an unchosen source apart from a build without an account", () => {
+  vi.stubEnv("DESKTOP_MODE", "true");
+  expect(isAiSourceUnchosen()).toBe(false);
+  setDesktopCloudSession({ ...session, token: null, accountId: null, aiSource: null });
+  expect(isAiSourceUnchosen()).toBe(true);
+  expect(withDesktopRoute({ aiSource: "byok", accountId: null }, isAiSourceUnchosen)).toBe(false);
+  setDesktopCloudSession({ ...session, aiSource: "byok" });
+  expect(isAiSourceUnchosen()).toBe(false);
 });

@@ -15,6 +15,7 @@ type Route = Pick<DesktopCloudSession, "aiSource" | "accountId"> & {
   mediaProviders?: { fal: boolean; apimart: boolean };
 };
 const listeners = new Set<(session: Session) => void>();
+const rejectionListeners = new Set<() => void>();
 const routes = new AsyncLocalStorage<Route>();
 let current: Session = null;
 
@@ -33,6 +34,15 @@ export function onDesktopCloudSessionChange(listener: (session: Session) => void
     listeners.delete(listener);
   };
 }
+export function onDesktopAccountRejected(listener: () => void) {
+  rejectionListeners.add(listener);
+  return () => {
+    rejectionListeners.delete(listener);
+  };
+}
+export function reportDesktopAccountRejected() {
+  for (const listener of rejectionListeners) listener();
+}
 export function desktopRoute(): Route {
   const session = getDesktopCloudSession();
   return (
@@ -47,6 +57,9 @@ export function withDesktopRoute<T>(route: Route, fn: () => T): T {
 }
 export function isDesktopCloud() {
   return isDesktopMode() && desktopRoute().aiSource === "cloud";
+}
+export function isAiSourceUnchosen() {
+  return isDesktopMode() && getDesktopCloudSession() !== null && !desktopRoute().aiSource;
 }
 export function keyRequiredCode(code: string) {
   return isDesktopMode() && !desktopRoute().aiSource ? "AI_SOURCE_REQUIRED" : code;

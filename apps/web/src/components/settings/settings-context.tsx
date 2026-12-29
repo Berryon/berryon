@@ -55,7 +55,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const tab = params.get("tab");
-    if (tab !== "billing" && tab !== "account") {
+    if (tab !== "billing" && tab !== "account" && (tab !== "usage" || env.VITE_SELF_HOST_MODE)) {
       return;
     }
 

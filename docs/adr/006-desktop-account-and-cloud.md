@@ -29,6 +29,8 @@ environment variable must not turn the requirement off in an official build.
   stored with `safeStorage`, never reaches the renderer, and is never logged.
 - **Local backend** receives `{ apiOrigin, token, accountId, aiSource, appVersion }` over the
   utility-process message channel at start and on every change. It makes every Cloud AI request.
+  When signed out, `token` and `accountId` are null. If Cloud rejects the token, the backend tells
+  main, which checks the account at once.
 - **Renderer** sees only `window.berryonDesktop.account`.
 - Local data stays owned by the existing local user. The Berryon account is not a local user.
 
@@ -85,7 +87,7 @@ routes ignore cookies. A desktop token is accepted only under this base path.
 | `GET /me` | bearer | `{user,balanceMicroUsd}` |
 | `POST /sign-out` | bearer | revokes this token |
 | `GET /pricing-tariffs` | bearer | same data as the web app's tariffs |
-| `POST /media` | bearer | uploads one input file; returns `{url,expiresAt}` for use in a task |
+| `POST /media` | bearer | uploads one input file for seven days, outside the web storage quota; returns `{url,expiresAt}` |
 | `POST /tasks` | bearer | `{type,request,metadata?,approvedMicroUsd}` + `Idempotency-Key` to `{task}` |
 | `POST /tasks/status` | bearer | `{ids}` to tasks with status, outputs, error code and charge |
 | `POST /tasks/:id/cancel` | bearer | same rules as the web app |
@@ -99,7 +101,8 @@ routes ignore cookies. A desktop token is accepted only under this base path.
 - The desktop downloads outputs into local storage before it marks the local task complete. Outputs
   stay available for at least seven days.
 - LLM calls need a positive balance and are charged once from reported usage, including when the
-  client disconnects. `X-Request-Id` identifies one call.
+  client disconnects. A reply cut off before usage arrives is charged from its size. A low balance
+  allows fewer calls at once. `X-Request-Id` identifies one call.
 
 Error codes: `DESKTOP_TOKEN_INVALID` (401), `INSUFFICIENT_BALANCE` (402), `ACCOUNT_BLOCKED` (403),
 `PRICE_CHANGED` (409), `CLIENT_OUTDATED` (426), `DESKTOP_CLOUD_DISABLED` (503). Existing generation
@@ -114,8 +117,11 @@ Cloud keeps the feature off until `DESKTOP_CLOUD_ENABLED=true`.
   existing task to another payer.
 - A Cloud task whose account is signed out waits; it is not failed or resubmitted. It resumes when
   that account signs in again.
+- With no source chosen, an official build uses no key at all. A build without an account defaults to
+  personal keys.
 - Cloud mode never reads personal keys. Personal-key mode never sends anything to Berryon except
   account checks.
 - Local error codes: `AI_SOURCE_REQUIRED`, `CLOUD_SIGN_IN_REQUIRED`, `CLOUD_BALANCE_EMPTY`,
   `CLOUD_UNREACHABLE`, `CLOUD_FEATURE_UNAVAILABLE`, plus the existing personal-key codes.
 - In Cloud mode the UI shows prices before a run, as on the web. In personal-key mode it does not.
+  Text written by a model, in the Agent and in text nodes, is charged by usage and says so.

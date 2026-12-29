@@ -44,7 +44,9 @@ function advance(ms: number) {
   uptime += ms;
 }
 
-function launch(options: { respond?: (url: string) => string | null; active?: number } = {}) {
+function launch(
+  options: { respond?: (url: string) => string | null; active?: number; required?: boolean } = {},
+) {
   const states: DesktopAccountState[] = [];
   const sessions: Array<CloudSession | null> = [];
   const opened: string[] = [];
@@ -57,7 +59,7 @@ function launch(options: { respond?: (url: string) => string | null; active?: nu
     fetch: nodeFetch,
   });
   const manager = createAccountManager({
-    required: true,
+    required: options.required ?? true,
     webOrigin: cloud.origin,
     apiOrigin: cloud.origin,
     appVersion: "1.0.0",
@@ -128,6 +130,7 @@ it("signs in, loads the balance and gives the session only to the backend", asyn
     error: null,
   });
   const [token] = cloud.tokens;
+  expect(sessions.shift()).toMatchObject({ token: null, accountId: null, aiSource: null });
   expect(sessions).toEqual([
     { apiOrigin: cloud.origin, token, accountId: "user-a", aiSource: null, appVersion: "1.0.0" },
   ]);
@@ -181,7 +184,7 @@ it.each([
     aiSource: null,
     aiSourcePrompted: true,
   });
-  expect(sessions.at(-1)).toBeNull();
+  expect(sessions.at(-1)).toMatchObject({ token: null, accountId: null });
   expect(launch().manager.getState().status).toBe("signed_out");
 });
 
@@ -279,7 +282,7 @@ it("asks before signing out of running work and always clears this computer", as
   await manager.signIn();
   await cloud.close();
   await manager.signOut();
-  expect(sessions.at(-1)).toBeNull();
+  expect(sessions.at(-1)).toMatchObject({ token: null, accountId: null });
   expect(readdirSync(dir)).toEqual(["desktop-config.json"]);
   expect(loadDesktopConfig(dir).account).toBeUndefined();
 });
@@ -329,4 +332,9 @@ it("remembers the AI source per installation and requires an account for Cloud",
   const { manager } = await signedIn();
   manager.setAiSource("cloud");
   expect(launch().manager.getState()).toMatchObject({ aiSource: "cloud", aiSourcePrompted: true });
+});
+
+it("defaults to personal keys only in builds that do not require an account", () => {
+  expect(launch().sessions.at(-1)?.aiSource).toBeNull();
+  expect(launch({ required: false }).sessions.at(-1)?.aiSource).toBe("byok");
 });

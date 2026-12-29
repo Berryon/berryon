@@ -149,8 +149,7 @@ export function useTextAi({
   const locked = ui.disabled || isNodeFlowNodeLocked(ui.document, node.id);
   const projectId = ui.projectId ?? "";
   const cloud = useDesktopAccountStore(selectDesktopCloud);
-  const approvedMicroUsd =
-    selfHostMode && !cloud ? undefined : quoteFlowTextMicroUsd(upstreamImages.length);
+  const approvedMicroUsd = selfHostMode ? undefined : quoteFlowTextMicroUsd(upstreamImages.length);
 
   const mode = action && TEXT_ACTIONS[action].mode;
   const canRun = Boolean(mode && instruction.trim() && projectId && !loading && !locked);
@@ -247,6 +246,7 @@ export function useTextAi({
     shots,
     spawnShots,
     approvedMicroUsd,
+    usageBased: selfHostMode && cloud,
     canRun,
     run,
   };
@@ -383,6 +383,9 @@ export function TextAiComposer({ ai }: { ai: TextAi }) {
           </Shimmer>
         )}
         <span className="flex-1" />
+        {ai.usageBased && (
+          <span className="text-xs text-muted-foreground">{t("textAi.usageBased")}</span>
+        )}
         <ComposerSubmit
           kind="run"
           label={price ? `${t("textAi.generate")} · ${price}` : t("textAi.generate")}

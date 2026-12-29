@@ -9,7 +9,7 @@ import {
 import { and, eq, sql } from "drizzle-orm";
 import { userByokKeys } from "../db/schema-byok";
 import { env } from "../env";
-import { desktopRoute, isDesktopCloud } from "./desktop-cloud-session";
+import { desktopRoute, isAiSourceUnchosen, isDesktopCloud } from "./desktop-cloud-session";
 
 async function loadDb() {
   const { db } = await import("../db");
@@ -104,7 +104,7 @@ export async function getByokOverridesForUser(
   legacySubmission?: { provider: string; startedAt: Date },
 ): Promise<UserByokCredentials | undefined> {
   // Cloud mode never allows user-supplied API keys and must never query user_byok_keys.
-  if (isDesktopCloud() || !isSelfHostMode()) {
+  if (isDesktopCloud() || isAiSourceUnchosen() || !isSelfHostMode()) {
     return undefined;
   }
 

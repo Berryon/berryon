@@ -24,6 +24,7 @@ export {
   type DesktopAiSource,
   type DesktopCloudSession,
   getDesktopCloudSession,
+  onDesktopAccountRejected,
   onDesktopCloudSessionChange,
   setDesktopCloudSession,
 } from "./lib/desktop-cloud-session";

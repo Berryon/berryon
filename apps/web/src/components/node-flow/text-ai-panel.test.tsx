@@ -167,3 +167,32 @@ test("self-host text generation omits Cloud pricing and accepts text without ima
   assert.deepEqual(requests[0].upstreamImages, []);
   assert.equal("approvedMicroUsd" in requests[0], false);
 });
+
+test("Cloud text in the desktop app is charged by usage, without a fixed price", async () => {
+  const { installDesktopAccount, signedInAccount } = await import(
+    "@/lib/desktop-account-test-harness"
+  );
+  const desktop = installDesktopAccount(signedInAccount);
+  desktop.publish(signedInAccount);
+  try {
+    const doc = createNodeFlowDocument();
+    const textNode = createNodeFlowNode("text", { x: 0, y: 0 }, { id: "txt-cloud", text: "" });
+    doc.nodes = [textNode];
+    const requests: FlowTextGenerateRequest[] = [];
+    const { container } = renderPanel({
+      document: doc,
+      textNode,
+      requests,
+      updates: [],
+      selfHostMode: true,
+    });
+    fireEvent.click(container.querySelector('[data-text-action="rewrite"]')!);
+    assert.match(container.textContent ?? "", /Charged by usage|textAi\.usageBased/);
+    assert.equal(container.querySelector("[data-composer-price]"), null);
+    fireEvent.keyDown(container.querySelector("textarea")!, { key: "Enter" });
+    await waitFor(() => assert.equal(requests.length, 1));
+    assert.equal("approvedMicroUsd" in requests[0], false);
+  } finally {
+    desktop.remove();
+  }
+});

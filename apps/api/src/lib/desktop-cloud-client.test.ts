@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cloudError, desktopClient, desktopTariffs, secureCloudUrl } from "./desktop-cloud-client";
-import { setDesktopCloudSession } from "./desktop-cloud-session";
+import { onDesktopAccountRejected, setDesktopCloudSession } from "./desktop-cloud-session";
 
 const session = {
   apiOrigin: "https://cloud.test",
@@ -67,4 +67,23 @@ it("uses the cached tariff snapshot during an outage but never to bypass rejecti
   } finally {
     clock.mockRestore();
   }
+});
+
+it("reports a rejected account to the shell, but not an outage", async () => {
+  const rejected = vi.fn();
+  const off = onDesktopAccountRejected(rejected);
+  const reply = (code: string, status: number) =>
+    vi.stubGlobal("fetch", async () => Response.json({ error: { code } }, { status }));
+  reply("SERVICE_UNAVAILABLE", 503);
+  await expect(desktopClient().status("a")).rejects.toThrow();
+  expect(rejected).not.toHaveBeenCalled();
+  for (const [code, status] of [
+    ["DESKTOP_TOKEN_INVALID", 401],
+    ["ACCOUNT_BLOCKED", 403],
+  ] as const) {
+    reply(code, status);
+    await expect(desktopClient().status("a")).rejects.toThrow("CLOUD_SIGN_IN_REQUIRED");
+  }
+  off();
+  expect(rejected).toHaveBeenCalledTimes(2);
 });

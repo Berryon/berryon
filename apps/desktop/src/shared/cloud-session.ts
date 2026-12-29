@@ -2,10 +2,14 @@ import type { DesktopAiSource } from "./types";
 
 export interface CloudSession {
   apiOrigin: string;
-  token: string;
-  accountId: string;
+  token: string | null;
+  accountId: string | null;
   aiSource: DesktopAiSource | null;
   appVersion: string;
+}
+
+function isOptionalText(value: unknown): value is string | null {
+  return value === null || (typeof value === "string" && value !== "");
 }
 
 export function parseCloudSession(value: unknown): CloudSession | null {
@@ -15,10 +19,9 @@ export function parseCloudSession(value: unknown): CloudSession | null {
     typeof apiOrigin !== "string" ||
     !URL.canParse(apiOrigin) ||
     new URL(apiOrigin).origin !== apiOrigin ||
-    typeof token !== "string" ||
-    !token ||
-    typeof accountId !== "string" ||
-    !accountId ||
+    !isOptionalText(token) ||
+    !isOptionalText(accountId) ||
+    (token === null) !== (accountId === null) ||
     typeof appVersion !== "string" ||
     !appVersion ||
     (aiSource !== null && aiSource !== "cloud" && aiSource !== "byok")

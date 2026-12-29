@@ -1,5 +1,6 @@
 export const nodeFlowAi = {
   textAi: {
+    usageBased: "按实际用量扣费",
     shotCount: "镜头数",
     shots: "{{count}} 个镜头",
     quickActions: {

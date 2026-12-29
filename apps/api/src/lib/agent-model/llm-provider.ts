@@ -1,5 +1,5 @@
 import { desktopClient } from "../desktop-cloud-client";
-import { isDesktopCloud } from "../desktop-cloud-session";
+import { isAiSourceUnchosen, isDesktopCloud } from "../desktop-cloud-session";
 import { isSelfHostMode } from "../self-host-mode";
 
 /**
@@ -125,6 +125,7 @@ export function resolveLlmProvider(
       apiKey: "desktop",
       model: "berryon-agent",
     };
+  if (isAiSourceUnchosen()) return null;
   const fromByok = resolveByok(byok);
   if (fromByok) return fromByok;
   const blocked = byok?.blockedProviders;

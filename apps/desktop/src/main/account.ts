@@ -115,15 +115,13 @@ export function createAccountManager(host: AccountManagerHost) {
   }
 
   function publish(): void {
-    session = credential
-      ? {
-          apiOrigin: host.apiOrigin,
-          token: credential.token,
-          accountId: credential.accountId,
-          aiSource: aiSource(),
-          appVersion: host.appVersion,
-        }
-      : null;
+    session = {
+      apiOrigin: host.apiOrigin,
+      token: credential?.token ?? null,
+      accountId: credential?.accountId ?? null,
+      aiSource: aiSource() ?? (host.required ? null : "byok"),
+      appVersion: host.appVersion,
+    };
     const nextSession = JSON.stringify(session);
     if (nextSession !== publishedSession) {
       publishedSession = nextSession;

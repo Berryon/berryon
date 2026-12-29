@@ -3,7 +3,12 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { generationTaskResultSchema, pricingTariffSnapshotSchema } from "@repo/shared";
 import { z } from "zod";
-import { desktopRoute, getDesktopCloudSession, isDesktopCloud } from "./desktop-cloud-session";
+import {
+  desktopRoute,
+  getDesktopCloudSession,
+  isDesktopCloud,
+  reportDesktopAccountRejected,
+} from "./desktop-cloud-session";
 
 export class DesktopCloudError extends Error {
   constructor(
@@ -110,7 +115,10 @@ export function desktopClient(accountId = desktopRoute().accountId, signal?: Abo
     });
     if (!response.ok) {
       const failure = failureSchema.safeParse(await response.json().catch(() => null));
-      throw cloudError(failure.data?.error.code ?? "", response.status);
+      const code = failure.data?.error.code ?? "";
+      if (code === "DESKTOP_TOKEN_INVALID" || code === "ACCOUNT_BLOCKED")
+        reportDesktopAccountRejected();
+      throw cloudError(code, response.status);
     }
     return response;
   }
@@ -161,12 +169,7 @@ export function desktopClient(accountId = desktopRoute().accountId, signal?: Abo
     async upload(data: Buffer, mime: string, name: string) {
       const form = new FormData();
       form.append("file", new Blob([new Uint8Array(data)], { type: mime }), name);
-      const media = await request(
-        "/media",
-        z.object({ url: z.url(), expiresAt: z.iso.datetime({ offset: true }) }),
-        form,
-      );
-      if (Date.parse(media.expiresAt) <= Date.now()) throw unreachable();
+      const media = await request("/media", z.object({ url: z.url() }), form);
       return secureCloudUrl(media.url).href;
     },
     async submit(

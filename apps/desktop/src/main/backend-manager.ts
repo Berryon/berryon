@@ -95,6 +95,7 @@ interface LaunchOptions {
   confirmRestore: (date: Date) => Promise<boolean>;
   options: DesktopRuntimeOptions;
   cloudSession?: CloudSession | null;
+  onAccountRejected?: () => void;
   logsDir: string;
   onUnexpectedExit: (code: number) => void;
 }
@@ -226,6 +227,10 @@ async function start(params: LaunchOptions, restore?: string): Promise<StartedBa
       child.once("exit", onExit);
       child.postMessage(message);
     });
+
+  child.on("message", (message: Record<string, unknown>) => {
+    if (message.type === "account-rejected") params.onAccountRejected?.();
+  });
 
   const pauseWorker = async () => {
     await request({ type: "pause-worker" }, "worker-paused", 10_000);

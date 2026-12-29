@@ -331,9 +331,6 @@ export async function finalizeGenerationTaskSuccess(
     if (!("video" in input)) {
       throw new Error(`Expected video asset for task ${task.id}`);
     }
-    if (task.type === "video_edit" && !task.projectId) {
-      throw new Error(`Video task ${task.id} is missing projectId`);
-    }
 
     const taggedVideo =
       task.type === "video_generate" ? extractVideoTaskPayload(task.requestPayload) : undefined;

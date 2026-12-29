@@ -1,7 +1,7 @@
 import path from "node:path";
 import { DatabaseOpenError, latestBackup, restoreDatabase } from "@repo/api/desktop-backup";
 import type { DesktopRuntimeHandle, DesktopRuntimeOptions } from "@repo/api/desktop-runtime";
-import { startDesktopRuntime } from "@repo/api/desktop-runtime";
+import { onDesktopAccountRejected, startDesktopRuntime } from "@repo/api/desktop-runtime";
 import { countActiveGenerations } from "./active-generations";
 import { applyCloudSession } from "./cloud-session";
 import { createShutdownHandler } from "./shutdown";
@@ -50,6 +50,7 @@ parentPort.on("message", async ({ data }) => {
       parentPort.postMessage({ type: "preparing-database" });
       if (data.restore) restoreDatabase(pgdata, data.restore);
       applyCloudSession(data.cloudSession);
+      onDesktopAccountRejected(() => parentPort.postMessage({ type: "account-rejected" }));
       runtime = await startDesktopRuntime(data.options);
       parentPort.postMessage({
         type: "ready",

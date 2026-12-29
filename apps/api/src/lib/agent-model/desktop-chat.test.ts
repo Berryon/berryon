@@ -81,6 +81,8 @@ it("streams chat through Cloud with inline local images, even with provider keys
   await response.stream.pipeTo(new WritableStream());
   expect(calls).toHaveLength(2);
   setDesktopCloudSession({ ...session, aiSource: null });
+  expect(resolveLlmProvider(env)).toBeNull();
+  setDesktopCloudSession({ ...session, aiSource: "byok" });
   expect(resolveLlmProvider(env)?.source).toBe("env");
   expect(resolveLlmProvider(env, { openaiApiKey: "own" })?.source).toBe("byok");
 });
