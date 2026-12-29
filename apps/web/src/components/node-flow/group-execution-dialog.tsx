@@ -1,4 +1,4 @@
-import type { FlowRunView, NodeFlowDocument } from "@repo/shared";
+import { type FlowRunView, isFlowAudio, type NodeFlowDocument } from "@repo/shared";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
@@ -385,7 +385,10 @@ export function NodeFlowGroupExecutionDialog({
               ) : null)}
             {!running &&
               serverRun?.steps.some(
-                (step) => step.receipt?.status === "succeeded" && !step.attached,
+                ({ receipt, attached }) =>
+                  !attached &&
+                  !!receipt &&
+                  (isFlowAudio(receipt) ? !!receipt.media : receipt.status === "succeeded"),
               ) && <p role="status">{t("groupExecution.inHistory")}</p>}
             {serverRun?.status === "partial" && <p role="status">{t("groupExecution.partial")}</p>}
             {phaseCopy ? (

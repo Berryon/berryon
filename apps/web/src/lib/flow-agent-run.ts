@@ -5,6 +5,7 @@ import type {
   RequestFlowRunAction,
 } from "@repo/shared";
 import { flowRegenerationBaselines } from "@repo/shared";
+import { ApiError } from "./api";
 import { getNodeFlowRun } from "./node-flow";
 import { findChangedFlowAgentNodes } from "./node-flow-agent-graph";
 import {
@@ -14,8 +15,40 @@ import {
 } from "./node-flow-group-execution";
 import type { NodeFlowGroupExecutionStepOutcome } from "./node-flow-group-execution-runner";
 
+export type FlowGenerationMode = "manual" | "automatic";
+
+export function canAutoGenerate(
+  mode: FlowGenerationMode,
+  total: number | null,
+  available?: number,
+) {
+  return (
+    mode === "automatic" &&
+    total !== null &&
+    available !== undefined &&
+    Number.isFinite(available) &&
+    total <= available
+  );
+}
+
+const RECONCILED_CODES = new Set([
+  "FLOW_CHANGED",
+  "FLOW_DISABLED",
+  "FLOW_INVALID_INPUT",
+  "INSUFFICIENT_BALANCE",
+  "NOT_FOUND",
+  "QUOTE_CHANGED",
+]);
+
+export function flowApprovalRejected(error: unknown, resent: boolean): error is ApiError {
+  if (!(error instanceof ApiError) || !error.status) return false;
+  if (error.status >= 500 || error.status === 408) return false;
+  return !resent || RECONCILED_CODES.has(error.code ?? "");
+}
+
 export interface FlowAgentRunRequest extends NodeFlowExecutionTarget {
   proposal?: RequestFlowRunAction;
+  server?: boolean;
   followUp?: string;
   automaticRedo?: boolean;
 }
@@ -48,6 +81,26 @@ function missingSources(document: NodeFlowDocument, target: NodeFlowExecutionTar
     .map((node) => node.title);
 }
 
+export function createFlowAgentRequest(
+  document: NodeFlowDocument,
+  action: Pick<
+    RequestFlowRunAction,
+    "toolCallId" | "nodeIds" | "regenerate" | "automaticRedo" | "followUp"
+  >,
+  title: string,
+): FlowAgentRunRequest {
+  return {
+    id: `flow-agent:${action.toolCallId}`,
+    title,
+    nodeIds: action.nodeIds,
+    ...(action.followUp && { followUp: action.followUp }),
+    ...(action.automaticRedo && { automaticRedo: true }),
+    ...(action.regenerate && {
+      regenerate: flowRegenerationBaselines(document, action.nodeIds),
+    }),
+  };
+}
+
 export function prepareFlowAgentRun(
   document: NodeFlowDocument,
   action: Pick<
@@ -58,23 +111,17 @@ export function prepareFlowAgentRun(
     title: string;
     billingEnabled: boolean;
     availableMicroUsd?: number;
-    autoBudgetMicroUsd: number | null;
+    mode: FlowGenerationMode;
   },
 ): { request: FlowAgentRunRequest; receipt: FlowAgentRunReceipt } | { error: string } {
   const changed = findChangedFlowAgentNodes(document, action.expectedRevisions);
   if (changed) return { error: `${changed} Nothing was requested.` };
-  const request: FlowAgentRunRequest = {
-    id: `flow-agent:${action.toolCallId}`,
-    title: options.title,
-    nodeIds: action.nodeIds,
-    ...(action.followUp && { followUp: action.followUp }),
-    ...(action.automaticRedo && { automaticRedo: true }),
-    ...(action.regenerate && {
-      regenerate: flowRegenerationBaselines(document, action.nodeIds),
-    }),
-  };
+  const request = createFlowAgentRequest(document, action, options.title);
   const plan = planNodeFlowGroupExecution(document, request, options);
-  if (!plan?.canRun || (options.billingEnabled && plan.totalMicroUsd === null)) {
+  if (
+    !plan ||
+    plan.reasons.some((reason) => reason !== "insufficientBalance" && reason !== "unknownCost")
+  ) {
     const missing = missingSources(document, request);
     const reasons = (plan?.reasons ?? ["unknownCost" as const]).map((reason) => REASONS[reason]);
     const hint = missing.length ? ` Without media: ${missing.join(", ")}. Include them too.` : "";
@@ -82,9 +129,7 @@ export function prepareFlowAgentRun(
   }
   const totalMicroUsd = options.billingEnabled ? plan.totalMicroUsd : null;
   const automatic =
-    totalMicroUsd !== null &&
-    options.autoBudgetMicroUsd !== null &&
-    totalMicroUsd <= options.autoBudgetMicroUsd;
+    plan.canRun && canAutoGenerate(options.mode, totalMicroUsd, options.availableMicroUsd);
   return {
     request,
     receipt: {

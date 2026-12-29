@@ -1,13 +1,23 @@
 import {
   type AgentToolDefinition,
+  AUDIO_CLIP_MODELS,
+  DEFAULT_FILM_VOICE,
   type FlowAgentEditResult,
   type FlowAgentRunReceipt,
+  type FlowFilmEdit,
   type FlowMediaEdit,
   flowAgentNodeTypeSchema,
   flowAgentOperationsSchema,
   flowMediaEditSchema,
   flowMediaOperations,
+  isNodeFlowVoiceAvailable,
+  MAX_FILM_LINES,
+  MAX_FILM_SHOTS,
   MAX_FLOW_MEDIA_EDITS,
+  type RequestFilmAudioAction,
+  TTS_SPEED_MAX,
+  TTS_SPEED_MIN,
+  TTS_VOICES_MINIMAX,
 } from "@repo/shared";
 import { z } from "zod";
 import type { FlowGraphSession } from "./flow-graph-session";
@@ -91,11 +101,113 @@ const mediaInput = z.object({
     .describe("Only a further step the user explicitly asked for after these edits succeed."),
 });
 
+const proposalFields = {
+  followUp: z
+    .string()
+    .max(500)
+    .nullish()
+    .describe(
+      "The next step the user already asked for beyond these nodes. You are called again with the results. Leave it out when these nodes are everything the user asked to generate; never plan further stages, checks or videos on your own.",
+    ),
+  note: z
+    .string()
+    .max(300)
+    .nullish()
+    .describe(
+      "One or two sentences shown to the user with the request, in their language: what you changed first, or why nodes failed and what you fixed. Omit for a plain request. Never list the nodes or give a price: the card shows both. Do not mention the card or approval, and never say anything was requested, started or generated.",
+    ),
+};
+
+const shotAlias = z.string().trim().min(1).max(64).describe("Video node id such as n3.");
+const volume = z.number().min(0).max(100).nullish();
+const filmInput = z.strictObject({
+  shots: z
+    .array(
+      z.strictObject({
+        shot: shotAlias,
+        start: z.number().nullish(),
+        end: z.number().nullish(),
+        narration: z
+          .string()
+          .trim()
+          .max(300)
+          .nullish()
+          .describe("Caption text only. Empty clears it. This does not generate speech."),
+      }),
+    )
+    .max(MAX_FILM_SHOTS)
+    .nullish()
+    .describe(
+      "For a new order or new clips send the full order. For trims or captions send just the changed shots. Start and end are seconds within the source clip.",
+    ),
+  removeShots: z
+    .array(shotAlias)
+    .max(MAX_FILM_SHOTS)
+    .nullish()
+    .describe("Only these shots leave the cut. Their nodes stay on the canvas."),
+  transition: z.enum(["cut", "fade"]).nullish(),
+  captions: z.boolean().nullish(),
+  musicVolume: volume,
+  originalSoundVolume: volume,
+  duckMusic: z.boolean().nullish().describe("Lower music during speech."),
+  removeMusic: z.boolean().nullish(),
+  removeVoice: z
+    .array(shotAlias)
+    .max(MAX_FILM_SHOTS)
+    .nullish()
+    .describe("Detach voiceovers from these shots."),
+});
+
+const musicLimits = AUDIO_CLIP_MODELS.music;
+const voiceTones = {
+  Wise_Woman: "mature woman, thoughtful",
+  Friendly_Person: "warm, conversational",
+  Deep_Voice_Man: "mature man, deep",
+  Calm_Woman: "adult woman, calm",
+  Casual_Guy: "young man, relaxed",
+  Lively_Girl: "young woman, bright",
+  Patient_Man: "adult man, gentle",
+  Young_Knight: "young man, heroic",
+  Determined_Man: "adult man, resolute",
+  Lovely_Girl: "young woman, sweet",
+  Elegant_Man: "adult man, refined",
+  Inspirational_girl: "young woman, encouraging",
+};
+const audioInput = z.strictObject({
+  lines: z
+    .array(z.strictObject({ shot: shotAlias, text: z.string().trim().min(1).max(300) }))
+    .max(MAX_FILM_LINES)
+    .nullish()
+    .describe("One spoken line per shot needing a new voiceover. Omit for music alone."),
+  voice: z
+    .enum(TTS_VOICES_MINIMAX.map(({ id }) => id))
+    .nullish()
+    .describe(
+      "Omit to keep the film's voice, or to use Calm_Woman for a first voiceover. When the user or the film calls for another one choose " +
+        TTS_VOICES_MINIMAX.map(({ id }) => `${id} (${voiceTones[id]})`).join(", "),
+    ),
+  speed: z.number().min(TTS_SPEED_MIN).max(TTS_SPEED_MAX).nullish(),
+  music: z
+    .strictObject({
+      description: z.string().trim().min(1).max(musicLimits.maxText),
+      seconds: z
+        .number()
+        .int()
+        .min(musicLimits.minSeconds)
+        .max(musicLimits.maxSeconds)
+        .nullish()
+        .describe("Defaults to film length rounded up within supported limits."),
+      instrumental: z.boolean().nullish().describe("Defaults to true."),
+    })
+    .nullish(),
+  ...proposalFields,
+});
+
 export const flowToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "read_flow",
     description:
-      "Read the full title, text and prompt of canvas nodes. The canvas index already lists every node and connection with long text shortened, so use this only when you need the complete wording before editing.",
+      "Read the full title, text, prompt and film narration of canvas nodes. The canvas index already lists every node and connection with long text shortened, so use this only when you need the complete wording before editing.",
     inputSchema: z.object({
       nodeIds: z.array(z.string().min(1).max(64)).min(1).max(12).describe("Node ids such as n3."),
     }),
@@ -147,27 +259,14 @@ export const flowToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "run_nodes",
     description:
-      "Ask to generate image and video nodes. Only for an explicit request to generate, never as a follow-up to building or editing. The canvas prices the request and shows the user an approval card; nothing is generated or charged until they approve, unless they set an automatic budget that covers it. Dependencies between the listed nodes run in order, so list a reference, its keyframes and their videos together when the user wants all of them. Nodes that already have a result are skipped unless regenerate is true.",
+      "Ask to generate image and video nodes. Only for an explicit request to generate, never as a follow-up to building or editing. The canvas prices the request and shows the user an approval card; nothing is generated or charged until they approve, unless they turned on automatic generation. Dependencies between the listed nodes run in order, so list a reference, its keyframes and their videos together when the user wants all of them. Nodes that already have a result are skipped unless regenerate is true.",
     inputSchema: z.object({
       nodeIds: z.array(z.string().min(1).max(64)).min(1).max(50).describe("Node ids such as n3."),
       regenerate: z
         .boolean()
         .nullish()
         .describe("true only when the user wants new results for nodes that already have one."),
-      followUp: z
-        .string()
-        .max(500)
-        .nullish()
-        .describe(
-          "The next step the user already asked for beyond these nodes. You are called again with the results. Leave it out when these nodes are everything the user asked to generate; never plan further stages, checks or videos on your own.",
-        ),
-      note: z
-        .string()
-        .max(300)
-        .nullish()
-        .describe(
-          "One or two sentences shown to the user with the request, in their language: what you changed first, or why nodes failed and what you fixed. Omit for a plain request. Never list the nodes or give a price: the card shows both. Do not mention the card or approval, and never say anything was requested, started or generated.",
-        ),
+      ...proposalFields,
     }),
     execution: "client",
     mutatesCanvas: true,
@@ -185,7 +284,35 @@ export const flowToolDefinitions: AgentToolDefinition[] = [
     parallelSafe: false,
     renderHint: { labelKey: "canvas.agent.tools.editFlow", icon: "pencil", resultCard: "none" },
   }),
+  defineAgentTool({
+    name: "edit_film",
+    description:
+      "Cut finished video clips, set captions, transitions and sound levels (0 to 100), or remove music or voiceovers for free. Use shot aliases such as n3. Omitted shots stay in the film unless listed in removeShots. Read the returned cut before requesting audio.",
+    inputSchema: filmInput,
+    execution: "client",
+    mutatesCanvas: true,
+    costsCredits: false,
+    parallelSafe: false,
+    renderHint: { labelKey: "canvas.agent.tools.editFlow", icon: "pencil", resultCard: "canvas" },
+  }),
+  defineAgentTool({
+    name: "request_film_audio",
+    description:
+      "Propose paid voiceovers and music for the current cut in one approval card. Send only changed lines or music. To change voice, send the affected lines with their exact text. This ends your turn. Generation waits for approval unless the user turned on automatic generation.",
+    inputSchema: audioInput,
+    execution: "client",
+    mutatesCanvas: true,
+    costsCredits: true,
+    parallelSafe: false,
+    renderHint: { labelKey: "canvas.agent.tools.runNodes", icon: "play", resultCard: "none" },
+  }),
 ];
+
+export const flowCanvasTools = new Set(
+  flowToolDefinitions
+    .filter((tool) => tool.execution === "client" && tool.mutatesCanvas)
+    .map((tool) => tool.name),
+);
 
 export const handleEditMedia: AgentToolHandler = async (tool, stream, ctx) => {
   const fail = (reason: string) => {
@@ -350,11 +477,9 @@ export function flowRunNotice(
   if (state === "started") {
     if (media)
       return chinese
-        ? "已在自动预算内开始编辑，结果会放在新节点里。"
-        : "Editing has started within your automatic budget. Results will appear in new nodes.";
-    return chinese
-      ? "已在自动预算内开始生成。"
-      : "Generation has started within your automatic budget.";
+        ? "已开始编辑，结果会放在新节点里。"
+        : "Editing has started. Results will appear in new nodes.";
+    return chinese ? "已开始生成。" : "Generation has started.";
   }
   if (media)
     return chinese
@@ -375,7 +500,7 @@ export function flowRunReply(
   const notice = flowRunNotice(state, language, media);
   const said = typeof note === "string" ? note.replace(/[<>]/gu, " ").trim() : "";
   if (!said) return notice;
-  if (state === "awaiting_approval" && SAYS_APPROVAL.test(said)) return said;
+  if (SAYS_APPROVAL.test(said)) return state === "started" ? notice : said;
   return `${said}\n\n${notice}`;
 }
 
@@ -388,7 +513,150 @@ export function describeFlowAcknowledgement(
   graph.update(result);
   const canvas = `Current canvas: ${graph.describe()}`;
   if (error) return `[${toolName}] Error: ${error}\n${canvas}`;
-  if (toolName === "edit_media" && result.run)
-    return `[edit_media] ${result.run.state === "started" ? "Started within the automatic budget" : "Waiting for approval"}. No finished result yet.`;
+  if ((toolName === "edit_media" || toolName === "request_film_audio") && result.run)
+    return `[${toolName}] ${result.run.state === "started" ? "Started automatically" : "Waiting for approval"}. No finished result yet.`;
   return `[${toolName}] Applied. New node ids: ${graph.describeCreated(result.created)}. ${canvas}`;
 }
+
+function filmFailure(
+  tool: Parameters<AgentToolHandler>[0],
+  ctx: Parameters<AgentToolHandler>[2],
+  error: string,
+) {
+  ctx.toolResultTexts.push({
+    toolCallId: tool.toolUseId,
+    text: `[${tool.name}] Error: Nothing was applied or requested. ${error}`,
+  });
+  return { status: "error" as const, error, errorCode: MODEL_FLOW_EDIT_INVALID };
+}
+
+function resolveFilmEdit(graph: FlowGraphSession, input: z.infer<typeof filmInput>) {
+  const context = graph.filmContext();
+  if (!context.film) return { error: context.error };
+  const { film, shots } = context;
+  const {
+    removeShots,
+    removeVoice,
+    musicVolume,
+    originalSoundVolume,
+    shots: changes,
+    ...settings
+  } = input;
+  const removed = new Set(removeShots);
+  for (const alias of [...removed, ...(removeVoice ?? [])]) {
+    if (!shots.has(alias)) return { error: `Unknown shot "${alias}" in the current film.` };
+  }
+  const edit: FlowFilmEdit = withoutNulls(settings);
+  if (musicVolume != null && film.music) edit.musicVolume = musicVolume / 100;
+  if (originalSoundVolume != null) edit.shotAudioVolume = originalSoundVolume / 100;
+  if (removeVoice?.some((alias) => removed.has(alias)))
+    return { error: "Only remove voices from shots kept in the film." };
+  if (removeVoice?.length) edit.removeVoice = removeVoice.map((alias) => shots.get(alias)!.nodeId);
+
+  if (changes?.length || removed.size) {
+    const updated = new Map<string, NonNullable<FlowFilmEdit["shots"]>[number]>();
+    for (const { shot, start, end, narration } of changes ?? []) {
+      if (removed.has(shot))
+        return { error: `Remove "${shot}" or include it in shots, never both.` };
+      if (updated.has(shot)) return { error: `Shot "${shot}" appears twice.` };
+      const current = shots.get(shot);
+      const [{ node }] = graph.findMedia([shot]);
+      if (!node) return { error: `Unknown shot "${shot}".` };
+      if (!current && (node.type !== "video" || !node.mediaUrl))
+        return { error: `"${shot}" needs a finished video clip first.` };
+      if (start != null || end != null) {
+        if (!current) return { error: `Add "${shot}" untrimmed first to read its source length.` };
+        const from = start ?? current.trimStart;
+        const to = end ?? current.trimEnd;
+        if (
+          from < 0 ||
+          to > current.sourceSeconds ||
+          from >= current.sourceSeconds ||
+          to - from < 0.2 - 1e-9
+        )
+          return {
+            error: `"${shot}" trim ${from}–${to} s must be within 0–${current.sourceSeconds} s and at least 0.2 s long. End must be after start.`,
+          };
+      }
+      updated.set(shot, {
+        nodeId: node.id,
+        ...withoutNulls({ trimStart: start, trimEnd: end, narration }),
+      });
+    }
+    const kept = [...shots.keys()].filter((alias) => !removed.has(alias));
+    if (kept.every((alias) => updated.has(alias))) edit.shots = [...updated.values()];
+    else {
+      if ([...updated.keys()].some((alias) => !shots.has(alias)))
+        return {
+          error:
+            "Include all retained shots in order when adding a clip. Use removeShots for removals.",
+        };
+      const order = kept.filter((alias) => updated.has(alias));
+      if ([...updated.keys()].some((alias, index) => alias !== order[index]))
+        return { error: "Send all retained shots in the new order to reorder the film." };
+      edit.shots = kept.map((alias) => updated.get(alias) ?? { nodeId: shots.get(alias)!.nodeId });
+    }
+    if (!edit.shots.length) return { error: "Keep at least one shot in the film." };
+  }
+  if (!Object.keys(edit).length) return { error: "Specify a change to the film." };
+  return { edit, expectedRevision: film.revision };
+}
+
+export const handleEditFilm: AgentToolHandler = async (tool, stream, ctx) => {
+  if (!ctx.flowGraph) return filmFailure(tool, ctx, "No canvas.");
+  const parsed = filmInput.safeParse(tool.input);
+  if (!parsed.success) return filmFailure(tool, ctx, z.prettifyError(parsed.error));
+  const result = resolveFilmEdit(ctx.flowGraph, parsed.data);
+  if (!result.edit) return filmFailure(tool, ctx, result.error);
+  await emitCanvasAction(stream, { _type: "edit_film", ...result }, ctx, tool);
+  return { status: "dispatched" };
+};
+
+export const handleRequestFilmAudio: AgentToolHandler = async (tool, stream, ctx) => {
+  const fail = (reason: string) => filmFailure(tool, ctx, reason);
+  const context = ctx.flowGraph?.filmContext();
+  if (!context?.film) return fail(context?.error ?? "No canvas.");
+  const parsed = audioInput.safeParse(tool.input);
+  if (!parsed.success) return fail(z.prettifyError(parsed.error));
+  const { film, shots, totalSeconds } = context;
+  const { lines, music, voice, speed, followUp } = parsed.data;
+  if (!lines?.length && (!music || voice != null || speed != null))
+    return fail("Send the spoken lines with their shot ids, or music alone.");
+  const resolved: RequestFilmAudioAction["lines"] = [];
+  for (const { shot, text } of lines ?? []) {
+    const current = shots.get(shot);
+    if (!current) return fail(`Unknown shot "${shot}" in the current film.`);
+    if (resolved.some(({ nodeId }) => nodeId === current.nodeId))
+      return fail(`Send one line for "${shot}".`);
+    resolved.push({ nodeId: current.nodeId, text });
+  }
+  const selected =
+    film.voice && (voice == null || voice === film.voice.voiceId)
+      ? film.voice
+      : { ...DEFAULT_FILM_VOICE, ...(voice && { voiceId: voice }) };
+  if (resolved.length && !isNodeFlowVoiceAvailable(selected))
+    return fail("The previous voice is unavailable. Choose a new voice.");
+  const durationSeconds =
+    music?.seconds ??
+    Math.max(musicLimits.minSeconds, Math.min(musicLimits.maxSeconds, Math.ceil(totalSeconds)));
+  await emitCanvasAction(
+    stream,
+    {
+      _type: "request_film_audio",
+      expectedRevision: film.revision,
+      lines: resolved,
+      ...(resolved.length && { voice: { ...selected, speed: speed ?? selected.speed } }),
+      ...(music && {
+        music: {
+          description: music.description,
+          durationSeconds,
+          instrumental: music.instrumental ?? true,
+        },
+      }),
+      ...(followUp?.trim() && { followUp: followUp.trim() }),
+    },
+    ctx,
+    tool,
+  );
+  return { status: "dispatched" };
+};

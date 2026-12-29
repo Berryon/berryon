@@ -11,15 +11,18 @@ import {
   type FlowStepPhase,
   flowPlanDigest,
   flowProposalKey,
+  flowProposalNodeIds,
+  flowProposalSchema,
   flowRegenerationBaselines,
   flowRunCaps,
   flowStepMatches,
   getFlowAgentNodeRevision,
+  isFlowAudio,
   type NodeFlowDocument,
   nodeFlowDocumentSchema,
   nodeFlowRunMediaType,
   planNodeFlowGroupExecution,
-  requestFlowRunActionSchema,
+  resolveNodeFlowAudioRequest,
 } from "@repo/shared";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { isAuthAdminUserId } from "../auth-admin-ids";
@@ -32,9 +35,10 @@ import {
   generationTasks,
   projects,
   flowRunSteps as steps,
+  ttsRequests,
 } from "../db/schema";
 import { env } from "../env";
-import { getDefaultAIService } from "../middleware/services";
+import { getDefaultAIService, getDefaultR2Service } from "../middleware/services";
 import { prepareFlowImageGeneration } from "../routes/ai-images/generate";
 import { prepareFlowVideoGeneration } from "../routes/ai-images/video";
 import { getLockedBalanceMicroUsd } from "./balance-service";
@@ -53,6 +57,13 @@ import { resolveMediaKeys, storeMediaKeys } from "./media-storage-normalize";
 import { refreshPricingTariffsIfStale } from "./pricing-tariffs-loader";
 import { publishRealtimeEvent } from "./realtime-bus";
 import { isSelfHostMode } from "./self-host-mode";
+import { generateAudio } from "./tts-generation";
+import {
+  DEFAULT_TTS_BUDGET_LIMITS,
+  decodeTtsStoredRequestKey,
+  TTS_MAX_ATTEMPTS,
+  TTS_PENDING_STALE_MS,
+} from "./tts-requests";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Run = typeof flowRuns.$inferSelect;
@@ -63,6 +74,9 @@ type Checkpoint = (point: FlowCheckpoint, id: string) => void | Promise<void>;
 const version = sql`${flowRuns.version}+1`;
 const due = sql`now()`;
 const active = and(isNull(flowRuns.finishedAt), isNotNull(flowRuns.dueAt));
+const balancePause = "INSUFFICIENT_BALANCE";
+const audioDeadlineMs = 20 * 60 * 1000;
+const balanceTimeoutMs = 24 * 60 * 60 * 1000;
 const satisfied: FlowStepPhase[] = ["succeeded", "partial", "skipped"];
 function reject(code: string, status: 400 | 402 | 404 | 409 | 422 = 409): never {
   throw new GenerationTaskSubmissionError("Flow run could not continue", status, code);
@@ -138,6 +152,9 @@ export async function approveFlowRun(userId: string, input: FlowApproval) {
       return prior.id;
     }
     const { proposal, baselines } = input;
+    const film = proposal?._type === "request_film_audio";
+    const nodeIds = flowProposalNodeIds(input);
+    if (film !== Boolean(input.nodeIds)) reject("FLOW_INVALID_INPUT", 400);
     if (proposal) {
       if (proposal.projectId !== projectId || groupId !== flowProposalKey(proposal))
         reject("FLOW_CHANGED");
@@ -171,29 +188,39 @@ export async function approveFlowRun(userId: string, input: FlowApproval) {
         )
         .orderBy(asc(agentEvents.sequence))
         .limit(1);
-      const recorded = requestFlowRunActionSchema.safeParse(event?.payload);
+      const recorded = flowProposalSchema.safeParse(event?.payload);
       if (!recorded.success || canonicalFlowValue(recorded.data) !== canonicalFlowValue(proposal))
         reject("FLOW_CHANGED");
-      for (const id of proposal.nodeIds) {
-        const node = doc.nodes.find((n) => n.id === id);
-        if (
-          !node ||
-          (node.type !== "image" && node.type !== "video") ||
-          proposal.expectedRevisions[id] !== getFlowAgentNodeRevision(node)
-        )
-          reject("FLOW_CHANGED");
+      if (film) {
+        const bound = new Set(doc.timeline?.shots.map((shot) => shot.voiceoverNodeId));
+        bound.add(doc.timeline?.audio?.musicNodeId);
+        if (!nodeIds?.length || new Set(nodeIds).size !== nodeIds.length)
+          reject("FLOW_INVALID_INPUT", 400);
+        for (const id of nodeIds) {
+          const node = doc.nodes.find((n) => n.id === id);
+          if (!bound.has(id) || node?.type !== "audio" || !node.draft.audio) reject("FLOW_CHANGED");
+        }
+      } else {
+        for (const id of proposal.nodeIds) {
+          const node = doc.nodes.find((n) => n.id === id);
+          if (
+            !node ||
+            (node.type !== "image" && node.type !== "video") ||
+            proposal.expectedRevisions[id] !== getFlowAgentNodeRevision(node)
+          )
+            reject("FLOW_CHANGED");
+        }
       }
     }
-    const expected = proposal?.regenerate
-      ? flowRegenerationBaselines(doc, proposal.nodeIds)
-      : undefined;
+    const expected =
+      film || proposal?.regenerate ? flowRegenerationBaselines(doc, nodeIds!) : undefined;
     if (canonicalFlowValue(baselines) !== canonicalFlowValue(expected)) reject("FLOW_CHANGED");
     if (!flowServerRunsEnabled(userId)) reject("FLOW_DISABLED");
     if (doc.revision !== input.revision) reject("FLOW_CHANGED");
     const plan = planNodeFlowGroupExecution(
       doc,
       proposal
-        ? { id: groupId, title: "", nodeIds: proposal.nodeIds, regenerate: expected }
+        ? { id: groupId, title: "", nodeIds: nodeIds!, audio: film, regenerate: expected }
         : groupId,
       { billingEnabled: !isSelfHostMode() || isDesktopCloud() },
     );
@@ -237,7 +264,18 @@ export async function approveFlowRun(userId: string, input: FlowApproval) {
         runId: run.id,
         nodeId: step.nodeId,
         ordinal,
-        dependencies: step.upstreamNodeIds,
+        dependencies: film ? [] : step.upstreamNodeIds,
+        submission: film
+          ? {
+              kind: "audio" as const,
+              nodeId: step.nodeId,
+              input: resolveNodeFlowAudioRequest(
+                doc,
+                doc.nodes.find((node) => node.id === step.nodeId)!,
+                !isSelfHostMode() || isDesktopCloud(),
+              ).input,
+            }
+          : null,
         phase: step.runStatus === "succeeded" ? ("skipped" as const) : ("waiting" as const),
         approvedMicroUsd: step.runStatus === "succeeded" ? 0 : step.microUsd!,
       })),
@@ -270,7 +308,7 @@ async function pendingProposal(tx: Tx, userId: string, projectId: string) {
     .orderBy(desc(agentEvents.sequence))
     .limit(1);
   if (!event) return;
-  const parsed = requestFlowRunActionSchema.safeParse(event.payload);
+  const parsed = flowProposalSchema.safeParse(event.payload);
   if (!parsed.success) return;
   const [accepted] = await tx
     .select({ id: flowRuns.id })
@@ -321,11 +359,18 @@ export async function listFlowRuns(userId: string, projectId: string): Promise<F
               attached: steps.attached,
               receipt: steps.receipt,
               errorCode: steps.errorCode,
+              cap: steps.approvedMicroUsd,
+              audioKey: ttsRequests.requestKey,
+              audioStatus: ttsRequests.status,
               charged: generationTasks.chargedMicroUsd,
-              reserved: sql<number>`coalesce(${generationTasks.reservedMicroUsd},0)`,
+              reserved: sql`coalesce(${generationTasks.reservedMicroUsd},0)`.mapWith(Number),
               hidden: generationTasks.deletedAt,
             })
             .from(steps)
+            .leftJoin(
+              ttsRequests,
+              and(eq(ttsRequests.userId, userId), eq(ttsRequests.id, steps.id)),
+            )
             .leftJoin(
               generationTasks,
               and(
@@ -350,12 +395,27 @@ export async function listFlowRuns(userId: string, projectId: string): Promise<F
         runs: runs.map(({ agent, continued, ...run }) => ({
           agent: agent && { titles: agent.titles, followUp: agent.proposal.followUp, continued },
           ...run,
+          remainingMicroUsd: items.reduce(
+            (sum, step) =>
+              step.runId === run.id && (step.phase === "waiting" || step.phase === "prepared")
+                ? sum + step.cap
+                : sum,
+            0,
+          ),
           steps: items
             .filter((s) => s.runId === run.id)
-            .map(({ hidden, receipt, ...step }) => ({
-              ...step,
-              receipt: hidden ? null : resolveMediaKeys(receipt),
-            })),
+            .map(({ hidden, receipt, cap, audioKey, audioStatus, ...step }) => {
+              const cost = audioKey ? (decodeTtsStoredRequestKey(audioKey).chargeMicroUsd ?? 0) : 0;
+              return {
+                ...step,
+                charged: audioStatus === "succeeded" ? cost : step.charged,
+                reserved:
+                  audioKey && step.phase === "admitted" && audioStatus !== "succeeded"
+                    ? cost
+                    : step.reserved,
+                receipt: hidden ? null : resolveMediaKeys(receipt),
+              };
+            }),
         })),
       };
     },
@@ -388,13 +448,23 @@ function fence(c: Claim) {
     active,
   );
 }
-async function claimRun() {
+type SweepLane = "audio" | "media";
+
+async function claimRun(lane?: SweepLane) {
+  const film = sql`${flowRuns.agent}->'proposal'->>'_type'`;
+  const eligible =
+    lane === "audio"
+      ? sql`${film} = 'request_film_audio'`
+      : lane === "media"
+        ? sql`${film} is distinct from 'request_film_audio'`
+        : undefined;
   return db.transaction(async (tx) => {
     const [row] = await tx
       .select({ id: flowRuns.id, projectId: flowRuns.projectId, userId: flowRuns.userId })
       .from(flowRuns)
       .where(
         and(
+          eligible,
           lte(flowRuns.dueAt, due),
           or(isNull(flowRuns.leaseUntil), lte(flowRuns.leaseUntil, due)),
         ),
@@ -439,28 +509,37 @@ async function finish(
   all: Step[],
   checkpoint?: Checkpoint,
 ) {
+  const snapshot = resolveMediaKeys(run.snapshot!);
   const receipts = all.flatMap((s) =>
-    doc && s.receipt && flowStepMatches(resolveMediaKeys(run.snapshot!), doc, s.nodeId)
+    doc &&
+    s.receipt &&
+    (!isFlowAudio(s.receipt) || s.receipt.media) &&
+    flowStepMatches(snapshot, doc, s.nodeId)
       ? [resolveMediaKeys(s.receipt)]
       : [],
   );
-  const updated = doc && attachFlowResults(doc, receipts);
+  const projection = doc && { ...doc, revision: doc.revision + 1 };
+  const updated = projection && attachFlowResults(projection, receipts, snapshot);
   let projectedRevision: number | null = null;
   let reviewRevision: number | undefined;
-  if (doc && updated && updated !== doc) {
-    projectedRevision = doc.revision + 1;
+  if (updated && updated !== projection) {
+    projectedRevision = updated.revision;
     const attached = receipts
-      .filter((r) => updated.runs.some((a) => a.id === r.id))
-      .map((r) => r.id);
+      .filter((r) =>
+        isFlowAudio(r)
+          ? updated.nodes.some((n) => n.id === r.nodeId && n.media?.id === r.media?.id)
+          : updated.runs.some((a) => a.id === r.id),
+      )
+      .map((r) => r.nodeId);
     if (attached.length)
       await tx
         .update(steps)
         .set({ attached: true })
-        .where(and(eq(steps.runId, run.id), inArray(steps.id, attached)));
+        .where(and(eq(steps.runId, run.id), inArray(steps.nodeId, attached)));
     const [saved] = await tx
       .update(projects)
       .set({
-        canvasData: storeMediaKeys({ ...updated, revision: projectedRevision }),
+        canvasData: storeMediaKeys(updated),
         canvasRevision: sql`${projects.canvasRevision}+1`,
         reviewRevision: sql`${projects.reviewRevision}+1`,
         updatedAt: new Date(),
@@ -474,7 +553,7 @@ async function finish(
     const report: FlowAgentRunReport = {
       type: "flow_run",
       followUp: proposal.followUp,
-      automaticRedo: proposal.automaticRedo,
+      automaticRedo: proposal._type === "request_flow_run" ? proposal.automaticRedo : undefined,
       nodes: all.map((s) => {
         const node = { nodeId: s.nodeId, title: titles[s.nodeId] ?? "" };
         if (satisfied.includes(s.phase)) return { ...node, result: "succeeded" };
@@ -523,7 +602,58 @@ async function finish(
   return reviewRevision;
 }
 
+async function endAudioStep(tx: Tx, step: Step, phase: FlowStepPhase, errorCode: string | null) {
+  step.phase = phase;
+  step.errorCode = errorCode;
+  if (phase !== "succeeded") {
+    await tx
+      .update(ttsRequests)
+      .set({
+        status: "failed",
+        completedAt: new Date(),
+        errorCode: errorCode ?? "CANCELLED",
+        providerAudioUrl: null,
+      })
+      .where(and(eq(ttsRequests.id, step.id), inArray(ttsRequests.status, ["pending", "failed"])));
+    if (phase === "failed") step.receipt = { kind: "audio", nodeId: step.nodeId, media: null };
+  }
+  await tx
+    .update(steps)
+    .set({ phase, errorCode, submission: null, receipt: step.receipt })
+    .where(eq(steps.id, step.id));
+}
+
 async function reconcile(tx: Tx, run: Run, step: Step) {
+  if (isFlowAudio(step.submission)) {
+    const [request] = await tx
+      .select()
+      .from(ttsRequests)
+      .where(and(eq(ttsRequests.id, step.id), eq(ttsRequests.userId, run.userId)));
+    if (!request) throw new Error("Missing admitted audio request");
+    if (request.status === "succeeded") {
+      if (
+        !isFlowAudio(step.receipt) ||
+        !step.receipt.media ||
+        request.assetId !== step.receipt.media.id
+      )
+        throw new Error("Missing audio receipt");
+      await endAudioStep(tx, step, "succeeded", null);
+    } else if (Date.now() - request.createdAt.getTime() >= audioDeadlineMs) {
+      await endAudioStep(tx, step, "failed", "AUDIO_TASK_TIMEOUT");
+    } else if (
+      request.status === "failed" &&
+      (!request.providerAudioUrl || request.attemptCount >= TTS_MAX_ATTEMPTS)
+    ) {
+      await endAudioStep(tx, step, "failed", request.errorCode ?? "GENERATION_FAILED");
+    } else if (
+      request.status === "pending" &&
+      !request.providerAudioUrl &&
+      Date.now() - request.lastAttemptAt.getTime() >= TTS_PENDING_STALE_MS
+    ) {
+      await endAudioStep(tx, step, "failed", "AUDIO_SUBMIT_UNKNOWN");
+    } else return false;
+    return true;
+  }
   const [task] = await tx
     .select()
     .from(generationTasks)
@@ -538,7 +668,7 @@ async function reconcile(tx: Tx, run: Run, step: Step) {
   if (!task || !step.submission) throw new Error("Missing admitted flow task");
   if (task.status !== "succeeded" && task.status !== "failed" && task.status !== "cancelled")
     return false;
-  const sub = step.submission;
+  const { balancePausedAt, ...sub } = step.submission;
   const results =
     task.deletedAt || task.reservationStatus === "refunded"
       ? []
@@ -571,9 +701,201 @@ async function reconcile(tx: Tx, run: Run, step: Step) {
   return true;
 }
 
+async function prepareAudio(tx: Tx, run: Run, doc: NodeFlowDocument | null, all: Step[]) {
+  const snapshot = resolveMediaKeys(run.snapshot!);
+  const candidates: Step[] = [];
+  const stopping = run.status === "stopping";
+  const expired = all.some(
+    (step) =>
+      step.submission?.balancePausedAt &&
+      Date.now() - step.submission.balancePausedAt >= balanceTimeoutMs,
+  );
+  run.reason = stopping ? null : expired ? balancePause : null;
+  for (const step of all) {
+    if (step.phase === "admitted") await reconcile(tx, run, step);
+    const changed = doc && !flowStepMatches(snapshot, doc, step.nodeId);
+    if (!stopping && (changed || step.errorCode === "FLOW_CHANGED")) run.reason = "FLOW_CHANGED";
+    if (step.errorCode === "QUOTE_CHANGED" && !stopping) run.reason = "QUOTE_CHANGED";
+    if (!["waiting", "prepared", "admitted"].includes(step.phase)) continue;
+    if (stopping) await endAudioStep(tx, step, "cancelled", null);
+    else if (changed || expired)
+      await endAudioStep(tx, step, "blocked", changed ? "FLOW_CHANGED" : balancePause);
+    else candidates.push(step);
+  }
+  const priority = (s: Step) =>
+    s.phase === "admitted"
+      ? 0
+      : isFlowAudio(s.submission) && "durationSeconds" in s.submission.input
+        ? 1
+        : 2;
+  const batch = candidates
+    .sort((a, b) => priority(a) - priority(b))
+    .slice(0, DEFAULT_TTS_BUDGET_LIMITS.maxInFlight);
+  const waiting = batch.filter((s) => s.phase === "waiting");
+  if (waiting.length)
+    await tx
+      .update(steps)
+      .set({ phase: "prepared" })
+      .where(
+        inArray(
+          steps.id,
+          waiting.map((s) => s.id),
+        ),
+      );
+  return batch;
+}
+
+async function runAudioStep(c: Claim, step: Step, checkpoint?: Checkpoint) {
+  const sub = step.submission;
+  if (!isFlowAudio(sub)) throw new Error("Missing audio submission");
+  await checkpoint?.("prepared", step.id);
+  const result = await generateAudio(
+    c.userId,
+    { ...sub.input, approvedMicroUsd: step.approvedMicroUsd, requestKey: step.submissionKey },
+    getDefaultR2Service(),
+    {
+      requestId: step.id,
+      async admitted(tx) {
+        const doc = await lockDocument(tx, c);
+        const [run] = await tx.select().from(flowRuns).where(fence(c)).for("update");
+        if (run?.status !== "active") reject("STALE_LEASE");
+        if (!doc || !compatible(run, doc, step)) reject("FLOW_CHANGED");
+        await tx
+          .update(steps)
+          .set({
+            phase: "admitted",
+            submission: { kind: "audio", nodeId: step.nodeId, input: sub.input },
+          })
+          .where(eq(steps.id, step.id));
+        await checkpoint?.("admission", step.id);
+      },
+      async completed(tx, result) {
+        const [run] = await tx
+          .select({ createdAt: ttsRequests.createdAt })
+          .from(flowRuns)
+          .innerJoin(ttsRequests, eq(ttsRequests.id, step.id))
+          .where(fence(c))
+          .for("update");
+        if (!run) reject("STALE_LEASE");
+        if (Date.now() - run.createdAt.getTime() >= audioDeadlineMs) reject("AUDIO_TASK_TIMEOUT");
+        const media = {
+          id: result.assetId,
+          url: result.url,
+          ...(result.durationSeconds && { duration: result.durationSeconds }),
+        };
+        await tx
+          .update(steps)
+          .set({ receipt: storeMediaKeys({ kind: "audio" as const, nodeId: step.nodeId, media }) })
+          .where(eq(steps.id, step.id));
+      },
+    },
+  );
+  await checkpoint?.("admitted", step.id);
+  return result;
+}
+
+async function advanceAudio(
+  c: Claim,
+  batch: Step[],
+  checkpoint?: Checkpoint,
+  shutdown?: AbortSignal,
+) {
+  if (shutdown?.aborted) return;
+  const renewal = setInterval(() => {
+    void db
+      .update(flowRuns)
+      .set({ leaseUntil: sql`now()+interval '2 minutes'` })
+      .where(fence(c))
+      .catch((err) => appLogger.error({ err, runId: c.id }, "Audio lease renewal failed"));
+  }, 40000);
+  renewal.unref();
+  const stopRenewing = () => clearInterval(renewal);
+  shutdown?.addEventListener("abort", stopRenewing, { once: true });
+  const results = await Promise.allSettled(
+    batch.map((step) => runAudioStep(c, step, checkpoint)),
+  ).finally(() => {
+    stopRenewing();
+    shutdown?.removeEventListener("abort", stopRenewing);
+  });
+  await db.transaction(async (tx) => {
+    await lockUserForGenerationTx(tx, c.userId);
+    const [run] = await tx.select().from(flowRuns).where(fence(c)).for("update");
+    if (!run) return;
+    const stored = await tx
+      .select()
+      .from(steps)
+      .where(
+        inArray(
+          steps.id,
+          batch.map((s) => s.id),
+        ),
+      );
+    let delay = 0;
+    let paused = false;
+    let limited = false;
+    let polling = false;
+    for (const [index, outcome] of results.entries()) {
+      const step = stored.find((s) => s.id === batch[index].id)!;
+      if (step.phase === "admitted" && (await reconcile(tx, run, step))) continue;
+      if (outcome.status === "rejected") {
+        if (
+          outcome.reason instanceof GenerationTaskSubmissionError &&
+          outcome.reason.code === "FLOW_CHANGED"
+        ) {
+          await endAudioStep(tx, step, "blocked", "FLOW_CHANGED");
+          continue;
+        }
+        appLogger.error({ err: outcome.reason, stepId: step.id }, "Flow audio request failed");
+      }
+      const result =
+        outcome.status === "fulfilled"
+          ? outcome.value
+          : { kind: "error" as const, status: 500, code: "FLOW_UNAVAILABLE", details: undefined };
+      if (
+        result.kind === "pending" ||
+        (result.kind === "error" && result.code === "TTS_IN_PROGRESS")
+      ) {
+        polling = true;
+        continue;
+      }
+      if (result.kind !== "error") continue;
+      if (result.code === balancePause && step.submission) {
+        paused = true;
+        if (!step.submission.balancePausedAt)
+          await tx
+            .update(steps)
+            .set({ submission: { ...step.submission, balancePausedAt: Date.now() } })
+            .where(eq(steps.id, step.id));
+        delay = Math.max(delay, 15);
+      } else if (result.code === "RATE_LIMITED") {
+        limited = true;
+        delay = Math.max(
+          delay,
+          result.details?.window === "in-flight"
+            ? 3
+            : Number(result.details?.retryAfterSeconds ?? 10),
+        );
+      } else if (result.status >= 500 && step.failures < 3) {
+        await tx
+          .update(steps)
+          .set({ failures: step.failures + 1 })
+          .where(eq(steps.id, step.id));
+        delay = Math.max(delay, 5 * 2 ** step.failures);
+      } else await endAudioStep(tx, step, "failed", result.code);
+    }
+    await tx
+      .update(flowRuns)
+      .set({ reason: paused ? balancePause : limited ? "RATE_LIMITED" : null })
+      .where(eq(flowRuns.id, c.id));
+    const progress = stored.some((step) => step.phase === "succeeded" || step.phase === "failed");
+    const waitForPoll = polling && (!progress || delay > 0);
+    await release(tx, c, waitForPoll ? 3 : Math.min(60, delay));
+  });
+}
+
 async function prepare(c: Claim, checkpoint?: Checkpoint) {
   return db.transaction(async (tx) => {
-    await lockUserForGenerationTx(tx, c.userId);
+    const balance = await getLockedBalanceMicroUsd(tx, c.userId);
     const doc = await lockDocument(tx, c);
     const [run] = await tx.select().from(flowRuns).where(fence(c)).for("update");
     if (!run) return;
@@ -583,6 +905,12 @@ async function prepare(c: Claim, checkpoint?: Checkpoint) {
       .where(eq(steps.runId, run.id))
       .orderBy(asc(steps.ordinal));
     if (!doc) run.status = "stopping";
+    if (run.agent?.proposal._type === "request_film_audio") {
+      const batch = await prepareAudio(tx, run, doc, all);
+      if (batch.length) return { kind: "audio" as const, batch };
+      const revision = await finish(tx, run, doc, all, checkpoint);
+      return { kind: "finished" as const, revision };
+    }
     const admitted = all.find((s) => s.phase === "admitted");
     if (admitted && !(await reconcile(tx, run, admitted))) {
       await release(tx, c, 3);
@@ -590,6 +918,15 @@ async function prepare(c: Claim, checkpoint?: Checkpoint) {
     }
     const waiting = all.filter((s) => s.phase === "waiting" || s.phase === "prepared");
     if (doc && waiting.some((s) => !compatible(run, doc, s))) run.reason = "FLOW_CHANGED";
+    if (run.reason === balancePause) {
+      const paused = waiting.find((s) => s.phase === "prepared");
+      const since = paused?.submission?.balancePausedAt;
+      if (run.status === "stopping") run.reason = null;
+      else if (paused && since && Date.now() - since < balanceTimeoutMs) {
+        if (balance < paused.approvedMicroUsd) return release(tx, c, 15);
+        run.reason = null;
+      }
+    }
     for (const step of waiting) {
       if (
         run.status === "stopping" ||
@@ -606,6 +943,7 @@ async function prepare(c: Claim, checkpoint?: Checkpoint) {
       if (!step.submission) {
         const graph = resolveMediaKeys(run.snapshot!);
         for (const prev of all) {
+          if (isFlowAudio(prev.receipt)) continue;
           const output = prev.receipt?.results[0];
           if (!output || !prev.receipt) continue;
           const owner = graph.nodes.find((n) => n.id === prev.nodeId)!;
@@ -646,10 +984,11 @@ async function prepare(c: Claim, checkpoint?: Checkpoint) {
 }
 
 async function admit(c: Claim, step: Step, checkpoint?: Checkpoint) {
+  if (!step.submission || isFlowAudio(step.submission)) reject("FLOW_INVALID_INPUT", 400);
   const req =
     isSelfHostMode() && env.DB_DRIVER === "pglite"
-      ? resolveMediaKeys(step.submission!.request)
-      : step.submission!.request;
+      ? resolveMediaKeys(step.submission.request)
+      : step.submission.request;
   const command =
     req.kind === "image"
       ? prepareFlowImageGeneration(req.input)(null)
@@ -674,7 +1013,14 @@ async function admit(c: Claim, step: Step, checkpoint?: Checkpoint) {
           .select({ id: steps.id })
           .from(steps)
           .innerJoin(flowRuns, eq(steps.runId, flowRuns.id))
-          .where(and(eq(flowRuns.userId, c.userId), active, eq(steps.phase, "admitted")))
+          .where(
+            and(
+              eq(flowRuns.userId, c.userId),
+              active,
+              eq(steps.phase, "admitted"),
+              sql`${steps.submission}->>'kind' is distinct from 'audio'`,
+            ),
+          )
           .limit(4);
         if (outstanding.length >= 4)
           throw new GenerationTaskSubmissionError(
@@ -682,7 +1028,7 @@ async function admit(c: Claim, step: Step, checkpoint?: Checkpoint) {
             429,
             "ACTIVE_GENERATION_LIMIT_REACHED",
           );
-        await tx.update(flowRuns).set({ version }).where(eq(flowRuns.id, c.id));
+        await tx.update(flowRuns).set({ version, reason: null }).where(eq(flowRuns.id, c.id));
         const [bound] = await tx
           .update(steps)
           .set({ phase: "admitted" })
@@ -716,6 +1062,18 @@ async function afterAdmission(c: Claim, step: Step, error?: unknown) {
     const problem = error instanceof GenerationTaskSubmissionError ? error : null;
     if (problem?.code === "CLOUD_SIGN_IN_REQUIRED" || problem?.code === "CLOUD_UNREACHABLE")
       return release(tx, c, 10);
+    if (problem?.code === balancePause && step.submission) {
+      if (!step.submission.balancePausedAt) {
+        await tx
+          .update(steps)
+          .set({
+            submission: { ...step.submission, balancePausedAt: Date.now() },
+          })
+          .where(eq(steps.id, step.id));
+        await tx.update(flowRuns).set({ reason: balancePause }).where(eq(flowRuns.id, c.id));
+      }
+      return release(tx, c, 15);
+    }
     if (problem?.status === 429) return release(tx, c, 10);
     if ((!problem || problem.status >= 500) && step.failures < 3) {
       await tx
@@ -730,6 +1088,8 @@ async function afterAdmission(c: Claim, step: Step, error?: unknown) {
       "Flow admission rejected",
     );
     if (problem?.status === 400) {
+      if (run.reason === balancePause)
+        await tx.update(flowRuns).set({ reason: null }).where(eq(flowRuns.id, c.id));
       await tx
         .update(steps)
         .set({ phase: "failed", errorCode: code, submission: null })
@@ -739,8 +1099,12 @@ async function afterAdmission(c: Claim, step: Step, error?: unknown) {
   });
 }
 
-export async function advanceFlowRun(checkpoint?: Checkpoint) {
-  const c = await claimRun();
+export async function advanceFlowRun(
+  checkpoint?: Checkpoint,
+  lane?: SweepLane,
+  shutdown?: AbortSignal,
+) {
+  const c = await claimRun(lane);
   if (!c) return false;
   return resumeDesktopRun(c.id, async () => {
     const action = await prepare(c, checkpoint);
@@ -759,6 +1123,7 @@ export async function advanceFlowRun(checkpoint?: Checkpoint) {
           revision: action.revision,
         });
     }
+    if (action?.kind === "audio") await advanceAudio(c, action.batch, checkpoint, shutdown);
     if (action?.kind === "admit") {
       await checkpoint?.("prepared", action.step.id);
       try {
@@ -774,7 +1139,7 @@ export async function advanceFlowRun(checkpoint?: Checkpoint) {
   });
 }
 
-const SWEEP_LANES = 4;
+const SWEEP_LANES: SweepLane[] = ["media", "media", "media", "media", "audio", "audio"];
 const SWEEP_INTERVAL_MS = 2500;
 const DISABLED_SWEEP_TICKS = 12;
 
@@ -787,23 +1152,25 @@ export async function reclaimDesktopFlowLeases() {
 }
 
 export function startFlowSweep() {
-  let running: Promise<void> | undefined;
+  const running = new Map<number, Promise<void>>();
+  const shutdown = new AbortController();
   let stopped = false;
   let paused = false;
-  async function lane() {
-    for (let i = 0; i < 8 && !stopped && !paused; i++) if (!(await advanceFlowRun())) break;
-  }
-  async function pass() {
-    const lanes = await Promise.allSettled(Array.from({ length: SWEEP_LANES }, lane));
-    for (const result of lanes)
-      if (result.status === "rejected")
-        appLogger.error({ err: result.reason }, "Flow sweep failed");
+  async function runLane(lane: SweepLane) {
+    for (let i = 0; i < 8 && !stopped && !paused; i++)
+      if (!(await advanceFlowRun(undefined, lane, shutdown.signal))) break;
   }
   function tick() {
-    if (!running && !stopped && !paused)
-      running = pass().finally(() => {
-        running = undefined;
-      });
+    if (stopped || paused) return;
+    SWEEP_LANES.forEach((lane, index) => {
+      if (running.has(index)) return;
+      running.set(
+        index,
+        runLane(lane)
+          .catch((err) => appLogger.error({ err }, "Flow sweep failed"))
+          .finally(() => running.delete(index)),
+      );
+    });
   }
   let skipped = 0;
   const timer = setInterval(() => {
@@ -813,15 +1180,27 @@ export function startFlowSweep() {
   }, SWEEP_INTERVAL_MS);
   timer.unref();
   tick();
+  const drain = async () => {
+    await Promise.all(running.values());
+  };
   const stop = async () => {
     stopped = true;
     clearInterval(timer);
-    await running;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([
+      drain(),
+      new Promise<void>((resolve) => {
+        timeout = setTimeout(() => {
+          shutdown.abort();
+          resolve();
+        }, 5000);
+      }),
+    ]).finally(() => clearTimeout(timeout));
   };
   return Object.assign(stop, {
     pause() {
       paused = true;
-      return running;
+      return drain();
     },
     resume() {
       paused = false;

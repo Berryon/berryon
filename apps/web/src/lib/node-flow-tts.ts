@@ -11,9 +11,10 @@ import {
   type TtsVoiceList,
 } from "@repo/shared";
 import { z } from "zod";
-import { quietApi, unwrap } from "@/lib/api";
+import { ApiError, quietApi, unwrap } from "@/lib/api";
 import { accountRequest } from "@/lib/auth-client";
 import { isBillingEnabled } from "@/lib/billing-mode";
+import { stableId } from "@/lib/stable-id";
 
 /** Legacy Kokoro script limit, kept for callers that still import the single-model constant. */
 export const TTS_TEXT_LIMIT = TTS_TEXT_MAX;
@@ -45,16 +46,6 @@ export interface NodeFlowVoiceoverInput {
   text: string;
   voiceId: string;
   speed: number;
-}
-
-/**
- * One logical capture of the generate action. Retries of the same parameters reuse its
- * `requestKey` so the server can replay the stored asset instead of paying the provider twice;
- * editing the parameters starts a new attempt.
- */
-export interface NodeFlowTtsAttempt {
-  signature: string;
-  requestKey: string;
 }
 
 /** Models offered by the shared TTS contract; Kokoro first so it stays the UI default. */
@@ -112,21 +103,6 @@ export function nodeFlowTtsAttemptSignature(
 }
 
 /**
- * Keep the pending idempotency key when the user retries an unchanged payload (e.g. after a
- * network failure) and mint a fresh one when the payload changed. Callers clear their pending
- * attempt after a successful response or when the attempt is abandoned (panel closed, node gone).
- */
-export function nextNodeFlowTtsAttempt(
-  pending: NodeFlowTtsAttempt | null,
-  input: NodeFlowVoiceoverInput | AudioClipInput,
-  createKey: () => string = () => crypto.randomUUID(),
-): NodeFlowTtsAttempt {
-  const signature = nodeFlowTtsAttemptSignature(input);
-  if (pending?.signature === signature) return pending;
-  return { signature, requestKey: createKey() };
-}
-
-/**
  * Generate a voiceover through the API (server stores it as an audio asset) and return it.
  *
  * Uses the quiet client on purpose: callers classify 402/429 failures themselves
@@ -141,19 +117,41 @@ export async function generateNodeFlowVoiceover(
 ): Promise<NodeFlowVoiceoverAsset> {
   for (let poll = 0; poll < 150; poll++) {
     signal?.throwIfAborted();
-    const result = await unwrap(
-      quietApi.api.tts.generate.$post(
-        { json: { ...input, requestKey } },
-        accountRequest(ownerId, signal),
-      ),
-    );
-    if (!("pending" in result)) return result;
+    try {
+      const result = await unwrap(
+        quietApi.api.tts.generate.$post(
+          { json: { ...input, requestKey } },
+          accountRequest(ownerId, signal),
+        ),
+      );
+      if (!("pending" in result)) return result;
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.code !== "TTS_IN_PROGRESS" || poll >= 45)
+        throw error;
+    }
     await new Promise((resolve) => setTimeout(resolve, 4000));
   }
   throw new AudioClipPending();
 }
 
 export class AudioClipPending extends Error {}
+
+export function nodeFlowAudioRequestKey({
+  projectId,
+  nodeId,
+  mediaId,
+  input,
+  attempt = 0,
+}: {
+  projectId: string;
+  nodeId: string;
+  mediaId: string | undefined;
+  input: NodeFlowVoiceoverInput | AudioClipInput;
+  attempt?: number;
+}): Promise<string> {
+  const { approvedMicroUsd: _price, ...payload } = input;
+  return stableId(["node-flow-audio", projectId, nodeId, mediaId ?? null, payload, attempt]);
+}
 
 const savedClipSchema = z.strictObject({
   ownerId: z.string().min(1),

@@ -80,7 +80,7 @@ export type TtsVoiceId = (typeof TTS_VOICES)[number]["id"];
 /** Default voice per model: Kokoro keeps af_heart, new models use their provider defaults. */
 const TTS_DEFAULT_VOICE_ID: Record<TtsModelId, string> = {
   "elevenlabs-v4": "Rachel",
-  "minimax-speech-2.8": "Wise_Woman",
+  "minimax-speech-2.8": "Calm_Woman",
   kokoro: "af_heart",
 };
 

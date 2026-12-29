@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BERRYON_ACCOUNT_LIMITS } from "../config/plans";
+import { nodeFlowMusicSchema, nodeFlowVoiceSchema } from "./node-flow-audio";
 
 const MAX_FLOW_AGENT_TEXT = 12_000;
 const nodeRefSchema = z.string().trim().min(1).max(128);
@@ -34,7 +35,40 @@ export const flowAgentNodeSnapshotSchema = z.object({
 });
 export type FlowAgentNodeSnapshot = z.infer<typeof flowAgentNodeSnapshotSchema>;
 
+const revisionSchema = z.string().min(1).max(32);
+const secondsSchema = z.number().finite().min(0);
+export const MAX_FILM_SHOTS = 100;
+export const MAX_FILM_LINES = 30;
+const filmLineSchema = z.string().trim().max(300);
+
+export const flowAgentFilmSchema = z.object({
+  revision: revisionSchema,
+  shots: z
+    .array(
+      z.object({
+        nodeId: nodeRefSchema,
+        trimStart: secondsSchema,
+        trimEnd: secondsSchema,
+        sourceSeconds: secondsSchema,
+        narration: z.string().max(300).optional(),
+        voiceSeconds: secondsSchema.optional(),
+        voicePending: z.boolean().optional(),
+      }),
+    )
+    .max(MAX_FILM_SHOTS),
+  transition: z.enum(["cut", "fade"]),
+  captions: z.boolean(),
+  music: z.string().max(1_000).optional(),
+  musicVolume: z.number().min(0).max(1),
+  shotAudioVolume: z.number().min(0).max(1),
+  duckMusic: z.boolean(),
+  voice: nodeFlowVoiceSchema.optional(),
+  selectedNodeId: nodeRefSchema.optional(),
+});
+export type FlowAgentFilm = z.infer<typeof flowAgentFilmSchema>;
+
 export const flowAgentGraphSchema = z.object({
+  film: flowAgentFilmSchema.optional(),
   nodes: z.array(flowAgentNodeSnapshotSchema).max(200),
   edges: z.array(z.object({ source: nodeRefSchema, target: nodeRefSchema })).max(400),
   selectedNodeIds: z.array(nodeRefSchema).max(200),
@@ -154,8 +188,58 @@ export const requestFlowMediaActionSchema = requestFlowRunActionSchema
   });
 export type RequestFlowMediaAction = z.infer<typeof requestFlowMediaActionSchema>;
 
+const filmActionSchema = z.object({
+  runId: z.guid(),
+  projectId: z.guid(),
+  toolCallId: z.string().min(1),
+  expectedRevision: revisionSchema,
+});
+
+export const flowFilmEditSchema = z.object({
+  shots: z
+    .array(
+      z.object({
+        nodeId: nodeRefSchema,
+        trimStart: secondsSchema.optional(),
+        trimEnd: secondsSchema.optional(),
+        narration: filmLineSchema.optional(),
+      }),
+    )
+    .min(1)
+    .max(MAX_FILM_SHOTS)
+    .optional(),
+  transition: z.enum(["cut", "fade"]).optional(),
+  captions: z.boolean().optional(),
+  musicVolume: z.number().min(0).max(1).optional(),
+  shotAudioVolume: z.number().min(0).max(1).optional(),
+  duckMusic: z.boolean().optional(),
+  removeMusic: z.boolean().optional(),
+  removeVoice: z.array(nodeRefSchema).max(MAX_FILM_SHOTS).optional(),
+});
+export type FlowFilmEdit = z.infer<typeof flowFilmEditSchema>;
+
+export const editFilmActionSchema = filmActionSchema.extend({
+  _type: z.literal("edit_film"),
+  edit: flowFilmEditSchema,
+});
+export type EditFilmAction = z.infer<typeof editFilmActionSchema>;
+
+export const requestFilmAudioActionSchema = filmActionSchema.extend({
+  _type: z.literal("request_film_audio"),
+  voice: nodeFlowVoiceSchema.optional(),
+  lines: z
+    .array(z.object({ nodeId: nodeRefSchema, text: filmLineSchema.min(1) }))
+    .max(MAX_FILM_LINES),
+  music: nodeFlowMusicSchema
+    .extend({ description: z.string().trim().min(1).max(1_000) })
+    .optional(),
+  followUp: z.string().trim().min(1).max(500).optional(),
+});
+export type RequestFilmAudioAction = z.infer<typeof requestFilmAudioActionSchema>;
+
 export const flowAgentRunReceiptSchema = z.object({
   state: z.enum(["awaiting_approval", "started"]),
+  automatic: z.boolean().optional(),
   nodeIds: z.array(nodeRefSchema).min(1).max(50),
   totalMicroUsd: z.number().int().nonnegative().nullable(),
 });

@@ -1,4 +1,5 @@
 import {
+  canonicalFlowValue,
   type NodeFlowDocument,
   type NodeFlowGroup,
   type NodeFlowNode,
@@ -19,7 +20,15 @@ type GraphSnapshot = Pick<NodeFlowDocument, "nodes" | "edges"> & {
   timeline?: NodeFlowTimeline;
   runIds: ReadonlySet<string>;
   finished: NodeFlowDocument["runs"];
+  step?: string;
 };
+
+export const FILM_AUDIO_STEP = "film-audio:";
+
+function audioBindings(timeline: NodeFlowTimeline | undefined, id: string) {
+  const clips = timeline?.shots.filter((shot) => shot.voiceoverNodeId === id) ?? [];
+  return [clips.map(({ nodeId }) => nodeId).sort(), timeline?.audio?.musicNodeId === id];
+}
 
 /**
  * Polling updates to runs preserve undo and redo stacks. Restoring an older graph or timeline
@@ -63,6 +72,9 @@ export function createNodeFlowHistory() {
       const previous = target.nodes.find((node) => node.id === id);
       if (!live || previous?.type !== "audio" || previous.media?.url !== live.media?.url)
         return null;
+      const frozen = (node: NodeFlowNode, timeline: NodeFlowTimeline | undefined) =>
+        canonicalFlowValue([node.draft, audioBindings(timeline, id)]);
+      if (frozen(previous, target.timeline) !== frozen(live, document.timeline)) return null;
     }
     const mergedNodes = target.nodes.map((node) => {
       const live = liveNodesById.get(node.id);
@@ -155,9 +167,29 @@ export function createNodeFlowHistory() {
     return nodeFlowDocumentSchema.safeParse(idleValidated).success ? idleValidated : null;
   };
 
+  const absorbAudio = (original: NodeFlowNode, result: NodeFlowNode) => {
+    const approved = past.findLastIndex((entry) => entry.step?.startsWith(FILM_AUDIO_STEP));
+    for (const entry of [...past.slice(approved + 1), ...future])
+      entry.nodes = entry.nodes.map((node) =>
+        node.id === result.id && node.type === "audio" && node.media?.url === original.media?.url
+          ? {
+              ...node,
+              media: result.media,
+              origin: null,
+              title: node.title === original.title ? result.title : node.title,
+            }
+          : node,
+      );
+  };
+
   const absorbLayout = (before: NodeFlowDocument, after: NodeFlowDocument) => {
     if (before.nodes === after.nodes) return;
     const previous = new Map(before.nodes.map((node) => [node.id, node]));
+    for (const node of after.nodes) {
+      const old = previous.get(node.id);
+      if (node.type === "audio" && old && node.media && old.media?.url !== node.media.url)
+        absorbAudio(old, node);
+    }
     const shifts = new Map(
       after.nodes.flatMap((node) => {
         const old = previous.get(node.id);
@@ -215,22 +247,10 @@ export function createNodeFlowHistory() {
         const id = editGroup.slice("audio-result:".length);
         const result = after.nodes.find((node) => node.id === id);
         const original = before.nodes.find((node) => node.id === id);
-        if (!result || !original) return;
-        for (const entry of [...past, ...future]) {
-          entry.nodes = entry.nodes.map((node) =>
-            node.id === id && node.type === "audio" && node.media?.url === original.media?.url
-              ? {
-                  ...node,
-                  media: result.media,
-                  origin: null,
-                  title: node.title === original.title ? result.title : node.title,
-                }
-              : node,
-          );
-        }
+        if (result && original) absorbAudio(original, result);
         return;
       }
-      if (!editGroup || editGroup !== group) past.push(snapshot(before));
+      if (!editGroup || editGroup !== group) past.push({ ...snapshot(before), step: editGroup });
       if (past.length > 40) past.shift();
       future.length = 0;
       group = editGroup;
@@ -241,7 +261,7 @@ export function createNodeFlowHistory() {
       const restored = restore(document, previous);
       if (!restored) return document;
       past.pop();
-      future.push(snapshot(document));
+      future.push({ ...snapshot(document), step: previous.step });
       group = undefined;
       return restored;
     },
@@ -251,11 +271,12 @@ export function createNodeFlowHistory() {
       const restored = restore(document, next);
       if (!restored) return document;
       future.pop();
-      past.push(snapshot(document));
+      past.push({ ...snapshot(document), step: next.step });
       group = undefined;
       return restored;
     },
-    currentGroup: () => (past.length > 0 ? group : undefined),
+    currentGroup: () => past.at(-1)?.step,
+    undoSteps: () => past.map((entry) => entry.step).reverse(),
     canUndo: () => past.length > 0,
     canRedo: () => future.length > 0,
   };

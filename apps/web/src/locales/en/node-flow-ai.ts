@@ -1,3 +1,5 @@
+import { flowAgentFilm } from "./node-flow-film-agent";
+
 export const nodeFlowAi = {
   textAi: {
     usageBased: "Charged by usage",
@@ -28,6 +30,7 @@ export const nodeFlowAi = {
     spawnAll_other: "Add {{count}} shots to canvas",
   },
   flowAgent: {
+    film: flowAgentFilm,
     selectedContext: "{{count}} selected",
     continueTitle: "What should change here?",
     suggestions: {
@@ -40,6 +43,9 @@ export const nodeFlowAi = {
       nextStep: "Suggest the most useful next step",
       brief: "Write a short brief from what is here",
       titles: "Give every node a clear title",
+      finishFilm: "Add a voiceover and music and finish the film",
+      tightenFilm: "Trim the pauses and tighten the pace",
+      filmMusic: "Add music that fits",
     },
     emptyTitle: "What are we making?",
     emptyDescription: "Pick an idea or describe your own. I build it on the canvas with you.",
@@ -97,6 +103,7 @@ export const nodeFlowAi = {
       dismiss: "Not now",
       title: "Ready to edit",
       checking: "Checking the price…",
+      pricedProgress: "Editing · {{cost}} total",
       running: "Editing…",
       failed: "Some edits failed",
       approve: "Approve edits {{cost}}",
@@ -117,6 +124,11 @@ export const nodeFlowAi = {
       results: "Results",
       approve: "Generate {{cost}}",
       dismiss: "Not now",
+      pricedProgress: "Generating {{done}}/{{total}} · {{cost}} total",
+      shortfall: "{{amount}} short",
+      startAfterTopUp: "Starts automatically after top-up",
+      resumeAfterTopUp: "{{done}}/{{total}} complete. Resumes automatically after top-up",
+      topUp: "Top up and continue",
       progress: "Generating {{done}}/{{total}}",
       failed: "Finished items are kept. Only the rest will run again.",
       blocked: "This cannot run right now. Check the prompts and connected media.",
@@ -127,12 +139,14 @@ export const nodeFlowAi = {
       unfinished_one: "{{count}} not finished",
       unfinished_other: "{{count}} not finished",
     },
-    budget: {
-      label: "Before generating",
-      ask: "Ask every time",
-      askShort: "Ask before generating",
-      auto: "Auto up to {{cost}}",
-      left: "Auto · {{cost}} left",
+    mode: {
+      label: "Generation mode, {{mode}}",
+      manual: { short: "Manual", title: "Manual", hint: "Ask me before each generation" },
+      automatic: {
+        short: "Automatic",
+        title: "Automatic",
+        hint: "Generate without asking, charged to your balance",
+      },
     },
     runStatus: {
       cancelled: "Stopped",
@@ -140,6 +154,7 @@ export const nodeFlowAi = {
     undo: "Undo these changes",
     placeholder: "Describe a film, a shot or a change, or @ something on the canvas…",
     placeholderSelected: "Tell the Agent what to do with the selection…",
+    placeholderFilm: "What should change? Try “make shot 2 shorter”",
     failed: "The Agent could not respond. Please try again.",
   },
 };

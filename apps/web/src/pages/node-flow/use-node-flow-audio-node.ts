@@ -24,8 +24,7 @@ import {
   AudioClipPending,
   audioClipStorage,
   generateNodeFlowVoiceover,
-  type NodeFlowTtsAttempt,
-  nextNodeFlowTtsAttempt,
+  nodeFlowAudioRequestKey,
   nodeFlowTtsAttemptSignature,
   type SavedAudioClip,
 } from "@/lib/node-flow-tts";
@@ -60,7 +59,7 @@ export function useNodeFlowAudioNode(
     () => ({
       store: ownerId ? audioClipStorage(ownerId, projectId) : null,
       pending: new Map<string, SavedAudioClip>(),
-      voice: new Map<string, NodeFlowTtsAttempt>(),
+      spent: new Map<string, number>(),
       jobs: new Map<string, AbortController>(),
     }),
     [ownerId, projectId],
@@ -90,7 +89,7 @@ export function useNodeFlowAudioNode(
 
   const generateTts = useCallback(
     async (nodeId: string, input: NodeFlowAudioGenerateInput, restored?: SavedAudioClip) => {
-      const { store, jobs, pending, voice } = scope;
+      const { store, jobs, pending, spent } = scope;
       if (!ownerId || !store || jobs.has(nodeId)) return;
       const node = document.nodes.find((entry) => entry.id === nodeId && entry.type === "audio");
       if (!node) return;
@@ -110,7 +109,6 @@ export function useNodeFlowAudioNode(
           pending.delete(nodeId);
           setAudioPending(nodeId, false);
         }
-        voice.delete(nodeId);
       };
       try {
         const params =
@@ -125,6 +123,16 @@ export function useNodeFlowAudioNode(
                   ? Math.min(TTS_SPEED_MAX, Math.max(TTS_SPEED_MIN, input.speed))
                   : 1,
               };
+        const freshKey =
+          restored?.request.requestKey ??
+          (await nodeFlowAudioRequestKey({
+            projectId,
+            nodeId,
+            mediaId: node.media?.id,
+            input: params,
+            attempt: spent.get(nodeId),
+          }));
+        signal.throwIfAborted();
         let requestKey: string;
         if ("durationSeconds" in params) {
           if (!restored && !(await save())) {
@@ -161,7 +169,7 @@ export function useNodeFlowAudioNode(
               nodeId,
               createdAt: Date.now(),
               mediaUrl: node.media?.url ?? null,
-              request: { ...params, requestKey: crypto.randomUUID() },
+              request: { ...params, requestKey: freshKey },
             };
             if (store.save(entry)) return entry;
             toast.error(t("audioNode.storageUnavailable"), { id: toastId });
@@ -176,9 +184,7 @@ export function useNodeFlowAudioNode(
             toast.info(t("audioNode.unfinished"), { id: toastId });
             return;
           }
-          const attempt = nextNodeFlowTtsAttempt(voice.get(nodeId) ?? null, params);
-          voice.set(nodeId, attempt);
-          requestKey = attempt.requestKey;
+          requestKey = freshKey;
         }
         const asset = await generateNodeFlowVoiceover(
           clip?.request ?? params,
@@ -271,6 +277,7 @@ export function useNodeFlowAudioNode(
           toast.info(t("audioNode.pending"), { id: toastId });
           return;
         }
+        if (shouldResetNodeFlowTtsAttempt(error)) spent.set(nodeId, (spent.get(nodeId) ?? 0) + 1);
         if (
           shouldResetNodeFlowTtsAttempt(error) ||
           (clip &&

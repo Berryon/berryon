@@ -32,6 +32,12 @@ export const TERMINAL_TTS_ATTEMPT_CODES = new Set([
   "TTS_REQUEST_KEY_MISMATCH",
 ]);
 
+export const SPENT_TTS_KEY_CODES = new Set([
+  "TTS_ATTEMPTS_EXHAUSTED",
+  "TTS_ASSET_MISSING",
+  "TTS_REQUEST_KEY_MISMATCH",
+]);
+
 /** True when retrying with the same idempotency requestKey will never succeed and the key must be rotated. */
 export function shouldResetNodeFlowTtsAttempt(error: unknown): boolean {
   if (typeof error !== "object" || error === null) return false;

@@ -13,6 +13,7 @@ import { publishRealtimeEvent } from "../../lib/realtime-bus";
 import { errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { buildCanvasChangePayload } from "./canvas-change-events";
+import { flowCanvasTools } from "./flow-tools";
 
 const actionAckSchema = z.object({
   runId: z.guid(),
@@ -153,10 +154,7 @@ const actionsRoute = new Hono().post("/ack", zValidator("json", actionAckSchema)
   ) {
     return errors.badRequest(c, "Canvas observation does not match the dispatched tool");
   }
-  if (
-    input.flowResult &&
-    !["edit_flow", "run_nodes", "edit_media"].includes(callPayload.toolName)
-  ) {
+  if (input.flowResult && !flowCanvasTools.has(callPayload.toolName)) {
     return errors.badRequest(c, "Flow result does not match the dispatched tool");
   }
   const suppliedCanvasChange = validateCanvasChange(

@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Shimmer } from "@/components/ui/shimmer";
 import { useBrokenMedia } from "@/hooks/use-broken-media";
+import { useCostLabel } from "@/lib/billing-display";
 import { type FlowAgentItem, flowAgentLabels, groupFlowAgentItems } from "@/lib/flow-agent-steps";
 import { cn } from "@/lib/utils";
 
@@ -27,23 +28,28 @@ const primaryButton =
   "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 const quietButton =
   "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40";
+const filledButton =
+  "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-accent px-3.5 text-xs font-medium text-foreground transition-colors hover:bg-accent/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40";
 
 export function FlowAgentCardButton({
   primary = false,
+  filled = false,
   disabled,
   onClick,
   children,
 }: {
   primary?: boolean;
+  filled?: boolean;
   disabled?: boolean;
   onClick: () => void;
   children: ReactNode;
 }) {
+  const plain = filled ? filledButton : quietButton;
   return (
     <button
       type="button"
       disabled={disabled}
-      className={primary ? primaryButton : quietButton}
+      className={primary ? primaryButton : plain}
       onClick={onClick}
     >
       {children}
@@ -100,7 +106,13 @@ export function FlowAgentCard({
   );
 }
 
-export function FlowAgentThumbnail({ item }: { item: FlowAgentItem }) {
+export function FlowAgentThumbnail({
+  item,
+  portrait = false,
+}: {
+  item: FlowAgentItem;
+  portrait?: boolean;
+}) {
   const { t } = useTranslation("nodeFlow");
   const video = useBrokenMedia(item.type === "video" ? item.result : null);
   const picture = useBrokenMedia(
@@ -119,7 +131,12 @@ export function FlowAgentThumbnail({ item }: { item: FlowAgentItem }) {
     !settled && "opacity-25",
   );
   return (
-    <span className="relative grid aspect-square w-full place-items-center overflow-hidden rounded-[10px] border border-border/60 bg-background/60 text-muted-foreground transition-colors group-enabled:group-hover:border-foreground/40">
+    <span
+      className={cn(
+        "relative grid w-full place-items-center overflow-hidden border border-border/60 bg-background/60 text-muted-foreground transition-colors group-enabled:group-hover:border-foreground/40",
+        portrait ? "aspect-[3/4] rounded-[8px]" : "aspect-square rounded-[10px]",
+      )}
+    >
       {video.src ? (
         <video
           muted
@@ -149,7 +166,7 @@ export function FlowAgentThumbnail({ item }: { item: FlowAgentItem }) {
           )}
         />
       )}
-      {settled && item.type === "video" && (video.src || picture.src) ? (
+      {settled && !portrait && item.type === "video" && (video.src || picture.src) ? (
         <VideoCameraIcon
           weight="fill"
           className="absolute bottom-1 left-1 h-3 w-3 text-foreground drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]"
@@ -278,5 +295,88 @@ export function FlowAgentNote({
     >
       {children}
     </p>
+  );
+}
+
+export function useShortfallLabel(remaining?: number, available?: number) {
+  const { t } = useTranslation("nodeFlow");
+  const costLabel = useCostLabel();
+  const shortfall = remaining !== undefined && available !== undefined ? remaining - available : 0;
+  return shortfall > 0
+    ? t("flowAgent.run.shortfall", { amount: costLabel(shortfall).replace(/(\.\d{2})0$/, "$1") })
+    : t("flowAgent.run.balance");
+}
+
+export function FlowAgentBalanceCard({
+  remaining,
+  available,
+  done = 0,
+  total = 0,
+  finished,
+  onLocate,
+  onRecharge,
+  onCancel,
+  paused = false,
+  disabled = false,
+}: {
+  remaining?: number;
+  available?: number;
+  done?: number;
+  total?: number;
+  finished?: FlowAgentItem[];
+  onLocate?: (id: string) => void;
+  onRecharge: () => void;
+  onCancel: () => void;
+  paused?: boolean;
+  disabled?: boolean;
+}) {
+  const { t } = useTranslation("nodeFlow");
+  const label = useShortfallLabel(remaining, available);
+  return (
+    <section
+      aria-label={label}
+      className="w-full rounded-[14px] border border-border/70 bg-muted/[0.28] p-3 text-sm text-foreground"
+    >
+      {finished?.length ? (
+        <div className="mb-2 flex gap-2 overflow-x-auto">
+          {finished.map((item) => (
+            <button
+              type="button"
+              key={item.nodeId}
+              disabled={!onLocate || !item.type}
+              aria-label={t("flowAgent.item.locate", {
+                title: item.title,
+                state: t("flowAgent.item.done"),
+              })}
+              className="group w-14 shrink-0 rounded-[10px] focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => onLocate?.(item.nodeId)}
+            >
+              <FlowAgentThumbnail item={item} />
+            </button>
+          ))}
+          {done < total ? (
+            <span className="size-14 shrink-0 rounded-[10px] border border-dashed border-border" />
+          ) : null}
+        </div>
+      ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 flex-1 basis-36" role="status">
+          <p className="font-medium">{label}</p>
+          <FlowAgentNote>
+            {done
+              ? t("flowAgent.run.resumeAfterTopUp", { done, total })
+              : t("flowAgent.run.startAfterTopUp")}
+          </FlowAgentNote>
+        </div>
+        <FlowAgentCardButton primary onClick={onRecharge} disabled={disabled}>
+          {t("flowAgent.run.topUp")}
+        </FlowAgentCardButton>
+      </div>
+      <div className="mt-1 flex justify-end">
+        <FlowAgentCardButton onClick={onCancel}>
+          {t(paused ? "groupExecution.stop" : "flowAgent.run.dismiss")}
+        </FlowAgentCardButton>
+      </div>
+    </section>
   );
 }

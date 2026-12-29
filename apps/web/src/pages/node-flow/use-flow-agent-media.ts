@@ -1,8 +1,17 @@
-import type { FlowAgentRunReceipt, FlowAgentRunReport, RequestFlowMediaAction } from "@repo/shared";
+import {
+  type FlowAgentRunReceipt,
+  type FlowAgentRunReport,
+  flowProposalKey,
+  type RequestFlowMediaAction,
+} from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type MediaProposal, mediaSource, prepareFlowMedia } from "@/lib/flow-agent-media";
+import { canAutoGenerate, type FlowGenerationMode } from "@/lib/flow-agent-run";
+import type { flowTopUp } from "@/lib/flow-agent-top-up";
 import { getNodeFlowRun, isNodeFlowRunActive } from "@/lib/node-flow";
+import { stableId } from "@/lib/stable-id";
+import { openRechargeDialog } from "@/stores/use-recharge-store";
 import type { NodeFlowRunOutcome } from "./use-node-flow";
 import type { NodeFlowEditor } from "./use-node-flow-editor";
 import type { NodeFlowGroupExecutionArgs } from "./use-node-flow-group-execution";
@@ -15,7 +24,9 @@ interface Batch extends MediaProposal {
 type Options = Pick<NodeFlowGroupExecutionArgs, "flow" | "availableMicroUsd"> & {
   billingEnabled: boolean;
   recordImageEdit?: NodeFlowEditor["recordImageEdit"];
-  reserve: (total: number) => boolean;
+  mode: FlowGenerationMode;
+  topUp?: ReturnType<typeof flowTopUp>;
+  canResume?: boolean;
   onReport: (report: FlowAgentRunReport) => void;
   onFinished?: (report: FlowAgentRunReport) => void;
 };
@@ -37,19 +48,28 @@ export function useFlowAgentMedia(options: Options) {
   const valid = (proposal: MediaProposal) =>
     proposal.items.every(({ edit }) =>
       mediaSource(flow.readDocument(), proposal.action, edit.nodeId),
-    ) &&
-    (proposal.totalMicroUsd === null ||
-      proposal.totalMicroUsd <= (live.current.availableMicroUsd ?? Infinity));
+    );
+  const affordable = (total: number | null) =>
+    total === null || total <= (live.current.availableMicroUsd ?? Infinity);
+  const snapshot = (proposal: MediaProposal) =>
+    JSON.stringify(proposal.items.map((item) => item.request.approvedMicroUsd));
+  const { topUp, canResume, availableMicroUsd } = options;
 
   async function start(proposal: MediaProposal, signal: AbortSignal) {
     const running: Batch = { ...proposal, phase: "running" };
     update(running);
+    const key = flowProposalKey(proposal.action);
     const attempts = await Promise.all(
-      proposal.items.map(async ({ edit, title, request }) => {
-        const nodeId = crypto.randomUUID();
+      proposal.items.map(async ({ edit, title, request }, index) => {
+        const [nodeId, submissionId] = await Promise.all(
+          ["node", "run"].map((part) => stableId(["flow-media", key, index, part])),
+        );
+        const made = getNodeFlowRun(flow.readDocument(), nodeId);
+        if (made) return { nodeId, outcome: { status: "submitted" as const, runId: made.id } };
         const outcome = await flow
           .run(nodeId, {
             approvedMicroUsd: request.approvedMicroUsd,
+            submissionId,
             signal,
             check: () =>
               mediaSource(flow.readDocument(), proposal.action, edit.nodeId) ? null : "changed",
@@ -108,13 +128,14 @@ export function useFlowAgentMedia(options: Options) {
     action: RequestFlowMediaAction,
     isActive: () => boolean = () => true,
   ): Promise<{ error: string } | { receipt: FlowAgentRunReceipt }> {
-    const key = JSON.stringify([action.runId, action.toolCallId]);
+    const key = flowProposalKey(action);
     if (
       seen.current.has(key) ||
       current.current?.phase === "checking" ||
       current.current?.phase === "running"
     )
       return { error: "A media edit is already in progress or was requested earlier." };
+    if (current.current) topUp?.clear(flowProposalKey(current.current.action));
     seen.current.add(key);
     pending.current?.abort();
     const controller = new AbortController();
@@ -122,10 +143,9 @@ export function useFlowAgentMedia(options: Options) {
     const proposal = await prepare(action, controller.signal);
     if (controller.signal.aborted || !isActive()) return { error: "The request was stopped." };
     if ("error" in proposal) return proposal;
-    if (!valid(proposal))
-      return { error: "Source changed or insufficient balance. Nothing was requested." };
+    if (!valid(proposal)) return { error: "Source changed. Nothing was requested." };
     const total = proposal.totalMicroUsd;
-    const automatic = total !== null && live.current.reserve(total);
+    const automatic = canAutoGenerate(live.current.mode, total, live.current.availableMicroUsd);
     if (automatic) void start(proposal, controller.signal);
     else update({ ...proposal, phase: "pending" });
     return {
@@ -140,6 +160,7 @@ export function useFlowAgentMedia(options: Options) {
   async function approve() {
     if (!batch || batch !== current.current || !["pending", "changed"].includes(batch.phase))
       return;
+    topUp?.clear(flowProposalKey(batch.action));
     const controller = new AbortController();
     pending.current?.abort();
     pending.current = controller;
@@ -154,9 +175,67 @@ export function useFlowAgentMedia(options: Options) {
       update({ ...next, phase: "changed" });
       return;
     }
+    if (!affordable(next.totalMicroUsd)) return update({ ...next, phase: "pending" });
     await start(next, controller.signal);
   }
+  const resume = useRef(approve);
+  resume.current = approve;
+  useEffect(() => {
+    if (!topUp || !billingEnabled) return;
+    const intent = topUp.read();
+    if (intent?.action._type !== "request_flow_media") return;
+    const action = intent.action;
+    const id = flowProposalKey(action);
+    if (batch) {
+      if (
+        id !== flowProposalKey(batch.action) ||
+        !valid(batch) ||
+        batch.totalMicroUsd !== intent.total ||
+        snapshot(batch) !== intent.snapshot
+      ) {
+        topUp.clear(id);
+        return;
+      }
+      if (
+        canResume &&
+        (batch.phase === "pending" || batch.phase === "changed") &&
+        canAutoGenerate("automatic", intent.total, availableMicroUsd)
+      )
+        void topUp.claim(id).then((claimed) => {
+          if (claimed) void resume.current();
+        });
+      return;
+    }
+    if (!canResume || (pending.current && !pending.current.signal.aborted)) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    seen.current.add(id);
+    void prepare(action, controller.signal).then((next) => {
+      if (controller.signal.aborted) return;
+      if ("error" in next || !valid(next)) {
+        topUp.clear(id);
+        return;
+      }
+      const changed = next.totalMicroUsd !== intent.total || snapshot(next) !== intent.snapshot;
+      if (changed) topUp.clear(id);
+      update({ ...next, phase: changed ? "changed" : "pending" });
+    });
+  });
+
+  const recharge = () => {
+    if (!batch || batch.totalMicroUsd === null) return;
+    topUp?.remember({
+      action: batch.action,
+      total: batch.totalMicroUsd,
+      server: false,
+      snapshot: snapshot(batch),
+    });
+    openRechargeDialog("insufficient_balance");
+  };
+
   return {
+    recharge,
+    availableMicroUsd,
     busy: batch?.phase === "checking" || batch?.phase === "running",
     awaitingNodeIds:
       batch && (batch.phase === "pending" || batch.phase === "changed")
@@ -167,6 +246,7 @@ export function useFlowAgentMedia(options: Options) {
     approve,
     dismiss: () => {
       if (current.current?.phase !== "running") {
+        if (current.current) topUp?.clear(flowProposalKey(current.current.action));
         pending.current?.abort();
         update(null);
       }

@@ -100,11 +100,18 @@ export function useTimelineData({
 
   const commit: Commit = (update, group) => !locked && attemptTimelineCommit(update, group);
   const audio = plan.audio;
-  const track = audio.musicUrl
-    ? audioDisplayName(audio.musicUrl, audio.musicName)
-    : audio.musicTrack !== "none"
-      ? t(MUSIC_TRACK_LABEL_KEYS[audio.musicTrack] ?? "timeline.musicNone")
-      : null;
+  const musicNode = audio.musicNodeId
+    ? document.nodes.find((node) => node.id === audio.musicNodeId)
+    : undefined;
+  let track: string | null = null;
+  if (musicNode)
+    track =
+      (musicNode.draft.audio?.mode === "music" && musicNode.draft.prompt.trim()) ||
+      musicNode.title.trim() ||
+      t("timeline.untitledAudio");
+  else if (audio.musicUrl) track = audioDisplayName(audio.musicUrl, audio.musicName);
+  else if (audio.musicTrack !== "none")
+    track = t(MUSIC_TRACK_LABEL_KEYS[audio.musicTrack] ?? "timeline.musicNone");
   const musicInputRef = useRef<HTMLInputElement>(null);
   const [musicUploading, setMusicUploading] = useState(false);
   const [musicUploadError, setMusicUploadError] = useState(false);
@@ -122,12 +129,7 @@ export function useTimelineData({
             musicName: null,
           });
         const node = doc.nodes.find((n) => n.type === "audio" && `node:${n.id}` === value);
-        return node?.media?.url
-          ? setNodeFlowTimelineAudio(doc, {
-              musicUrl: node.media.url,
-              musicName: node.title || t("timeline.untitledAudio"),
-            })
-          : doc;
+        return node?.media?.url ? setNodeFlowTimelineAudio(doc, { musicNodeId: node.id }) : doc;
       }),
     );
   };
@@ -158,9 +160,11 @@ export function useTimelineData({
       ? [{ id: `node:${node.nodeId}`, title: node.title || t("timeline.untitledAudio"), url }]
       : [];
   });
-  const current = audio.musicUrl
-    ? (tracks.find((item) => item.url === audio.musicUrl)?.id ?? null)
-    : audio.musicTrack;
+  const current = audio.musicNodeId
+    ? `node:${audio.musicNodeId}`
+    : audio.musicUrl
+      ? (tracks.find((item) => item.url === audio.musicUrl)?.id ?? null)
+      : audio.musicTrack;
   return {
     plan,
     beginChange,

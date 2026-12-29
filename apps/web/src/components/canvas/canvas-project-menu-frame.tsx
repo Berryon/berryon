@@ -112,6 +112,16 @@ function ByokKeysTrigger({ compact }: { compact: boolean }) {
   );
 }
 
+export function ProjectBalance({ compact }: { compact: boolean }) {
+  const { data: user } = useUserMe();
+  const balance = useBalance(user);
+  return useBillingEnabled() ? (
+    <BalanceReadout balanceMicroUsd={balance} />
+  ) : (
+    <ByokKeysTrigger compact={compact} />
+  );
+}
+
 export type ProjectMenuVariant = "floating" | "embedded";
 
 const VARIANT_CLASS: Record<ProjectMenuVariant, string> = {
@@ -191,8 +201,6 @@ export function ProjectMenuFrame({
 }) {
   const { t } = useTranslation("canvas");
   const { data: user } = useUserMe({ refetchOnWindowFocus: true, refetchOnMount: "always" });
-  const balance = useBalance(user);
-  const billingEnabled = useBillingEnabled();
 
   useEffect(() => {
     if (!user?.isAdmin || !env.VITE_TURNSTILE_SITE_KEY) return;
@@ -265,11 +273,7 @@ export function ProjectMenuFrame({
         )}
       >
         <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-border" />
-        {billingEnabled ? (
-          <BalanceReadout balanceMicroUsd={balance} />
-        ) : (
-          <ByokKeysTrigger compact={variant === "embedded"} />
-        )}
+        <ProjectBalance compact={variant === "embedded"} />
       </span>
       {trailing}
     </div>

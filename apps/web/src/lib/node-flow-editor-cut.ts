@@ -1,17 +1,16 @@
+import { FILM_VOICE_LEAD_SECONDS } from "@repo/shared";
 import {
   resolveNodeFlowFilmAspectRatio,
   resolveNodeFlowFilmOutput,
 } from "./node-flow-film-quality";
+import { getFilmMusicUrl, getFilmVoiceLength } from "./node-flow-film-sound";
 import {
   getNodeFlowTimelineSubtitleCues,
-  NODE_FLOW_MUSIC_TRACK_URLS,
   NODE_FLOW_TIMELINE_DEFAULT_EXPORT_QUALITY,
   type NodeFlowTimelinePlan,
 } from "./node-flow-timeline";
 
 export const NODE_FLOW_EDITOR_FRAME_RATE = 30;
-const VOICEOVER_LEAD_IN_SECONDS = 0.2;
-const MIN_AUDIO_CLIP_SECONDS = 0.05;
 
 export type NodeFlowEditorCutSimplification = "fade" | "ducking" | "captions-default-style";
 
@@ -209,14 +208,10 @@ export function buildNodeFlowEditorCut(
       audioChannels: channelsOf(shot.mediaUrl),
     });
     if (shot.voiceoverUrl) {
-      const shotVoiceDuration = Math.max(0, duration - VOICEOVER_LEAD_IN_SECONDS);
       const decodedVoiceDuration = sounds.get(shot.voiceoverUrl)?.seconds;
-      const voiceDurationSeconds =
-        decodedVoiceDuration === undefined
-          ? shotVoiceDuration
-          : Math.min(decodedVoiceDuration, shotVoiceDuration);
-      if (voiceDurationSeconds > MIN_AUDIO_CLIP_SECONDS) {
-        const voiceStart = cumulative + VOICEOVER_LEAD_IN_SECONDS;
+      const voiceDurationSeconds = getFilmVoiceLength(decodedVoiceDuration ?? duration, duration);
+      if (voiceDurationSeconds) {
+        const voiceStart = cumulative + FILM_VOICE_LEAD_SECONDS;
         const voiceEnd = voiceStart + voiceDurationSeconds;
         const voiceIn = secondsToFrames(voiceStart);
         const voiceOut = secondsToFrames(voiceEnd);
@@ -234,9 +229,7 @@ export function buildNodeFlowEditorCut(
           sourceInFrames: 0,
           sourceOutFrames: voiceOut - voiceIn,
           sourceDurationFrames: Math.max(
-            secondsToFrames(
-              decodedVoiceDuration === undefined ? shotVoiceDuration : decodedVoiceDuration,
-            ),
+            secondsToFrames(decodedVoiceDuration ?? voiceDurationSeconds),
             voiceOut - voiceIn,
           ),
           channels: Math.max(1, channelsOf(shot.voiceoverUrl)),
@@ -248,9 +241,7 @@ export function buildNodeFlowEditorCut(
   });
 
   const totalFrames = secondsToFrames(cumulative);
-  const musicUrl =
-    plan.audio.musicUrl ??
-    (plan.audio.musicTrack !== "none" ? NODE_FLOW_MUSIC_TRACK_URLS[plan.audio.musicTrack] : null);
+  const musicUrl = getFilmMusicUrl(plan.audio);
   if (musicUrl && totalFrames > 0) {
     const musicStem = plan.audio.musicUrl && plan.audio.musicName ? plan.audio.musicName : "music";
     const musicFileName = assignName(

@@ -9,7 +9,10 @@ import { selected } from "./node-flow-selected";
 import { showcase } from "./node-flow-showcase";
 import { timeline } from "./node-flow-timeline";
 import { videoTrim } from "./node-flow-video";
+import { voices } from "./node-flow-voices";
+
 export const nodeFlow = {
+  voices,
   sharing: {
     revokeTitle: "Revoke this link?",
     revokeHint:

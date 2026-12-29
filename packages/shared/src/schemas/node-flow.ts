@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { videoToolSchema } from "./edit-video";
+import { nodeFlowAudioDraftSchema } from "./node-flow-audio";
 
 export { MAX_NODE_FLOW_PROMPT_LENGTH } from "./node-flow-base";
 
@@ -178,6 +179,7 @@ export const nodeFlowTimelineAudioSchema = z.strictObject({
   /** Uploaded custom music replacing the bundled loop; optional for older timelines. */
   musicUrl: z.string().min(1).max(2048).optional(),
   musicName: z.string().min(1).max(120).optional(),
+  musicNodeId: nodeIdSchema.optional(),
 });
 export type NodeFlowTimelineAudio = z.infer<typeof nodeFlowTimelineAudioSchema>;
 
@@ -193,6 +195,7 @@ export const nodeFlowTimelineSchema = z.strictObject({
   shots: z.array(nodeFlowTimelineShotSchema).min(1).max(100),
   transition: z.enum(["cut", "fade"]),
   audio: nodeFlowTimelineAudioSchema.optional(),
+  captions: z.boolean().optional(),
   /** Export resolution chosen in the timeline; absent means the default (1080p). */
   exportQuality: nodeFlowFilmQualitySchema.optional(),
 });
@@ -257,6 +260,7 @@ export const nodeFlowNodeSchema = z.strictObject({
     count: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
     image: nodeFlowImageDraftSchema.optional(),
     video: nodeFlowVideoDraftSchema.optional(),
+    audio: nodeFlowAudioDraftSchema.optional(),
   }),
   origin: z.strictObject({ runId: z.uuid(), mediaId: z.string().min(1).max(256) }).nullable(),
   resultPreview: z
@@ -630,6 +634,8 @@ export const nodeFlowDocumentSchema = z
       }
       if (node.text !== undefined && node.type !== "text")
         issue(["nodes", index, "text"], "Only text nodes can contain text");
+      if (node.draft.audio && node.type !== "audio")
+        issue(["nodes", index, "draft", "audio"], "Only audio nodes can contain audio settings");
       // Audio nodes own their uploaded/generated audio media (D06); text nodes never own media.
       if (node.type === "text" && (node.media || node.origin))
         issue(["nodes", index], "Text nodes cannot own generated media");

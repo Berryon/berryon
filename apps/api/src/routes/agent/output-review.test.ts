@@ -457,3 +457,20 @@ it("requires the matching media result, never the approval proposal, for complet
     expect(result).toBe(evidenceId === "media:0" ? null : "COMPLETION_CLAIM_WITHOUT_TOOL");
   }
 });
+
+it("distinguishes a successful cut from an audio proposal", async () => {
+  const evidence = actionEvidence(
+    ["edit_film", "request_film_audio"].map((type) => ({
+      type: "action",
+      action: { toolCallId: type, type, label: type, status: "success" },
+    })),
+  );
+  expect(evidence.map(({ action }) => action)).toEqual(["edit_film"]);
+  const review = (action: string) =>
+    reviewStep({ ...empty, evidence }, async () => ({
+      ...verdict,
+      claims: [{ kind: "completion", action, evidenceId: null }],
+    }));
+  expect(await review("trim")).toBeNull();
+  expect(await review("request_film_audio")).toBe("COMPLETION_CLAIM_WITHOUT_TOOL");
+});

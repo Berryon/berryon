@@ -1,9 +1,10 @@
-import { ClosedCaptioningIcon, SpeakerHighIcon } from "@phosphor-icons/react";
+import { MicrophoneIcon, SpeakerHighIcon } from "@phosphor-icons/react";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import {
   NODE_FLOW_FILM_QUALITIES,
   resolveNodeFlowFilmAspectRatio,
@@ -28,8 +29,8 @@ function Caption({ shot, commit }: { shot: Shot; commit: Commit }) {
   return (
     <label htmlFor={id} className="grid gap-2">
       <span className="flex items-center gap-2">
-        <ClosedCaptioningIcon size={16} />
-        {t("timeline.caption")}
+        <MicrophoneIcon size={16} />
+        {t("timeline.narration")}
       </span>
       <Textarea
         id={id}
@@ -43,6 +44,11 @@ function Caption({ shot, commit }: { shot: Shot; commit: Commit }) {
           group.current = crypto.randomUUID();
         }}
         onBlur={() => setDraft(null)}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || isComposingKey(event.nativeEvent)) return;
+          event.preventDefault();
+          event.currentTarget.closest<HTMLElement>("[data-film-workspace]")?.focus();
+        }}
         onChange={(e) => {
           const narration = e.target.value;
           setDraft(narration);
@@ -55,6 +61,46 @@ function Caption({ shot, commit }: { shot: Shot; commit: Commit }) {
     </label>
   );
 }
+function Volume({
+  plan,
+  kind,
+  commit,
+}: {
+  plan: NodeFlowTimelinePlan;
+  kind: "shotAudioVolume" | "musicVolume";
+  commit: Commit;
+}) {
+  const { t } = useTranslation("nodeFlow");
+  const group = useRef("");
+  const value = Math.round(plan.audio[kind] * 100);
+  const film = kind === "shotAudioVolume";
+  return (
+    <label className="grid gap-3">
+      <span className="flex items-center gap-2">
+        <SpeakerHighIcon size={16} />
+        {t(film ? "timeline.shotVolume" : "timeline.musicVolume")}
+        {film && <span className="text-xs text-muted-foreground">{t("timeline.wholeFilm")}</span>}
+        <span className="ml-auto text-xs tabular-nums text-muted-foreground">{value}%</span>
+      </span>
+      <input
+        type="range"
+        data-film-volume={kind}
+        className="h-1 w-full cursor-pointer accent-foreground [&::-webkit-slider-thumb]:scale-75"
+        min={0}
+        max={100}
+        value={value}
+        onPointerDown={() => {
+          group.current = crypto.randomUUID();
+        }}
+        onChange={(e) => {
+          const v = Number(e.target.value) / 100;
+          commit((doc) => setNodeFlowTimelineAudio(doc, { [kind]: v }), group.current || undefined);
+        }}
+      />
+    </label>
+  );
+}
+
 export function Inspector({
   plan,
   shot,
@@ -80,9 +126,6 @@ export function Inspector({
 }) {
   const { t } = useTranslation("nodeFlow");
   const id = useId();
-  const group = useRef("");
-  const volume = !musicSelected ? "shotAudioVolume" : "musicVolume";
-  const value = Math.round(plan.audio[volume] * 100);
   const srt = buildNodeFlowSrt(plan);
   const aspectRatio = resolveNodeFlowFilmAspectRatio(
     plan.shots.map((s) => ({ width: s.width ?? 0, height: s.height ?? 0, seconds: s.duration })),
@@ -105,37 +148,20 @@ export function Inspector({
         )}
       </div>
 
-      {!shot && (
-        <label className="grid gap-3">
-          <span className="flex items-center gap-2">
-            <SpeakerHighIcon size={16} />
-            {t(!musicSelected ? "timeline.shotVolume" : "timeline.musicVolume")}
-            <span className="ml-auto text-xs tabular-nums text-muted-foreground">{value}%</span>
-          </span>
-          <input
-            type="range"
-            className="h-1 w-full cursor-pointer accent-foreground [&::-webkit-slider-thumb]:scale-75"
-            min={0}
-            max={100}
-            value={value}
-            onPointerDown={() => {
-              group.current = crypto.randomUUID();
-            }}
-            onChange={(e) => {
-              const v = Number(e.target.value) / 100;
-              commit(
-                (doc) => setNodeFlowTimelineAudio(doc, { [volume]: v }),
-                group.current || undefined,
-              );
-            }}
-          />
-        </label>
-      )}
       {shot && (
-        <>
+        <div className="grid gap-2">
           <Caption key={`caption-${shot.nodeId}`} shot={shot} commit={commit} />
           {voiceover}
-        </>
+        </div>
+      )}
+      <Volume
+        key={musicSelected ? "music" : "clips"}
+        plan={plan}
+        kind={musicSelected ? "musicVolume" : "shotAudioVolume"}
+        commit={commit}
+      />
+      {!shot && !musicSelected && music && (
+        <Volume plan={plan} kind="musicVolume" commit={commit} />
       )}
       {musicSelected && source}
       {!shot && !musicSelected && (

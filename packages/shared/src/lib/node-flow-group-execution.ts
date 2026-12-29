@@ -1,4 +1,5 @@
 import type { NodeFlowDocument, NodeFlowNode, NodeFlowSubmission } from "../schemas/node-flow";
+import { resolveNodeFlowAudioRequest } from "./node-flow-audio";
 import {
   getNodeFlowRun,
   isNodeFlowRunActive,
@@ -37,6 +38,10 @@ export function previewNodeFlowRequest(
   useFrozenRequest = false,
   billingEnabled = true,
 ) {
+  if (node.type === "audio") {
+    const { input, microUsd } = resolveNodeFlowAudioRequest(document, node, billingEnabled);
+    return { signature: JSON.stringify(input), microUsd };
+  }
   const run = getNodeFlowRun(document, node.id);
   if (run?.status === "unknown" || (useFrozenRequest && isNodeFlowRunActive(run))) {
     return {
@@ -107,6 +112,7 @@ export interface NodeFlowExecutionTarget {
   title: string;
   nodeIds: readonly string[];
   regenerate?: Readonly<Record<string, string | null>>;
+  audio?: boolean;
 }
 
 export interface NodeFlowGroupExecutionStep {
@@ -159,8 +165,15 @@ export interface NodeFlowGroupExecutionOptions {
   ownedActiveNodeIds?: ReadonlySet<string>;
 }
 
-function isGeneratingNode(node: NodeFlowNode): boolean {
+function isGeneratingNode(node: NodeFlowNode, target?: NodeFlowExecutionTarget): boolean {
+  if (node.type === "audio") return !!target?.audio && !!node.draft.audio;
   return node.type === "image" || node.type === "video";
+}
+
+export function getNodeFlowBaseline(document: NodeFlowDocument, nodeId: string): string | null {
+  const node = document.nodes.find((item) => item.id === nodeId);
+  if (node?.type === "audio") return node.media?.id ?? null;
+  return getNodeFlowRun(document, nodeId)?.id ?? null;
 }
 
 function isGroupNodeDone(node: NodeFlowNode, runStatus: NodeFlowGroupExecutionRunStatus): boolean {
@@ -174,7 +187,7 @@ export function isNodeFlowGroupExecutionNodeDone(
 ): boolean {
   if (awaitsRegeneration(document, nodeId, target)) return false;
   const node = document.nodes.find((item) => item.id === nodeId);
-  if (!node || !isGeneratingNode(node)) return false;
+  if (!node || !isGeneratingNode(node, target)) return false;
   return isGroupNodeDone(node, readNodeFlowGroupExecutionRunStatus(document, nodeId));
 }
 
@@ -184,7 +197,7 @@ function awaitsRegeneration(
   target?: NodeFlowExecutionTarget,
 ): boolean {
   const baseline = target?.regenerate?.[nodeId];
-  return baseline !== undefined && (getNodeFlowRun(document, nodeId)?.id ?? null) === baseline;
+  return baseline !== undefined && getNodeFlowBaseline(document, nodeId) === baseline;
 }
 
 const REASON_ORDER: readonly NodeFlowGroupExecutionReason[] = [
@@ -251,7 +264,7 @@ export function planNodeFlowGroupExecution(
   for (const node of members) {
     const lifecycleStatus = readNodeFlowGroupExecutionRunStatus(document, node.id);
     if (
-      isGeneratingNode(node) &&
+      isGeneratingNode(node, group) &&
       isGroupNodeDone(node, lifecycleStatus) &&
       !awaitsRegeneration(document, node.id, group)
     ) {
@@ -264,7 +277,7 @@ export function planNodeFlowGroupExecution(
 
   const retryIds = new Set(options.retryNodeIds ?? []);
   if (options.retryNodeId) retryIds.add(options.retryNodeId);
-  const executable = members.filter(isGeneratingNode);
+  const executable = members.filter((node) => isGeneratingNode(node, group));
   const pending = executable.filter((node) => !doneIds.has(node.id) || retryIds.has(node.id));
   const pendingIds = new Set(pending.map((node) => node.id));
   const projected = projectPendingMedia(document, pendingIds);
@@ -273,14 +286,14 @@ export function planNodeFlowGroupExecution(
 
   const steps: NodeFlowGroupExecutionStep[] = orderedIds.flatMap((nodeId) => {
     const node = nodesById.get(nodeId) as NodeFlowNode;
-    if (!isGeneratingNode(node)) return [];
+    if (!isGeneratingNode(node, group)) return [];
     const sourceIds = document.edges
       .filter((edge) => edge.target === nodeId)
       .map((edge) => edge.source);
     const quote = previewNodeFlowGroupStep(projected, node, false, options.billingEnabled);
     if (work && quote && pendingIds.has(nodeId)) {
       if (node.type === "image") work.images += quote.numberOfImages ?? 1;
-      else {
+      else if (node.type === "video") {
         work.videos++;
         work.seconds += quote.videoInput?.duration ?? 0;
       }
@@ -460,7 +473,8 @@ function readRunInputIssue(
   pendingMediaSourceIds: ReadonlySet<string>,
 ): NodeFlowGroupExecutionReason | null {
   try {
-    resolveNodeFlowRunInput(document, node.id, { pendingMediaSourceIds });
+    if (node.type === "audio") resolveNodeFlowAudioRequest(document, node);
+    else resolveNodeFlowRunInput(document, node.id, { pendingMediaSourceIds });
     return null;
   } catch (error) {
     const message = error instanceof Error ? error.message : "";

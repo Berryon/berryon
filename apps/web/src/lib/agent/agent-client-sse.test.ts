@@ -644,3 +644,36 @@ test("temporary image previews ignore stale requests and attach to the right vis
   assert.equal(JSON.stringify(action).includes(url), false);
   store.finishRequest(requestId);
 });
+
+test("film actions reach only the matching flow host and acknowledge its refreshed graph", async () => {
+  resetAgentStore();
+  const projectId = "11111111-1111-4111-8111-111111111111";
+  const runId = "22222222-2222-4222-8222-222222222222";
+  const result = { graph: { nodes: [], edges: [], selectedNodeIds: [] }, created: {} };
+  for (const payload of [
+    { _type: "edit_film", edit: { captions: false } },
+    {
+      _type: "request_film_audio",
+      lines: [],
+      music: { description: "Waves", durationSeconds: 10, instrumental: true },
+    },
+  ]) {
+    const ids = { projectId, runId, toolCallId: payload._type };
+    const action = { ...ids, ...payload, expectedRevision: "cut" };
+    const event = `event: action\ndata: ${JSON.stringify(action)}`;
+    const closed = await processSSEEvent(event, null, {
+      flow: { projectId: "another", execute: () => assert.fail("Wrong film") },
+    });
+    assert.equal(closed?.success, false);
+    const ack = await processSSEEvent(event, null, {
+      flow: {
+        projectId,
+        execute: (received) => {
+          assert.deepEqual(received, action);
+          return { success: true, result };
+        },
+      },
+    });
+    assert.deepEqual(ack, { ...ids, success: true, error: undefined, flowResult: result });
+  }
+});

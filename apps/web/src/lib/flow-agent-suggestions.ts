@@ -9,14 +9,21 @@ export type FlowAgentSuggestionKey =
   | "voiceover"
   | "nextStep"
   | "brief"
-  | "titles";
+  | "titles"
+  | "finishFilm"
+  | "tightenFilm"
+  | "filmMusic";
 
 export interface FlowAgentSuggestion {
   key: FlowAgentSuggestionKey;
   node?: Pick<NodeFlowNode, "id" | "title" | "type">;
 }
 
-export function flowAgentSuggestions(document: NodeFlowDocument): FlowAgentSuggestion[] {
+export function flowAgentSuggestions(
+  document: NodeFlowDocument,
+  inFilm = false,
+): FlowAgentSuggestion[] {
+  if (inFilm) return [{ key: "finishFilm" }, { key: "tightenFilm" }, { key: "filmMusic" }];
   const nodes = new Map(document.nodes.map((node) => [node.id, node]));
   const feeds = (id: string, type: NodeFlowNode["type"]) =>
     document.edges.filter((edge) => edge.source === id && nodes.get(edge.target)?.type === type);

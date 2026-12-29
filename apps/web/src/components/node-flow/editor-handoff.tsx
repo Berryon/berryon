@@ -47,6 +47,8 @@ export interface NodeFlowEditorHandoffProps {
     handleRef?: Ref<NodeFlowTimelineHandle>;
     onBusy?: (busy: boolean) => void;
     pause: () => void;
+    pendingAudio?: number;
+    confirmPending?: (count: number) => Promise<boolean>;
   };
 }
 
@@ -92,9 +94,28 @@ export function NodeFlowEditorHandoff({ plan, onExport, film }: NodeFlowEditorHa
     [objectUrl],
   );
 
+  const latest = useRef(plan);
+  latest.current = plan;
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const asking = useRef(false);
+
   const run = async (format: Format) => {
-    if (state.kind === "preparing" || plan.shots.length === 0) return;
+    if (state.kind === "preparing" || plan.shots.length === 0 || asking.current) return;
     film?.pause();
+    if (film?.pendingAudio && film.confirmPending) {
+      asking.current = true;
+      const accepted = await film.confirmPending(film.pendingAudio).finally(() => {
+        asking.current = false;
+      });
+      if (!accepted || !mounted.current || latest.current.shots.length === 0) return;
+    }
+    const current = latest.current;
     const controller = new AbortController();
     controllerRef.current?.abort();
     controllerRef.current = controller;
@@ -134,7 +155,7 @@ export function NodeFlowEditorHandoff({ plan, onExport, film }: NodeFlowEditorHa
       const exportFilm = async () => {
         let last = -1;
         const result = await (film?.sink ?? exportNodeFlowTimelineFilm)(
-          plan,
+          current,
           (progress) => {
             const percent = Math.floor(
               (progress.completedSeconds / Math.max(progress.totalSeconds, 0.001)) * 100,
@@ -144,12 +165,12 @@ export function NodeFlowEditorHandoff({ plan, onExport, film }: NodeFlowEditorHa
             last = percent;
             setState({ kind: "preparing", format, progress });
           },
-          { quality: plan.exportQuality, signal: controller.signal },
+          { quality: current.exportQuality, signal: controller.signal },
         );
-        return { blob: result.blob, fileName: getNodeFlowFilmFileName(plan, result.mimeType) };
+        return { blob: result.blob, fileName: getNodeFlowFilmFileName(current, result.mimeType) };
       };
       const result =
-        format === "film" ? await exportFilm() : await sink(format, plan, controller.signal);
+        format === "film" ? await exportFilm() : await sink(format, current, controller.signal);
       if (controller.signal.aborted) return;
       const url = typeof URL.createObjectURL === "function" ? URL.createObjectURL(result.blob) : "";
       setState({ kind: "done", format, url, fileName: result.fileName });

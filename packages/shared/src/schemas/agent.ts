@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { activeVideoModelSchema } from "../config/video-model-catalog";
+import { flowProposalSchema } from "../lib/flow-runs";
 import { agentContextSchema } from "./agent-context";
 import { agentComposerPinsSegmentSchema, agentMessagePinsSegmentSchema } from "./agent-pins";
 import { agentQuestionReceiptSchema, agentQuestionSchema } from "./agent-question";
@@ -12,9 +13,11 @@ import {
 } from "./generation-task";
 import { mediaReferenceSchema } from "./media-reference";
 import {
+  editFilmActionSchema,
   editFlowActionSchema,
   flowAgentEditResultSchema,
   flowAgentRunReportSchema,
+  requestFilmAudioActionSchema,
   requestFlowMediaActionSchema,
   requestFlowRunActionSchema,
 } from "./node-flow-agent";
@@ -255,7 +258,9 @@ export const agentActionSchema = z.discriminatedUnion("_type", [
   generationTaskSubmittedActionSchema,
   createScriptActionSchema,
   updateScriptActionSchema,
+  editFilmActionSchema,
   editFlowActionSchema,
+  requestFilmAudioActionSchema,
   requestFlowRunActionSchema,
   requestFlowMediaActionSchema,
 ]);
@@ -669,7 +674,7 @@ export type AgentSteeringApplied = z.infer<typeof agentSteeringAppliedSchema>;
 export const agentEventSchema = z.discriminatedUnion("type", [
   agentEventBaseSchema.extend({
     type: z.literal("flow_proposal"),
-    payload: requestFlowRunActionSchema,
+    payload: flowProposalSchema,
   }),
   agentEventBaseSchema.extend({ type: z.literal("question"), payload: agentQuestionReceiptSchema }),
   agentTextSegmentEventSchema,

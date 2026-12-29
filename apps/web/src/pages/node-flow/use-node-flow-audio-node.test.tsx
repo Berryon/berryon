@@ -157,6 +157,9 @@ test("generateTts clamps the speed to the shared contract and reuses the request
     "https://media.berryon.ai/tts.wav",
   );
 
+  const recorded = audioDocument();
+  recorded.nodes[0].media = { id: "asset-tts-1", url: "https://media.berryon.ai/tts.wav" };
+  hook.rerender({ document: recorded, ownerId: "owner-a" });
   // A generate action after a successful response starts a new logical attempt.
   await act(async () => {
     await hook.result.current.generateTts("audio-1", {
@@ -193,6 +196,26 @@ test("generateTts starts a new attempt when the payload changes", async () => {
     await hook.result.current.generateTts("audio-1", { ...input, text: "Hello again" });
   });
   assert.notEqual(calls[2]?.body.requestKey, calls[0]?.body.requestKey);
+});
+
+test("the same take keeps its request key after a reload and in another tab", async () => {
+  const calls = stubTts(1);
+  const input = {
+    model: "kokoro" as const,
+    text: "Hello",
+    voiceId: "af_heart",
+    speed: 1,
+    withSubtitles: false,
+  };
+  for (let open = 0; open < 2; open += 1) {
+    const { hook } = renderAudioNodeHook(audioDocument());
+    await act(async () => {
+      await hook.result.current.generateTts("audio-1", { ...input, approvedMicroUsd: open });
+    });
+    hook.unmount();
+  }
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0]?.body.requestKey, calls[1]?.body.requestKey);
 });
 
 /** Serve one API failure envelope with the given status. */

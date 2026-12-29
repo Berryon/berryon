@@ -8,6 +8,7 @@ import {
   isNodeFlowRunActive,
   MAX_NODE_FLOW_RESULT_BATCHES,
   NODE_FLOW_STACK_MIN_MEMBERS,
+  type NodeFlowAudioDraft,
   type NodeFlowDocument,
   type NodeFlowImageDraft,
   type NodeFlowMedia,
@@ -65,6 +66,7 @@ export function createNodeFlowNode(
     count?: 1 | 2 | 3 | 4;
     image?: NodeFlowImageDraft;
     video?: NodeFlowVideoDraft;
+    audio?: NodeFlowAudioDraft;
     text?: string;
     size?: NodeFlowNode["size"];
   } = {},
@@ -87,6 +89,7 @@ export function createNodeFlowNode(
       count: options.count ?? 1,
       ...(image && { image }),
       ...(type === "video" && options.video && { video: options.video }),
+      ...(type === "audio" && options.audio && { audio: options.audio }),
     },
     origin: null,
   };

@@ -1,4 +1,6 @@
 import {
+  getNodeFlowClipSeconds,
+  NODE_FLOW_DEFAULT_CLIP_SECONDS,
   NODE_FLOW_MUSIC_TRACKS,
   NODE_FLOW_SHOT_SIZES,
   type NodeFlowDocument,
@@ -19,7 +21,7 @@ import { getNodeFlowRunLifecycle, type NodeFlowRunLifecycleKind } from "./node-f
  */
 
 /** Fallback shot length when neither a frozen run nor the video draft records a duration. */
-export const NODE_FLOW_TIMELINE_DEFAULT_DURATION = 5;
+export const NODE_FLOW_TIMELINE_DEFAULT_DURATION = NODE_FLOW_DEFAULT_CLIP_SECONDS;
 const MIN_SHOT_DURATION = 0.2;
 /** The editor may trim past the declared duration; the export engine clamps to the real clip. */
 const TRIM_END_TOLERANCE = 0.5;
@@ -56,6 +58,7 @@ export interface NodeFlowTimelineAudioPlan {
   /** Custom uploaded music URL; null keeps the bundled loop (or silence when track is none). */
   musicUrl: string | null;
   musicName: string | null;
+  musicNodeId: string | null;
 }
 
 export const NODE_FLOW_MUSIC_DEFAULTS = {
@@ -65,6 +68,7 @@ export const NODE_FLOW_MUSIC_DEFAULTS = {
   duckMusic: true,
   musicUrl: null,
   musicName: null,
+  musicNodeId: null,
 } satisfies NodeFlowTimelineAudioPlan;
 
 /** Client-relative URLs for the bundled, royalty-free music loops. */
@@ -97,6 +101,7 @@ export interface NodeFlowTimelineShotPlan {
    * export). Absent/null for uploaded or pasted voiceovers.
    */
   voiceoverNodeId?: string | null;
+  voiceoverSeconds?: number;
   /** Editable storyboard framing; null when the user has not chosen a size. */
   shotSize: NodeFlowShotSize | null;
   /** Spoken dialogue for the storyboard (distinct from subtitle narration); "" when empty. */
@@ -110,6 +115,7 @@ export interface NodeFlowTimelinePlan {
   transition: NodeFlowTimelineTransition;
   totalSeconds: number;
   audio: NodeFlowTimelineAudioPlan;
+  captions?: boolean;
   /**
    * Persisted export resolution. Timeline plans always carry one (1080p by default); a one-off
    * clip plan leaves it unset so the exporter keeps the source frame size.
@@ -168,19 +174,7 @@ export function getNodeFlowVideoSourceDuration(
   document: NodeFlowDocument,
   node: NodeFlowNode,
 ): number {
-  return sourceDurationForNode(document, node);
-}
-
-function sourceDurationForNode(document: NodeFlowDocument, node: NodeFlowNode): number {
-  if (Number.isFinite(node.media?.duration) && (node.media?.duration ?? 0) > 0) {
-    return node.media?.duration as number;
-  }
-  const run = getNodeFlowRun(document, node.id);
-  const frozen = run?.request.kind === "video" ? run.request.input.duration : undefined;
-  if (isPositiveFinite(frozen)) return frozen;
-  const draft = node.draft.video?.duration;
-  if (isPositiveFinite(draft)) return draft;
-  return NODE_FLOW_TIMELINE_DEFAULT_DURATION;
+  return getNodeFlowClipSeconds(document, node);
 }
 
 function persistedOverrides(
@@ -194,6 +188,7 @@ function persistedOverrides(
   voiceoverUrl: string | null;
   voiceoverName: string | null;
   voiceoverNodeId: string | null;
+  voiceoverSeconds?: number;
   shotSize: NodeFlowShotSize | null;
   dialogue: string;
 } {
@@ -219,6 +214,7 @@ function persistedOverrides(
         : null
       : normalizeMediaName(persisted?.voiceoverName),
     voiceoverNodeId: persisted?.voiceoverNodeId ?? null,
+    voiceoverSeconds: voiceoverNode?.media?.duration,
     shotSize: normalizeShotSize(persisted?.shotSize),
     dialogue: normalizeDialogue(persisted?.dialogue),
   };
@@ -333,8 +329,10 @@ function clampAudioVolume(value: unknown, fallback: number): number {
 /** Merge persisted/partial audio settings with the defaults; clamps volumes, ignores junk. */
 function normalizeAudio(
   audio: Partial<NodeFlowTimelineAudioPlan> | undefined,
+  document?: NodeFlowDocument,
 ): NodeFlowTimelineAudioPlan {
   const musicTrack = audio?.musicTrack;
+  const bound = document && resolveVoiceoverNode(document, audio?.musicNodeId);
   return {
     musicTrack: isMusicTrack(musicTrack) ? musicTrack : NODE_FLOW_MUSIC_DEFAULTS.musicTrack,
     musicVolume: clampAudioVolume(audio?.musicVolume, NODE_FLOW_MUSIC_DEFAULTS.musicVolume),
@@ -344,8 +342,9 @@ function normalizeAudio(
     ),
     duckMusic:
       typeof audio?.duckMusic === "boolean" ? audio.duckMusic : NODE_FLOW_MUSIC_DEFAULTS.duckMusic,
-    musicUrl: normalizeMediaUrl(audio?.musicUrl),
-    musicName: normalizeMediaName(audio?.musicName),
+    musicUrl: normalizeMediaUrl(bound ? bound.media?.url : audio?.musicUrl),
+    musicName: normalizeMediaName(bound ? bound.title : audio?.musicName),
+    musicNodeId: document ? (bound?.id ?? null) : (audio?.musicNodeId ?? null),
   };
 }
 
@@ -356,7 +355,8 @@ function audioEquals(left: NodeFlowTimelineAudioPlan, right: NodeFlowTimelineAud
     left.shotAudioVolume === right.shotAudioVolume &&
     left.duckMusic === right.duckMusic &&
     left.musicUrl === right.musicUrl &&
-    left.musicName === right.musicName
+    left.musicName === right.musicName &&
+    left.musicNodeId === right.musicNodeId
   );
 }
 
@@ -373,13 +373,14 @@ function persistedAudio(audio: NodeFlowTimelineAudioPlan): NodeFlowTimelineAudio
     shotAudioVolume: normalized.shotAudioVolume,
     duckMusic: normalized.duckMusic,
   };
+  if (normalized.musicNodeId) return { ...record, musicNodeId: normalized.musicNodeId };
   if (normalized.musicUrl) record.musicUrl = normalized.musicUrl;
   if (normalized.musicName) record.musicName = normalized.musicName;
   return record;
 }
 
 function planShotForNode(document: NodeFlowDocument, node: NodeFlowNode): NodeFlowTimelineShotPlan {
-  const sourceDuration = sourceDurationForNode(document, node);
+  const sourceDuration = getNodeFlowClipSeconds(document, node);
   const {
     trimStart,
     trimEnd,
@@ -387,6 +388,7 @@ function planShotForNode(document: NodeFlowDocument, node: NodeFlowNode): NodeFl
     voiceoverUrl,
     voiceoverName,
     voiceoverNodeId,
+    voiceoverSeconds,
     shotSize,
     dialogue,
   } = persistedOverrides(document, node.id, sourceDuration);
@@ -407,6 +409,7 @@ function planShotForNode(document: NodeFlowDocument, node: NodeFlowNode): NodeFl
     voiceoverUrl,
     voiceoverName,
     voiceoverNodeId,
+    ...(voiceoverSeconds !== undefined && { voiceoverSeconds }),
     shotSize,
     dialogue,
     width: media?.width ?? latest?.width,
@@ -441,7 +444,8 @@ export function buildNodeFlowTimeline(document: NodeFlowDocument): NodeFlowTimel
     shots,
     transition: document.timeline?.transition ?? "cut",
     totalSeconds: shots.reduce((total, shot) => total + shot.duration, 0),
-    audio: normalizeAudio(document.timeline?.audio),
+    audio: normalizeAudio(document.timeline?.audio, document),
+    captions: document.timeline?.captions ?? true,
     exportQuality: document.timeline?.exportQuality ?? NODE_FLOW_TIMELINE_DEFAULT_EXPORT_QUALITY,
   };
 }
@@ -563,6 +567,7 @@ function writeTimeline(
   transition: NodeFlowTimelineTransition,
   audio: NodeFlowTimelineAudioPlan,
   exportQuality: NodeFlowFilmQuality | undefined,
+  captions: boolean,
 ): NodeFlowDocument {
   const videoIds = new Set(
     document.nodes.filter((node) => node.type === "video").map((node) => node.id),
@@ -578,6 +583,7 @@ function writeTimeline(
   const timeline: NodeFlowTimeline = { shots: records, transition };
   const audioRecord = persistedAudio(audio);
   if (audioRecord) timeline.audio = audioRecord;
+  if (!captions) timeline.captions = false;
   // Only a non-default choice is written, so untouched timelines keep their persisted shape.
   if (exportQuality && exportQuality !== NODE_FLOW_TIMELINE_DEFAULT_EXPORT_QUALITY)
     timeline.exportQuality = exportQuality;
@@ -596,6 +602,7 @@ export function withNodeFlowTimeline(
     plan.transition,
     plan.audio,
     plan.exportQuality ?? document.timeline?.exportQuality,
+    plan.captions ?? document.timeline?.captions ?? true,
   );
 }
 
@@ -755,6 +762,21 @@ export function setNodeFlowTimelineExportQuality(
   return withNodeFlowTimeline(document, { ...buildNodeFlowTimeline(document), exportQuality });
 }
 
+export function setNodeFlowTimelineCaptions(
+  document: NodeFlowDocument,
+  captions: boolean,
+): NodeFlowDocument {
+  return withNodeFlowTimeline(document, { ...buildNodeFlowTimeline(document), captions });
+}
+
+function resolveMusicNodePatch(
+  { musicNodeId, musicUrl, musicTrack }: Partial<NodeFlowTimelineAudioPlan>,
+  current: string | null,
+) {
+  if (musicNodeId !== undefined) return musicNodeId;
+  return musicUrl === undefined && musicTrack === undefined ? current : null;
+}
+
 /**
  * Soundtrack patches clamp volumes to [0, 1] and keep current values for invalid fields.
  * Persist the full object only if a field differs from defaults. No-op patches preserve identity.
@@ -778,6 +800,7 @@ export function setNodeFlowTimelineAudio(
     duckMusic: typeof patch.duckMusic === "boolean" ? patch.duckMusic : current.duckMusic,
     musicUrl: resolveMediaUrlPatch(patch.musicUrl, current.musicUrl),
     musicName: resolveMediaNamePatch(patch.musicName, current.musicName),
+    musicNodeId: resolveMusicNodePatch(patch, current.musicNodeId),
   };
   if (audioEquals(next, current)) return document;
   return withNodeFlowTimeline(document, { ...plan, audio: next });
@@ -821,11 +844,20 @@ export function withoutNodeFlowTimelineShots(
       const { voiceoverNodeId: _dropped, ...rest } = shot;
       return rest;
     });
+  const audio =
+    timeline.audio?.musicNodeId &&
+    (removed.has(timeline.audio.musicNodeId) || !audioIds.has(timeline.audio.musicNodeId))
+      ? { ...timeline.audio, musicNodeId: undefined }
+      : timeline.audio;
   const unchanged =
-    shots.length === timeline.shots.length && shots.every((shot, i) => shot === timeline.shots[i]);
+    audio === timeline.audio &&
+    shots.length === timeline.shots.length &&
+    shots.every((shot, i) => shot === timeline.shots[i]);
   if (unchanged) return document;
   if (shots.length === 0) return withoutTimeline(document);
-  return { ...document, timeline: { ...timeline, shots } };
+  const next = { ...timeline, shots, ...(audio && { audio }) };
+  if (audio && !audio.musicNodeId) delete next.audio?.musicNodeId;
+  return { ...document, timeline: next };
 }
 
 /**
@@ -839,6 +871,7 @@ export function getNodeFlowTimelineSubtitleCues(
   plan: NodeFlowTimelinePlan,
 ): NodeFlowTimelineSubtitleCue[] {
   const cues: NodeFlowTimelineSubtitleCue[] = [];
+  if (plan.captions === false) return cues;
   let shotStart = 0;
   plan.shots.forEach((shot, shotIndex) => {
     const shotDuration = Math.max(0, shot.trimEnd - shot.trimStart);
@@ -879,7 +912,7 @@ function foldSrtText(text: string): string {
  * with a single newline; a plan without narration returns "".
  */
 export function buildNodeFlowSrt(plan: NodeFlowTimelinePlan): string {
-  const cues = getNodeFlowTimelineSubtitleCues(plan);
+  const cues = getNodeFlowTimelineSubtitleCues({ ...plan, captions: true });
   if (cues.length === 0) return "";
   const blocks = cues.map(
     (cue, index) =>

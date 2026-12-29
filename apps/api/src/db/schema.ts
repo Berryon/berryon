@@ -1,14 +1,15 @@
 import type {
   BalanceLedgerType,
   ChatComposerMode,
+  FlowAudioSubmission,
+  FlowProposal,
   FlowRunStatus,
   FlowStepPhase,
+  FlowStepReceipt,
   NodeFlowDocument,
-  NodeFlowRunRecord,
   NodeFlowSubmission,
   PlanTier,
   ReferenceCard,
-  RequestFlowRunAction,
   SignupAttribution,
   SubscriptionBillingInterval,
   SubscriptionStatus,
@@ -329,7 +330,7 @@ export const flowRuns = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     groupId: text("group_id").notNull(),
     agent: jsonb("agent").$type<{
-      proposal: RequestFlowRunAction;
+      proposal: FlowProposal;
       titles: Record<string, string>;
     }>(),
     continued: boolean("continued").notNull().default(false),
@@ -371,8 +372,10 @@ export const flowRunSteps = pgTable(
     approvedMicroUsd: bigint("approved_micro_usd", { mode: "number" }).notNull(),
     submissionKey: uuid("submission_key").notNull().defaultRandom(),
     phase: text("phase").$type<FlowStepPhase>().notNull(),
-    submission: jsonb("submission").$type<NodeFlowSubmission>(),
-    receipt: jsonb("receipt").$type<NodeFlowRunRecord>(),
+    submission: jsonb("submission").$type<
+      (NodeFlowSubmission | FlowAudioSubmission) & { balancePausedAt?: number }
+    >(),
+    receipt: jsonb("receipt").$type<FlowStepReceipt>(),
     attached: boolean("attached").notNull().default(false),
     failures: integer("failures").notNull().default(0),
     errorCode: text("error_code"),

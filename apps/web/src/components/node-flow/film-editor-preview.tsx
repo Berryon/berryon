@@ -1,15 +1,22 @@
 import { ArrowClockwiseIcon, FilmStripIcon } from "@phosphor-icons/react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { FILM_VOICE_LEAD_SECONDS } from "@repo/shared";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Shimmer } from "@/components/ui/shimmer";
 import { drawNodeFlowFilmSubtitle } from "@/lib/node-flow-film-export";
-import { FADE_SECONDS, getNodeFlowMusicDuckLevel } from "@/lib/node-flow-film-export-audio";
+import { FADE_SECONDS } from "@/lib/node-flow-film-export-audio";
 import {
   resolveNodeFlowFilmAspectRatio,
   resolveNodeFlowFilmOutput,
 } from "@/lib/node-flow-film-quality";
-import { NODE_FLOW_MUSIC_TRACK_URLS, type NodeFlowTimelinePlan } from "@/lib/node-flow-timeline";
+import {
+  type FilmVoiceSeconds,
+  filmMusicLevelAt,
+  getFilmMusicUrl,
+  planFilmMusicLevels,
+} from "@/lib/node-flow-film-sound";
+import type { NodeFlowTimelinePlan } from "@/lib/node-flow-timeline";
 import { frameAt, type Trim } from "./film-editor-cut";
 
 function AudioBus({
@@ -52,6 +59,7 @@ export function FilmPreview({
   time,
   playing,
   trim,
+  voiceSeconds,
   onTime,
   onPause,
   onToggle,
@@ -60,6 +68,7 @@ export function FilmPreview({
   time: number;
   playing: boolean;
   trim: Trim | null;
+  voiceSeconds?: FilmVoiceSeconds;
   onTime: (n: number) => void;
   onPause: () => void;
   onToggle: () => void;
@@ -106,11 +115,8 @@ export function FilmPreview({
   const trimEnd = shot?.trimEnd ?? 0;
   const voice = shot?.voiceoverUrl;
   const { audio } = plan;
-  const music =
-    audio.musicUrl ??
-    (audio.musicTrack === "none" ? null : NODE_FLOW_MUSIC_TRACK_URLS[audio.musicTrack]);
-  const ducking =
-    audio.duckMusic && (plan.shots.some((s) => s.voiceoverUrl) ? voice : shot?.narration);
+  const music = getFilmMusicUrl(audio);
+  const musicLevels = useMemo(() => planFilmMusicLevels(plan, voiceSeconds), [plan, voiceSeconds]);
   const fade =
     plan.transition === "fade" && playing
       ? Math.min(1, offset / FADE_SECONDS, ((shot?.duration ?? 0) - offset) / FADE_SECONDS)
@@ -236,15 +242,15 @@ export function FilmPreview({
           time={time}
           playing={playing && status === "ready"}
           loop
-          volume={ducking ? getNodeFlowMusicDuckLevel(audio.musicVolume) : audio.musicVolume}
+          volume={filmMusicLevelAt(musicLevels, time)}
         />
       )}
       {voice && (
         <AudioBus
           key={shot.nodeId + voice}
           src={voice}
-          time={Math.max(0, offset - 0.2)}
-          playing={playing && offset >= 0.2 && status === "ready"}
+          time={Math.max(0, offset - FILM_VOICE_LEAD_SECONDS)}
+          playing={playing && offset >= FILM_VOICE_LEAD_SECONDS && status === "ready"}
           volume={1}
         />
       )}

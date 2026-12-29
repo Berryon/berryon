@@ -4,7 +4,7 @@ import {
   flowRunActive,
   type NodeFlowDocument,
 } from "@repo/shared";
-import { type ReactNode, useEffect, useRef } from "react";
+import { Fragment, type ReactNode, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -15,17 +15,24 @@ import {
 import { AgentMessageErrorCard } from "@/components/canvas/agent-message-error-card";
 import { AgentPanelFrame } from "@/components/canvas/agent-panel-frame";
 import { CHAT_MODE_CONTENT } from "@/components/canvas/chat-mode-content";
-import { isChatAtBottom, useChatFollow } from "@/components/canvas/use-chat-follow";
+import { useChatFollow } from "@/components/canvas/use-chat-follow";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { getApiKeyNeed } from "@/lib/api-keys";
 import { flowAgentFocus } from "@/lib/flow-agent-steps";
 import { flowAgentSuggestions } from "@/lib/flow-agent-suggestions";
 import { getNodeFlowNodeSize } from "@/lib/node-flow";
 import { selectNodeFlowNodes } from "@/pages/node-flow/node-flow-selection";
+import type { FilmRecord, FlowAgentFilmController } from "@/pages/node-flow/use-flow-agent-film";
 import type { FlowAgentRunController } from "@/pages/node-flow/use-flow-agent-run";
 import type { NodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
 import { type AgentPanelSide, type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { FlowAgentComposer } from "./flow-agent-composer";
+import { FlowAgentFilmCard } from "./flow-agent-film-card";
+import {
+  FlowAgentFilmChanges,
+  FlowAgentFilmResult,
+  matchFilmRecords,
+} from "./flow-agent-film-result";
 import { FlowAgentMediaCard } from "./flow-agent-media-card";
 import { flowAgentDraftText } from "./flow-agent-mention";
 import { FlowAgentMessage, flowAgentMessageText } from "./flow-agent-message";
@@ -78,12 +85,15 @@ export interface NodeFlowAgentDrawerProps {
   >;
   readDocument: () => NodeFlowDocument;
   run: FlowAgentRunController;
+  filmAudio?: FlowAgentFilmController;
+  onPlayFilm?: () => void;
   open: boolean;
   locked?: boolean;
   onClose: () => void;
   header?: ReactNode;
   side?: AgentPanelSide;
   onToggleSide?: () => void;
+  film?: { selectedShotId?: string; onLocate?: (shotId: string) => void };
 }
 
 function reportOf(message: ChatMessage): FlowAgentRunReport | undefined {
@@ -95,10 +105,20 @@ function covers(report: FlowAgentRunReport | undefined, nodeIds: readonly string
 }
 
 export function NodeFlowAgentDrawer(props: NodeFlowAgentDrawerProps) {
-  const { projectId, ownerId, editor, readDocument, run, open } = props;
+  const { projectId, ownerId, editor, readDocument, run, film, filmAudio, open } = props;
   const storedSide = useAgentStore((state) => state.agentPanelSide);
   const side = props.side ?? storedSide;
-  const chat = useFlowAgentChat({ projectId, ownerId, editor, readDocument, run, open });
+  const chat = useFlowAgentChat({
+    projectId,
+    ownerId,
+    editor,
+    readDocument,
+    run,
+    film: filmAudio,
+    inFilm: !!film,
+    selectedShotId: film?.selectedShotId,
+    open,
+  });
   const { t } = useTranslation(["canvas", "nodeFlow"]);
   const uploads = useFlowAgentUploads({
     scope: props.locked ? null : `${ownerId}:${projectId}`,
@@ -121,6 +141,7 @@ export function NodeFlowAgentDrawer(props: NodeFlowAgentDrawerProps) {
     automatic: chat.automatic,
     approvalWaiting:
       (!!run.request && !run.running && !flowAgentRunFailed(run)) ||
+      (!!filmAudio?.proposal && !filmAudio.starting) ||
       mediaPhase === "pending" ||
       mediaPhase === "changed" ||
       mediaPhase === "checking",
@@ -150,11 +171,14 @@ function OpenDrawer({
   editor,
   readDocument,
   run,
+  filmAudio,
+  onPlayFilm,
   locked = false,
   onClose,
   header,
   side,
   onToggleSide,
+  film,
   chat,
   uploads,
   queue,
@@ -179,16 +203,34 @@ function OpenDrawer({
   const settledRequest = useRef<string | undefined>(working ? undefined : requestId);
   if (!working) settledRequest.current = requestId;
   const requestReady = !working || run.running || settledRequest.current === requestId;
-  const requestShown = !!run.request || !!run.media?.batch || !!run.serverRuns?.some(flowRunActive);
+  const requestShown =
+    !!run.request ||
+    !!run.media?.batch ||
+    !!filmAudio?.proposal ||
+    !!filmAudio?.busy ||
+    !!run.serverRuns?.some(flowRunActive);
+  const filmId = filmAudio?.proposal?.id;
+  const settledFilm = useRef<string | undefined>(working ? undefined : filmId);
+  if (!working) settledFilm.current = filmId;
+  const filmReady = !working || settledFilm.current === filmId;
 
   const hasContent = messages.length > 0 || !!error || requestShown;
-  const { scrollRef, contentRef, isFollowEnabled, updateFollowEnabled, jumpToBottom } =
-    useChatFollow(hasContent, scrollRequest);
+  const { scrollRef, contentRef, isFollowEnabled, followScroll, jumpToBottom } = useChatFollow(
+    hasContent,
+    scrollRequest,
+  );
   useEffect(() => {
     if (!loadingHistory) requestScroll();
   }, [loadingHistory, requestScroll]);
 
   const locate = (nodeId: string) => {
+    if (film) {
+      const shot = flow.timeline?.shots.find(
+        (item) => item.nodeId === nodeId || item.voiceoverNodeId === nodeId,
+      );
+      if (shot) film.onLocate?.(shot.nodeId);
+      return;
+    }
     const node = flow.nodes.find((item) => item.id === nodeId);
     const area = document.querySelector(".react-flow")?.getBoundingClientRect();
     const panel = document.querySelector("[data-flow-agent-drawer]");
@@ -222,6 +264,38 @@ function OpenDrawer({
     run.media?.batch?.phase === "failed" &&
     lastNodes?.nodes.every(({ operation }) => operation) === true;
 
+  const filmReports = messages.flatMap((message) => {
+    const report = serverRuns.has(message.id) ? undefined : reportOf(message);
+    return report ? [{ id: message.id, report }] : [];
+  });
+  const filmResults = filmAudio
+    ? matchFilmRecords(filmReports, filmAudio.records, flow, filmAudio.renewed)
+    : new Map<string, FilmRecord>();
+  const looseResults = filmAudio?.records.filter(
+    (record) => !record.quiet && ![...filmResults.values()].includes(record),
+  );
+  const latestFilm = looseResults?.at(-1) ?? [...filmResults.values()].at(-1);
+  const filmBusy = !!filmAudio?.busy;
+  const renderFilm = (record: FilmRecord, key: string) =>
+    filmAudio ? (
+      <FlowAgentFilmResult
+        key={key}
+        record={record}
+        film={filmAudio}
+        document={flow}
+        latest={record === latestFilm && !filmAudio.proposal && !filmBusy}
+        disabled={locked || working || filmBusy || run.running || !!run.media?.busy}
+        onPlay={onPlayFilm}
+        onSuggest={pickStarter}
+        onAsk={(prompt) => void chat.send(prompt, { withoutSelection: true })}
+      />
+    ) : null;
+
+  const hasFilmResult = (runId: string) =>
+    !!filmAudio?.records.some(
+      ({ key, undone }) => !undone && key.startsWith(`${flowAgentUndoGroup(runId)}:`),
+    );
+
   let request: ChatMessage | undefined;
   const requests = messages.map((message) => {
     const previous = request;
@@ -237,6 +311,8 @@ function OpenDrawer({
   };
 
   const renderReport = (message: ChatMessage, report: FlowAgentRunReport) => {
+    const result = filmResults.get(message.id);
+    if (result) return renderFilm(result, message.id);
     const server = serverRuns.get(message.id);
     if (server)
       return (
@@ -278,7 +354,7 @@ function OpenDrawer({
     body = (
       <AgentEmptyState title={t("flowAgent.continueTitle")}>
         <ul className="mt-4 space-y-2">
-          {flowAgentSuggestions(flow).map(({ key, node }) => {
+          {flowAgentSuggestions(flow, !!film).map(({ key, node }) => {
             const title =
               node?.title || (node ? t(`media.${node.type === "video" ? "video" : "image"}`) : "");
             return (
@@ -330,7 +406,7 @@ function OpenDrawer({
       <div className="relative min-h-0 flex-1">
         <div
           ref={scrollRef}
-          onScroll={(event) => updateFollowEnabled(isChatAtBottom(event.currentTarget))}
+          onScroll={(event) => followScroll(event.currentTarget)}
           className="h-full overflow-y-auto px-4 py-4"
         >
           <div ref={contentRef} aria-live="polite" className="space-y-3">
@@ -341,7 +417,11 @@ function OpenDrawer({
               const request = requests[index];
               const undoable =
                 !working && !locked && !!runId && editor.undoGroup === flowAgentUndoGroup(runId);
-              return (
+              const filmEdit =
+                message.role === "assistant"
+                  ? chat.filmEdits.find((edit) => edit.runId === runId && !hasFilmResult(runId))
+                  : undefined;
+              const bubble = (
                 <FlowAgentMessage
                   key={message.id}
                   message={message}
@@ -353,15 +433,33 @@ function OpenDrawer({
                       ? () => void chat.send(flowAgentMessageText(request))
                       : undefined
                   }
-                  onUndo={undoable ? editor.undo : undefined}
+                  onUndo={undoable && !filmEdit?.changes.length ? editor.undo : undefined}
                 />
               );
+              if (!filmEdit) return bubble;
+              return (
+                <Fragment key={message.id}>
+                  {bubble}
+                  <FlowAgentFilmChanges
+                    edit={filmEdit}
+                    onUndo={
+                      undoable
+                        ? () => {
+                            editor.undo();
+                            chat.forgetFilmEdit(filmEdit.runId);
+                          }
+                        : undefined
+                    }
+                  />
+                </Fragment>
+              );
             })}
+            {looseResults?.map((record) => renderFilm(record, record.id))}
             {requestReady ? (
               <FlowAgentRunCard
                 run={run}
                 document={flow}
-                disabled={locked || !!run.media?.busy}
+                disabled={locked || !!run.media?.busy || filmBusy}
                 working={working}
                 reported={reported}
                 failureShown={failedHere}
@@ -373,8 +471,16 @@ function OpenDrawer({
               <FlowAgentMediaCard
                 media={run.media}
                 document={flow}
-                disabled={locked || run.running}
+                disabled={locked || run.running || filmBusy}
                 onLocate={locate}
+              />
+            ) : null}
+            {filmAudio ? (
+              <FlowAgentFilmCard
+                film={filmAudio}
+                document={flow}
+                disabled={locked || working || run.running || !!run.media?.busy}
+                ready={filmReady}
               />
             ) : null}
             {error ? (
@@ -414,9 +520,10 @@ function OpenDrawer({
       onClose={onClose}
       footer={
         <FlowAgentComposer
-          run={run}
+          run={filmAudio?.held ? { ...run, held: true } : run}
           document={flow}
-          selectedIds={editor.selectedIds}
+          selectedIds={film ? [film.selectedShotId ?? ""] : editor.selectedIds}
+          inFilm={!!film}
           working={working}
           disabled={locked || loadingHistory}
           projectId={projectId}

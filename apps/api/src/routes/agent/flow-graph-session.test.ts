@@ -123,3 +123,60 @@ it("allows one automatic redo per reported node", () => {
   expect(next.resolveRun(["n1"], true)).toHaveProperty("error");
   expect(next.resolveRun(["n2"], true)).toMatchObject({ automaticRedo: true });
 });
+
+it("bounds the film index for 100 shots, names this shot and distinguishes a short cut from a short source", () => {
+  const nodes = Array.from({ length: 100 }, (_, i) =>
+    node(`private-${i}`, { type: "video", title: "t".repeat(255) }),
+  );
+  const narration = "N".repeat(300);
+  const session = new FlowGraphSession({
+    ...graph(...nodes),
+    film: {
+      revision: "private-cut",
+      shots: nodes.map(({ id }, i) => ({
+        nodeId: id,
+        trimStart: 1,
+        trimEnd: 4,
+        sourceSeconds: 6,
+        narration,
+        voiceSeconds: i === 0 ? 6 : i === 1 ? 3 : undefined,
+        voicePending: i === 2,
+      })),
+      transition: "fade",
+      captions: false,
+      music: "Quiet piano",
+      musicVolume: 0.4,
+      shotAudioVolume: 0,
+      duckMusic: true,
+      voice: { model: "minimax-speech-2.8", voiceId: "Calm_Woman", speed: 1 },
+      selectedNodeId: "private-99",
+    },
+  });
+  const { film } = JSON.parse(session.describe());
+  expect(film).toMatchObject({
+    totalSeconds: 300,
+    selectedShot: "n100",
+    transition: "fade",
+    captions: false,
+    music: "Quiet piano",
+    musicVolume: 40,
+    originalSoundVolume: 0,
+    duckMusic: true,
+    voice: "Calm Woman",
+  });
+  expect(film.shots).toHaveLength(100);
+  expect(film.shots[0]).toMatchObject({
+    shot: "n1",
+    in: 1,
+    out: 4,
+    length: 3,
+    sourceSeconds: 6,
+    voiceSeconds: 6,
+    voiceTooLongFor: "source clip",
+  });
+  expect(film.shots[1].voiceTooLongFor).toBe("cut");
+  expect(film.shots[2].voiceSeconds).toBe("pending");
+  expect(JSON.stringify(film).length).toBeLessThan(25000);
+  expect(session.describe()).not.toContain("private-");
+  expect(JSON.parse(session.read(["n1"]).text).nodes[0].narration).toBe(narration);
+});

@@ -1,3 +1,5 @@
+import { flowAgentFilm } from "./node-flow-film-agent";
+
 export const nodeFlowAi = {
   textAi: {
     usageBased: "按实际用量扣费",
@@ -26,6 +28,7 @@ export const nodeFlowAi = {
     spawnAll: "把 {{count}} 个镜头加到画布",
   },
   flowAgent: {
+    film: flowAgentFilm,
     selectedContext: "已选 {{count}} 个",
     continueTitle: "接下来想改哪里？",
     suggestions: {
@@ -38,6 +41,9 @@ export const nodeFlowAi = {
       nextStep: "看看画布，建议最有用的下一步",
       brief: "根据现有内容写一份简短的创意简报",
       titles: "给每个节点起一个清楚的名字",
+      finishFilm: "配上旁白和音乐，剪成成片",
+      tightenFilm: "剪掉停顿，节奏紧凑一点",
+      filmMusic: "加一段合适的音乐",
     },
     emptyTitle: "想做点什么？",
     emptyDescription: "选一个想法，或直接描述。我会和你一起在画布上搭出来。",
@@ -95,6 +101,7 @@ export const nodeFlowAi = {
       dismiss: "暂不编辑",
       title: "待确认编辑",
       checking: "正在核对价格…",
+      pricedProgress: "编辑中  共 {{cost}}",
       running: "编辑中…",
       failed: "部分编辑失败",
       approve: "确认编辑 {{cost}}",
@@ -115,6 +122,11 @@ export const nodeFlowAi = {
       results: "生成结果",
       approve: "生成 {{cost}}",
       dismiss: "暂不生成",
+      pricedProgress: "生成中 {{done}}/{{total}}  共 {{cost}}",
+      shortfall: "还差 {{amount}}",
+      startAfterTopUp: "充值后自动开始",
+      resumeAfterTopUp: "已完成 {{done}}/{{total}}，充值后自动接着做",
+      topUp: "充值并继续",
       progress: "生成中 {{done}}/{{total}}",
       failed: "已完成的会保留，只重新生成其余部分。",
       blocked: "现在无法生成，请检查提示词和连接的素材。",
@@ -125,12 +137,10 @@ export const nodeFlowAi = {
       unfinished_one: "{{count}} 个未完成",
       unfinished_other: "{{count}} 个未完成",
     },
-    budget: {
-      label: "生成之前",
-      ask: "每次都先问我",
-      askShort: "生成前确认",
-      auto: "自动生成，最多 {{cost}}",
-      left: "自动 · 剩 {{cost}}",
+    mode: {
+      label: "生成方式，{{mode}}",
+      manual: { short: "手动", title: "手动生成", hint: "每次生成前先问我" },
+      automatic: { short: "自动", title: "自动生成", hint: "不再询问，直接从余额扣费" },
     },
     runStatus: {
       cancelled: "已停止",
@@ -138,6 +148,7 @@ export const nodeFlowAi = {
     undo: "撤销这轮修改",
     placeholder: "描述一支短片、一个镜头或一处改动，用 @ 引用画布内容…",
     placeholderSelected: "告诉 Agent 怎么处理选中的内容…",
+    placeholderFilm: "想怎么改？比如「第二镜短一点」",
     failed: "Agent 没有响应，请重试。",
   },
 };

@@ -52,6 +52,13 @@ test("CJK wraps between characters without starting a line with closing punctuat
   assert.ok(!/^[，。！？、；：]/.test(layout.lines[1] as string));
 });
 
+test("CJK breaks after a pause, or else between words", () => {
+  const lines = (text: string) => layoutNodeFlowSubtitle(text, 400, 40, measure).lines;
+  assert.deepEqual(lines("一杯拿铁，轻轻推到你面前。"), ["一杯拿铁，", "轻轻推到你面前。"]);
+  assert.deepEqual(lines("清晨，小店刚亮起灯。"), ["清晨，", "小店刚亮起灯。"]);
+  assert.ok(!lines("牛奶缓缓落进热咖啡里").some((line) => /^缓(?!缓)|^啡|^奶/.test(line)));
+});
+
 test("text too long for two lines shrinks the font, then ellipsizes", () => {
   const long = "这是一段非常非常长的旁白文字，".repeat(12);
   const layout = layoutNodeFlowSubtitle(long, FRAME, FONT, measure);

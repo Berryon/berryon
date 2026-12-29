@@ -6,6 +6,7 @@ import {
   type FlowRunView,
   flowRunActive,
   flowStepMatches,
+  isFlowAudio,
   type NodeFlowDocument,
   type NodeFlowRunRecord,
 } from "@repo/shared";
@@ -56,16 +57,17 @@ export function previewFlowRuns(
     const baseline = baselines.get(run.id);
     if (!baseline || (!active && !arriving)) continue;
     for (const { nodeId, receipt, attached: written } of run.steps) {
-      if (receipt && document.runs.some((item) => item.id === receipt.id)) continue;
+      const audio = isFlowAudio(receipt);
+      if (receipt && !audio && document.runs.some((item) => item.id === receipt.id)) continue;
       if (!active && !written) continue;
       const node = document.nodes.find((item) => item.id === nodeId);
       const untouched =
         flowStepMatches(baseline.document, document, nodeId) &&
         (baseline.watched ||
           !receipt ||
-          (!node?.media && matchesRequest(attached, receipt, billingEnabled)));
+          (!node?.media && (audio || matchesRequest(attached, receipt, billingEnabled))));
       if (!untouched) changedNodeIds.add(nodeId);
-      else if (receipt) attached = attachFlowResults(attached, [receipt]);
+      else if (receipt) attached = attachFlowResults(attached, [receipt], baseline.document);
     }
   }
   return {

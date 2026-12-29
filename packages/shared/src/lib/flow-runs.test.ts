@@ -34,3 +34,37 @@ it("projects a terminal take only once and distinguishes moves from input edits"
   live.nodes[0].draft.prompt = "another";
   expect(flowStepMatches(doc, live, "a")).toBe(false);
 });
+
+it("skips invalid audio receipts without losing other attachments or fitting an unrelated voice", () => {
+  const doc = createNodeFlowDocument();
+  for (const id of ["clip", "voice", "music", "bad"])
+    doc.nodes.push({
+      id,
+      type: id === "clip" ? "video" : "audio",
+      position: { x: 0, y: 0 },
+      title: id,
+      draft: { count: 1, prompt: "" },
+      media: id === "voice" ? { id: "old", url: "https://cdn.test/old.mp3", duration: 4 } : null,
+      origin: null,
+    });
+  doc.timeline = {
+    shots: [{ nodeId: "clip", trimEnd: 1, voiceoverNodeId: "voice" }],
+    transition: "cut",
+    audio: { musicNodeId: "music" },
+  };
+  const next = attachFlowResults(doc, [
+    {
+      kind: "audio",
+      nodeId: "bad",
+      media: { id: "invalid", url: "https://cdn.test/invalid", duration: -1 },
+    },
+    {
+      kind: "audio",
+      nodeId: "music",
+      media: { id: "track", url: "https://cdn.test/track.mp3", duration: 20 },
+    },
+  ]);
+  expect(next.nodes[3].media).toBeNull();
+  expect(next.nodes[2].media?.id).toBe("track");
+  expect(next.timeline?.shots[0].trimEnd).toBe(1);
+});

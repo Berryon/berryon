@@ -174,6 +174,7 @@ export function estimateTtsStorageBytes(textLength: number): number {
 }
 
 export interface TtsAdmissionInput {
+  flowRequestId?: string;
   clip?: boolean;
   approvedMicroUsd?: number;
   userId: string;
@@ -368,6 +369,8 @@ export async function admitTtsRequest(
     .limit(1);
 
   if (existing) {
+    if (input.flowRequestId && input.flowRequestId !== existing.id)
+      return { kind: "payload-mismatch" };
     const decoded = decodeTtsStoredRequestKey(existing.requestKey);
     if (input.payloadHash && decoded.payloadHash && decoded.payloadHash !== input.payloadHash) {
       return { kind: "payload-mismatch" };
@@ -395,8 +398,12 @@ export async function admitTtsRequest(
     // The lease is refreshed on every takeover, so an attempt that already entered the provider
     // cannot be taken over again immediately (R1).
     const leaseAgeMs = now.getTime() - existing.lastAttemptAt.getTime();
+    const resumeFlowTask = input.flowRequestId && existing.providerAudioUrl?.startsWith("audio:");
     if (leaseAgeMs < TTS_PENDING_STALE_MS) {
-      if (!input.clip || existing.errorCode !== "AUDIO_WAITING" || !existing.providerAudioUrl)
+      if (
+        (!resumeFlowTask && (!input.clip || existing.errorCode !== "AUDIO_WAITING")) ||
+        !existing.providerAudioUrl
+      )
         return { kind: "in-progress" };
       if (input.approvedMicroUsd === undefined || input.chargeMicroUsd > input.approvedMicroUsd)
         return { kind: "quote-changed" };
@@ -424,10 +431,11 @@ export async function admitTtsRequest(
   // budget must not reject a pure download/storage retry.
   const recoveredProviderAudioUrl = retryOf?.providerAudioUrl ?? null;
   if (retryOf) {
-    if (input.clip && !recoveredProviderAudioUrl) return { kind: "submit-unknown" };
+    if ((input.clip || input.flowRequestId) && !recoveredProviderAudioUrl)
+      return { kind: "submit-unknown" };
     if (
       retryOf.attemptCount >= TTS_MAX_ATTEMPTS &&
-      !(input.clip && recoveredProviderAudioUrl?.startsWith("audio:"))
+      !((input.clip || input.flowRequestId) && recoveredProviderAudioUrl?.startsWith("audio:"))
     )
       return { kind: "attempts-exhausted" };
   }
@@ -514,6 +522,7 @@ export async function admitTtsRequest(
     .insert(ttsRequests)
     .values({
       userId: input.userId,
+      id: input.flowRequestId,
       requestKey: encodeTtsStoredRequestKey(
         input.requestKey,
         input.chargeMicroUsd,

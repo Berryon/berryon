@@ -38,6 +38,7 @@ import {
   nodeFlowTtsTextLimit,
   quoteNodeFlowTtsMicroUsd,
 } from "@/lib/node-flow-tts";
+import { nodeFlowVoiceLabel } from "@/lib/node-flow-voices";
 import { usePricingTariffVersion } from "@/lib/pricing-tariffs-client";
 import { ComposerFooter, ComposerSubmit } from "./composer-footer";
 import { ComposerSettings, SettingsSection, SettingsSwitch } from "./composer-settings";
@@ -153,8 +154,13 @@ export function NodeFlowAudioNodePanel({
   const textLimit = spec?.maxText ?? nodeFlowTtsTextLimit(model);
   const supportsSpeed = nodeFlowTtsSupportsSpeed(model);
   const voiceOptions = useMemo<NodeFlowTtsVoice[]>(
-    () => voices ?? listNodeFlowTtsVoices(model),
-    [voices, model],
+    () =>
+      voices ??
+      listNodeFlowTtsVoices(model).map(({ id, label }) => ({
+        id,
+        label: nodeFlowVoiceLabel(t, id, label),
+      })),
+    [voices, model, t],
   );
   const [drafts, setDrafts] = useState({ voice: "", music: "", effect: "" });
   const text = pending?.text ?? drafts[mode];
