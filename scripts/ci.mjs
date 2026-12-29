@@ -4,6 +4,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { enterHeavyQueue } from "./heavy-queue.mjs";
 
 const REPO_ROOT = resolve(import.meta.dirname, "..");
 
@@ -686,6 +687,7 @@ async function main() {
     return;
   }
 
+  await enterHeavyQueue(`ci.mjs ${command} (${slice})`);
   const started = Date.now();
   if (command === "release") {
     await runReleaseChecks(files, scope, workspace);

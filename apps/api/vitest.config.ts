@@ -159,6 +159,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
+    globalSetup: ["../../scripts/heavy-queue-vitest.mjs"],
     projects: [
       {
         extends: true,
