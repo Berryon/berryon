@@ -1,6 +1,11 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { getImageModelConfig, getVideoModelConfig } from "@repo/shared";
+import {
+  getImageModelConfig,
+  getVideoModelConfig,
+  validateGifAnimationBudget,
+  validateGifFrameDimensions,
+} from "@repo/shared";
 import { DEFAULT_MODEL, DEFAULT_VIDEO_MODEL } from "@/stores/ai-store-constants";
 import {
   clampCanvasVideoAspectRatio,
@@ -399,6 +404,21 @@ test("GIF frame and dimension helpers keep provider bounds", () => {
   assert.equal(fitted.width, fitted.height);
   assert.ok(fitted.width * fitted.height * 16 <= 8_294_400);
   assert.ok(fitted.width * fitted.height * 16 >= 655_360);
+  for (const [width, height] of [
+    [1344, 576],
+    [576, 1344],
+    [2048, 1152],
+    [3840, 1280],
+    [1280, 3840],
+    [1500, 1000],
+    [1024, 1024],
+  ]) {
+    for (let frameCount = 2; frameCount <= 16; frameCount++) {
+      const size = fitGifDimensions({ frameCount, height, width });
+      assert.equal(validateGifFrameDimensions(size.width, size.height), null);
+      assert.equal(validateGifAnimationBudget({ ...size, frameCount }), null);
+    }
+  }
   assert.ok(
     getGifFrameBudgetError({ aspectRatio: "1:1", frameCount: 16, height: 1024, width: 1024 }),
   );
