@@ -39,7 +39,7 @@ export function ShotThumbnail({
       ) : image?.url ? (
         <OptimizedCdnImage
           src={image.url}
-          preset="thumb"
+          preset={portrait ? "previewThumb" : "thumb"}
           alt=""
           draggable={false}
           loading="lazy"

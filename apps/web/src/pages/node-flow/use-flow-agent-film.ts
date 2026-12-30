@@ -975,6 +975,7 @@ export function useFlowAgentFilm({
   return {
     requestVoice,
     requestVoices,
+    ready: !waiting,
     failedVoiceIds,
     generatingIds: making
       .filter(({ state }) => state === "queued" || state === "active")

@@ -91,6 +91,7 @@ import {
   NODE_FLOW_UPLOAD_ACCEPT,
   nodeFlowUploadAccept,
   nodeFlowUploadType,
+  waitWhile,
 } from "./node-flow-upload-batch";
 import { useFlowAgentFilm } from "./use-flow-agent-film";
 import { useFlowAgentRun } from "./use-flow-agent-run";
@@ -409,20 +410,25 @@ function NodeFlowEditor({
       if (!(await flow.save())) throw new Error(t("assets.uploadSaveFailed"));
     },
   });
+  const startUpload = useRef(uploadFiles);
+  startUpload.current = uploadFiles;
   const handleFiles = async (files: FileList) => {
     const live = uploadLive.current;
     const intent = uploadIntent.current;
     uploadIntent.current = null;
-    if (!live.mounted || !live.ownerId || live.locked || files.length === 0) return;
+    const chosen = Array.from(files);
+    const { ownerId: chooser } = live;
+    if (!chooser || flow.conflict || chosen.length === 0) return;
+    const sameOwner = () => live.mounted && live.ownerId === chooser;
+    if (!(await waitWhile(() => sameOwner() && live.locked)) || !sameOwner()) return;
     const target = live.document.nodes.find((node) => node.id === intent?.nodeId);
     if (intent?.nodeId && !target) {
       toast.error(t("missingNode"));
       return;
     }
-    const chosen = Array.from(files);
     const batch = uploads.start(
       {
-        ownerId: live.ownerId,
+        ownerId: chooser,
         projectId,
         target: target ?? null,
         position: intent?.position ?? null,
@@ -433,7 +439,7 @@ function NodeFlowEditor({
       toast.info(t("assets.uploadWait"));
       return;
     }
-    await uploadFiles(chosen, nodeFlowUploadAccept(batch.target));
+    await startUpload.current(chosen, nodeFlowUploadAccept(batch.target));
   };
   const cancelUploads = () => {
     uploads.cancel();
@@ -1110,8 +1116,11 @@ function NodeFlowEditor({
           busyNodeIds={feed.owned}
           onRunNode={(nodeId, approvedMicroUsd) => void flow.run(nodeId, { approvedMicroUsd })}
           onGenerate={openGroupExecution}
+          voicesReady={agentFilm.ready}
           onVoices={(lines) => {
-            if (agentFilm.requestVoices(lines)) chrome.dispatch({ type: "open-agent" });
+            const shown = agentFilm.requestVoices(lines);
+            if (shown) chrome.dispatch({ type: "open-agent" });
+            return shown;
           }}
           onOpenFilm={() => chrome.dispatch({ type: "open-film" })}
         />

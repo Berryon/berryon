@@ -11,6 +11,13 @@ export function nodeFlowUploadType(type: string, target?: NodeFlowNode) {
   return target && target.type !== type ? null : type;
 }
 
+export async function waitWhile(blocked: () => boolean, timeoutMs = 10_000, stepMs = 50) {
+  const deadline = Date.now() + timeoutMs;
+  while (blocked() && Date.now() < deadline)
+    await new Promise((resolve) => setTimeout(resolve, stepMs));
+  return !blocked();
+}
+
 interface UploadBatch {
   ownerId: string;
   projectId: string;
