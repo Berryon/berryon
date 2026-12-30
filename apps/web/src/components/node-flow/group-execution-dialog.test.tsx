@@ -168,7 +168,7 @@ test("an idle group with unknown submissions offers one-click recovery instead o
     onConfirm: () => calls.push("confirm"),
     onRetry: () => calls.push("retry"),
   });
-  assert.equal(view.queryByRole("button", { name: "Run group" }), null);
+  assert.equal(view.queryByRole("button", { name: "Generate" }), null);
   fireEvent.click(view.getByRole("button", { name: "Recover and run" }));
   assert.deepEqual(calls, ["retry"]);
 });
@@ -198,7 +198,7 @@ test("an idle group without unknown submissions keeps the plain Run button", () 
     onConfirm: () => undefined,
     onRetry: () => undefined,
   });
-  assert.ok(view.getByRole("button", { name: "Run group" }));
+  assert.ok(view.getByRole("button", { name: "Generate" }));
   assert.equal(view.queryByRole("button", { name: "Recover and run" }), null);
 });
 
@@ -261,7 +261,7 @@ test("paused groups separate remaining costs from earlier charges and wait for c
     /Remaining steps.*\$.*excludes earlier charges/,
   );
   assert.deepEqual(calls, []);
-  fireEvent.click(view.getByRole("button", { name: "Run group" }));
+  fireEvent.click(view.getByRole("button", { name: "Generate" }));
   assert.deepEqual(calls, ["approved"]);
 });
 
@@ -314,7 +314,7 @@ test("self-host confirms output counts and duration without displaying prices", 
     },
   );
   const { view } = mount({ document: doc, execution: IDLE_VIEW, onConfirm: () => {} });
-  assert.ok(view.getByRole("button", { name: "Run group" }));
+  assert.ok(view.getByRole("button", { name: "Generate" }));
   assert.ok(view.getByText("Pending output · Images 3 · Videos 1 (5s total)"));
   assert.doesNotMatch(document.body.textContent ?? "", /\$|Estimated total|Cost estimate/);
 });

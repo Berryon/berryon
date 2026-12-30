@@ -1,6 +1,7 @@
 import type { NodeFlowDocument } from "@repo/shared";
 import { pruneNodeFlowGroups } from "./node-flow-groups";
 import { getNodeFlowReferences, removeMissingNodeFlowMentions } from "./node-flow-references";
+import { relinkShotTable } from "./node-flow-shot-links";
 import { pruneNodeFlowStacks } from "./node-flow-stacks";
 import { withoutNodeFlowTimelineShots } from "./node-flow-timeline";
 
@@ -46,7 +47,7 @@ export function copyNodeFlowSelection(
         }
       : undefined;
     return {
-      ...singleMediaNode,
+      ...relinkShotTable(singleMediaNode, ids),
       draft,
       ...(playlist !== undefined ? { playlist } : {}),
       id: ids.get(node.id)!,

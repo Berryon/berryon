@@ -3,18 +3,14 @@ import { flowAgentFilm } from "./node-flow-film-agent";
 export const nodeFlowAi = {
   textAi: {
     usageBased: "按实际用量扣费",
-    shotCount: "镜头数",
-    shots: "{{count}} 个镜头",
     quickActions: {
       write: "写作",
       expand: "扩写",
       rewrite: "改写",
       translate_en: "译为英文",
-      storyboard: "拆分镜",
     },
     quickPrompts: {
       expand: "扩写为包含主体、镜头与光影细节的画面描述。",
-      storyboard: "将这段创意拆分为连贯的分镜镜头。",
       translate_en: "将当前文本翻译并润色为自然、可直接用于生成的英文提示词。",
       rewrite: "重写并精炼当前文本，使其更清晰具体、适合直接生成。",
     },
@@ -25,7 +21,6 @@ export const nodeFlowAi = {
     missingKeyCallout: "请先在设置中添加大模型密钥。",
     authFailedCallout: "大模型密钥未通过校验，请在设置中检查。",
     openSettings: "前往设置",
-    spawnAll: "把 {{count}} 个镜头加到画布",
   },
   flowAgent: {
     film: flowAgentFilm,

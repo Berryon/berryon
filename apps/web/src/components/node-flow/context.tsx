@@ -1,6 +1,5 @@
 import type {
   AudioClipInput,
-  FlowAgentOperation,
   NodeFlowDocument,
   NodeFlowGroupColor,
   NodeFlowImageDraft,
@@ -9,10 +8,6 @@ import type {
   NodeFlowVideoEdit,
 } from "@repo/shared";
 import { createContext, useContext } from "react";
-import type {
-  ApplyFlowAgentOperationsOptions,
-  ApplyFlowAgentOperationsResult,
-} from "@/lib/node-flow-agent-plan";
 import type { FlowImageToolRequest } from "@/lib/node-flow-image-operation";
 import type { NodeFlowImagePreferencePatch } from "@/lib/node-flow-image-preferences";
 import type { NodeFlowAutoLayoutMode } from "@/lib/node-flow-layout-types";
@@ -129,10 +124,8 @@ export interface NodeFlowUIContextValue {
     dimensions?: { width: number; height: number },
   ) => boolean;
   onRestoreResultPreview: (nodeId: string, snapshot: NodeFlowResultPreviewSnapshot) => boolean;
-  onApplyFlowOperations?: (
-    operations: readonly FlowAgentOperation[],
-    options?: ApplyFlowAgentOperationsOptions,
-  ) => ApplyFlowAgentOperationsResult | null;
+  onOpenShotTable?: (nodeId: string) => void;
+  shotTablesWorking?: ReadonlySet<string>;
 }
 
 const NodeFlowUIContext = createContext<NodeFlowUIContextValue | null>(null);

@@ -1,3 +1,4 @@
+import { FilmSlateIcon } from "@phosphor-icons/react";
 import type { NodeFlowNode, NodeFlowRunRecord } from "@repo/shared";
 import {
   type NodeProps,
@@ -38,6 +39,7 @@ import { NodeFlowPlaylistNodeCard } from "./playlist-node";
 import { NodeFlowReferencePickTarget } from "./reference-picking";
 import { NodeFlowResultsGallery } from "./results-gallery";
 import { NodeFlowSelectedNode } from "./selected-node";
+import { ShotTableNodeBody } from "./shot-table-node";
 import { NodeFlowTextEditor } from "./text-editor";
 import { NodeFlowTextBody } from "./text-node";
 import "./nodes.css";
@@ -100,7 +102,10 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
   const resultsOpen = !exiting && isMedia && ui.openResultsNodeId === id;
   const resultCount = isMedia ? getNodeFlowResultCount(ui.document, id) : 0;
   const title =
-    node.title || (node.type === "playlist" ? t("film.title") : t(`media.${node.type}`));
+    node.title ||
+    (node.type === "playlist"
+      ? t("film.title")
+      : t(node.shots ? "shots.title" : `media.${node.type}`));
   const onPreview = () => setPreviewOpen(true);
   // The player only reports the playback time; the page binds it to this node's id.
   const onCaptureFrame = ui.onCaptureFrame
@@ -152,7 +157,7 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
         label={
           <NodeFlowNodeTitle
             nodeId={id}
-            icon={NODE_TITLE_ICONS[node.type]}
+            icon={node.shots ? FilmSlateIcon : NODE_TITLE_ICONS[node.type]}
             title={node.title}
             fallback={title}
             selected={selected}
@@ -185,6 +190,14 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
             node={node}
             expanded={ui.openPlaylistId === node.id}
             onOpen={(playlistId) => ui.onOpenPlaylist?.(playlistId)}
+          />
+        ) : node.shots ? (
+          <ShotTableNodeBody
+            document={ui.document}
+            nodeId={id}
+            disabled={exiting || picking}
+            scrollable={selected}
+            onOpen={() => ui.onOpenShotTable?.(id)}
           />
         ) : node.type === "text" ? (
           <NodeFlowTextBody

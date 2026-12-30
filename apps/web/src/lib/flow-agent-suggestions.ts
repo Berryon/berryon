@@ -30,6 +30,7 @@ export function flowAgentSuggestions(
   const images = document.nodes.filter((node) => node.type === "image");
   const videos = document.nodes.filter((node) => node.type === "video");
   const texts = document.nodes.filter((node) => node.type === "text" && node.text?.trim());
+  const plain = texts.find((node) => !node.shots);
   const hasCharacter = images.some((node) => feeds(node.id, "image").length > 1);
   const shots = images.filter((node) => feeds(node.id, "video").length > 0);
   const scene = shots[1] ?? shots[0] ?? videos[0] ?? images.at(-1);
@@ -39,7 +40,7 @@ export function flowAgentSuggestions(
     scene && { key: "night", node: scene },
     (videos.length > 0 || shots.length > 0) && { key: "closing" },
     still && !hasCharacter && { key: "animate", node: still },
-    texts[0] && images.length === 0 && { key: "fromText", node: texts[0] },
+    plain && images.length === 0 && { key: "fromText", node: plain },
     videos.length > 0 && { key: "voiceover" },
     { key: "nextStep" },
     texts.length === 0 && { key: "brief" },

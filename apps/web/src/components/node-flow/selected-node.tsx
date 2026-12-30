@@ -4,6 +4,7 @@ import {
   CornersOutIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
+  FilmSlateIcon,
   FilmStripIcon,
   FloppyDiskIcon,
   FrameCornersIcon,
@@ -393,7 +394,38 @@ function VideoTools({
   );
 }
 
-function SelectedText({ node, onEditText }: NodeFlowSelectedNodeProps) {
+function SelectedText(props: NodeFlowSelectedNodeProps) {
+  if (props.node.shots) return <SelectedShotTable node={props.node} />;
+  return <SelectedPlainText {...props} />;
+}
+
+function ShotTableButton({ node, label }: { node: NodeFlowNode; label: string }) {
+  const { ui, locked } = useNodeState(node);
+  const { compact } = useSelectionFrame();
+  if (!ui.onOpenShotTable) return null;
+  return (
+    <FloatingToolbarButton
+      label={label}
+      icon={<FilmSlateIcon className={icon} />}
+      compact={compact}
+      disabled={locked}
+      onClick={() => ui.onOpenShotTable?.(node.id)}
+    />
+  );
+}
+
+function SelectedShotTable({ node }: { node: NodeFlowNode }) {
+  const { t } = useTranslation("nodeFlow");
+  return (
+    <SelectionFrame
+      nodeIds={useMemo(() => [node.id], [node.id])}
+      label={t("shots.title")}
+      toolbar={<ShotTableButton node={node} label={t("shots.open")} />}
+    />
+  );
+}
+
+function SelectedPlainText({ node, onEditText }: NodeFlowSelectedNodeProps) {
   const { t } = useTranslation("nodeFlow");
   const { locked } = useNodeState(node);
   const ai = useTextAi({ node });
@@ -405,6 +437,7 @@ function SelectedText({ node, onEditText }: NodeFlowSelectedNodeProps) {
         <>
           {onEditText && <EditTextButton disabled={locked} onClick={onEditText} />}
           <TextAiActions ai={ai} />
+          <ShotTableButton node={node} label={t("shots.title")} />
           <RevealComposerButton />
           <CommentButton nodeId={node.id} />
         </>

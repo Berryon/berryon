@@ -1,3 +1,4 @@
+import { FLOW_SHOTS_MICRO_USD } from "@repo/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
 import { balanceLedger } from "../../db/schema";
@@ -12,6 +13,11 @@ const upstreamImages = [
   "https://cdn.berryon.ai/assets/b.png",
 ];
 const request = { projectId: "project", instruction: "Compare the images" };
+
+const shotList = {
+  cast: [{ name: "Lin", look: "green apron" }],
+  shots: [{ scene: "A shop", motion: "", line: "", seconds: 4, cast: ["Lin"] }],
+};
 
 beforeEach(() => {
   resetRateLimitStore();
@@ -28,6 +34,7 @@ function setup(options: FlowAiRouteOptions = {}) {
     .mockResolvedValue(undefined);
   const resolveCredentials = vi.fn(async () => ({ openaiApiKey: "test-key" }));
   const generateText = vi.fn(async () => ({ text: "Comparison" }));
+  const writeShots = vi.fn(async () => shotList);
   const app = createFlowAiRoute({
     getSession: async () => ({
       user: { id: "user", name: "Test", email: "test@example.com" },
@@ -45,7 +52,7 @@ function setup(options: FlowAiRouteOptions = {}) {
     verifyAccess,
     verifyMedia,
     resolveCredentials,
-    executor: { generateText },
+    executor: { generateText, writeShots },
     ...options,
   });
   const post = (images?: string[], approvedMicroUsd?: number) =>
@@ -54,8 +61,66 @@ function setup(options: FlowAiRouteOptions = {}) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...request, upstreamImages: images, approvedMicroUsd }),
     });
-  return { post, verifyAccess, verifyMedia, resolveCredentials, generateText };
+  const postScript = (body: Record<string, unknown> = {}) =>
+    app.request("/shots", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ projectId: "project", script: "INT. SHOP", ...body }),
+    });
+  return {
+    post,
+    postScript,
+    verifyAccess,
+    verifyMedia,
+    resolveCredentials,
+    generateText,
+    writeShots,
+  };
 }
+
+describe("POST /shots", () => {
+  it("charges one fixed price, only after the shot list exists", async () => {
+    const chargeFlowAi = vi.fn(async () => undefined);
+    const options = {
+      resolveCredentials: async () => undefined,
+      isBalanceBlocked: async () => false,
+      chargeFlowAi,
+    };
+    const { postScript, writeShots } = setup(options);
+    const response = await postScript({ approvedMicroUsd: FLOW_SHOTS_MICRO_USD });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ data: shotList });
+    expect(writeShots).toHaveBeenCalledWith(
+      { projectId: "project", script: "INT. SHOP" },
+      undefined,
+    );
+    expect(chargeFlowAi).toHaveBeenCalledWith({
+      userId: "user",
+      projectId: "project",
+      endpoint: "shots",
+      amountMicroUsd: FLOW_SHOTS_MICRO_USD,
+    });
+
+    chargeFlowAi.mockClear();
+    writeShots.mockRejectedValue(new Error("truncated"));
+    expect((await postScript()).status).toBe(500);
+    expect(chargeFlowAi).not.toHaveBeenCalled();
+  });
+
+  it("stops before the model for a stranger, an empty script, an old price or no balance", async () => {
+    const paid = { resolveCredentials: async () => undefined };
+    const stranger = setup(paid);
+    stranger.verifyAccess.mockResolvedValue({ error: new Response(null, { status: 403 }) });
+    expect((await stranger.postScript()).status).toBe(403);
+    const open = setup({ ...paid, isBalanceBlocked: async () => true });
+    expect((await open.postScript({ script: "  " })).status).toBe(400);
+    expect((await open.postScript({ script: "x".repeat(12_001) })).status).toBe(400);
+    expect((await open.postScript({ approvedMicroUsd: 1 })).status).toBe(409);
+    expect((await open.postScript()).status).toBe(402);
+    expect(stranger.writeShots).not.toHaveBeenCalled();
+    expect(open.writeShots).not.toHaveBeenCalled();
+  });
+});
 
 describe("POST /text image access", () => {
   it("checks project access before media access", async () => {

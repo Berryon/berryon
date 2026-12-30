@@ -9,8 +9,8 @@ import { isNodeFlowDockedPanel, type NodeFlowLeftPanel } from "./chrome-state";
 
 export const NODE_FLOW_DOCK_MIN_WIDTH = 768;
 export const NODE_FLOW_LEFT_PANEL_WIDTH = 360;
-const TOOLBAR_AND_ZOOM_WIDTH = 690;
-const LABELLED_TOOLBAR_WIDTH = 1020;
+const TOOLBAR_AND_ZOOM_WIDTH = 730;
+const LABELLED_TOOLBAR_WIDTH = 1_040;
 
 export interface NodeFlowInsetsInput {
   viewportWidth: number;

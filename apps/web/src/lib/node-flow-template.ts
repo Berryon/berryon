@@ -11,6 +11,7 @@ import {
   type NodeFlowPromptPart,
   type NodeFlowRunRecord,
 } from "@repo/shared";
+import { relinkShotTable } from "./node-flow-shot-links";
 
 type NodeFlowResultBatch = NonNullable<NodeFlowNode["resultHistory"]>[number];
 
@@ -182,7 +183,7 @@ export function applyNodeFlowTemplate(
   const { minX, minY } = getPositionBounds(template.nodes);
   const newNodes = template.nodes.map((node, index) => {
     const newId = newNodeIds[index] ?? crypto.randomUUID();
-    const copy = structuredClone(node);
+    const copy = structuredClone(relinkShotTable(node, nodeIdMap));
     copy.id = newId;
     copy.position = {
       x: anchor.x + (copy.position.x - minX),

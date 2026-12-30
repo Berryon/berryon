@@ -48,6 +48,7 @@ import {
 } from "@/components/node-flow/saved-view";
 import { NodeFlowSelectionToolbar } from "@/components/node-flow/selection-toolbar";
 import { NodeFlowShortcutsDialog } from "@/components/node-flow/shortcuts";
+import { ShotTableDialog } from "@/components/node-flow/shot-table-dialog";
 import { NodeFlowTasksPopover } from "@/components/node-flow/tasks-popover";
 import type { FilmEditorRequest } from "@/components/node-flow/timeline";
 import { NodeFlowUploadStatus } from "@/components/node-flow/upload-status";
@@ -96,7 +97,6 @@ import { useFlowAgentRun } from "./use-flow-agent-run";
 import { useFlowPreviewImages, useFlowRunPreview } from "./use-flow-run-preview";
 import { useFlowRunFeed, useServerGroupExecution } from "./use-flow-server-runs";
 import { useNodeFlow } from "./use-node-flow";
-import { useNodeFlowAgentPanel } from "./use-node-flow-agent-panel";
 import { useNodeFlowAudioNode } from "./use-node-flow-audio-node";
 import { prefersReducedMotion, useNodeFlowChrome } from "./use-node-flow-chrome";
 import { useNodeFlowCanvasDisplay } from "./use-node-flow-display";
@@ -115,6 +115,7 @@ import {
   useNodeFlowStackDragFeedback,
 } from "./use-node-flow-stack-drag-feedback";
 import { useNodeFlowVideoTrim } from "./use-node-flow-video-trim";
+import { useShotTable } from "./use-shot-table";
 import "@xyflow/react/dist/style.css";
 import "./canvas.css";
 
@@ -521,10 +522,16 @@ function NodeFlowEditor({
     comments.stop();
     setTool(next);
   };
-  const agentPanel = useNodeFlowAgentPanel({
-    commit: editor.commit,
-    translateMediaTitle: (type) => t(`media.${type}`),
+  const shotTable = useShotTable({
+    projectId,
+    editor,
+    readDocument: flow.readDocument,
+    billed: billingEnabled,
   });
+  const openGroupExecution = (groupId: string) => {
+    groupExecution.reset(groupId);
+    setExecutionGroupId(groupId);
+  };
   const saveState = flow.conflict
     ? null
     : flow.persistFailed
@@ -649,10 +656,7 @@ function NodeFlowEditor({
           selectNodesOnly(nodeIds);
         },
         groupExecutionProgress: groupExecution.runningProgress,
-        onOpenGroupExecution: (groupId) => {
-          groupExecution.reset(groupId);
-          setExecutionGroupId(groupId);
-        },
+        onOpenGroupExecution: openGroupExecution,
         openPlaylistId: chrome.state.playlistId,
         onOpenPlaylist: playlist.open,
         ...videoTrim.contextProps,
@@ -693,7 +697,8 @@ function NodeFlowEditor({
         onApplyResult: editor.applyResult,
         onPreviewResult: editor.previewResult,
         onRestoreResultPreview: editor.restoreResultPreview,
-        onApplyFlowOperations: agentPanel.applyFlowOperations,
+        onOpenShotTable: shotTable.open,
+        shotTablesWorking: shotTable.working,
       }}
     >
       <div
@@ -901,6 +906,10 @@ function NodeFlowEditor({
           locked={locked}
           locate={chrome.locate}
           chooseMenuNode={(type) => createNodeFlowMenuNode(editor, flow.document.nodes, type)}
+          onShotTable={() => {
+            editor.setMenu(null);
+            shotTable.open();
+          }}
           upload={upload}
           onSaveNodes={openSaveNodes}
           onOpenLibrary={openLibrary}
@@ -951,6 +960,10 @@ function NodeFlowEditor({
             commenting: comments.picking,
             onToggleComment: comments.togglePicking,
             onAdd: (type) => createNodeFlowStarterNode(editor, type),
+            onShotTable: () => {
+              comments.stop();
+              shotTable.open();
+            },
             onUpload: () => upload(),
             above: uploadProgress && (
               <NodeFlowUploadStatus progress={uploadProgress} onCancel={cancelUploads} />
@@ -1084,6 +1097,21 @@ function NodeFlowEditor({
           failedVoiceIds={agentFilm.failedVoiceIds}
           request={filmRequest}
           onRequestHandled={clearFilmRequest}
+        />
+        <ShotTableDialog
+          controller={shotTable}
+          document={flow.document}
+          editor={editor}
+          locked={locked}
+          onReveal={(nodeIds) => {
+            selectNodesOnly(nodeIds.length === 1 ? nodeIds : []);
+            requestAnimationFrame(() => fit(nodeIds));
+          }}
+          onGenerate={openGroupExecution}
+          onVoices={(lines) => {
+            if (agentFilm.requestVoices(lines)) chrome.dispatch({ type: "open-agent" });
+          }}
+          onOpenFilm={() => chrome.dispatch({ type: "open-film" })}
         />
         <NodeFlowShortcutsDialog
           open={chrome.state.popover === "shortcuts"}

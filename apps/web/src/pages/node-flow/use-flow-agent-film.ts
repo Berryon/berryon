@@ -862,6 +862,30 @@ export function useFlowAgentFilm({
     return startedHere.current.has(next.id) ? "started" : "panel";
   }
 
+  function requestVoices(lines: FilmValues["lines"]): boolean {
+    const [first] = lines;
+    if (!first) return false;
+    if (isDesktopCloud()) {
+      showApiKeyToast("cloudFeature");
+      return false;
+    }
+    if (lock.current || working.current || activeRun || waiting || run.occupied()) {
+      toast.info(t("runBusy"));
+      return false;
+    }
+    setProposal(
+      localProposal((document) => {
+        const shot = document.timeline?.shots.find(({ nodeId }) => nodeId === first.nodeId);
+        return {
+          voice: filmShotVoice(document, { voiceoverNodeId: shot?.voiceoverNodeId }),
+          lines,
+          captions: captionsOf(document),
+        };
+      }),
+    );
+    return true;
+  }
+
   const idle = () => !lock.current && !working.current && !activeRun && !run.occupied() && !waiting;
 
   async function resumeRecord(record: FilmRecord, items: FilmAudioItem[], step?: string) {
@@ -950,6 +974,7 @@ export function useFlowAgentFilm({
   const making = job?.items ?? activeItems;
   return {
     requestVoice,
+    requestVoices,
     failedVoiceIds,
     generatingIds: making
       .filter(({ state }) => state === "queued" || state === "active")

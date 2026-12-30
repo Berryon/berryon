@@ -1,17 +1,14 @@
 import {
   ArrowsOutLineVerticalIcon,
-  FilmSlateIcon,
   PencilLineIcon,
   SparkleIcon,
   TranslateIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import {
-  type FlowAgentOperation,
   type FlowTextAiMode,
   type FlowTextGenerateRequest,
   type FlowTextGenerateResponse,
-  type FlowTextStoryboardShot,
   type NodeFlowNode,
   quoteFlowTextMicroUsd,
 } from "@repo/shared";
@@ -23,7 +20,6 @@ import {
   FloatingToolbarButton,
   floatingComposerClass,
 } from "@/components/canvas/floating-surface";
-import { PillGroup } from "@/components/canvas/settings-panel";
 import { AddApiKeyButton } from "@/components/settings/add-api-key-button";
 import { openSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
@@ -33,10 +29,9 @@ import { ApiError } from "@/lib/api";
 import { getApiKeyNeed, showApiKeyToast } from "@/lib/api-keys";
 import { useCostLabel } from "@/lib/billing-display";
 import { selectDesktopCloud, useDesktopAccountStore } from "@/lib/desktop-account";
-import { getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
+import { isNodeFlowNodeLocked } from "@/lib/node-flow";
 import { collectUpstreamNodeImages, collectUpstreamNodeTexts } from "@/lib/node-flow-agent-plan";
 import { ComposerFooter, ComposerSubmit } from "./composer-footer";
-import { ComposerSettings, SettingsSection } from "./composer-settings";
 import { useNodeFlowUI } from "./context";
 import {
   classifyFlowAiError,
@@ -60,43 +55,10 @@ const TEXT_ACTIONS = {
   expand: { mode: "expand", icon: ArrowsOutLineVerticalIcon },
   rewrite: { mode: "refine", icon: PencilLineIcon },
   translate_en: { mode: "refine", icon: TranslateIcon },
-  storyboard: { mode: "storyboard", icon: FilmSlateIcon },
 } as const satisfies Record<string, { mode: FlowTextAiMode; icon: typeof SparkleIcon }>;
 type TextAction = keyof typeof TEXT_ACTIONS;
-const SHOT_COUNTS = [2, 3, 4, 5, 6, 7, 8] as const;
 
 const MAX_INSTRUCTION_LENGTH = 4_000;
-const SPAWN_ROW_STEP = 340;
-const SPAWN_COL_OFFSET = 120;
-
-type StoryboardShotItem = FlowTextStoryboardShot & { id: string };
-
-function findNonOverlappingSpawnOrigin(
-  anchorNode: NodeFlowNode,
-  nodes: readonly NodeFlowNode[],
-  extraRows: number,
-): { x: number; y: number } {
-  const anchorSize = getNodeFlowNodeSize(anchorNode);
-  const anchorX = anchorNode.position.x + anchorSize.width + SPAWN_COL_OFFSET;
-  let candidateY = anchorNode.position.y + extraRows * SPAWN_ROW_STEP;
-
-  for (let step = 0; step < 50; step += 1) {
-    const overlaps = nodes.some((existing) => {
-      if (existing.id === anchorNode.id) return false;
-      const size = getNodeFlowNodeSize(existing);
-      const horizontalOverlap =
-        existing.position.x < anchorX + 360 && existing.position.x + size.width > anchorX - 40;
-      const verticalOverlap =
-        existing.position.y < candidateY + 280 &&
-        existing.position.y + size.height > candidateY - 40;
-      return horizontalOverlap && verticalOverlap;
-    });
-    if (!overlaps) break;
-    candidateY += SPAWN_ROW_STEP;
-  }
-
-  return { x: anchorX, y: candidateY };
-}
 
 function getAlertMessage(
   error: FlowAiErrorState,
@@ -115,23 +77,11 @@ export function useTextAi({
 }: Omit<NodeFlowTextAiPanelProps, "visible">) {
   const { t } = useTranslation("nodeFlow");
   const ui = useNodeFlowUI();
-  const applyOperationsRef = useRef(ui.onApplyFlowOperations);
-  applyOperationsRef.current = ui.onApplyFlowOperations;
 
   const [action, setAction] = useState<TextAction | null>(null);
   const [instruction, setInstruction] = useState("");
-  const [shotCount, setShotCount] = useState<(typeof SHOT_COUNTS)[number]>(4);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<FlowAiErrorState | null>(null);
-  const [shots, setShots] = useState<StoryboardShotItem[]>([]);
-  const pendingSpawnRef = useRef<{ nodesRef: unknown; extraRows: number }>({
-    nodesRef: ui.document.nodes,
-    extraRows: 0,
-  });
-
-  if (pendingSpawnRef.current.nodesRef !== ui.document.nodes) {
-    pendingSpawnRef.current = { nodesRef: ui.document.nodes, extraRows: 0 };
-  }
 
   const upstreamTexts = useMemo(
     () => collectUpstreamNodeTexts(ui.document, node.id),
@@ -169,17 +119,10 @@ export function useTextAi({
         ...(startingText.trim() ? { currentText: startingText } : {}),
         upstreamTexts,
         upstreamImages,
-        ...(targetMode === "storyboard" ? { shotCount } : {}),
       });
       if (liveTextRef.current === startingText) {
         ui.onUpdateNode(node.id, { text: result.text });
       }
-      setShots(
-        (result.shots ?? []).map((shot, idx) => ({
-          ...shot,
-          id: `${idx}-${shot.mediaType}-${shot.title}`,
-        })),
-      );
     } catch (err) {
       const failure = classifyFlowAiError(err, t("textAi.failed"));
       if (err instanceof ApiError && err.code === "QUOTE_CHANGED") {
@@ -197,37 +140,7 @@ export function useTextAi({
   const choose = (next: TextAction | null) => {
     setAction(next);
     setError(null);
-    setShots([]);
     setInstruction(next && next !== "write" ? t(`textAi.quickPrompts.${next}`) : "");
-  };
-
-  const spawnShots = (items: readonly FlowTextStoryboardShot[]) => {
-    if (!items.length || locked) return;
-    const ops: FlowAgentOperation[] = items.map((shot, index) => ({
-      type: "add_node",
-      refId: `shot-${index + 1}`,
-      nodeType: shot.mediaType,
-      title: shot.title,
-      prompt: shot.prompt,
-      column: 0,
-      row: index,
-    }));
-
-    const applyOperations = applyOperationsRef.current;
-    if (applyOperations) {
-      const anchorOrigin = findNonOverlappingSpawnOrigin(
-        node,
-        ui.document.nodes,
-        pendingSpawnRef.current.extraRows,
-      );
-      pendingSpawnRef.current.extraRows += items.length;
-      applyOperations(ops, { anchorOrigin });
-      return;
-    }
-
-    for (const shot of items) {
-      ui.onBranch(node.id, shot.mediaType);
-    }
   };
 
   return {
@@ -235,16 +148,12 @@ export function useTextAi({
     choose,
     instruction,
     setInstruction,
-    shotCount,
-    setShotCount,
     loading,
     locked,
     error: error && getAlertMessage(error, t, selfHostMode),
     missingKey: Boolean(selfHostMode && error?.missingKey),
     openSettings: Boolean(selfHostMode && error?.openSettings),
     need: error?.need ?? null,
-    shots,
-    spawnShots,
     approvedMicroUsd,
     usageBased: selfHostMode && cloud,
     canRun,
@@ -335,48 +244,7 @@ export function TextAiComposer({ ai }: { ai: TextAi }) {
           )}
         </div>
       )}
-      {ai.shots.length > 0 && (
-        <div className="px-3.5 pt-1">
-          <ol className="max-h-40 overflow-y-auto overscroll-contain">
-            {ai.shots.map((shot, index) => (
-              <li key={shot.id} className="flex gap-2.5 py-1.5 text-xs">
-                <span className="w-4 shrink-0 text-right text-muted-foreground tabular-nums">
-                  {index + 1}
-                </span>
-                <span className="min-w-0">
-                  <span className="font-medium">{shot.title}</span>
-                  <span className="line-clamp-2 text-muted-foreground">{shot.prompt}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="my-1.5 h-8 rounded-full px-3 text-xs"
-            disabled={ai.locked}
-            onClick={() => {
-              ai.spawnShots(ai.shots);
-              ai.choose(null);
-            }}
-          >
-            {t("textAi.spawnAll", { count: ai.shots.length })}
-          </Button>
-        </div>
-      )}
       <ComposerFooter>
-        {ai.action === "storyboard" && (
-          <ComposerSettings
-            label={t("textAi.shotCount")}
-            summary={t("textAi.shots", { count: ai.shotCount })}
-            disabled={ai.locked || ai.loading}
-          >
-            <SettingsSection label={t("textAi.shotCount")}>
-              <PillGroup options={SHOT_COUNTS} value={ai.shotCount} onChange={ai.setShotCount} />
-            </SettingsSection>
-          </ComposerSettings>
-        )}
         {ai.loading && (
           <Shimmer role="status" className="text-xs text-muted-foreground">
             {t("textAi.generating")}

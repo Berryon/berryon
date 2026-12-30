@@ -519,14 +519,3 @@ export function commitFlowAgentOperations(
   });
   return committed ? result : null;
 }
-
-export function createFlowAgentApplier(
-  commit: (update: (document: NodeFlowDocument) => NodeFlowDocument) => boolean,
-  translateMediaTitle: (nodeType: "text" | "image" | "video" | "audio") => string,
-) {
-  return (operations: readonly FlowAgentOperation[], options?: ApplyFlowAgentOperationsOptions) =>
-    commitFlowAgentOperations(commit, operations, {
-      defaultTitle: translateMediaTitle,
-      ...options,
-    });
-}
