@@ -285,7 +285,7 @@ function ShotRow({
           <DropdownMenuSeparator />
           <DropdownMenuItem
             className="text-destructive focus:text-destructive"
-            disabled={count === 1}
+            disabled={count === 1 || shot.sceneLocked || shot.videoLocked}
             onSelect={() => onRemove(shot.id)}
           >
             {t("shots.remove")}

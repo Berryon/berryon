@@ -2,6 +2,7 @@ import type { NodeFlowDocument } from "@repo/shared";
 import { pruneNodeFlowGroups } from "./node-flow-groups";
 import { getNodeFlowReferences, removeMissingNodeFlowMentions } from "./node-flow-references";
 import { relinkShotTable } from "./node-flow-shot-links";
+import { snapshotShotTables } from "./node-flow-shot-view";
 import { pruneNodeFlowStacks } from "./node-flow-stacks";
 import { withoutNodeFlowTimelineShots } from "./node-flow-timeline";
 
@@ -13,7 +14,7 @@ export function copyNodeFlowSelection(
   externalEdges: NodeFlowDocument["edges"] = [],
 ) {
   const selected = new Set(selectedIds);
-  const selectedNodes = source.nodes.filter((node) => selected.has(node.id));
+  const selectedNodes = snapshotShotTables(source).nodes.filter((node) => selected.has(node.id));
   if (!selectedNodes.length) return { document, nodeIds: [] };
   const existing = new Set(document.nodes.map((node) => node.id));
   if (externalEdges.some((edge) => !existing.has(edge.source)))
@@ -161,7 +162,7 @@ export function removeNodeFlowSelectionPruned(
   edgeIds: string[],
 ): NodeFlowDocument {
   return pruneNodeFlowStacks(
-    pruneNodeFlowGroups(removeNodeFlowSelection(document, nodeIds, edgeIds)),
+    pruneNodeFlowGroups(removeNodeFlowSelection(snapshotShotTables(document), nodeIds, edgeIds)),
   );
 }
 

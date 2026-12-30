@@ -10,13 +10,16 @@ import {
   projectNodeFlowPrompt,
 } from "@repo/shared";
 import { createNodeFlowNode } from "./node-flow";
+import { copyNodeFlowSelection, removeNodeFlowSelectionPruned } from "./node-flow-editor-actions";
 import {
   addCast,
   addShot,
   createShotTable,
   emptyShotTable,
+  groupShotStage,
   moveShot,
   nextShotStage,
+  pendingShotNodes,
   placeShotTable,
   readShotTable,
   removeCast,
@@ -24,7 +27,6 @@ import {
   type ShotTitles,
   setShotFormat,
   setShotTable,
-  shotStageGroup,
   unvoicedShots,
   updateCast,
   updateShot,
@@ -194,7 +196,7 @@ test("clips take the format and length of the table and start from their picture
   assert.equal(video?.aspectRatio, "9:16");
   assert.equal(video?.duration, 6);
   assert.equal(video?.mode, "first-frame");
-  const group = shotStageGroup(ready, view(ready), "video");
+  const group = groupShotStage(ready, view(ready), "video", "Clips").groupId;
   assert.ok(group);
   const plan = planNodeFlowGroupExecution(ready, group, { billingEnabled: true });
   assert.deepEqual(plan?.reasons, []);
@@ -432,4 +434,133 @@ test("an empty table starts with one row and keeps at least one", () => {
   const [only] = view(empty).shots;
   assert.equal(removeShot(empty, TABLE, only?.id as string, titles), empty);
   assert.equal(readShotTable(setShotTable(empty, TABLE, undefined), TABLE), null);
+});
+
+const without = (document: NodeFlowDocument, id: string | undefined) =>
+  removeNodeFlowSelectionPruned(document, [id as string], []);
+
+test("words changed on the canvas stay in the table after their node is deleted or left behind", () => {
+  const { document } = placed();
+  const [first] = view(document).shots;
+  const edited = {
+    ...document,
+    nodes: document.nodes.map((item) =>
+      item.id === first?.imageNodeId
+        ? { ...item, draft: { ...item.draft, prompt: "Lin sings", promptParts: undefined } }
+        : item,
+    ),
+  };
+  assert.equal(view(without(edited, first?.imageNodeId)).shots[0]?.scene, "Lin sings");
+  const { document: copied, nodeIds } = copyNodeFlowSelection(edited, edited, [TABLE]);
+  assert.equal(readShotTable(copied, nodeIds[0] as string)?.shots[0]?.scene, "Lin sings");
+});
+
+test("a clip made again after a deletion speaks its line again", () => {
+  const { document, createId } = placed();
+  const [, second] = view(document).shots;
+  const again = placeShotTable(without(document, second?.videoNodeId), TABLE, { titles, createId });
+  assert.ok(!("error" in again));
+  const clip = view(again.document).shots[1]?.videoNodeId;
+  assert.match(node(again.document, clip).draft.prompt, /Zhou says: "Anything hot left\?"$/);
+});
+
+test("changing the cast keeps what the user added to the prompt", () => {
+  const { document, createId } = placed();
+  const [, , third] = view(document).shots;
+  const lin = view(document).cast[0]?.id as string;
+  const extra = {
+    ...document,
+    nodes: document.nodes.map((item) =>
+      item.id === third?.imageNodeId
+        ? {
+            ...item,
+            draft: {
+              ...item.draft,
+              prompt: `${item.draft.prompt}\n\nShot on film.`,
+              promptParts: [
+                ...(item.draft.promptParts ?? []),
+                { type: "text" as const, text: "\n\nShot on film." },
+              ],
+            },
+          }
+        : item,
+    ),
+  };
+  const renamed = updateCast(extra, TABLE, lin, { name: "May" }, titles, createId);
+  valid(renamed);
+  assert.equal(
+    node(renamed, third?.imageNodeId).draft.prompt,
+    "Lin hands Zhou a bun\n\nReference pictures, keep face and clothes: May {{Image 1}}, Zhou {{Image 2}}\n\nShot on film.",
+  );
+  const alone = updateShot(
+    renamed,
+    TABLE,
+    third?.id as string,
+    { castIds: [lin] },
+    titles,
+    createId,
+  );
+  assert.match(
+    node(alone, third?.imageNodeId).draft.prompt,
+    /clothes: May \{\{Image 1\}\}\n\nShot on film\.$/,
+  );
+  const nobody = updateShot(alone, TABLE, third?.id as string, { castIds: [] }, titles, createId);
+  assert.equal(
+    node(nobody, third?.imageNodeId).draft.prompt,
+    "Lin hands Zhou a bun\n\nShot on film.",
+  );
+});
+
+test("a photo in place of a character leaves nothing behind to pay for", () => {
+  const { document, createId } = placed();
+  const [lin] = view(document).cast;
+  const photo = createNodeFlowNode(
+    "image",
+    { x: 0, y: 5_000 },
+    { id: "photo", media: { id: "p", url: "https://img.berryon.ai/p.png" } },
+  );
+  const next = updateCast(
+    { ...document, nodes: [...document.nodes, photo] },
+    TABLE,
+    lin?.id as string,
+    { nodeId: "photo" },
+    titles,
+    createId,
+  );
+  assert.ok(!next.nodes.some((item) => item.id === lin?.nodeId));
+  assert.ok(!next.groups?.some((group) => group.nodeIds.includes(lin?.nodeId as string)));
+});
+
+test("a stage can always be made: alone, or grouped again after ungrouping", () => {
+  const { document } = placed();
+  const loose = { ...document, groups: undefined };
+  const { document: grouped, groupId } = groupShotStage(loose, view(loose), "image", "Pictures");
+  assert.ok(groupId);
+  valid(grouped);
+  const { document: draft, createId } = draftTable();
+  const [first, second, third] = view(draft).shots;
+  let single = removeShot(draft, TABLE, second?.id as string, titles);
+  single = removeShot(single, TABLE, third?.id as string, titles);
+  single = updateShot(single, TABLE, first?.id as string, { castIds: [] }, titles);
+  const one = placeShotTable(single, TABLE, { titles, createId });
+  assert.ok(!("error" in one));
+  assert.equal(pendingShotNodes(view(one.document), "image").length, 1);
+});
+
+test("a canvas without room for every connection refuses the table", () => {
+  const { document, createId } = draftTable();
+  const ends = Array.from({ length: 42 }, (_, index) =>
+    createNodeFlowNode("image", { x: index * 300, y: 9_000 }, { id: `i${index}` }),
+  );
+  const edges = ends
+    .flatMap((source, from) =>
+      ends.slice(from + 1).map((target) => ({
+        id: `${source.id}-${target.id}`,
+        source: source.id,
+        target: target.id,
+      })),
+    )
+    .slice(0, 399);
+  const busy = { ...document, nodes: [...document.nodes, ...ends], edges };
+  assert.deepEqual(placeShotTable(busy, TABLE, { titles, createId }), { error: "full" });
 });

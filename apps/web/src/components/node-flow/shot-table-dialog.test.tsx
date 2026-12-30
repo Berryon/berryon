@@ -82,6 +82,7 @@ function setup(start: "script" | "table") {
           locked={false}
           onReveal={(ids) => calls.reveal?.push(ids)}
           onGenerate={(id) => calls.generate?.push(id)}
+          onRunNode={() => {}}
           onVoices={() => {}}
           onOpenFilm={() => {}}
         />

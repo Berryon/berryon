@@ -570,6 +570,33 @@ it("a failed picture blocks only the clip made from it", async () => {
   });
 });
 
+it("keeps a step paused for balance until it can pay, whatever else finishes", async () => {
+  const f = await parallelFixture(2);
+  const [step] = await db.select().from(flowRunSteps).where(eq(flowRunSteps.nodeId, "p0"));
+  const price = step!.approvedMicroUsd;
+  await db.update(user).set({ balanceMicroUsd: price }).where(eq(user.id, f.owner));
+  await f.sweep(3);
+  expect(await f.phases()).toEqual({ p0: "admitted", p1: "prepared", clip: "waiting" });
+  await settle(f.projectId);
+  await f.sweep(2);
+  await db.update(user).set({ balanceMicroUsd: price }).where(eq(user.id, f.owner));
+  await f.sweep(3);
+  expect(await f.phases()).toEqual({ p0: "succeeded", p1: "admitted", clip: "prepared" });
+  const [run] = (await listFlowRuns(f.owner, f.projectId)).runs;
+  expect(run).toMatchObject({ status: "active", reason: "INSUFFICIENT_BALANCE" });
+});
+
+it("advances while a finished task is being saved to the same project", async () => {
+  const f = await parallelFixture(2);
+  await db.transaction(async (saving) => {
+    await saving.execute(sql`select 1 from projects where id=${f.projectId} for key share`);
+    const stuck = new Promise((resolve) => setTimeout(() => resolve("stuck"), 3000));
+    expect(await Promise.race([advanceFlowRun(), stuck])).toBe(true);
+    await saving.execute(sql`select 1 from "user" where id=${f.owner} for key share`);
+  });
+  expect((await f.phases()).p0).toBe("admitted");
+});
+
 it("stop cancels every task in flight and starts nothing else", async () => {
   const f = await parallelFixture(5);
   await f.sweep(6);

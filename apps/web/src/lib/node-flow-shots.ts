@@ -24,14 +24,30 @@ import { removeNodeFlowSelectionPruned } from "./node-flow-editor-actions";
 import { createNodeFlowGroup } from "./node-flow-groups";
 import { NODE_FLOW_GAP } from "./node-flow-placement";
 import { getNodeFlowReferences, serializeNodeFlowPrompt } from "./node-flow-references";
+import {
+  BLANK_LINE,
+  type CastView,
+  lead,
+  readShotTable,
+  type ShotTableView,
+  splitLead,
+  tableNode,
+} from "./node-flow-shot-view";
 import { normalizeNodeFlowTimeline, withoutNodeFlowTimelineShots } from "./node-flow-timeline";
+
+export {
+  type CastView,
+  readShotTable,
+  type ShotMedia,
+  type ShotTableView,
+  type ShotView,
+} from "./node-flow-shot-view";
 
 export const SHOT_TABLE_VIDEO_MODEL = "muse-video-2";
 const DEFAULT_SECONDS = 5;
 const CAST_RATIO = "3:4";
 const GROUP_LIMIT = 50;
 const TABLE_WIDTH = 660;
-const BLANK_LINE = "\n\n";
 
 type CreateId = () => string;
 type NewDraft = NonNullable<ApplyFlowAgentOperationsOptions["newDraft"]>;
@@ -48,50 +64,12 @@ export interface ShotTitles {
   silence: string;
 }
 
-export interface ShotMedia {
-  nodeId: string;
-  url: string | null;
-  state: "empty" | "running" | "failed" | "done";
-  drawn?: boolean;
-}
-
-export interface CastView extends NodeFlowCast {
-  image: ShotMedia | null;
-  locked: boolean;
-}
-
-export interface ShotView extends NodeFlowShot {
-  image: ShotMedia | null;
-  video: ShotMedia | null;
-  sceneLocked: boolean;
-  motionLocked: boolean;
-  videoLocked: boolean;
-  missing: boolean;
-}
-
-export interface ShotTableView {
-  table: NodeFlowShotTable;
-  cast: CastView[];
-  shots: ShotView[];
-  missing: number;
-  seconds: number;
-}
-
 export type ShotPatch = Partial<
   Pick<NodeFlowShot, "scene" | "motion" | "line" | "speaker" | "seconds" | "castIds">
 >;
 export type ShotFormat = Pick<NodeFlowShotTable, "aspectRatio" | "imageModel" | "videoModel">;
 
 const oneParagraph = (text: string) => text.replace(/\n\s*\n+/g, "\n").trim();
-const lead = (text: string) => text.split(BLANK_LINE, 1)[0] ?? "";
-
-function splitLead(draft: NodeFlowNode["draft"]) {
-  const [first, ...rest] = draft.promptParts ?? [];
-  if (!first) return { text: lead(draft.prompt), locked: false };
-  const locked = first.type !== "text" || (rest.length > 0 && !first.text.includes(BLANK_LINE));
-  return { text: lead(draft.prompt), locked };
-}
-
 function replaceLead(draft: NodeFlowNode["draft"], text: string): NodeFlowNode["draft"] {
   const swap = (value: string) => text + value.slice(lead(value).length);
   const [first, ...rest] = draft.promptParts ?? [];
@@ -102,11 +80,6 @@ function replaceLead(draft: NodeFlowNode["draft"], text: string): NodeFlowNode["
     prompt: swap(draft.prompt),
     promptParts: [{ type: "text", text: swap(first.text) }, ...rest],
   };
-}
-
-function tableNode(document: NodeFlowDocument, tableId: string) {
-  const node = document.nodes.find((item) => item.id === tableId);
-  return node?.type === "text" && node.shots ? { node, table: node.shots } : null;
 }
 
 function patchNode(
@@ -142,81 +115,6 @@ function fitTable(node: NodeFlowNode): NodeFlowNode {
   if (node.userResized || !node.shots) return node;
   const height = Math.min(720, Math.max(240, 60 + node.shots.shots.length * 78));
   return { ...node, size: { width: TABLE_WIDTH, height } };
-}
-
-function readMedia(
-  document: NodeFlowDocument,
-  nodes: ReadonlyMap<string, NodeFlowNode>,
-  nodeId: string | undefined,
-  type: "image" | "video",
-): { node: NodeFlowNode; media: ShotMedia } | null {
-  const node = nodeId ? nodes.get(nodeId) : undefined;
-  if (node?.type !== type) return null;
-  const run = document.runs.findLast((item) => item.nodeId === node.id);
-  let state: ShotMedia["state"] = node.media ? "done" : "empty";
-  if (isNodeFlowNodeLocked(document, node.id)) state = "running";
-  else if (!node.media && run?.status === "failed") state = "failed";
-  const drawn = !!node.origin;
-  return {
-    node,
-    media: { nodeId: node.id, url: node.media?.url ?? null, state, ...(drawn && { drawn }) },
-  };
-}
-
-export function readShotTable(document: NodeFlowDocument, tableId: string): ShotTableView | null {
-  const found = tableNode(document, tableId);
-  if (!found) return null;
-  const { table } = found;
-  const nodes = new Map(document.nodes.map((node) => [node.id, node]));
-  const edges = new Set(document.edges.map(({ source, target }) => `${source}>${target}`));
-  const film = new Map(document.timeline?.shots.map((shot) => [shot.nodeId, shot]));
-  const cast = table.cast.map((member): CastView => {
-    const image = readMedia(document, nodes, member.nodeId, "image");
-    const prompt = image && lead(image.node.draft.prompt);
-    return {
-      ...member,
-      nodeId: image?.node.id,
-      look: prompt || member.look,
-      image: image?.media ?? null,
-      locked: image?.media.state === "running" || (!!image && splitLead(image.node.draft).locked),
-    };
-  });
-  const shots = table.shots.map((shot): ShotView => {
-    const image = readMedia(document, nodes, shot.imageNodeId, "image");
-    const video = readMedia(document, nodes, shot.videoNodeId, "video");
-    const scene = image && splitLead(image.node.draft);
-    const motion = video && splitLead(video.node.draft);
-    const placedLine = video && film.get(video.node.id);
-    const castIds = cast
-      .filter(({ id, nodeId }) =>
-        image && nodeId ? edges.has(`${nodeId}>${image.node.id}`) : shot.castIds.includes(id),
-      )
-      .map(({ id }) => id);
-    const waitsForCast = cast.some(({ id, nodeId }) => !nodeId && castIds.includes(id));
-    return {
-      ...shot,
-      imageNodeId: image?.node.id,
-      videoNodeId: video?.node.id,
-      scene: scene?.text ?? shot.scene,
-      motion: motion?.text ?? shot.motion,
-      line: placedLine ? (placedLine.narration ?? "") : shot.line,
-      seconds: (video && readFlowAgentSettings(video.node, 1)?.duration) || shot.seconds,
-      castIds,
-      image: image?.media ?? null,
-      video: video?.media ?? null,
-      sceneLocked: image?.media.state === "running" || !!scene?.locked,
-      motionLocked: video?.media.state === "running" || !!motion?.locked,
-      videoLocked: video?.media.state === "running",
-      missing: !image || !video || waitsForCast,
-    };
-  });
-  return {
-    table,
-    cast,
-    shots,
-    missing: shots.filter((shot) => shot.missing).length,
-    seconds: shots.reduce((total, shot) => total + shot.seconds, 0),
-  };
 }
 
 export function createShotTable(
@@ -273,15 +171,43 @@ export function setShotTable(
   });
 }
 
-function castParts(scene: string, cast: readonly CastView[], intro: string): NodeFlowPromptPart[] {
-  if (cast.length === 0) return [{ type: "text", text: scene }];
-  return cast.flatMap((member, index): NodeFlowPromptPart[] => [
-    {
-      type: "text",
-      text: `${index === 0 ? `${scene}${BLANK_LINE}${intro} ` : ", "}${member.name} `,
-    },
+const NEXT_MEMBER = /^, [^\n]+ $/;
+
+function withCastSection(
+  draft: NodeFlowNode["draft"],
+  cast: readonly CastView[],
+  intro: string,
+): NodeFlowPromptPart[] {
+  const parts: NodeFlowPromptPart[] = draft.promptParts ?? [{ type: "text", text: draft.prompt }];
+  const marker = `${BLANK_LINE}${intro}`;
+  const start = parts.findIndex((part) => part.type === "text" && part.text.includes(marker));
+  const opening = parts[start];
+  let before = parts;
+  let after: NodeFlowPromptPart[] = [];
+  if (opening?.type === "text") {
+    const kept = opening.text.slice(0, opening.text.indexOf(marker));
+    let end = parts[start + 1]?.type === "reference" ? start + 1 : start;
+    for (;;) {
+      const name = parts[end + 1];
+      if (name?.type !== "text" || !NEXT_MEMBER.test(name.text)) break;
+      if (parts[end + 2]?.type !== "reference") break;
+      end += 2;
+    }
+    before = [...parts.slice(0, start), { type: "text", text: kept }];
+    after = parts.slice(end + 1);
+  }
+  const section = cast.flatMap((member, index): NodeFlowPromptPart[] => [
+    { type: "text", text: `${index === 0 ? `${marker} ` : ", "}${member.name} ` },
     { type: "reference", nodeId: member.nodeId as string },
   ]);
+  const merged: NodeFlowPromptPart[] = [];
+  for (const part of [...before, ...section, ...after]) {
+    const last = merged.at(-1);
+    if (part.type === "text" && last?.type === "text")
+      merged[merged.length - 1] = { type: "text", text: last.text + part.text };
+    else merged.push(part);
+  }
+  return merged;
 }
 
 function linkCast(
@@ -316,10 +242,11 @@ function linkCast(
     ],
   };
   return patchNode(next, imageNodeId, (node) => {
-    const promptParts = castParts(lead(node.draft.prompt), wanted, intro);
-    const prompt = serializeNodeFlowPrompt(promptParts, getNodeFlowReferences(next, imageNodeId));
     const { promptParts: _parts, ...draft } = node.draft;
-    return { ...node, draft: { ...draft, prompt, ...(wanted.length > 0 && { promptParts }) } };
+    const promptParts = withCastSection(node.draft, wanted, intro);
+    const prompt = serializeNodeFlowPrompt(promptParts, getNodeFlowReferences(next, imageNodeId));
+    const structured = promptParts.some((part) => part.type !== "text");
+    return { ...node, draft: { ...draft, prompt, ...(structured && { promptParts }) } };
   });
 }
 
@@ -494,7 +421,8 @@ export function updateCast(
       };
     next = linkCast(next, shot.imageNodeId, cast, shot.castIds, titles.castReference, createId);
   }
-  return next;
+  const replaced = patch.nodeId && patch.nodeId !== member.nodeId ? member.nodeId : undefined;
+  return dropUnused(next, [replaced]);
 }
 
 export function addCast(
@@ -834,7 +762,15 @@ export function placeShotTable(
   });
   const requested = operations.filter((operation) => operation.type === "add_node").length;
   const nodeIds = Object.values(result.idMap);
-  if (nodeIds.length !== requested) return { error: "full" };
+  const idOf = (ref: string) => result.idMap[ref] ?? ref;
+  const connected = operations.every(
+    (operation) =>
+      operation.type !== "connect" ||
+      grown.edges.some(
+        (edge) => edge.source === idOf(operation.source) && edge.target === idOf(operation.target),
+      ),
+  );
+  if (nodeIds.length !== requested || !connected) return { error: "full" };
   const placed = (kind: string, id: string) => result.idMap[`${kind}:${id}`];
   let next = putTable(grown, tableId, (current) => ({
     ...current,
@@ -842,13 +778,14 @@ export function placeShotTable(
       const nodeId = placed("cast", member.id);
       return nodeId ? { ...member, nodeId } : member;
     }),
-    shots: current.shots.map((shot) => {
+    shots: current.shots.map(({ spoken, ...shot }) => {
       const imageNodeId = placed("image", shot.id) ?? shot.imageNodeId;
       const videoNodeId = placed("video", shot.id) ?? shot.videoNodeId;
       return {
         ...shot,
         ...(imageNodeId && { imageNodeId }),
         ...(videoNodeId && { videoNodeId }),
+        ...(spoken && !placed("video", shot.id) && { spoken }),
       };
     }),
   }));
@@ -921,14 +858,25 @@ export function unvoicedShots(document: NodeFlowDocument, view: ShotTableView) {
   });
 }
 
-export function shotStageGroup(
+export function pendingShotNodes(view: ShotTableView, stage: "image" | "video"): string[] {
+  const used = view.cast.filter(({ id }) => view.shots.some((shot) => shot.castIds.includes(id)));
+  return [
+    ...(stage === "image" ? used.map(({ image }) => image) : []),
+    ...view.shots.map((shot) => shot[stage]),
+  ].flatMap((media) => (media && media.state !== "done" ? [media.nodeId] : []));
+}
+
+export function groupShotStage(
   document: NodeFlowDocument,
   view: ShotTableView,
   stage: "image" | "video",
-): string | undefined {
-  const pending = view.shots
-    .map((shot) => shot[stage])
-    .concat(stage === "image" ? view.cast.map(({ image }) => image) : [])
-    .flatMap((media) => (media && media.state !== "done" ? [media.nodeId] : []));
-  return document.groups?.find((group) => group.nodeIds.some((id) => pending.includes(id)))?.id;
+  title: string,
+): { document: NodeFlowDocument; groupId?: string } {
+  const pending = pendingShotNodes(view, stage);
+  const find = (from: NodeFlowDocument) =>
+    from.groups?.find((group) => group.nodeIds.some((id) => pending.includes(id)))?.id;
+  const groupId = find(document);
+  if (groupId || pending.length < 2) return { document, groupId };
+  const grouped = joinGroup(document, pending, [], title);
+  return { document: grouped, groupId: find(grouped) };
 }

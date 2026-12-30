@@ -31,17 +31,20 @@ import { canAnimateShots, quoteShotTable, quoteShotVideoModel } from "@/lib/node
 import {
   addCast,
   addShot,
+  groupShotStage,
   moveShot,
   nextShotStage,
+  pendingShotNodes,
   placeShotTable,
   readShotTable,
   removeCast,
   removeShot,
   SHOT_TABLE_VIDEO_MODEL,
   type ShotFormat,
+  type ShotPatch,
   type ShotTableView,
+  type ShotView,
   setShotFormat,
-  shotStageGroup,
   unvoicedShots,
   updateCast,
   updateShot,
@@ -60,6 +63,8 @@ export interface ShotTableDialogProps {
   document: NodeFlowDocument;
   editor: Pick<NodeFlowEditor, "commit" | "getNewNodeDraft" | "getImageModelDraft">;
   locked: boolean;
+  busyNodeIds?: ReadonlySet<string>;
+  onRunNode: (nodeId: string, approvedMicroUsd?: number) => void;
   onReveal: (nodeIds: string[]) => void;
   onGenerate: (groupId: string) => void;
   onVoices: (lines: { nodeId: string; text: string }[]) => void;
@@ -98,9 +103,9 @@ function defaultFormat(editor: ShotTableDialogProps["editor"]): ShotFormat {
 
 function OpenShotTable({ tableId, ...props }: ShotTableDialogProps & { tableId: string }) {
   const { t } = useTranslation("nodeFlow");
-  const { controller, document, editor, locked } = props;
+  const { controller, document, editor, locked, busyNodeIds } = props;
   const node = document.nodes.find((item) => item.id === tableId);
-  const view = readShotTable(document, tableId);
+  const view = readShotTable(document, tableId, busyNodeIds);
   const working = controller.working.has(tableId);
   const [scriptOpen, setScriptOpen] = useState(false);
   const [script, setScript] = useState(node?.text ?? "");
@@ -353,12 +358,14 @@ function TableView({
   onGenerate,
   onVoices,
   onOpenFilm,
+  onRunNode,
 }: ShotTableDialogProps & { tableId: string; view: ShotTableView; working: boolean }) {
   const { t } = useTranslation("nodeFlow");
   const billed = useBillingEnabled();
   const { titles } = controller;
   const disabled = locked || working;
-  const { table, cast, shots, missing } = view;
+  const { table, cast, shots, missing, generating } = view;
+  const settled = !disabled && !generating;
   const videoModels = useAvailableVideoModels();
   const videoModel = readVideoModel(table.videoModel);
   const imageModel = getImageModelConfig(
@@ -391,11 +398,15 @@ function TableView({
       ),
     [document.nodes],
   );
-  const groupId =
-    stage === "image" || stage === "video" ? shotStageGroup(document, view, stage) : undefined;
-  const groupCost =
-    billed && groupId
-      ? planNodeFlowGroupExecution(document, groupId, { billingEnabled: true })?.totalMicroUsd
+  const media = stage === "image" || stage === "video" ? stage : null;
+  const pending = media ? pendingShotNodes(view, media) : [];
+  const stageCost =
+    billed && pending.length > 0
+      ? planNodeFlowGroupExecution(
+          document,
+          { id: "shots", title: "", nodeIds: pending },
+          { billingEnabled: true },
+        )?.totalMicroUsd
       : null;
   const place = () => {
     let nodeIds: string[] = [];
@@ -416,9 +427,25 @@ function TableView({
   };
   const advance = () => {
     if (stage === "place") return place();
+    if (stage === "film" || stage === "voice") {
+      controller.close();
+      if (stage === "film") return onOpenFilm();
+      return onVoices(unvoicedShots(document, view));
+    }
+    const [only, ...more] = pending;
+    if (only && more.length === 0) {
+      controller.close();
+      return onRunNode(only, stageCost ?? undefined);
+    }
+    const title = stage === "image" ? titles.imageGroup : titles.videoGroup;
+    let { groupId } = groupShotStage(document, view, stage, title);
+    if (groupId && !document.groups?.some((group) => group.id === groupId))
+      edit((current) => {
+        const made = groupShotStage(current, view, stage, title);
+        groupId = made.groupId;
+        return made.document;
+      });
     controller.close();
-    if (stage === "film") return onOpenFilm();
-    if (stage === "voice") return onVoices(unvoicedShots(document, view));
     if (groupId) return onGenerate(groupId);
     toast.info(t("shots.grouped"));
   };
@@ -440,7 +467,7 @@ function TableView({
           <ShotCastStrip
             cast={cast}
             pictures={pictures}
-            disabled={disabled}
+            disabled={!settled}
             onAdd={() =>
               edit((current) =>
                 addCast(current, tableId, t("shots.newCast", { number: cast.length + 1 })),
@@ -458,9 +485,11 @@ function TableView({
           durations={videoModel?.supportedDurations ?? []}
           portrait={table.aspectRatio === "9:16"}
           disabled={disabled}
-          onChange={(shotId, patch) =>
-            edit((current) => updateShot(current, tableId, shotId, patch, titles))
-          }
+          onChange={(shotId, patch) => {
+            const shot = shots.find((item) => item.id === shotId);
+            if (!shot || changesLockedField(shot, patch)) return toast.info(t("shots.running"));
+            edit((current) => updateShot(current, tableId, shotId, patch, titles));
+          }}
           onInsert={(index) => edit((current) => addShot(current, tableId, index, titles))}
           onMove={(from, to) => edit((current) => moveShot(current, tableId, from, to, titles))}
           onRemove={(shotId) => edit((current) => removeShot(current, tableId, shotId, titles))}
@@ -486,7 +515,7 @@ function TableView({
       <Footer>
         <FormatSetting
           value={table.aspectRatio}
-          disabled={disabled}
+          disabled={!settled}
           onChange={(aspectRatio) =>
             edit((current) => setShotFormat(current, tableId, { aspectRatio }, titles))
           }
@@ -495,7 +524,7 @@ function TableView({
           kind="image"
           current={imageModel}
           models={NODE_FLOW_IMAGE_MODELS}
-          disabled={disabled}
+          disabled={!settled}
           quoteMicroUsd={() => null}
           onChange={(model) =>
             edit((current) => setShotFormat(current, tableId, { imageModel: model.id }, titles))
@@ -506,7 +535,7 @@ function TableView({
             kind="video"
             current={videoModel}
             models={videoModels.filter((model) => canAnimateShots(model, table.aspectRatio))}
-            disabled={disabled}
+            disabled={!settled}
             quoteMicroUsd={(model) => quoteShotVideoModel(model, table.aspectRatio)}
             onChange={(model) =>
               edit((current) => setShotFormat(current, tableId, { videoModel: model.id }, titles))
@@ -514,9 +543,9 @@ function TableView({
           />
         )}
         <span className="flex-1" />
-        {working ? (
+        {working || generating ? (
           <Shimmer role="status" className="text-[13px] text-muted-foreground">
-            {t("shots.working")}
+            {t(working ? "shots.working" : "shots.running")}
           </Shimmer>
         ) : (
           estimate !== null && (
@@ -527,13 +556,19 @@ function TableView({
         )}
         <PrimaryButton
           label={primary}
-          price={groupCost ? formatFilmCost(groupCost) : null}
-          disabled={disabled}
+          price={stageCost ? formatFilmCost(stageCost) : null}
+          disabled={!settled}
           onClick={advance}
         />
       </Footer>
     </>
   );
+}
+
+function changesLockedField(shot: ShotView, patch: ShotPatch): boolean {
+  if (shot.sceneLocked && (patch.scene !== undefined || patch.castIds)) return true;
+  const clip = [patch.motion, patch.line, patch.speaker, patch.seconds];
+  return shot.videoLocked && clip.some((value) => value !== undefined);
 }
 
 function readVideoModel(id: string | undefined): VideoModelConfig | undefined {

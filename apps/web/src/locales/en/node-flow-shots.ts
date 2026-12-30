@@ -10,6 +10,8 @@ export const shots = {
   working: "Breaking the script into shots…",
   ready: "Your shot table is ready",
   failed: "That did not work, and you were not charged. Try again.",
+  noRoom:
+    "The shots are ready, but the canvas has no room. Delete something and try again. You will not be charged twice.",
   replaceTitle: "Replace the shots?",
   replaceHint_one: "The current shot leaves the table. Anything already on the canvas stays there.",
   replaceHint_other:

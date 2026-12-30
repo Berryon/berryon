@@ -97,7 +97,7 @@ async function lockDocument(tx: Tx, owner: { userId: string; projectId: string }
     .select({ data: projects.canvasData })
     .from(projects)
     .where(projectWhere(owner.userId, owner.projectId))
-    .for("update");
+    .for("no key update");
   if (!row) return null;
   return nodeFlowDocumentSchema.parse(resolveMediaKeys(row.data));
 }
@@ -918,7 +918,7 @@ async function prepare(c: Claim, checkpoint?: Checkpoint) {
     const waiting = all.filter((s) => s.phase === "waiting" || s.phase === "prepared");
     if (doc && waiting.some((s) => !compatible(run, doc, s))) run.reason = "FLOW_CHANGED";
     if (run.reason === balancePause) {
-      const paused = waiting.find((s) => s.phase === "prepared");
+      const paused = waiting.find((s) => s.submission?.balancePausedAt);
       const since = paused?.submission?.balancePausedAt;
       if (run.status === "stopping") run.reason = null;
       else if (paused && since && Date.now() - since < balanceTimeoutMs) {
@@ -929,6 +929,7 @@ async function prepare(c: Claim, checkpoint?: Checkpoint) {
         run.reason = null;
       }
     }
+    const ready: Step[] = [];
     for (const step of waiting) {
       const sources = step.dependencies.map((id) => all.find((s) => s.nodeId === id)!.phase);
       if (
@@ -943,8 +944,11 @@ async function prepare(c: Claim, checkpoint?: Checkpoint) {
           .where(eq(steps.id, step.id));
         continue;
       }
-      if (inFlight.length >= maxOutstanding || sources.some((phase) => unfinished.includes(phase)))
-        continue;
+      if (sources.every((phase) => satisfied.includes(phase))) ready.push(step);
+    }
+    const next = ready.find((s) => s.phase === "prepared") ?? ready[0];
+    if (next && inFlight.length < maxOutstanding) {
+      const step = next;
       if (!step.submission) {
         const graph = resolveMediaKeys(run.snapshot!);
         for (const prev of all) {
@@ -974,7 +978,8 @@ async function prepare(c: Claim, checkpoint?: Checkpoint) {
             .update(steps)
             .set({ phase: "failed", errorCode: "FLOW_INVALID_INPUT" })
             .where(eq(steps.id, step.id));
-          continue;
+          await release(tx, c);
+          return;
         }
         await tx
           .update(steps)
@@ -1074,15 +1079,14 @@ async function afterAdmission(c: Claim, step: Step, error?: unknown) {
     if (problem?.code === "CLOUD_SIGN_IN_REQUIRED" || problem?.code === "CLOUD_UNREACHABLE")
       return release(tx, c, 10);
     if (problem?.code === balancePause && step.submission) {
-      if (!step.submission.balancePausedAt) {
+      if (!step.submission.balancePausedAt)
         await tx
           .update(steps)
           .set({
             submission: { ...step.submission, balancePausedAt: Date.now() },
           })
           .where(eq(steps.id, step.id));
-        await tx.update(flowRuns).set({ reason: balancePause }).where(eq(flowRuns.id, c.id));
-      }
+      await tx.update(flowRuns).set({ reason: balancePause }).where(eq(flowRuns.id, c.id));
       return release(tx, c, 15);
     }
     if (problem?.status === 429) return release(tx, c, 10);

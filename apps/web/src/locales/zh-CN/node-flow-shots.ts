@@ -10,6 +10,7 @@ export const shots = {
   working: "正在拆分镜头…",
   ready: "分镜表已完成",
   failed: "没有拆成，这次未扣费，请重试。",
+  noRoom: "镜头已经拆好，但画布放不下。删掉一些内容后再点一次，不会重复扣费。",
   replaceTitle: "用新的分镜替换？",
   replaceHint: "现在的 {{count}} 个镜头会从表里移除，画布上已有的内容会保留。",
   replace: "替换",

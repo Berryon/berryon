@@ -69,6 +69,7 @@ export function useShotTable({
   shown.current = openId;
   const latest = useRef({ editor, readDocument });
   latest.current = { editor, readDocument };
+  const unsaved = useRef(new Map<string, FlowShotsResponse>());
   const titles = useShotTitles();
 
   const ensureNode = (nodeId: string, script: string): string | null => {
@@ -97,15 +98,23 @@ export function useShotTable({
     setErrors(({ [id]: _old, ...rest }) => rest);
     setWorking((current) => new Set(current).add(id));
     try {
-      const response = await request({
-        projectId,
-        script: script.trim(),
-        ...(billed && { approvedMicroUsd: FLOW_SHOTS_MICRO_USD }),
-      });
+      const text = script.trim();
+      const response =
+        unsaved.current.get(text) ??
+        (await request({
+          projectId,
+          script: text,
+          ...(billed && { approvedMicroUsd: FLOW_SHOTS_MICRO_USD }),
+        }));
+      unsaved.current.set(text, response);
       const table = createShotTable(response, format);
       const saved = latest.current.editor.commit((document) => setShotTable(document, id, table));
-      if (!saved) toast.error(t("saveConflict"));
-      else if (shown.current !== id)
+      if (!saved) {
+        setErrors((current) => ({ ...current, [id]: savingFailed(t("shots.noRoom")) }));
+        return;
+      }
+      unsaved.current.delete(text);
+      if (shown.current !== id)
         toast.success(t("shots.ready"), {
           action: { label: t("shots.open"), onClick: () => setOpenId(id) },
         });
@@ -130,6 +139,17 @@ export function useShotTable({
   const open = useCallback((nodeId: string = NEW_SHOT_TABLE) => setOpenId(nodeId), []);
   const close = useCallback(() => setOpenId(null), []);
   return { openId, open, close, titles, working, errors, breakDown, startEmpty };
+}
+
+function savingFailed(message: string): FlowAiErrorState {
+  return {
+    kind: "error",
+    missingKey: false,
+    authFailed: false,
+    openSettings: false,
+    need: null,
+    message,
+  };
 }
 
 function withScript(document: NodeFlowDocument, nodeId: string, script: string): NodeFlowDocument {

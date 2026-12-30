@@ -26,11 +26,16 @@ const answer: FlowShotsResponse = {
   shots: [{ scene: "A shop", motion: "", line: "", speaker: "", seconds: 3, cast: [] }],
 };
 
-function setup(respond: (input: FlowShotsRequest) => Promise<FlowShotsResponse>) {
+function setup(
+  respond: (input: FlowShotsRequest) => Promise<FlowShotsResponse>,
+  accepts: (document: NodeFlowDocument) => boolean = () => true,
+) {
   let document: NodeFlowDocument = createNodeFlowDocument();
   const requests: FlowShotsRequest[] = [];
   const commit = (update: (value: NodeFlowDocument) => NodeFlowDocument) => {
-    document = update(document);
+    const next = update(document);
+    if (!accepts(next)) return false;
+    document = next;
     return true;
   };
   const editor = {
@@ -106,4 +111,18 @@ test("an empty table needs no request", () => {
   act(() => view.result.current.startEmpty(NEW_SHOT_TABLE, "", FORMAT));
   assert.equal(read().nodes[0]?.shots?.shots.length, 1);
   assert.equal(requests.length, 0);
+});
+
+test("a paid breakdown the canvas cannot hold is kept for the next try", async () => {
+  let room = false;
+  const { view, requests, read } = setup(
+    () => Promise.resolve(answer),
+    (document) => room || !document.nodes.some((node) => node.shots),
+  );
+  await act(() => view.result.current.breakDown(NEW_SHOT_TABLE, "INT. SHOP", FORMAT));
+  assert.match(view.result.current.errors.made?.message ?? "", /not be charged twice/);
+  room = true;
+  await act(() => view.result.current.breakDown("made", "INT. SHOP", FORMAT));
+  assert.equal(read().nodes[0]?.shots?.shots.length, 1);
+  assert.equal(requests.length, 1);
 });

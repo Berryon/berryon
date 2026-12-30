@@ -1107,6 +1107,8 @@ function NodeFlowEditor({
             selectNodesOnly(nodeIds.length === 1 ? nodeIds : []);
             requestAnimationFrame(() => fit(nodeIds));
           }}
+          busyNodeIds={feed.owned}
+          onRunNode={(nodeId, approvedMicroUsd) => void flow.run(nodeId, { approvedMicroUsd })}
           onGenerate={openGroupExecution}
           onVoices={(lines) => {
             if (agentFilm.requestVoices(lines)) chrome.dispatch({ type: "open-agent" });
