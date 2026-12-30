@@ -47,6 +47,7 @@ export const canvasErrors = {
     decomposeNoSubject: "No separable subject was detected in this image.",
     decomposeFailed: "Layer decomposition could not be completed. Please try again.",
     invalidImageUrl: "The source image could not be loaded. Check the image and try again.",
+    modelRetired: "This model is no longer available. Choose another model.",
     invalidRequest:
       "This model can't process part of the request. Adjust the prompt or settings and try again.",
     activeLimit: "You have reached your active generation task limit.",

@@ -214,6 +214,7 @@ export function resolveNodeFlowVideoSettings(
   );
   if (!parsed.success) throw new Error("invalidVideoParameters");
   const settings = parsed.data;
+  if (getVideoModelConfig(settings.model)?.retired) throw new Error("modelRetired");
   if (!isAvailableVideoModel(settings.model)) throw new Error("invalidVideoParameters");
   const model = getVideoModelConfig(settings.model);
   if (
@@ -361,6 +362,7 @@ export function validateNodeFlowVideoInputCount(
   inputCount: number,
   options: { videoCount?: number; audioCount?: number } = {},
 ): void {
+  if (getVideoModelConfig(settings.model)?.retired) throw new Error("modelRetired");
   if (!isAvailableVideoModel(settings.model)) throw new Error("invalidVideoParameters");
   const model = getVideoModelConfig(settings.model);
   const videoCount = options.videoCount ?? 0;

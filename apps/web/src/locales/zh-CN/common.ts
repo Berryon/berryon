@@ -44,6 +44,7 @@ export const common = {
     priceChanged,
     generationVerificationFailed: "验证失败，请重试。",
     generationVerificationClock: "验证失败，请检查设备日期和时间，然后刷新页面重试。",
+    modelRetired: "该模型已下线，请选择其他模型。",
     generationNotAllowed: "本次生成请求不符合内容规则。请调整描述后重试。",
     unexpected: "发生了意外错误",
     checkoutFailed: "结算失败",

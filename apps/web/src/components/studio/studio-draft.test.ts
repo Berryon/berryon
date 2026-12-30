@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { clearStudioDraft, readStudioDraft, saveStudioDraft } from "./studio-draft";
-import { DEFAULT_LONG_IMAGE_OPTIONS, DEFAULT_MIDJOURNEY_OPTIONS } from "./studio-models";
+import {
+  DEFAULT_LONG_IMAGE_OPTIONS,
+  DEFAULT_MIDJOURNEY_OPTIONS,
+  getStudioDefaults,
+} from "./studio-models";
 
 class MemoryStorage implements Storage {
   private readonly store = new Map<string, string>();
@@ -65,6 +69,18 @@ const SAMPLE_DRAFT = {
 };
 
 describe("studio-draft", () => {
+  it("restores live defaults for retired selections without losing the prompt", () => {
+    installStorage();
+    saveStudioDraft({
+      ...SAMPLE_DRAFT,
+      videoModelId: "seedance-v1.5-pro",
+      imageModelId: "gpt-image-1.5",
+    });
+    const draft = readStudioDraft();
+    assert.equal(draft?.videoModelId, getStudioDefaults().videoModelId);
+    assert.equal(draft?.imageModelId, getStudioDefaults().imageModelId);
+    assert.equal(draft?.prompt, SAMPLE_DRAFT.prompt);
+  });
   it("drops PixVerse auto when a draft restores without reference files", () => {
     installStorage();
     saveStudioDraft({

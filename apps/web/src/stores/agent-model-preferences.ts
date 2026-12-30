@@ -66,14 +66,16 @@ export function readAgentModelPreferences(): StoredAgentModelPreferences {
       // removed/renamed model cannot leak into the picker.
       const imageModelIds = value.imageModelIds.filter((id) => {
         try {
-          return Boolean(getImageModelConfig(id as AIModel));
+          const model = getImageModelConfig(id as AIModel);
+          return Boolean(model && !model.retired);
         } catch {
           return false;
         }
       });
       const videoModelIds = value.videoModelIds.filter((id) => {
         try {
-          return Boolean(getVideoModelConfig(id as VideoModel));
+          const model = getVideoModelConfig(id as VideoModel);
+          return Boolean(model && !model.retired);
         } catch {
           return false;
         }

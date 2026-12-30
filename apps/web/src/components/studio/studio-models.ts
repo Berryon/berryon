@@ -6,7 +6,9 @@ import {
   getAvailableVideoModels,
   getDefaultGptImage2Dimensions,
   getImageModelConfig,
+  getVideoModelConfig,
   IMAGE_MODEL_LIST,
+  IMAGE_MODEL_REGISTRY,
   type ImageBackground,
   type ImageModelConfig,
   type ImageQuality,
@@ -1216,10 +1218,9 @@ export function resolveStudioModelDisplayName(modelId: string): string {
 }
 
 export function resolveStudioModelFullName(modelId: string): string {
-  return (
-    [...STUDIO_VIDEO_MODELS, ...STUDIO_IMAGE_MODELS].find((model) => model.id === modelId)?.name ??
-    resolveStudioModelDisplayName(modelId)
-  );
+  if (Object.hasOwn(IMAGE_MODEL_REGISTRY, modelId))
+    return IMAGE_MODEL_REGISTRY[modelId as AIModel].name;
+  return getVideoModelConfig(modelId)?.name ?? resolveStudioModelDisplayName(modelId);
 }
 
 export function quoteStudioVideoMicroUsd(

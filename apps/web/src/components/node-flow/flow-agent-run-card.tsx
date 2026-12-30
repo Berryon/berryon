@@ -326,6 +326,7 @@ export function FlowAgentServerReport({
   const paused = {
     INSUFFICIENT_BALANCE: "flowAgent.run.balance",
     FLOW_CHANGED: "flowAgent.run.changed",
+    MODEL_RETIRED: "modelRetired",
   } as const;
   let note: string | undefined;
   const need = item.status === "review" ? getDesktopAiNeed(item.reason) : null;
@@ -342,7 +343,7 @@ export function FlowAgentServerReport({
         nodeId,
         title: item.agent?.titles[nodeId] ?? "",
         result: PHASE_RESULTS[phase as keyof typeof PHASE_RESULTS] ?? "not_started",
-        ...(errorCode && { error: errorCode }),
+        ...(errorCode && { error: errorCode === "MODEL_RETIRED" ? t("modelRetired") : errorCode }),
       }))}
       note={note}
       need={need}

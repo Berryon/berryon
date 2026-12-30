@@ -35,6 +35,7 @@ const RECONCILED_CODES = new Set([
   "FLOW_CHANGED",
   "FLOW_DISABLED",
   "FLOW_INVALID_INPUT",
+  "MODEL_RETIRED",
   "INSUFFICIENT_BALANCE",
   "NOT_FOUND",
   "QUOTE_CHANGED",
@@ -64,6 +65,7 @@ const REASONS: Record<NodeFlowGroupExecutionReason, string> = {
   nodeUnknown: "A node has an unconfirmed earlier submission that the user must recover.",
   cycle: "The connections form a loop.",
   nothingToRun: "All of these nodes already have results. Set regenerate for new ones.",
+  modelRetired: "This model is no longer available. Choose another model.",
   unknownCost: "The price cannot be estimated with the current settings.",
   insufficientBalance: "The user's balance does not cover this request.",
 };

@@ -1,4 +1,8 @@
-import { type GenerateVideoTaskRequest, IMAGE_MODEL_LIST, VIDEO_MODEL_LIST } from "@repo/shared";
+import {
+  type GenerateVideoTaskRequest,
+  IMAGE_MODEL_REGISTRY,
+  VIDEO_MODEL_REGISTRY,
+} from "@repo/shared";
 import fc from "fast-check";
 import { expect, it } from "vitest";
 import { buildApimartImageGenerationBody, canApimartExecuteModel } from "./apimart-image-adapter";
@@ -20,7 +24,7 @@ import { taskResourceReferences } from "./generation-task-media-inputs";
 import type { GenerateImageParams, GenerateVideoParams } from "./generation-types";
 
 it("keeps the exceptions in the self-host image coverage table explicit", () => {
-  const models = IMAGE_MODEL_LIST.map(({ id }) => id);
+  const models = Object.values(IMAGE_MODEL_REGISTRY).map(({ id }) => id);
   expect(models.filter((id) => !canFalExecuteImageModel(id)).sort()).toEqual([
     "gpt-image-1.5",
     "midjourney-v7",
@@ -32,7 +36,7 @@ it("keeps the exceptions in the self-host image coverage table explicit", () => 
   ).toEqual(["ideogram-4.5"]);
 });
 
-it.each(IMAGE_MODEL_LIST.filter(({ id }) => id !== "ideogram-4.5"))(
+it.each(Object.values(IMAGE_MODEL_REGISTRY).filter(({ id }) => id !== "ideogram-4.5"))(
   "builds text and image prompts on APIMart for $id",
   (model) => {
     const url = "https://img.berryon.ai/projects/p/images/a.png";
@@ -57,7 +61,7 @@ it.each(IMAGE_MODEL_LIST.filter(({ id }) => id !== "ideogram-4.5"))(
   },
 );
 
-it.each(VIDEO_MODEL_LIST)(
+it.each(Object.values(VIDEO_MODEL_REGISTRY))(
   "preserves every input for the canvas modes on $id with every supported provider",
   (model) => {
     const first = "https://example.com/first.png";

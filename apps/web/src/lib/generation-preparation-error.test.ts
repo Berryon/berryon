@@ -56,3 +56,11 @@ test("desktop AI source failures name the cause in both canvases", () => {
   assert.match(resolveGenerationErrorMessage("CLOUD_BALANCE_EMPTY") ?? "", /balance is too low/);
   assert.match(resolveGenerationErrorMessage("PRICE_CHANGED") ?? "", /price changed/);
 });
+
+test("retired models have a selection error in both canvas views", () => {
+  assert.equal(
+    resolveGenerationErrorMessage("MODEL_RETIRED", { translate }),
+    canvasErrors.generation.modelRetired,
+  );
+  assert.equal(getNodeFlowErrorKey("MODEL_RETIRED"), "errors.modelRetired");
+});

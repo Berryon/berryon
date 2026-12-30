@@ -1,7 +1,10 @@
 import { type AIModel, aiModelSchema, getImageModelConfig, type VideoModel } from "@repo/shared";
 import { isApiAvailableVideoModel } from "../../lib/catalog-video-model";
 import { isDesktopCloud } from "../../lib/desktop-cloud-session";
-import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
+import {
+  assertModelNotRetired,
+  GenerationTaskSubmissionError,
+} from "../../lib/generation-task-service-helpers";
 import { isSelfHostMode } from "../../lib/self-host-mode";
 import { DEFAULT_VIDEO_MODEL } from "../ai-images/helpers";
 import { AGENT_AUTO_IMAGE_MODEL } from "./generation-defaults";
@@ -11,6 +14,7 @@ export function resolveAgentImageModel(
   requestedModelId: unknown,
   preferences?: GenerationOverrides,
 ): AIModel {
+  if (typeof requestedModelId === "string") assertModelNotRetired(requestedModelId);
   const fallback = isSelfHostMode() && !isDesktopCloud() ? "nano-banana-2" : AGENT_AUTO_IMAGE_MODEL;
   for (const candidate of getModelCandidates(
     requestedModelId,
@@ -18,6 +22,7 @@ export function resolveAgentImageModel(
     preferences?.imageModelId,
     fallback,
   )) {
+    assertModelNotRetired(candidate);
     const parsed = aiModelSchema.safeParse(candidate);
     if (parsed.success) return parsed.data;
     if (candidate === requestedModelId) throw invalidModel(candidate);
@@ -33,6 +38,7 @@ export function resolveAgentVideoModel(
   const legacyModelId = preferences?.videoModelId;
   if (requestedModelId !== undefined && requestedModelId !== null) {
     if (typeof requestedModelId !== "string") throw invalidModel(String(requestedModelId));
+    assertModelNotRetired(requestedModelId);
     let allowed = allowedModelIds;
     if (!allowed.length && legacyModelId) allowed = [legacyModelId];
     if (allowed.length && !allowed.includes(requestedModelId)) {
@@ -47,6 +53,7 @@ export function resolveAgentVideoModel(
     return requestedModelId as VideoModel;
   }
   const selected = allowedModelIds[0] ?? legacyModelId ?? DEFAULT_VIDEO_MODEL;
+  assertModelNotRetired(selected);
   if (!isApiAvailableVideoModel(selected)) throw invalidModel(selected);
   return selected as VideoModel;
 }

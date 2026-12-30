@@ -446,6 +446,7 @@ export const nodeFlow = {
       "Saved {{count}} of {{total}} items. The folder is locked; retry to save the remaining items here.",
     saved: "Saved to library",
   },
+  modelRetired: "This model is no longer available. Choose another model.",
   invalidVideoParameters: "These video settings are not supported by the selected model.",
   videoTextHasInputs: "Remove image references or switch modes to generate from text.",
   videoNeedsStartEnd: "Connect one image as the start frame, or two for the start and end frames.",
@@ -507,6 +508,7 @@ export const nodeFlow = {
     cancelled: "The generation task was cancelled.",
     rateLimited: "Too many requests at once. Please try again in a moment.",
     serviceUnavailable: "Generation service is temporarily unavailable. Please try again later.",
+    modelRetired: "This model is no longer available. Choose another model.",
     invalidRequest:
       "This model can't process part of the request. Adjust the prompt or settings and try again.",
     insufficientBalance: "Not enough balance to start this generation.",

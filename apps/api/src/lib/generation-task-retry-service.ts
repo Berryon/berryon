@@ -42,6 +42,7 @@ import {
   assertGenerationSubmissionRateLimitTx,
   assertImageGenerationParameters,
   assertMidjourneyPromptLength,
+  assertModelNotRetired,
   assertProjectAccessTx,
   BACKEND_ACTIVE_TASK_LIMIT,
   createActiveGenerationLimitError,
@@ -213,10 +214,9 @@ async function retryGenerationTasksInternal(input: {
   }
   for (const task of retryInputs) {
     assertGenerationPromptAllowed(task.requestPayload);
-    if (
-      task.type === "image_generate" &&
-      !existingRetryKeys.has(`retry:${input.retryRequestId}:${task.id}`)
-    ) {
+    if (existingRetryKeys.has(`retry:${input.retryRequestId}:${task.id}`)) continue;
+    assertModelNotRetired(task.providerModel);
+    if (task.type === "image_generate") {
       const tagged = extractImageTaskPayload(task.requestPayload);
       if (tagged.operation === "generate") {
         assertImageGenerationParameters(

@@ -218,9 +218,10 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   else if (projectedPrompt.error) hint = t(projectedPrompt.error);
   else if (preview.error && preview.error !== "missingPrompt") hint = t(preview.error);
   else if (nodeSubmitting && !active) hint = t("runBusy");
-  const unavailableQuote = isImage
-    ? t("invalidImageParameters")
-    : (hint ?? t("invalidVideoParameters"));
+  const unavailableQuote =
+    isImage && preview.error !== "modelRetired"
+      ? t("invalidImageParameters")
+      : (hint ?? t("invalidVideoParameters"));
   const estimate = !billingEnabled
     ? null
     : microUsd === null

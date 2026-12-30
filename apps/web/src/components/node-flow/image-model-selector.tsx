@@ -30,9 +30,10 @@ export function NodeFlowImageModelSelector({
   const ui = useNodeFlowUI();
   const current = getImageModelConfig(model);
   // A legacy node can hold a model the node canvas no longer offers; keep it visible as selected.
-  const models = NODE_FLOW_IMAGE_MODELS.some((item) => item.id === model)
-    ? NODE_FLOW_IMAGE_MODELS
-    : [current, ...NODE_FLOW_IMAGE_MODELS];
+  const models =
+    current.retired || NODE_FLOW_IMAGE_MODELS.some((item) => item.id === model)
+      ? NODE_FLOW_IMAGE_MODELS
+      : [current, ...NODE_FLOW_IMAGE_MODELS];
   return (
     <NodeFlowModelPicker
       kind="image"

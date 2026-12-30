@@ -15,6 +15,7 @@ import {
   isCatalogVideoModelId,
   isGenerationModelPaused,
   isHappyWanModel,
+  isRetiredModel,
   MAGI_2_MODEL_ID,
   Magi2RequestError,
   MUSE_VIDEO_2_MODEL_ID,
@@ -181,11 +182,25 @@ export function assertMidjourneyPromptLength(request: GenerateImageParams): void
   }
 }
 
+export function retiredModelError(model?: string) {
+  return new GenerationTaskSubmissionError(
+    "This model is no longer available. Choose another model.",
+    400,
+    "MODEL_RETIRED",
+    model ? { model } : undefined,
+  );
+}
+
+export function assertModelNotRetired(model: string) {
+  if (isRetiredModel(model)) throw retiredModelError(model);
+}
+
 export function assertImageGenerationParameters(
   request: Pick<GenerateImage, "model" | "referenceImages" | "numberOfImages" | "imageSize">,
   executionSpec?: GenerationExecutionSpec | null,
   provider?: "fal" | "apimart",
 ): void {
+  assertModelNotRetired(request.model);
   const model = getImageModelConfig(request.model);
   const limit =
     provider === "fal" && request.model === "seedream-5-lite" ? 10 : model?.maxReferenceImages;
@@ -259,6 +274,7 @@ export function assertVideoGenerationParameters(
   tariffs?: PricingTariffSnapshot | null,
   options: { skipPauseCheck?: boolean } = {},
 ) {
+  assertModelNotRetired(request.model);
   const snapshot = tariffs === undefined ? getActivePricingTariffs() : tariffs;
   const isCatalogModel = isCatalogVideoModelId(request.model);
   const catalogResolution = isCatalogModel

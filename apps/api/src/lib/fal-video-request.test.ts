@@ -1,4 +1,4 @@
-import { VIDEO_MODEL_LIST } from "@repo/shared";
+import { VIDEO_MODEL_REGISTRY } from "@repo/shared";
 import { describe, expect, it } from "vitest";
 import {
   assertFalVideoRequest,
@@ -15,8 +15,8 @@ describe("fal.ai video model coverage", () => {
   const prompt = "pan left";
 
   it("covers all selectable text, first frame and multi-image modes", () => {
-    expect(Object.keys(FAL_VIDEO_T2V_MAP).sort()).toEqual(VIDEO_MODEL_LIST.map((m) => m.id).sort());
-    for (const m of VIDEO_MODEL_LIST) {
+    expect(Object.keys(FAL_VIDEO_T2V_MAP).sort()).toEqual(Object.keys(VIDEO_MODEL_REGISTRY).sort());
+    for (const m of Object.values(VIDEO_MODEL_REGISTRY)) {
       expect(!!FAL_VIDEO_I2V_MAP[m.id]).toBe(m.maxReferenceImages !== 0);
       expect(!!FAL_VIDEO_R2V_MAP[m.id]).toBe((m.maxReferenceImages ?? 1) > 1);
     }

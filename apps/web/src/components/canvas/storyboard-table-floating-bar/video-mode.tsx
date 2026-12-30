@@ -28,10 +28,9 @@ const STORYBOARD_VIDEO_MODELS: VideoModelConfig[] = [
   VIDEO_MODELS["seedance-2.6-flash"],
   VIDEO_MODELS["kling-v4.5-preview"],
   VIDEO_MODELS["kling-v3-pro"],
-  VIDEO_MODELS["seedance-v1.5-pro"],
   VIDEO_MODELS["seedance-2.0"],
   VIDEO_MODELS["seedance-2.0-fast"],
-];
+].filter((model) => !model.retired);
 
 const ASPECT_RATIO_OPTIONS: { value: VideoAspectRatio; label: string }[] = [
   { value: "auto", label: "Auto" },

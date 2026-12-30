@@ -29,8 +29,12 @@ vi.mock("./mock-session", () => ({
   getSessionOrMock: vi.fn(async () => ({ user: { id: "user-1" } })),
 }));
 
-import { resolveAgentVideoModel } from "../routes/agent/generation-model-preferences";
-import { buildVideoDescription } from "../routes/agent/tool-registry-models";
+import { describeFlowModels } from "../routes/agent/flow-models";
+import {
+  resolveAgentImageModel,
+  resolveAgentVideoModel,
+} from "../routes/agent/generation-model-preferences";
+import { buildImageDescription, buildVideoDescription } from "../routes/agent/tool-registry-models";
 import { buildAgentTools } from "../routes/agent/tools";
 import generateRoute from "../routes/ai-images/generate";
 import videoRoute, { prepareFlowVideoGeneration } from "../routes/ai-images/video";
@@ -255,6 +259,42 @@ const request: GenerateVideo = {
   aspectRatio: "16:9",
 };
 const aiService = { canExecuteModel: vi.fn(() => true), canExecuteProvider: vi.fn(() => true) };
+
+it("rejects retired models during agent, flow and retry preflight before billing", async () => {
+  const image = {
+    model: "gpt-image-1.5" as const,
+    prompt: "A tea cup",
+    aspectRatio: "1:1" as const,
+    imageSize: "1K" as const,
+    numberOfImages: 1,
+    quality: "low" as const,
+  };
+  const video = { ...request, model: "seedance-v1.5-pro" as const };
+  const error = { code: "MODEL_RETIRED", status: 400 };
+  expect(describeFlowModels("video").map((model) => model.id)).not.toContain(video.model);
+  expect(describeFlowModels("image").map((model) => model.id)).not.toContain(image.model);
+  expect(buildVideoDescription()).not.toContain(video.model);
+  expect(buildImageDescription()).not.toContain(image.model);
+  for (const submit of [
+    () => resolveAgentImageModel(image.model),
+    () => resolveAgentVideoModel(video.model),
+    () => prepareFlowVideoGeneration(video),
+    () => assertImageGenerationParameters(image),
+  ])
+    expect(submit).toThrowError(expect.objectContaining(error));
+  for (const task of [
+    { type: "video_generate" as const, providerModel: video.model, requestPayload: video },
+    {
+      type: "image_generate" as const,
+      providerModel: image.model,
+      requestPayload: { operation: "generate", payload: image },
+    },
+  ])
+    await expect(prepareStoredGenerationTaskSubmission({ task, aiService })).rejects.toMatchObject(
+      error,
+    );
+  expect(accessDatabase).not.toHaveBeenCalled();
+});
 
 describe("Seedream Pro ordinary image contract", () => {
   const references = Array.from({ length: 11 }, (_, index) => `https://example.com/${index}.png`);

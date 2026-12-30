@@ -31,6 +31,7 @@ import { resolveCatalogVideoModel } from "./video-model-catalog";
 export type AIProvider = "fal" | "apimart";
 
 export interface ImageModelConfig {
+  retired?: boolean;
   id: AIModel;
   name: string;
   provider: AIProvider;
@@ -71,6 +72,7 @@ export interface ImageModelConfig {
 }
 
 export interface VideoModelConfig {
+  retired?: boolean;
   id: VideoModel;
   name: string;
   provider: AIProvider;
@@ -470,6 +472,7 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
   },
   "gpt-image-1.5": {
     id: "gpt-image-1.5",
+    retired: true,
     name: "GPT-Image-1.5",
     provider: "apimart",
     // APIMart official channel supports 1-4 per request; we mirror that.
@@ -613,6 +616,7 @@ export const VIDEO_MODEL_REGISTRY: Record<BuiltInVideoModel, VideoModelConfig> =
   },
   "seedance-v1.5-pro": {
     id: "seedance-v1.5-pro",
+    retired: true,
     name: "SeedDance 1.5 Pro",
     provider: "apimart",
     supportedDurations: [4, 5, 6, 7, 8, 9, 10, 11, 12],

@@ -116,7 +116,8 @@ function ActionStatusCard({ action, onRetry }: { action: ActionStatus; onRetry?:
   // The persisted label is written server-side in one language; `labelKey` is the
   // localizable source of truth and `action.label` stays the last-resort fallback.
   let label = getToolLabel(action.type, action.labelKey, t) || action.label;
-  let error = action.error;
+  let error =
+    action.errorCode === "MODEL_RETIRED" ? t("errors.generation.modelRetired") : action.error;
   if (action.type === "web_search" || action.type === "web_fetch") {
     const isFetch = action.type === "web_fetch";
     label = isFetch

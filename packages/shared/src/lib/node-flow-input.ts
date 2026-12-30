@@ -60,6 +60,7 @@ export function resolveNodeFlowImageGeneration(
 
   const settings = parsed.data;
   const model = getImageModelConfig(settings.model);
+  if (model.retired) throw new Error("modelRetired");
 
   const maxReferenceImages = Math.min(model.maxReferenceImages ?? 14, 14);
   if (referenceImageCount > maxReferenceImages) throw new Error("tooManyInputs");
@@ -209,6 +210,13 @@ export function resolveNodeFlowRunInput(
   const node = document.nodes.find((item) => item.id === nodeId);
   if (!node) throw new Error("runFailed");
   if (node.type !== "image" && node.type !== "video") throw new Error("unsupportedNodeType");
+  if (
+    node.type === "image" &&
+    node.draft.image &&
+    getImageModelConfig(node.draft.image.model).retired &&
+    !nodeFlowAngleRequest(document, node)
+  )
+    throw new Error("modelRetired");
   const incoming = document.edges.filter((edge) => edge.target === nodeId);
   const nodesById = new Map(document.nodes.map((item) => [item.id, item]));
   const allowedInput = (sourceType: NodeFlowNode["type"] | undefined) => {

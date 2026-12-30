@@ -96,17 +96,23 @@ export function getVideoModelConfig(id: VideoModel | string): VideoModelConfig |
 const activeCatalogVideoModels = () => listAvailableCatalogVideoModels();
 
 export function getAvailableVideoModels(): VideoModelConfig[] {
-  return [
-    ...Object.values(VIDEO_MODEL_REGISTRY),
-    ...activeCatalogVideoModels().map(catalogVideoModelToConfig),
-  ];
+  return [...VIDEO_MODEL_LIST, ...activeCatalogVideoModels().map(catalogVideoModelToConfig)];
 }
 
 export function isAvailableVideoModel(id: string): boolean {
   if (typeof id !== "string") return false;
-  if (isBuiltInVideoModelId(id)) return true;
+  if (isBuiltInVideoModelId(id)) return !VIDEO_MODEL_REGISTRY[id].retired;
   return isCatalogVideoModelId(id) && isCatalogVideoModelAvailable(id);
 }
 
-export const IMAGE_MODEL_LIST: ImageModelConfig[] = Object.values(IMAGE_MODELS);
-export const VIDEO_MODEL_LIST: VideoModelConfig[] = Object.values(VIDEO_MODELS);
+export function isRetiredModel(id: string): boolean {
+  if (isBuiltInVideoModelId(id)) return VIDEO_MODEL_REGISTRY[id].retired === true;
+  return Object.hasOwn(IMAGE_MODELS, id) && IMAGE_MODELS[id as AIModel].retired === true;
+}
+
+export const IMAGE_MODEL_LIST: ImageModelConfig[] = Object.values(IMAGE_MODELS).filter(
+  (model) => !model.retired,
+);
+export const VIDEO_MODEL_LIST: VideoModelConfig[] = Object.values(VIDEO_MODELS).filter(
+  (model) => !model.retired,
+);
