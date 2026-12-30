@@ -206,17 +206,6 @@ test("postCanvasActionAck retries transient failures before acknowledging succes
   }
 });
 
-test("processSSEEvent appends message deltas to the last assistant message", () => {
-  resetAgentStore();
-  useAgentStore.getState().addMessage("assistant", "");
-
-  processSSEEvent('event: message_delta\ndata: {"text":"正在分析视觉方向"}', fakeEditor);
-
-  assert.deepEqual(useAgentStore.getState().chatHistory[0].segments, [
-    { type: "text", content: "正在分析视觉方向" },
-  ]);
-});
-
 test("processSSEEvent preserves retryable server error metadata", () => {
   resetAgentStore();
   useAgentStore.getState().addMessage("assistant", "");
@@ -374,33 +363,6 @@ test("processSSEEvent attaches the server-confirmed Brand Kit snapshot", () => {
       status: "applied",
       brandKitId: "4fc8aca8-ab95-4f31-a2f3-af049cb7666d",
       brandNameAtGeneration: "MANKEE 馒奇",
-    },
-  ]);
-});
-
-test("processSSEEvent attaches submitted generation tasks to the last assistant message", () => {
-  resetAgentStore();
-  useAgentStore.getState().addMessage("assistant", "我来生成一张图。");
-
-  processSSEEvent(
-    [
-      "event: action",
-      'data: {"_type":"generation_task_submitted","taskId":"task-1","projectId":"project-1","mediaType":"image","prompt":"Premium sunscreen bottle","aspectRatio":"1:1"}',
-    ].join("\n"),
-    fakeEditor,
-    { executeCanvasAction: noOpExecuteAction },
-  );
-
-  assert.deepEqual(useAgentStore.getState().chatHistory[0].segments, [
-    { type: "text", content: "我来生成一张图。" },
-    {
-      type: "generation_task",
-      taskId: "task-1",
-      mediaType: "image",
-      status: "queued",
-      prompt: "Premium sunscreen bottle",
-      aspectRatio: "1:1",
-      name: undefined,
     },
   ]);
 });

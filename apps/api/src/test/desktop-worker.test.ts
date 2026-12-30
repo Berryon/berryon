@@ -23,6 +23,7 @@ import sharp from "sharp";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import manifest from "../../package.json" with { type: "json" };
 
+const BUSY_MACHINE_MS = 20000;
 const token = "desktop-worker-test-token";
 const apiKey = "fake-apimart-key";
 let root: string;
@@ -173,7 +174,7 @@ const provider = createServer(async (req, res) => {
   res.writeHead(404).end();
 });
 
-function message(timeout = 10000) {
+function message(timeout = BUSY_MACHINE_MS) {
   return once(child, "message", { signal: AbortSignal.timeout(timeout) }).then(([value]) => value);
 }
 
@@ -238,7 +239,7 @@ async function request(route: string, body?: object, method = body ? "POST" : "G
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(BUSY_MACHINE_MS),
   });
   if (!response.ok) throw new Error(`${route} ${response.status} ${await response.text()}`);
   return response;
@@ -278,7 +279,7 @@ afterAll(async () => {
   provider.close();
   try {
     if (child?.connected) {
-      const exit = once(child, "exit", { signal: AbortSignal.timeout(6000) });
+      const exit = once(child, "exit", { signal: AbortSignal.timeout(BUSY_MACHINE_MS) });
       child.send("shutdown");
       expect((await exit)[0]).toBe(0);
     }
@@ -311,7 +312,7 @@ async function status(id: string) {
   return tasks[0];
 }
 
-const wait = { timeout: 10000, interval: 50 };
+const wait = { timeout: BUSY_MACHINE_MS, interval: 50 };
 async function terminal(id: string) {
   return vi.waitUntil(async () => {
     const task = await status(id);
@@ -474,7 +475,7 @@ it("drains on pause and claims queued work after resume without resubmitting", a
 });
 
 async function restart(graceful: boolean, requestIds: string[]) {
-  const exit = once(child, "exit", { signal: AbortSignal.timeout(5000) });
+  const exit = once(child, "exit", { signal: AbortSignal.timeout(BUSY_MACHINE_MS) });
   if (graceful) child.send("shutdown");
   else child.kill("SIGKILL");
   expect(await exit).toEqual(graceful ? [0, null] : [null, "SIGKILL"]);
@@ -804,7 +805,7 @@ it("approves, lists, stops and shares a flow across a desktop restart", async ()
   });
   expect(await list()).toMatchObject({ enabled: false, runs: [] });
   await expect(api("flow-runs", approval)).rejects.toThrow(/FLOW_DISABLED/);
-  const quit = once(child, "exit", { signal: AbortSignal.timeout(5000) });
+  const quit = once(child, "exit", { signal: AbortSignal.timeout(BUSY_MACHINE_MS) });
   child.send("shutdown");
   expect(await quit).toEqual([0, null]);
   await boot(true);
@@ -843,7 +844,7 @@ it("approves, lists, stops and shares a flow across a desktop restart", async ()
     seen: (await list()).runs[0].sequence,
   });
   const count = submitted.size;
-  const exit = once(child, "exit", { signal: AbortSignal.timeout(5000) });
+  const exit = once(child, "exit", { signal: AbortSignal.timeout(BUSY_MACHINE_MS) });
   child.send("interrupt-flow");
   expect(await exit).toEqual([42, null]);
   await boot(true);

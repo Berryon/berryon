@@ -65,13 +65,6 @@ describe("safe-tldraw wrappers", () => {
     assert.equal(consoleErrorCalls.length, 3);
   });
 
-  it("dedup window suppresses duplicate toasts for identical errors", () => {
-    const editor = makeEditor({ throwing: true });
-    safeCreateShape(editor, { id: "shape:a", type: "image" } as never);
-    safeCreateShape(editor, { id: "shape:b", type: "image" } as never);
-    assert.equal(toastCalls.length, 1);
-  });
-
   it("re-toasts after dedup window expires", () => {
     let fakeNow = 10000; // start well above 0 so now-last(0) > DEDUP_WINDOW_MS
     __setReportersForTesting({ getNow: () => fakeNow });

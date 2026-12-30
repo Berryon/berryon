@@ -15,7 +15,7 @@ const say = (message) => console.error(`[queue] ${message}`);
 const seconds = (ms) => `${Math.round(ms / 1000)}s`;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
-function claim(label) {
+function claim(label, port) {
   const waiting = new Set();
   const startedAt = Date.now();
   const server = createServer((socket) => {
@@ -28,7 +28,7 @@ function claim(label) {
   });
   return new Promise((done, fail) => {
     server.once("error", (error) => (error.code === "EADDRINUSE" ? done(null) : fail(error)));
-    server.listen({ host: HOST, port: PORT, exclusive: true }, () => {
+    server.listen({ host: HOST, port, exclusive: true }, () => {
       server.unref();
       done(() => {
         server.close();
@@ -38,19 +38,21 @@ function claim(label) {
   });
 }
 
-function waitForHolder(timeoutMs, onHolder) {
+function waitForHolder(port, timeoutMs, signal, onHolder) {
   return new Promise((done) => {
-    const socket = createConnection({ host: HOST, port: PORT });
+    const socket = createConnection({ host: HOST, port });
     let holder;
     let text = "";
     const finish = (result) => {
       clearTimeout(deadline);
       clearTimeout(silent);
+      signal.removeEventListener("abort", finish);
       socket.destroy();
       done(result);
     };
     const deadline = setTimeout(() => finish({ timedOut: true }), timeoutMs);
     const silent = setTimeout(() => finish({ foreign: true }), 3000);
+    signal.addEventListener("abort", finish);
     socket.on("error", NOOP);
     socket.on("close", () => finish({ ahead: holder?.ahead ?? 0 }));
     socket.on("data", (chunk) => {
@@ -78,34 +80,46 @@ function hold(release = NOOP) {
 export async function enterHeavyQueue(label) {
   if (process.env.BERRYON_HEAVY_SLOT || process.env.BERRYON_QUEUE === "off") return NOOP;
   const started = Date.now();
-  let announced;
+  const announced = new Set();
   while (true) {
+    const fullWaits = Math.floor((Date.now() - started) / MAX_WAIT_MS);
+    const openSlots = Array.from({ length: 1 + fullWaits }, (_, slot) => PORT + slot);
     let release;
     try {
-      release = await claim(label);
+      for (const port of openSlots) {
+        release = await claim(label, port);
+        if (release) break;
+      }
     } catch (error) {
       say(`Unavailable (${error.code}); running without waiting.`);
       return hold();
     }
     if (release) {
-      if (announced) say(`Starting ${label} after ${seconds(Date.now() - started)}.`);
+      if (announced.size) say(`Starting ${label} after ${seconds(Date.now() - started)}.`);
       return hold(release);
     }
-    const remaining = MAX_WAIT_MS - (Date.now() - started);
-    const result = await waitForHolder(Math.max(0, remaining), (holder) => {
+    const remaining = MAX_WAIT_MS * (1 + fullWaits) - (Date.now() - started);
+    const settled = new AbortController();
+    const onHolder = (holder) => {
       const key = `${holder.cwd}:${holder.startedAt}`;
-      if (announced === key) return;
-      announced = key;
+      if (announced.has(key)) return;
+      announced.add(key);
       const running = seconds(Date.now() - holder.startedAt);
       say(`Waiting for ${holder.label} in ${holder.cwd} (running ${running}).`);
-      say(`${label} starts by itself, after ${seconds(MAX_WAIT_MS)} at the latest.`);
-    });
+      say(`${label} starts by itself. Another slot opens every ${seconds(MAX_WAIT_MS)}.`);
+    };
+    const result = await Promise.race(
+      openSlots.map((port) =>
+        waitForHolder(port, Math.max(0, remaining), settled.signal, onHolder),
+      ),
+    );
+    settled.abort();
     if (result.timedOut) {
-      say(`Still busy after ${seconds(MAX_WAIT_MS)}; running ${label} anyway.`);
-      return hold();
+      say(`Still busy after ${seconds(Date.now() - started)}; opening another slot.`);
+      continue;
     }
     if (result.foreign) {
-      say(`Port ${PORT} belongs to another program; running without waiting.`);
+      say(`A port from ${PORT} belongs to another program; running without waiting.`);
       return hold();
     }
     await sleep(50 + result.ahead * 150);

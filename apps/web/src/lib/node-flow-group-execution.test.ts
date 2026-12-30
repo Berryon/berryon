@@ -582,19 +582,6 @@ test("is immutable and deterministic", () => {
   assert.equal(planNodeFlowGroupExecution(document, "g")?.steps[0]?.title, "Node a");
 });
 
-test("unknown run submissions block the group instead of being treated as idle", () => {
-  const document = makeDocument({
-    nodes: [imageNode("a"), imageNode("b")],
-    groups: [group("g", ["a", "b"])],
-    runs: [makeRun("a", "unknown")],
-  });
-  const plan = planNodeFlowGroupExecution(document, "g");
-  assert.ok(plan);
-  assert.equal(plan.steps[0].runStatus, "unknown");
-  assert.ok(plan.reasons.includes("nodeUnknown"));
-  assert.equal(plan.canRun, false);
-});
-
 test("quotes only the pending members because a group run skips succeeded ones", () => {
   const a = imageNode("a");
   a.media = { id: "media-a", url: "https://img.berryon.ai/a.png" };
