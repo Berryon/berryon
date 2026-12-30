@@ -38,6 +38,7 @@ import { verifyCopyWithModel } from "./generation-copy-verifier";
 import { isGenerationPolicyBlock } from "./generation-policy";
 import { ImageReferenceCorrectionError } from "./image-reference-recovery";
 import { curateWithModel } from "./inspiration";
+import { createLiveDraft } from "./live-draft";
 import { createCanvasDispatchPersistence } from "./mastra-canvas-dispatch-persistence";
 import { deepSeekStep } from "./mastra-model";
 import {
@@ -83,6 +84,7 @@ import {
 } from "./mastra-tools";
 import {
   actionEvidence,
+  isUnreviewedReply,
   type ReviewCall,
   ReviewToolHistory,
   reviewWithModel,
@@ -226,6 +228,7 @@ export async function runMastraAgentRuntime({
   let blockedReason: AgentInsufficientBalance | undefined;
   let limitReason: "max_tokens" | "max_turns" | null = null;
   let sessionError: string | undefined;
+  let liveDraft: ReturnType<typeof createLiveDraft> | undefined;
   let requiredToolName = request.requiredToolName;
   if (
     assistantSegments.some(
@@ -923,6 +926,30 @@ export async function runMastraAgentRuntime({
       await resume.begin();
       awaitingResumeEntry = false;
     }
+    liveDraft = createLiveDraft({
+      stream,
+      isEligible: () =>
+        isUnreviewedReply({
+          calls: [],
+          priorTools: toolHistory.scope,
+          evidence: protocolProcessorInput.getEvidence(),
+          ledgerAvailable: Boolean(protocolProcessorInput.deliverableLedger),
+        }) &&
+        !requiredToolName &&
+        !requiredObservationToolName &&
+        !siblingRepair.attempted &&
+        !blockedReason &&
+        !stopRequested() &&
+        !abort.signal.aborted &&
+        tracker.totalCount === 0,
+      getBoundary: () =>
+        buildAgentVisibleTextBoundary(
+          emitCtx.canvasContext,
+          request.responseLanguage ?? userMessage,
+          toolRecords,
+        ),
+      getResponseLanguage: () => request.responseLanguage,
+    });
     const output = resume
       ? await agent.resumeStream(resume.answer, { ...streamOptions, toolCallId: resume.toolCallId })
       : await agent.stream(toMastraMessages(request.initialMessages), streamOptions);
@@ -937,6 +964,7 @@ export async function runMastraAgentRuntime({
       );
       if (questions && chunk.type === "tool-call-suspended")
         suspendedCallId = chunk.payload.toolCallId;
+      await liveDraft.handle(chunk);
     }
     if (steeringFailure) throw steeringFailure;
     let fullOutput = await output.getFullOutput();
@@ -1231,6 +1259,7 @@ export async function runMastraAgentRuntime({
       }),
     });
   } catch (error) {
+    liveDraft?.reset();
     // Reconciliation can publish a durable pause if saving its Berryon receipt failed.
     if (suspendedCallId) throw error;
     clearTimeout(timer);

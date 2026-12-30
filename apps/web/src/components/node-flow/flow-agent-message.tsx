@@ -9,6 +9,7 @@ import { AgentMessageRoleLabel } from "@/components/canvas/agent-message-role-la
 import { AgentProcessTrace, buildAgentProcessTrace } from "@/components/canvas/agent-process-trace";
 import { Shimmer } from "@/components/ui/shimmer";
 import { keyedMessageSegments } from "@/lib/list-keys";
+import { useAgentDraft } from "@/stores/agent-draft-store";
 import type { ChatMessage } from "@/stores/use-agent-store";
 import { FlowAgentUserText } from "./flow-agent-mention";
 
@@ -41,6 +42,7 @@ export const FlowAgentMessage = memo(function FlowAgentMessage({
 }) {
   const { t } = useTranslation("canvas");
   const { t: flow } = useTranslation("nodeFlow");
+  const draft = useAgentDraft(message.requestId, working);
   if (message.role === "user") {
     const text = flowAgentMessageText(message);
     if (!text || !document) return null;
@@ -59,17 +61,20 @@ export const FlowAgentMessage = memo(function FlowAgentMessage({
     message.run,
   );
   const visible = message.segments.filter((segment) => isText(segment) || segment.type === "error");
+  if (draft) visible.push({ type: "text", content: draft });
   if (visible.length === 0 && !working && !trace) return null;
+  const hasText = visible.some(isText);
+  const responding =
+    working && !trace ? (
+      <Shimmer className="px-1 text-xs text-muted-foreground">
+        {t("agentEvents.process.responding")}
+      </Shimmer>
+    ) : null;
   return (
     <div data-chat-message-role="assistant" className="flex w-full flex-col items-start gap-2">
       <AgentMessageRoleLabel working={working} />
-      {trace ? (
-        <AgentProcessTrace trace={trace} />
-      ) : working ? (
-        <Shimmer className="px-1 text-xs text-muted-foreground">
-          {t("agentEvents.process.responding")}
-        </Shimmer>
-      ) : null}
+      {trace ? <AgentProcessTrace trace={trace} /> : null}
+      {hasText ? null : responding}
       {keyedMessageSegments(visible).map(({ item: segment, key }) => {
         if (segment.type === "error")
           return <AgentMessageErrorCard key={key} error={segment} onRetry={onRetry} />;
@@ -80,6 +85,7 @@ export const FlowAgentMessage = memo(function FlowAgentMessage({
           />
         ) : null;
       })}
+      {hasText ? responding : null}
       {isBalanceBlockedRun(message.run) ? <AgentBalanceBlock /> : null}
       {onUndo ? (
         <button

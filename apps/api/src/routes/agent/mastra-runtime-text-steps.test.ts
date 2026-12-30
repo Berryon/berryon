@@ -21,7 +21,12 @@ const FALSE_CLAIM = "I generated the poster for you.";
 // Production replies are reviewed once the project has task evidence.
 const reviewedContext = { taskSummaries: [{ id: "task-1", type: "image", status: "succeeded" }] };
 
-type Attempt = { text: string; finishReason?: "stop" | "tool-calls" };
+const LONG_REPLY = `${"Keep one soft window light on the bottle and leave the wall matte. ".repeat(4).trim()}
+
+- **Palette**: warm bone and iron oxide
+- **Type**: narrow serif, two lines`;
+
+type Attempt = { text: string; finishReason?: "stop" | "tool-calls"; toolName?: string };
 
 const previousSelfHostMode = process.env.SELF_HOST_MODE;
 afterEach(() => {
@@ -117,7 +122,54 @@ describe("Mastra text-only steps", () => {
     });
   });
 
-  async function run(attempts: Attempt[]) {
+  it("drafts a reply that needs no review, and leaves the final events and records unchanged", async () => {
+    const drafted = await run([{ text: LONG_REPLY }], {});
+    expect(drafted.events).toEqual([
+      "run_started",
+      "message_draft",
+      "text_segment_start",
+      "message_delta",
+      "text_segment_end",
+      "done",
+    ]);
+    expect(LONG_REPLY.startsWith(drafted.draft)).toBe(true);
+    expect(drafted.draft).toContain("**Palette**");
+    expect(drafted.streamedText).toBe(LONG_REPLY);
+    expect(drafted.assistant).toEqual([{ type: "text", content: LONG_REPLY }]);
+    expect(drafted.persistedText).not.toContain("message_draft");
+    expect(classifyStep).not.toHaveBeenCalled();
+  });
+
+  it("sends no draft when the project has task records to check the reply against", async () => {
+    const reviewed = await run([{ text: LONG_REPLY }]);
+    expect(reviewed.events).toEqual([
+      "run_started",
+      "text_segment_start",
+      "message_delta",
+      "text_segment_end",
+      "done",
+    ]);
+    expect(reviewed.streamedText).toBe(LONG_REPLY);
+    expect(classifyStep).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["a rejected step", { finishReason: "tool-calls" as const }],
+    ["text before a tool call", { finishReason: "tool-calls" as const, toolName: "read_canvas" }],
+  ])("withdraws the draft of %s before the next step and drafts no more", async (_name, step) => {
+    const result = await run([{ text: LONG_REPLY, ...step }, { text: `Final. ${LONG_REPLY}` }], {});
+    const drafts = result.draftEvents;
+    expect(drafts).toHaveLength(2);
+    expect(drafts[0]?.text).toBeTruthy();
+    expect(drafts[1]).toEqual({ reset: true });
+    expect(result.streamedText).toBe(`Final. ${LONG_REPLY}`);
+    expect(result.assistant).toContainEqual({ type: "text", content: `Final. ${LONG_REPLY}` });
+  });
+
+  async function run(
+    attempts: Attempt[],
+    context: Partial<typeof reviewedContext> = reviewedContext,
+  ) {
     const { aiService } = createMockServices();
     const { runId, userMessageId } = await startAgentRun({
       projectId,
@@ -155,9 +207,12 @@ describe("Mastra text-only steps", () => {
       userId: USER_ID,
       userMessage: USER_MESSAGE,
       aiService,
-      ...reviewedContext,
+      ...context,
     });
     const events = writeSSE.mock.calls.map(([event]) => event);
+    const draftEvents = events
+      .filter((event) => event.event === "message_draft")
+      .map((event) => JSON.parse(event.data) as { reset?: boolean; text?: string });
     const [runRow] = await db
       .select({ status: agentRuns.status })
       .from(agentRuns)
@@ -180,6 +235,8 @@ describe("Mastra text-only steps", () => {
       modelCalls: model.doStreamCalls.length,
       status: runRow?.status,
       events: events.map((event) => event.event),
+      draftEvents,
+      draft: draftEvents.map(({ text }) => text ?? "").join(""),
       streamedText: events
         .filter((event) => event.event === "message_delta")
         .map((event) => (JSON.parse(event.data) as { text: string }).text)
@@ -212,6 +269,9 @@ function textStream(id: string, attempt: Attempt): ReadableStream {
     { type: "text-start", id },
     { type: "text-delta", id, delta: `<message>${attempt.text}</message>` },
     { type: "text-end", id },
+    ...(attempt.toolName
+      ? [{ type: "tool-call", toolCallId: `${id}-call`, toolName: attempt.toolName, input: "{}" }]
+      : []),
     {
       type: "finish",
       finishReason: attempt.finishReason ?? "stop",
