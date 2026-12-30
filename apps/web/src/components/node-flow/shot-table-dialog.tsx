@@ -488,7 +488,7 @@ function TableView({
           value={table.aspectRatio}
           disabled={disabled}
           onChange={(aspectRatio) =>
-            edit((current) => setShotFormat(current, tableId, { aspectRatio }))
+            edit((current) => setShotFormat(current, tableId, { aspectRatio }, titles))
           }
         />
         <NodeFlowModelPicker<ImageModelConfig>
@@ -498,7 +498,7 @@ function TableView({
           disabled={disabled}
           quoteMicroUsd={() => null}
           onChange={(model) =>
-            edit((current) => setShotFormat(current, tableId, { imageModel: model.id }))
+            edit((current) => setShotFormat(current, tableId, { imageModel: model.id }, titles))
           }
         />
         {videoModel && (
@@ -509,7 +509,7 @@ function TableView({
             disabled={disabled}
             quoteMicroUsd={(model) => quoteShotVideoModel(model, table.aspectRatio)}
             onChange={(model) =>
-              edit((current) => setShotFormat(current, tableId, { videoModel: model.id }))
+              edit((current) => setShotFormat(current, tableId, { videoModel: model.id }, titles))
             }
           />
         )}

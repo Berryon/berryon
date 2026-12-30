@@ -13,7 +13,8 @@ const titles = {
   castSheet: "",
   castReference: "Cast:",
   stillMotion: "Slow",
-  speech: (line: string) => line,
+  silence: "",
+  speech: (_speaker: string, line: string) => line,
 };
 
 function table(count: number) {
@@ -25,6 +26,7 @@ function table(count: number) {
     scene: `Scene ${index}`,
     motion: "",
     line: "",
+    speaker: "",
     seconds: 4,
     cast: ["Lin"],
   }));

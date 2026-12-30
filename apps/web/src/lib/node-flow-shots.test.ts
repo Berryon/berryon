@@ -40,6 +40,8 @@ const titles: ShotTitles = {
   castSheet: "Full body, plain background.",
   castReference: "Reference pictures, keep face and clothes:",
   stillMotion: "Slow, natural movement.",
+  silence: "Nobody speaks.",
+  speech: (speaker, line) => `${speaker} says: "${line}"`,
 };
 const response: FlowShotsResponse = {
   cast: [
@@ -51,6 +53,7 @@ const response: FlowShotsResponse = {
       scene: "Lin naps at the counter",
       motion: "Slow push in",
       line: "",
+      speaker: "",
       seconds: 4,
       cast: ["Lin"],
     },
@@ -58,6 +61,7 @@ const response: FlowShotsResponse = {
       scene: "Zhou comes in",
       motion: "He shakes off the rain",
       line: "Anything hot left?",
+      speaker: "Zhou",
       seconds: 5,
       cast: ["Zhou", "Nobody"],
     },
@@ -65,6 +69,7 @@ const response: FlowShotsResponse = {
       scene: "Lin hands Zhou a bun",
       motion: "Camera drops to the hands",
       line: "The last one.",
+      speaker: "",
       seconds: 6,
       cast: ["Lin", "Zhou"],
     },
@@ -213,7 +218,7 @@ test("a placed row and its nodes are one thing: edits show up on both sides", ()
   const image = node(next, second.imageNodeId);
   assert.match(image.draft.prompt, /^Zhou waits\noutside\n\nReference pictures/);
   assert.equal(image.draft.promptParts?.filter((part) => part.type === "reference").length, 1);
-  assert.equal(node(next, second.videoNodeId).draft.prompt, "He waves");
+  assert.equal(node(next, second.videoNodeId).draft.prompt, 'He waves\n\nZhou says: "Still open?"');
   assert.equal(node(next, second.videoNodeId).draft.video?.duration, 8);
   assert.equal(next.timeline?.shots[1]?.narration, "Still open?");
 
@@ -358,7 +363,7 @@ test("the cast can be renamed, described, swapped for a photo and removed", () =
 
 test("a format change reaches every node that is not running", () => {
   const { document } = placed();
-  const next = setShotFormat(document, TABLE, { aspectRatio: "16:9" });
+  const next = setShotFormat(document, TABLE, { aspectRatio: "16:9" }, titles);
   valid(next);
   for (const shot of view(next).shots) {
     assert.equal(node(next, shot.imageNodeId).draft.image?.aspectRatio, "16:9");
@@ -382,8 +387,34 @@ test("the next step follows what is finished", () => {
   assert.equal(nextShotStage(next, view(next)), "voice");
   assert.deepEqual(
     unvoicedShots(next, view(next)).map(({ text }) => text),
-    ["Anything hot left?", "The last one."],
+    ["The last one."],
   );
+});
+
+test("a line is spoken in the clip by its character, and by the narrator otherwise", () => {
+  const { document } = placed();
+  const [first, second, third] = view(document).shots;
+  const promptOf = (from: NodeFlowDocument, id: string | undefined) => node(from, id).draft.prompt;
+  assert.equal(promptOf(document, first?.videoNodeId), "Slow push in\n\nNobody speaks.");
+  assert.match(promptOf(document, second?.videoNodeId), /\n\nZhou says: "Anything hot left\?"$/);
+  const silent = "Camera drops to the hands\n\nNobody speaks.";
+  assert.equal(promptOf(document, third?.videoNodeId), silent);
+
+  const spoken = updateShot(document, TABLE, third?.id as string, { speaker: "Lin" }, titles);
+  assert.match(promptOf(spoken, third?.videoNodeId), /\n\nLin says: "The last one\."$/);
+  const lin = view(spoken).cast[0]?.id as string;
+  const renamed = updateCast(spoken, TABLE, lin, { name: "May" }, titles);
+  assert.equal(
+    promptOf(renamed, third?.videoNodeId),
+    'Camera drops to the hands\n\nMay says: "The last one."',
+  );
+  const quiet = updateShot(renamed, TABLE, third?.id as string, { line: "" }, titles);
+  assert.equal(promptOf(quiet, third?.videoNodeId), silent);
+
+  const silentModel = setShotFormat(document, TABLE, { videoModel: "kling-v3-pro" }, titles);
+  assert.equal(promptOf(silentModel, second?.videoNodeId), "He shakes off the rain");
+  assert.equal(unvoicedShots(silentModel, view(silentModel)).length, 2);
+  valid(silentModel);
 });
 
 test("a full canvas refuses the whole table instead of placing part of it", () => {

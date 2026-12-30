@@ -9,11 +9,13 @@ export function ShotThumbnail({
   image,
   video,
   fallback,
+  portrait = false,
   className,
 }: {
   image: ShotMedia | null;
   video?: ShotMedia | null;
   fallback?: string;
+  portrait?: boolean;
   className?: string;
 }) {
   const running = image?.state === "running" || video?.state === "running";
@@ -42,7 +44,10 @@ export function ShotThumbnail({
           draggable={false}
           loading="lazy"
           decoding="async"
-          className="size-full object-cover"
+          className={cn(
+            "size-full object-cover",
+            portrait && "origin-top scale-[2.2] object-[50%_4%]",
+          )}
         />
       ) : (
         !running && !failed && fallback

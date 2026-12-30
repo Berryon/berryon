@@ -181,7 +181,7 @@ export const FLOW_SHOTS_TOOL_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["scene", "motion", "line", "seconds", "cast"],
+        required: ["scene", "motion", "line", "speaker", "seconds", "cast"],
         properties: {
           scene: {
             type: "string",
@@ -192,13 +192,20 @@ export const FLOW_SHOTS_TOOL_SCHEMA = {
           motion: {
             type: "string",
             maxLength: 300,
-            description: "What moves in this shot and how the camera moves.",
+            description:
+              "What moves in this shot and how the camera moves. Leave out talking: the line is added separately.",
           },
           line: {
             type: "string",
             maxLength: 300,
             description:
               "Only the words spoken in this shot, without a speaker name. Empty if none.",
+          },
+          speaker: {
+            type: "string",
+            maxLength: 40,
+            description:
+              "Who says the line on screen, by name. Empty for a narrator, a voice-over or no line.",
           },
           seconds: { type: "integer", minimum: 3, maximum: 12 },
           cast: {

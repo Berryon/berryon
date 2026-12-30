@@ -44,12 +44,15 @@ export interface ShotTitles {
   castSheet: string;
   castReference: string;
   stillMotion: string;
+  speech: (speaker: string, line: string) => string;
+  silence: string;
 }
 
 export interface ShotMedia {
   nodeId: string;
   url: string | null;
   state: "empty" | "running" | "failed" | "done";
+  drawn?: boolean;
 }
 
 export interface CastView extends NodeFlowCast {
@@ -75,7 +78,7 @@ export interface ShotTableView {
 }
 
 export type ShotPatch = Partial<
-  Pick<NodeFlowShot, "scene" | "motion" | "line" | "seconds" | "castIds">
+  Pick<NodeFlowShot, "scene" | "motion" | "line" | "speaker" | "seconds" | "castIds">
 >;
 export type ShotFormat = Pick<NodeFlowShotTable, "aspectRatio" | "imageModel" | "videoModel">;
 
@@ -153,7 +156,11 @@ function readMedia(
   let state: ShotMedia["state"] = node.media ? "done" : "empty";
   if (isNodeFlowNodeLocked(document, node.id)) state = "running";
   else if (!node.media && run?.status === "failed") state = "failed";
-  return { node, media: { nodeId: node.id, url: node.media?.url ?? null, state } };
+  const drawn = !!node.origin;
+  return {
+    node,
+    media: { nodeId: node.id, url: node.media?.url ?? null, state, ...(drawn && { drawn }) },
+  };
 }
 
 export function readShotTable(document: NodeFlowDocument, tableId: string): ShotTableView | null {
@@ -227,6 +234,7 @@ export function createShotTable(
       scene: oneParagraph(shot.scene),
       motion: oneParagraph(shot.motion),
       line: shot.line,
+      ...(shot.speaker && { speaker: shot.speaker }),
       seconds: closestDuration(format.videoModel, shot.seconds),
       castIds: [...new Set(shot.cast.flatMap((name) => ids.get(name) ?? []))],
     })),
@@ -334,12 +342,71 @@ function setNarration(document: NodeFlowDocument, nodeId: string, line: string):
   return { ...document, timeline: { ...timeline, shots } };
 }
 
+const ALWAYS_SOUNDS = new Set(["muse-video-2", "kling-v4.5-preview"]);
+
+function makesSound(node: NodeFlowNode): boolean {
+  const settings = readFlowAgentSettings(node, 1);
+  if (!settings?.model || settings.audio === false) return false;
+  if (ALWAYS_SOUNDS.has(settings.model)) return true;
+  return getVideoModelConfig(settings.model)?.supportsAudio === true;
+}
+
+function readsAloud(shot: Pick<NodeFlowShot, "line" | "speaker" | "spoken">): boolean {
+  return !!shot.line && !!shot.speaker && !!shot.spoken;
+}
+
+function swapSpeech(text: string, spoken: string | undefined, next: string | undefined): string {
+  const addition = next ? `${BLANK_LINE}${next}` : "";
+  const old = spoken && `${BLANK_LINE}${spoken}`;
+  return old && text.includes(old) ? text.replace(old, () => addition) : text + addition;
+}
+
+function syncSpeech(
+  document: NodeFlowDocument,
+  tableId: string,
+  shotId: string,
+  titles: Pick<ShotTitles, "speech" | "silence">,
+): NodeFlowDocument {
+  const shot = readShotTable(document, tableId)?.shots.find((item) => item.id === shotId);
+  const video = document.nodes.find((node) => node.id === shot?.videoNodeId);
+  if (!shot || !video || isNodeFlowNodeLocked(document, video.id)) return document;
+  let spoken: string | undefined;
+  if (makesSound(video))
+    spoken = shot.line && shot.speaker ? titles.speech(shot.speaker, shot.line) : titles.silence;
+  if (spoken === shot.spoken) return document;
+  const next = patchNode(document, video.id, ({ draft, ...node }) => {
+    const parts = draft.promptParts;
+    const holder = parts?.findLastIndex((part) => part.type === "text") ?? -1;
+    return {
+      ...node,
+      draft: {
+        ...draft,
+        prompt: swapSpeech(draft.prompt, shot.spoken, spoken),
+        ...(parts && {
+          promptParts: parts.map((part, index) =>
+            index === holder && part.type === "text"
+              ? { ...part, text: swapSpeech(part.text, shot.spoken, spoken) }
+              : part,
+          ),
+        }),
+      },
+    };
+  });
+  return putTable(next, tableId, (table) => ({
+    ...table,
+    shots: table.shots.map(({ spoken: _old, ...item }) => {
+      if (item.id !== shotId) return _old ? { ...item, spoken: _old } : item;
+      return spoken ? { ...item, spoken } : item;
+    }),
+  }));
+}
+
 export function updateShot(
   document: NodeFlowDocument,
   tableId: string,
   shotId: string,
   patch: ShotPatch,
-  titles: Pick<ShotTitles, "castReference">,
+  titles: Pick<ShotTitles, "castReference" | "speech" | "silence">,
   createId: CreateId = () => crypto.randomUUID(),
 ): NodeFlowDocument {
   const view = readShotTable(document, tableId);
@@ -369,6 +436,7 @@ export function updateShot(
       }));
     if (seconds !== undefined) next = setDuration(next, shot.videoNodeId, seconds);
     if (clean.line !== undefined) next = setNarration(next, shot.videoNodeId, clean.line);
+    next = syncSpeech(next, tableId, shotId, titles);
   }
   if (castIds && shot.imageNodeId)
     next = linkCast(next, shot.imageNodeId, view.cast, castIds, titles.castReference, createId);
@@ -380,7 +448,7 @@ export function updateCast(
   tableId: string,
   castId: string,
   patch: Partial<Pick<NodeFlowCast, "name" | "look" | "nodeId">>,
-  titles: Pick<ShotTitles, "castReference">,
+  titles: Pick<ShotTitles, "castReference" | "speech" | "silence">,
   createId: CreateId = () => crypto.randomUUID(),
 ): NodeFlowDocument {
   const view = readShotTable(document, tableId);
@@ -400,7 +468,11 @@ export function updateCast(
           }
         : item,
     ),
+    shots: table.shots.map((shot) =>
+      name && shot.speaker === member.name ? { ...shot, speaker: name } : shot,
+    ),
   }));
+  if (name) for (const { id } of view.shots) next = syncSpeech(next, tableId, id, titles);
   if (name !== undefined)
     next = patchNode(next, member.nodeId, (node) =>
       node.title === member.name ? { ...node, title: name } : node,
@@ -452,7 +524,7 @@ export function removeCast(
   document: NodeFlowDocument,
   tableId: string,
   castId: string,
-  titles: Pick<ShotTitles, "castReference">,
+  titles: Pick<ShotTitles, "castReference" | "speech" | "silence">,
 ): NodeFlowDocument {
   const view = readShotTable(document, tableId);
   const member = view?.cast.find((item) => item.id === castId);
@@ -609,6 +681,7 @@ export function setShotFormat(
   document: NodeFlowDocument,
   tableId: string,
   format: Partial<ShotFormat>,
+  titles: Pick<ShotTitles, "speech" | "silence">,
 ): NodeFlowDocument {
   const view = readShotTable(document, tableId);
   if (!view) return document;
@@ -639,6 +712,7 @@ export function setShotFormat(
   for (const shot of view.shots) {
     change(shot.imageNodeId, { model: imageModel, aspectRatio });
     change(shot.videoNodeId, { model: videoModel, aspectRatio });
+    next = syncSpeech(next, tableId, shot.id, titles);
   }
   for (const member of view.cast)
     if (member.image?.state !== "done") change(member.nodeId, { model: imageModel });
@@ -797,6 +871,7 @@ export function placeShotTable(
   if (shots.length > 0)
     next = { ...next, timeline: { transition: "cut" as const, ...timeline, shots } };
   next = orderFilm(next, tableId);
+  for (const shot of view.shots) next = syncSpeech(next, tableId, shot.id, titles);
   const newIds = (kind: string) =>
     operations.flatMap((operation) =>
       operation.type === "add_node" && operation.refId.startsWith(`${kind}:`)
@@ -832,9 +907,16 @@ export function nextShotStage(document: NodeFlowDocument, view: ShotTableView): 
 
 export function unvoicedShots(document: NodeFlowDocument, view: ShotTableView) {
   const film = new Map(document.timeline?.shots.map((shot) => [shot.nodeId, shot]));
-  return view.shots.flatMap(({ videoNodeId, line }) => {
+  return view.shots.flatMap(({ videoNodeId, line, speaker, spoken }) => {
     const shot = videoNodeId ? film.get(videoNodeId) : undefined;
-    if (!shot || !line || shot.voiceoverNodeId || shot.voiceoverUrl) return [];
+    if (
+      !shot ||
+      !line ||
+      readsAloud({ line, speaker, spoken }) ||
+      shot.voiceoverNodeId ||
+      shot.voiceoverUrl
+    )
+      return [];
     return [{ nodeId: shot.nodeId, text: line }];
   });
 }

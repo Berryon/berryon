@@ -40,6 +40,9 @@ export function useShotTitles(): ShotTitles {
       castSheet: t("shots.castSheet"),
       castReference: t("shots.castReference"),
       stillMotion: t("shots.stillMotion"),
+      silence: t("shots.silence"),
+      speech: (speaker, line) =>
+        t("shots.speech", { speaker, line, interpolation: { escapeValue: false } }),
     }),
     [t],
   );

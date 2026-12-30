@@ -24,6 +24,8 @@ export const nodeFlowShotSchema = z.strictObject({
   motion: z.string().max(FLOW_SHOT_LIMITS.motion),
   line: z.string().max(FLOW_SHOT_LIMITS.line),
   seconds: secondsSchema,
+  speaker: z.string().max(FLOW_SHOT_LIMITS.name).optional(),
+  spoken: z.string().max(400).optional(),
   castIds: z.array(idSchema).max(MAX_FLOW_CAST),
   imageNodeId: idSchema.optional(),
   videoNodeId: idSchema.optional(),
@@ -67,6 +69,7 @@ export const flowShotsResponseSchema = z.object({
         scene: clipped(FLOW_SHOT_LIMITS.scene).pipe(z.string().min(1)),
         motion: clipped(FLOW_SHOT_LIMITS.motion).default(""),
         line: clipped(FLOW_SHOT_LIMITS.line).default(""),
+        speaker: clipped(FLOW_SHOT_LIMITS.name).default(""),
         seconds: z
           .number()
           .finite()

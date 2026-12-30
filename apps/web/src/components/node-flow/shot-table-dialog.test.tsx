@@ -33,8 +33,8 @@ after(() => dom.restore());
 const answer: FlowShotsResponse = {
   cast: [{ name: "Lin", look: "Green apron" }],
   shots: [
-    { scene: "Lin naps", motion: "Push in", line: "", seconds: 4, cast: ["Lin"] },
-    { scene: "Rain", motion: "Drops run", line: "Still open?", seconds: 5, cast: [] },
+    { scene: "Lin naps", motion: "Push in", line: "", speaker: "", seconds: 4, cast: ["Lin"] },
+    { scene: "Rain", motion: "Drops run", line: "Still open?", speaker: "", seconds: 5, cast: [] },
   ],
 };
 

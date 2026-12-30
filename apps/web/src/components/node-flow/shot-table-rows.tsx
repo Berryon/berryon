@@ -215,7 +215,18 @@ function ShotRow({
       <div className="contents max-md:order-last">
         {text("scene", shot.sceneLocked, shot.image?.state === "running")}
         {text("motion", shot.motionLocked, shot.video?.state === "running")}
-        {text("line", false, false)}
+        <div className="min-w-0 max-md:col-span-full">
+          {shot.line && (
+            <SpeakerPicker
+              shot={shot}
+              cast={cast}
+              label={`${name}, ${t("shots.speaker")}`}
+              disabled={disabled || shot.videoLocked}
+              onChange={(speaker) => onChange(shot.id, { speaker })}
+            />
+          )}
+          {text("line", shot.videoLocked, true)}
+        </div>
       </div>
       <div className="flex min-h-8 items-center max-md:col-start-3 max-md:row-start-1">
         <ShotCastPicker
@@ -282,5 +293,49 @@ function ShotRow({
         </DropdownMenuContent>
       </DropdownMenu>
     </li>
+  );
+}
+
+const NARRATOR = "narrator:";
+
+function SpeakerPicker({
+  shot,
+  cast,
+  label,
+  disabled,
+  onChange,
+}: {
+  shot: ShotView;
+  cast: readonly CastView[];
+  label: string;
+  disabled: boolean;
+  onChange: (speaker: string) => void;
+}) {
+  const { t } = useTranslation("nodeFlow");
+  const speaker = shot.speaker ?? "";
+  const names = [...new Set([...cast.map((member) => member.name), speaker])].filter(Boolean);
+  return (
+    <Select
+      value={speaker || NARRATOR}
+      disabled={disabled}
+      onValueChange={(value) => onChange(value === NARRATOR ? "" : value)}
+    >
+      <SelectTrigger
+        aria-label={label}
+        className="h-6 w-fit max-w-full gap-1 rounded-md border-0 bg-transparent px-2 text-xs text-muted-foreground shadow-none hover:bg-accent"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent className="max-h-72">
+        <SelectItem value={NARRATOR} className="text-xs">
+          {t("shots.narrator")}
+        </SelectItem>
+        {names.map((name) => (
+          <SelectItem key={name} value={name} className="text-xs">
+            {name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

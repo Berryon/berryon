@@ -93,6 +93,7 @@ function CastChip({
       <PopoverTrigger asChild>
         <button type="button" className={cn(chip, open && "bg-accent")} disabled={disabled}>
           <ShotThumbnail
+            portrait={member.image?.drawn}
             image={member.image}
             fallback={member.name.slice(0, 1)}
             className="size-7 rounded-full"
@@ -207,6 +208,7 @@ export function ShotCastPicker({
               {present.map((member) => (
                 <ShotThumbnail
                   key={member.id}
+                  portrait={member.image?.drawn}
                   image={member.image}
                   fallback={member.name.slice(0, 1)}
                   className="size-7 rounded-full ring-2 ring-dialog"

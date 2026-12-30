@@ -22,6 +22,7 @@ describe("shot list from the model", () => {
       scene: "Only a scene",
       motion: "",
       line: "",
+      speaker: "",
       seconds: 5,
       cast: [],
     });

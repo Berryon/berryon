@@ -16,7 +16,7 @@ const request = { projectId: "project", instruction: "Compare the images" };
 
 const shotList = {
   cast: [{ name: "Lin", look: "green apron" }],
-  shots: [{ scene: "A shop", motion: "", line: "", seconds: 4, cast: ["Lin"] }],
+  shots: [{ scene: "A shop", motion: "", line: "", speaker: "", seconds: 4, cast: ["Lin"] }],
 };
 
 beforeEach(() => {

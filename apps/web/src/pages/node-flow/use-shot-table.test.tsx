@@ -23,7 +23,7 @@ after(() => dom.restore());
 const FORMAT = { aspectRatio: "9:16" as const, videoModel: "muse-video-2" };
 const answer: FlowShotsResponse = {
   cast: [],
-  shots: [{ scene: "A shop", motion: "", line: "", seconds: 3, cast: [] }],
+  shots: [{ scene: "A shop", motion: "", line: "", speaker: "", seconds: 3, cast: [] }],
 };
 
 function setup(respond: (input: FlowShotsRequest) => Promise<FlowShotsResponse>) {
