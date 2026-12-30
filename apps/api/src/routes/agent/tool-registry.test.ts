@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { type PricingTariffSnapshot, setActivePricingTariffs } from "@repo/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -330,13 +328,6 @@ describe("agent tool registry contract", () => {
     for (const tool of agentToolRegistry) {
       expect(tool.handler, `${tool.name} handler`).toEqual(expect.any(Function));
     }
-  });
-
-  it("dispatches execution through registry handlers", () => {
-    const source = readFileSync(resolve(import.meta.dirname, "emit-action.ts"), "utf8");
-
-    expect(source).not.toContain("switch (tool.name)");
-    expect(source).toContain(".handler");
   });
 });
 

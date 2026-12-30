@@ -8,6 +8,7 @@ import {
   addedFilesSinceBase,
   BEFORE_ALL_LOCALE_LAUNCH_HREFS,
   checkAllRepoInvariants,
+  checkApiTestsImportTheirSources,
   checkCanvasPersistentChromeRoles,
   checkDrizzleJournalParity,
   checkDrizzleTimestamps,
@@ -49,7 +50,7 @@ function writeFixture(root: string, relPath: string, content: string): void {
   writeFileSync(full, content, "utf8");
 }
 
-test("current repository passes all 26 invariant checks", () => {
+test("current repository passes all 27 invariant checks", () => {
   const repoRoot = join(import.meta.dirname, "..");
   assert.deepEqual(checkAllRepoInvariants(repoRoot), []);
 });
@@ -1198,4 +1199,28 @@ test("Cloud changelog requires dated, named, bilingual links outside fenced exam
   assert.equal(checkLaunchChangelogEntries(root, cloud)[0]?.file, other);
   writeFixture(root, other, "export const meta = {");
   assert.equal(checkLaunchChangelogEntries(root, cloud)[0]?.file, other);
+});
+
+test("checkApiTestsImportTheirSources flags API tests that CI cannot link to their sources", (t) => {
+  const root = makeTempRepo(t);
+  for (const name of ["guard", "worker", "tool"])
+    writeFixture(root, `apps/api/src/${name}.ts`, "export {};\n");
+  const check = (name: string, content: string) => {
+    writeFixture(root, `apps/api/src/${name}.test.ts`, content);
+    const found = checkApiTestsImportTheirSources(root).map(({ file, line }) => [file, line]);
+    rmSync(join(root, `apps/api/src/${name}.test.ts`));
+    return found;
+  };
+  const bundle = 'build({ entryPoints: [path.join(import.meta.dirname, "worker.ts")] });\n';
+  const read = 'readFileSync(new URL("./tool.ts", import.meta.url), "utf8");\n';
+
+  assert.deepEqual(check("a", 'const path = "./guard";\nawait import(path);\n'), [
+    ["apps/api/src/a.test.ts", 2],
+  ]);
+  assert.deepEqual(check("a", bundle), [["apps/api/src/a.test.ts", 1]]);
+  assert.deepEqual(check("a", read), [["apps/api/src/a.test.ts", 1]]);
+  assert.deepEqual(check("a", `void (() => import("./worker"));\n${bundle}`), []);
+  assert.deepEqual(check("a", `import "./tool";\n${read}`), []);
+  assert.deepEqual(check("worker", bundle), [["apps/api/src/worker.test.ts", 1]]);
+  assert.deepEqual(check("a", 'readFileSync(new URL("./clip.mp4", import.meta.url));\n'), []);
 });

@@ -2237,6 +2237,43 @@ export function checkLaunchChangelogEntries(
   }
 }
 
+export function checkApiTestsImportTheirSources(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  const quoted = /["'`]([^"'`]+)["'`]/g;
+  for (const file of walkFiles(root, "apps/api/src", (path) => path.endsWith(".test.ts"))) {
+    const source = readFileSync(join(root, file), "utf8");
+    const flag = (index: number, message: string) =>
+      violations.push({
+        rule: "api-test-imports-sources",
+        file,
+        line: source.slice(0, index).split("\n").length,
+        message,
+      });
+    const { staticImports, dynamicImports } = parseSync(file, source).module;
+    const imported = new Set(staticImports.map(({ moduleRequest }) => moduleRequest.value));
+    for (const { start, moduleRequest } of dynamicImports) {
+      const request = source.slice(moduleRequest.start, moduleRequest.end);
+      const path = /^(["'`])([^"'`$]+)\1$/.exec(request)?.[2];
+      if (path) imported.add(path);
+      else flag(start, "CI cannot follow a computed import; write the module path in import()");
+    }
+    const covered = new Set(
+      [...imported].map((path) => join(dirname(file), path).replace(/\.[jt]s$/, "")),
+    );
+    const paths =
+      /\b(?:join|resolve)\(\s*import\.meta\.dirname\s*,([^()]*)\)|\bnew URL\(([^()]*),\s*import\.meta\.url\s*,?\s*\)/g;
+    for (const { index, 1: joined, 2: url } of source.matchAll(paths)) {
+      const parts = [...(joined ?? url).matchAll(quoted)].map((match) => match[1]);
+      const target = join(dirname(file), ...parts);
+      if (!/^apps\/api\/.*(?<!\.test)\.ts$/.test(target) || !existsSync(join(root, target)))
+        continue;
+      if (!covered.has(target.replace(/\.ts$/, "")))
+        flag(index, `CI skips this test when ${target} changes; import that file here too`);
+    }
+  }
+  return violations;
+}
+
 export function checkAllRepoInvariants(
   root = process.cwd(),
   addedFiles: readonly string[] = [],
@@ -2268,6 +2305,7 @@ export function checkAllRepoInvariants(
     ...checkNodeFlowComposerPopoverSides(root),
     ...checkModelLaunchCampaigns(root),
     ...checkLaunchChangelogEntries(root),
+    ...checkApiTestsImportTheirSources(root),
   ];
 }
 
@@ -2275,7 +2313,7 @@ function main(): number {
   const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
   const violations = checkAllRepoInvariants(root, addedFilesSinceBase(root));
   if (violations.length === 0) {
-    console.log("✅ check-repo-invariants: all 26 structural and hygiene checks passed");
+    console.log("✅ check-repo-invariants: all 27 structural and hygiene checks passed");
     return 0;
   }
   console.error(`❌ check-repo-invariants: ${violations.length} violation(s) found:`);

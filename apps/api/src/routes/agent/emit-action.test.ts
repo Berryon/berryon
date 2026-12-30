@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EmitActionContext, SSEStream } from "./emit-action";
 import { emitToolAction, prepareToolAction } from "./emit-action";
@@ -613,4 +615,10 @@ describe("image selection copy", () => {
       error: "Select the canvas image to edit or attach the original again.",
     });
   });
+});
+
+it("dispatches execution through registry handlers", () => {
+  const source = readFileSync(resolve(import.meta.dirname, "emit-action.ts"), "utf8");
+  expect(source).not.toContain("switch (tool.name)");
+  expect(source).toContain(".handler");
 });
