@@ -108,7 +108,8 @@ test("commands that waited the full time start one after another, not together",
   await until(() => read() === "a+");
   const extraEnv = { BERRYON_QUEUE_MAX_WAIT_MS: "1500" };
   await Promise.all(["b", "c"].map((name) => run(name, 500, { extraEnv }).closed));
-  holder.child.kill("SIGKILL");
+  holder.child.kill("SIGTERM");
+  await holder.closed;
   assert.match(read(), /^a\+ (?:b\+ b- c\+ c-|c\+ c- b\+ b-)$/);
 });
 
