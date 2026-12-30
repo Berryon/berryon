@@ -49,10 +49,12 @@ export const nodeFlowImageDraftSchema = z.strictObject({
 });
 export type NodeFlowImageDraft = z.infer<typeof nodeFlowImageDraftSchema>;
 
+export const NODE_FLOW_MAX_DRAFT_SECONDS = 45;
+
 export const nodeFlowVideoDraftSchema = z.strictObject({
   model: storedVideoModelSchema,
   mode: z.enum(["text", "first-frame", "start-end", "reference"]),
-  duration: z.number().int().min(1).max(45),
+  duration: z.number().int().min(1).max(NODE_FLOW_MAX_DRAFT_SECONDS),
   aspectRatio: videoAspectRatioSchema,
   resolution: videoResolutionSchema.optional(),
   /** VI05: only meaningful for models whose provider exposes an audio toggle. */
