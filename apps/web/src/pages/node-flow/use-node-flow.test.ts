@@ -338,6 +338,7 @@ test("polling shares upload progress without saving it in the document", async (
   await harness.poll();
   assert.equal(useInputUploads.getState().percents[taskId], 40);
   assert.equal(JSON.stringify(harness.render().document).includes("inputUploadPercent"), false);
+  useInputUploads.setState({ percents: {} });
 });
 
 test("polling batches persisted tasks and associates reversed responses with their run owner", async () => {

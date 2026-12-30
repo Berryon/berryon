@@ -5,6 +5,7 @@ import { useInputUploads } from "./use-input-uploads";
 const read = () => useInputUploads.getState();
 
 test("keeps the percent while inputs upload and forgets it afterwards", () => {
+  useInputUploads.setState({ percents: {} });
   read().record([{ id: "a", inputUploadPercent: 0 }, { id: "b" }]);
   assert.deepEqual(read().percents, { a: 0 });
   read().record([{ id: "a", inputUploadPercent: 40 }]);
