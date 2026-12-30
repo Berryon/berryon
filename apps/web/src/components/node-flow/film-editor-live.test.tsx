@@ -75,6 +75,7 @@ function setup() {
           shot={plan.shots[0]!}
           commit={commit}
           offset={3}
+          clock={{ toClip: (at) => at + 0.5, toScript: (seconds) => seconds - 0.5 }}
           generating={false}
           onRemake={(...args) => seen.remade.push(args)}
           onSeek={(seconds) => seen.seeks.push(seconds)}
@@ -103,7 +104,7 @@ test("a changed line offers to make the clip again, and only then", () => {
 test("a comment opens at its moment and can be rewritten, moved and deleted", () => {
   const { seen, view } = setup();
   fireEvent.click(view.getByRole("button", { name: /I did call/ }));
-  assert.deepEqual(seen.seeks, [1]);
+  assert.deepEqual(seen.seeks, [1.5]);
   fireEvent.change(view.getByLabelText("Comment"), { target: { value: "We called twice" } });
   assert.equal(comments(seen.document)[0]?.text, "We called twice");
   const time = view.getByLabelText("Appears at (seconds)");
@@ -112,7 +113,7 @@ test("a comment opens at its moment and can be rewritten, moved and deleted", ()
   fireEvent.blur(time);
   assert.deepEqual(
     comments(seen.document).map(({ at }) => at),
-    [6, 8],
+    [6, 7.5],
   );
   assert.equal((view.getByLabelText("Comment") as HTMLInputElement).value, "We called twice");
   fireEvent.click(view.getByRole("button", { name: "Delete this comment" }));
@@ -127,7 +128,7 @@ test("a new comment is placed at the playhead and opened", () => {
   fireEvent.click(view.getByRole("button", { name: "Add" }));
   assert.deepEqual(
     comments(seen.document).map(({ at }) => at),
-    [1, 3, 6],
+    [1, 2.5, 6],
   );
   assert.equal((view.getByLabelText("Comment") as HTMLInputElement).value, "");
 });

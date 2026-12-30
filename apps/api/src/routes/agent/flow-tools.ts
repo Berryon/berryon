@@ -129,7 +129,7 @@ const filmComment = z.strictObject({
     .describe(
       "chat is the list at the bottom, float scrolls across the top, join announces a viewer, gift shows a present.",
     ),
-  at: z.number().min(0).max(600).describe("Seconds within the source clip."),
+  at: z.number().min(0).max(3_600).describe("Seconds within the source clip."),
   name: z.string().trim().max(24).nullish(),
   text: z.string().trim().max(60),
   icon: z.string().trim().max(8).nullish().describe("One emoji, for gifts."),

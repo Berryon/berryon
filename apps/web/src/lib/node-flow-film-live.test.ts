@@ -22,12 +22,40 @@ import {
 } from "./node-flow-timeline";
 
 const media = (id: string, url: string) => ({ id, url, duration: 10 });
-const clip = (id: string, x: number, prompt: string) =>
-  createNodeFlowNode(
+const runIds = {
+  one: "6f9619ff-8b86-4d01-b42d-00cf4fc964f1",
+  two: "6f9619ff-8b86-4d01-b42d-00cf4fc964f2",
+};
+const clip = (id: keyof typeof runIds, x: number, prompt: string) => ({
+  ...createNodeFlowNode(
     "video",
     { x, y: 0 },
-    { id, title: id, prompt, media: media(id, `https://cdn.test/${id}.mp4`) },
-  );
+    { id, title: id, prompt, media: media(runIds[id], `https://cdn.test/${id}.mp4`) },
+  ),
+  origin: { runId: runIds[id], mediaId: runIds[id] },
+});
+const finished = (id: keyof typeof runIds, prompt: string) =>
+  ({
+    id: runIds[id],
+    nodeId: id,
+    taskId: null,
+    error: null,
+    status: "succeeded",
+    results: [{ mediaId: runIds[id], mediaType: "video", url: `https://cdn.test/${id}.mp4` }],
+    promptParts: [{ type: "text", text: prompt }],
+    inputs: [],
+    request: {
+      kind: "video",
+      input: {
+        projectId: "6f9619ff-8b86-4d01-b42d-00cf4fc964ff",
+        model: "muse-video-2",
+        duration: 10,
+        aspectRatio: "9:16",
+      },
+    },
+  }) as unknown as NodeFlowDocument["runs"][number];
+const FIRST = '0-4s: he asks: "Did nobody call me?"\n4-10s: silent.';
+const SECOND = '0-10s: he says: "Thank you."';
 
 function film(): NodeFlowDocument {
   const document: NodeFlowDocument = {
@@ -38,10 +66,11 @@ function film(): NodeFlowDocument {
         { x: 0, y: 0 },
         { id: "face", title: "face", media: media("face", "https://cdn.test/face.jpg") },
       ),
-      clip("one", 600, '0-4s: he asks: "Did nobody call me?"\n4-10s: silent.'),
-      clip("two", 1200, '0-10s: he says: "Thank you."'),
+      clip("one", 600, FIRST),
+      clip("two", 1200, SECOND),
     ],
     edges: [{ id: "e", source: "face", target: "one" }],
+    runs: [finished("one", FIRST), finished("two", SECOND)],
   };
   const live = setFilmLive(document, { host: "Friar Sand", viewers: "72K" });
   const first = setFilmComments(live, "one", [
@@ -115,6 +144,57 @@ test("a new line edits only the clip that speaks it", () => {
   assert.match(next.nodes[1]!.draft.prompt, /he asks: "Is there no cake\?"\n4-10s: silent\./);
   assert.equal(next.nodes[2], document.nodes[2]);
   assert.equal(setFilmLine(document, "one", 0, " "), document);
+});
+
+test("a reference inside the old words goes, the ones around them stay", () => {
+  const document = film();
+  const node = document.nodes[1]!;
+  node.draft.promptParts = [
+    { type: "text", text: "Same man as " },
+    { type: "reference", nodeId: "face" },
+    { type: "text", text: '\n0-4s: he asks: "Hi ' },
+    { type: "reference", nodeId: "face" },
+    { type: "text", text: '"' },
+  ] as typeof node.draft.promptParts;
+  node.draft.prompt = 'Same man as X\n0-4s: he asks: "Hi X"';
+  assert.deepEqual(setFilmLine(document, "one", 0, "New").nodes[1]!.draft.promptParts, [
+    { type: "text", text: "Same man as " },
+    { type: "reference", nodeId: "face" },
+    { type: "text", text: '\n0-4s: he asks: "New"' },
+  ]);
+});
+
+test("a comment inside the cut stays visible when its line comes early", () => {
+  const cut = updateNodeFlowTimelineShot(film(), "two", { trimStart: 1.9 });
+  const values = new Float32Array(400);
+  values.fill(1, 4, 40);
+  const peaks = new Map([["https://cdn.test/two.mp4", { seconds: 10, values }]]);
+  const items = planFilmLive(buildNodeFlowTimeline(cut), peaks)!.items;
+  const gift = items.find((item) => item.kind === "gift");
+  assert.ok(gift && gift.time >= 10 && gift.time < 18.1);
+});
+
+test("an Agent edit never drops a clip that is still being made", () => {
+  const document = film();
+  const pending = createNodeFlowNode(
+    "video",
+    { x: 900, y: 0 },
+    { id: "pending", title: "pending" },
+  );
+  const [one, two] = document.timeline!.shots;
+  const withPending = {
+    ...document,
+    nodes: [...document.nodes, pending],
+    timeline: { ...document.timeline!, shots: [one!, { nodeId: "pending" }, two!] },
+  };
+  const edit = { shots: [{ nodeId: "one", comments: [] }, { nodeId: "two" }] };
+  const { revision } = snapshotFlowFilm(withPending)!;
+  const result = applyFlowFilmEdit(withPending, edit, revision);
+  assert.ok("document" in result);
+  assert.deepEqual(
+    result.document.timeline?.shots.map((shot) => shot.nodeId),
+    ["one", "pending", "two"],
+  );
 });
 
 test("a line keeps the references mentioned in the prompt", () => {

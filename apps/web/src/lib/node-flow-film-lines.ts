@@ -1,4 +1,9 @@
-import type { NodeFlowDocument, NodeFlowNode, NodeFlowRunRecord } from "@repo/shared";
+import {
+  getNodeFlowReferences,
+  type NodeFlowDocument,
+  type NodeFlowNode,
+  type NodeFlowRunRecord,
+} from "@repo/shared";
 import type { AudioPeaks } from "./audio-peaks";
 
 export interface FilmLine {
@@ -16,15 +21,15 @@ export interface FilmPhrase {
 
 const BEAT = /^\s*(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)\s*s\b/;
 const QUOTED = /"([^"\n]+)"|“([^”\n]+)”/g;
-const PHRASE = /[^，。？！；、,.?!;…]+[，。？！；、,.?!;…]*/g;
-const WIDE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu;
+const PHRASE = /[^，。？！；、.?!;…]+[，。？！；、.?!;…]*/g;
+const WIDE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 const WORD = /[\p{Script=Latin}\p{Script=Cyrillic}\p{N}'’]+/gu;
 const STEPS_PER_SECOND = 10;
 const READ_AHEAD_SECONDS = 0.15;
 const LINGER_SECONDS = 0.35;
 
 function speechSeconds(text: string): number {
-  const wide = text.match(WIDE)?.length ?? 0;
+  const wide = [...text].filter((char) => WIDE.test(char)).length;
   const words = text.match(WORD)?.length ?? 0;
   return 0.12 + wide * 0.17 + words * 0.28;
 }
@@ -59,6 +64,7 @@ export function replaceFilmLine(prompt: string, index: number, text: string): st
     .map((row) =>
       BEAT.test(row)
         ? row.replace(QUOTED, (quote) => {
+            if (!quote.slice(1, -1).trim()) return quote;
             seen += 1;
             return seen === index ? `"${clean}"` : quote;
           })
@@ -67,17 +73,28 @@ export function replaceFilmLine(prompt: string, index: number, text: string): st
     .join("\n");
 }
 
+function withConnectedText(document: NodeFlowDocument, node: NodeFlowNode, prompt: string) {
+  const connected = getNodeFlowReferences(document, node.id).flatMap(({ type, text }) =>
+    type === "text" && text ? [text] : [],
+  );
+  return [...connected, prompt].join("\n");
+}
+
+export function filmDraftPrompt(document: NodeFlowDocument, node: NodeFlowNode): string {
+  return withConnectedText(document, node, node.draft.prompt);
+}
+
 export function filmClipPrompt(
   document: NodeFlowDocument,
   node: NodeFlowNode,
   latest: NodeFlowRunRecord | null,
 ): string {
   const run = document.runs.find((item) => item.id === node.origin?.runId) ?? latest;
-  const parts = run?.promptParts;
-  if (parts?.length) return parts.map((part) => (part.type === "text" ? part.text : "")).join("");
-  const input = run && "input" in run.request ? run.request.input : null;
+  if (!run) return node.media ? "" : filmDraftPrompt(document, node);
+  const input = "input" in run.request ? run.request.input : null;
   if (input && "prompt" in input && typeof input.prompt === "string") return input.prompt;
-  return node.draft.prompt;
+  const own = (run.promptParts ?? []).map((part) => (part.type === "text" ? part.text : ""));
+  return withConnectedText(document, node, own.join(""));
 }
 
 function splitPhrases(lines: readonly FilmLine[]) {
@@ -91,7 +108,8 @@ function splitPhrases(lines: readonly FilmLine[]) {
       done += spoken[index]!;
       const pause = /[…]|\.{3}/.test(part);
       const label = part.replace(/[，。；、,.;…\s]+$/u, "").trim();
-      return { text: pause ? `${label}……` : label, planned, seconds: spoken[index]! };
+      const dots = WIDE.test(label) ? "……" : "...";
+      return { text: pause ? label + dots : label, planned, seconds: spoken[index]! };
     });
   });
 }
@@ -119,7 +137,7 @@ export function alignFilmLines(
     const start = placed ? Math.max(0, placed.start - READ_AHEAD_SECONDS) : planned;
     const next = starts?.[index + 1]?.start ?? phrases[index + 1]?.planned ?? Infinity;
     const end = (placed ? placed.end : planned + seconds) + LINGER_SECONDS;
-    return { text, planned, start, end: Math.max(start + 0.3, Math.min(end, next - 0.15)) };
+    return { text, planned, start, end: Math.max(start + 0.05, Math.min(end, next - 0.15)) };
   });
 }
 
@@ -182,12 +200,26 @@ function placePhrases(
 }
 
 export function followPerformance(at: number, phrases: readonly FilmPhrase[], length: number) {
+  return convert(at, phrases, length, "planned", "start");
+}
+
+export function unfollowPerformance(at: number, phrases: readonly FilmPhrase[], length: number) {
+  return convert(at, phrases, length, "start", "planned");
+}
+
+function convert(
+  at: number,
+  phrases: readonly FilmPhrase[],
+  length: number,
+  from: "planned" | "start",
+  to: "planned" | "start",
+) {
   let left = { planned: 0, start: 0 };
   for (const right of [...phrases, { planned: length, start: length }]) {
     if (right.planned <= left.planned || right.start <= left.start) continue;
-    if (at <= right.planned) {
-      const share = (at - left.planned) / (right.planned - left.planned);
-      return left.start + share * (right.start - left.start);
+    if (at <= right[from]) {
+      const share = (at - left[from]) / (right[from] - left[from]);
+      return left[to] + share * (right[to] - left[to]);
     }
     left = right;
   }

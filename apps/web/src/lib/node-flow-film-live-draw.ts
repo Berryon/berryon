@@ -4,6 +4,7 @@ import { FILM_FLOAT_SECONDS, type FilmLiveItem, type FilmLiveTrack } from "./nod
 const FONT = '"PingFang SC", "Noto Sans SC", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
 const DESIGN_WIDTH = 720;
 const VISIBLE_MESSAGES = 5;
+const MESSAGE_WIDTH = 560;
 const GIFT_SECONDS = 2.4;
 const FLOAT_COLORS = ["#ffffff", "#ffffff", "#ffe08a", "#8fe3ff", "#ffffff", "#ffb3cf"];
 
@@ -160,33 +161,51 @@ function drawGift(ctx: Context, items: readonly FilmLiveItem[], seconds: number,
   ctx.restore();
 }
 
+function wrapMessage(ctx: Context, text: string, first: number, width: number): string[] {
+  if (ctx.measureText(text).width <= first) return [text];
+  const parts = text.match(/[\p{L}\p{N}\p{M}'’-]+[^\p{L}\p{N}]*|[^\p{L}\p{N}]+/gu) ?? [text];
+  const units = parts.flatMap((part) =>
+    ctx.measureText(part).width > first / 2 ? [...part] : [part],
+  );
+  let head = "";
+  let used = 0;
+  while (used < units.length && ctx.measureText((head + units[used]).trimEnd()).width <= first) {
+    head += units[used];
+    used += 1;
+  }
+  return [head.trimEnd(), fit(ctx, units.slice(used).join(""), width)];
+}
+
 function drawChat(ctx: Context, items: readonly FilmLiveItem[], seconds: number, bottom: number) {
   const shown = items
     .filter(({ kind, time }) => (kind === "chat" || kind === "join") && time <= seconds)
     .slice(-VISIBLE_MESSAGES);
-  let y = bottom - 34 - 52;
+  let y = bottom - 34;
   for (const item of shown.reverse()) {
     ctx.save();
     ctx.globalAlpha = Math.min(1, (seconds - item.time) / 0.2);
     ctx.font = `600 25px ${FONT}`;
     const joined = item.kind === "join";
-    const name = joined ? "" : item.name ? `${fit(ctx, item.name, 190)}：` : "";
+    const name = !joined && item.name ? `${fit(ctx, item.name, 210)}: ` : "";
     const nameWidth = ctx.measureText(name).width;
     ctx.font = `400 25px ${FONT}`;
     const words = joined ? [item.name, item.text].filter(Boolean).join(" ") : item.text;
-    const text = fit(ctx, words, 540 - nameWidth);
-    const wide = nameWidth + ctx.measureText(text).width + 34;
+    const lines = wrapMessage(ctx, words, MESSAGE_WIDTH - nameWidth, MESSAGE_WIDTH);
+    const height = 14 + lines.length * 34;
+    y -= height;
+    const widths = lines.map((line, n) => ctx.measureText(line).width + (n ? 0 : nameWidth));
     ctx.fillStyle = joined ? "rgba(230,150,40,0.55)" : "rgba(0,0,0,0.44)";
     ctx.beginPath();
-    ctx.roundRect(20, y, wide, 48, 22);
+    ctx.roundRect(20, y, Math.max(...widths) + 34, height, 22);
     ctx.fill();
     ctx.fillStyle = "#fff";
-    ctx.fillText(text, 37 + nameWidth, y + 25);
+    for (const [n, line] of lines.entries())
+      ctx.fillText(line, 37 + (n ? 0 : nameWidth), y + 25 + n * 34);
     ctx.font = `600 25px ${FONT}`;
     ctx.fillStyle = `hsl(${hash(item.name ?? "") % 360} 85% 76%)`;
     ctx.fillText(name, 37, y + 25);
     ctx.restore();
-    y -= 57;
+    y -= 9;
   }
 }
 

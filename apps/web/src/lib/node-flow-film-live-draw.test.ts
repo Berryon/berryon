@@ -71,9 +71,13 @@ test("a gift counts up and disappears", () => {
   assert.equal(count(3), undefined);
 });
 
-test("long names and messages are shortened to fit", () => {
-  const long = [item({ name: "A".repeat(24), text: "b".repeat(60) })];
-  const words = drawn(long, 1).filter(({ text }) => /A|b{3}/.test(text));
-  assert.equal(words.length, 2);
-  for (const { text } of words) assert.match(text, /…/);
+test("a long message takes a second line before it is shortened", () => {
+  const long = [item({ name: "A".repeat(24), text: "one two three four five six seven" })];
+  const words = drawn(long, 1).filter(({ text }) => /A|one|seven/.test(text));
+  const [first, second] = words.filter(({ text }) => !text.includes("A"));
+  assert.equal(`${first?.text} ${second?.text}`, "one two three four five six seven");
+  assert.ok(second!.y > first!.y);
+  assert.match(words.find(({ text }) => text.includes("A"))!.text, /…: $/);
+  const endless = drawn([item({ name: "B", text: "b".repeat(60) })], 1);
+  assert.ok(endless.some(({ text }) => /^b+…$/.test(text)));
 });

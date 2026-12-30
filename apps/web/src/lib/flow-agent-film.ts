@@ -18,6 +18,7 @@ import { setFilmComments, setFilmLive } from "./node-flow-film-live";
 import { findFreeNodeFlowPosition, NODE_FLOW_GAP } from "./node-flow-placement";
 import {
   buildNodeFlowTimeline,
+  type NodeFlowTimelineShotPlan,
   normalizeNodeFlowTimeline,
   setNodeFlowTimelineAudio,
   setNodeFlowTimelineCaptions,
@@ -96,6 +97,20 @@ function filmChanged(document: NodeFlowDocument, revision: string) {
     : null;
 }
 
+function keepUnfinished(
+  before: readonly NodeFlowTimelineShotPlan[],
+  edited: readonly NodeFlowTimelineShotPlan[],
+): NodeFlowTimelineShotPlan[] {
+  const next = [...edited];
+  for (const [index, shot] of before.entries()) {
+    if (shot.mediaUrl) continue;
+    const earlier = before.slice(0, index).map((item) => item.nodeId);
+    const anchor = next.findLastIndex((item) => earlier.includes(item.nodeId));
+    next.splice(anchor + 1, 0, shot);
+  }
+  return next;
+}
+
 export function applyFlowFilmEdit(
   document: NodeFlowDocument,
   edit: FlowFilmEdit,
@@ -122,7 +137,7 @@ export function applyFlowFilmEdit(
       if (!shot?.mediaUrl) return { error: "Only video nodes with a finished clip can be used." };
       shots.push(shot);
     }
-    next = withNodeFlowTimeline(next, { ...plan, shots });
+    next = withNodeFlowTimeline(next, { ...plan, shots: keepUnfinished(plan.shots, shots) });
     for (const { nodeId, trimStart, trimEnd, narration, comments } of edit.shots) {
       if (comments) next = setFilmComments(next, nodeId, comments);
       const source = all.get(nodeId)?.sourceDuration ?? 0;

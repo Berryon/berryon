@@ -1,15 +1,28 @@
 import type { NodeFlowDocument, NodeFlowFilmComment, NodeFlowFilmLive } from "@repo/shared";
 import type { AudioPeaks } from "./audio-peaks";
-import { alignFilmLines, followPerformance, replaceFilmLine } from "./node-flow-film-lines";
+import {
+  alignFilmLines,
+  followPerformance,
+  replaceFilmLine,
+  unfollowPerformance,
+} from "./node-flow-film-lines";
 import {
   buildNodeFlowTimeline,
   type NodeFlowTimelinePlan,
+  type NodeFlowTimelineShotPlan,
   withNodeFlowTimeline,
 } from "./node-flow-timeline";
 
 export const FILM_FLOAT_LANES = 4;
 export const FILM_FLOAT_SECONDS = 5.2;
 const LANE_GAP_SECONDS = 2.2;
+const FIRST_MARK = 0xe000;
+const MARKS = /([\ue000-\uf8ff])/;
+
+export interface FilmClipClock {
+  toClip: (at: number) => number;
+  toScript: (seconds: number) => number;
+}
 
 export interface FilmLiveItem extends NodeFlowFilmComment {
   time: number;
@@ -23,6 +36,21 @@ export interface FilmLiveTrack {
   avatarUrl: string | null;
   items: FilmLiveItem[];
   captions: { start: number; end: number; text: string }[];
+}
+
+export function filmCaptionAt(track: FilmLiveTrack, seconds: number): string | undefined {
+  return track.captions.findLast(({ start, end }) => seconds >= start && seconds < end)?.text;
+}
+
+export function filmClipClock(
+  shot: NodeFlowTimelineShotPlan,
+  peaks: AudioPeaks | undefined,
+): FilmClipClock {
+  const spoken = alignFilmLines(shot.lines ?? [], peaks);
+  return {
+    toClip: (at) => followPerformance(at, spoken, shot.sourceDuration),
+    toScript: (seconds) => unfollowPerformance(seconds, spoken, shot.sourceDuration),
+  };
 }
 
 export function filmSpeechUrls(plan: NodeFlowTimelinePlan): string[] {
@@ -50,8 +78,10 @@ export function planFilmLive(
         if (end > start) captions.push({ start, end, text: phrase.text });
       }
     for (const comment of shot.comments ?? []) {
+      if (comment.at < shot.trimStart || comment.at >= shot.trimEnd) continue;
       const time = followPerformance(comment.at, spoken, shot.sourceDuration) + offset;
-      if (time >= shotStart && time < shotEnd) items.push({ ...comment, time, lane: 0 });
+      const latest = Math.max(shotStart, shotEnd - 0.1);
+      items.push({ ...comment, time: Math.min(latest, Math.max(shotStart, time)), lane: 0 });
     }
     shotStart = shotEnd;
   }
@@ -119,12 +149,14 @@ function replaceInParts(
   index: number,
   text: string,
 ) {
-  const marks = parts.map((part) => (part.type === "text" ? part.text : "\u0000"));
-  const words = replaceFilmLine(marks.join(""), index, text).split("\u0000");
-  const kept = parts.filter((part) => part.type !== "text");
-  if (words.length !== kept.length + 1) return parts;
-  return words.flatMap((value, position) => [
-    ...(value ? [{ type: "text" as const, text: value }] : []),
-    ...(kept[position] ? [kept[position]] : []),
-  ]);
+  const mark = (position: number) => String.fromCharCode(FIRST_MARK + position);
+  const marked = parts
+    .map((part, position) => (part.type === "text" ? part.text : mark(position)))
+    .join("");
+  const pieces = replaceFilmLine(marked, index, text).split(MARKS);
+  return pieces.flatMap((piece) => {
+    const reference = parts[piece.charCodeAt(0) - FIRST_MARK];
+    if (reference && piece.length === 1) return [reference];
+    return piece ? [{ type: "text" as const, text: piece }] : [];
+  });
 }

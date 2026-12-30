@@ -9,6 +9,7 @@ import {
   followPerformance,
   readFilmLines,
   replaceFilmLine,
+  unfollowPerformance,
 } from "./node-flow-film-lines";
 
 const FIRST_HALF = [
@@ -100,6 +101,14 @@ test("shows a pause and hides the punchline until it is spoken", () => {
   );
 });
 
+test("English lines are not cut at every comma", () => {
+  const line = '0-9s: "Don\'t cry, Grim. Please stop and just... just surviving."';
+  assert.deepEqual(
+    alignFilmLines(readFilmLines(line), undefined).map((phrase) => phrase.text),
+    ["Don't cry, Grim", "Please stop and just...", "just surviving"],
+  );
+});
+
 test("falls back to the planned times without usable sound", () => {
   const lines = readFilmLines(FIRST_HALF);
   const silent = { seconds: 15, values: new Float32Array(600) };
@@ -132,4 +141,48 @@ test("captions come from the prompt that made the current clip", () => {
   const document = { ...createNodeFlowDocument(), nodes: [node], runs: [run] };
   assert.equal(filmClipPrompt(document, node, null), "old words");
   assert.equal(filmClipPrompt({ ...document, runs: [] }, node, null), "new words");
+  const upload = { ...node, origin: null, media: { id: "m", url: "https://cdn.test/a.mp4" } };
+  assert.equal(filmClipPrompt({ ...document, nodes: [upload], runs: [] }, upload, null), "");
+});
+
+test("a connected script counts as part of the clip's prompt", () => {
+  const text = createNodeFlowNode("text", { x: 0, y: 0 }, { id: "script", text: FIRST_HALF });
+  const clip = createNodeFlowNode("video", { x: 9, y: 0 }, { id: "clip", prompt: "Close-up." });
+  const run = {
+    id: "6f9619ff-8b86-4d01-b42d-00cf4fc964ff",
+    nodeId: "clip",
+    promptParts: [{ type: "text", text: "Close-up." }],
+    request: { kind: "video", input: {} },
+  } as never;
+  const document = {
+    ...createNodeFlowDocument(),
+    nodes: [text, clip],
+    edges: [{ id: "e", source: "script", target: "clip" }],
+    runs: [run],
+  };
+  assert.equal(readFilmLines(filmClipPrompt(document, clip, run)).length, 2);
+});
+
+test("a blank quote is not a line and does not shift the others", () => {
+  const prompt = "0-4s: “ ” then “Hello”";
+  assert.equal(readFilmLines(prompt)[0]?.text, "Hello");
+  assert.equal(replaceFilmLine(prompt, 0, "New"), '0-4s: “ ” then "New"');
+});
+
+test("every phrase of a crowded beat gets its own moment", () => {
+  const phrases = alignFilmLines(readFilmLines('0-0.4s: "A. B. C. D."'), undefined);
+  assert.equal(phrases.length, 4);
+  for (const [index, phrase] of phrases.entries()) assert.ok(phrase.end > phrase.start, `${index}`);
+  assert.ok(phrases[0]!.end <= phrases[1]!.start + 0.05);
+});
+
+test("clip time and script time convert back and forth", () => {
+  const phrases = [
+    { text: "a", planned: 4, start: 6, end: 7 },
+    { text: "b", planned: 10, start: 11, end: 12 },
+  ];
+  for (const at of [0, 2, 4, 7, 10, 13])
+    assert.ok(
+      Math.abs(unfollowPerformance(followPerformance(at, phrases, 15), phrases, 15) - at) < 1e-9,
+    );
 });

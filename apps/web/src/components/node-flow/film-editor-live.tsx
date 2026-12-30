@@ -11,6 +11,7 @@ import {
 import {
   flowRegenerationBaselines,
   MAX_NODE_FLOW_FILM_COMMENTS,
+  MAX_NODE_FLOW_PROMPT_LENGTH,
   NODE_FLOW_FILM_COMMENT_KINDS,
   type NodeFlowDocument,
   type NodeFlowFilmComment,
@@ -25,8 +26,13 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useBillingEnabled } from "@/lib/billing-display";
 import { formatFilmCost } from "@/lib/flow-agent-film-summary";
-import { readFilmLines } from "@/lib/node-flow-film-lines";
-import { setFilmComments, setFilmLine, setFilmLive } from "@/lib/node-flow-film-live";
+import { filmDraftPrompt, readFilmLines } from "@/lib/node-flow-film-lines";
+import {
+  type FilmClipClock,
+  setFilmComments,
+  setFilmLine,
+  setFilmLive,
+} from "@/lib/node-flow-film-live";
 import type { NodeFlowTimelinePlan } from "@/lib/node-flow-timeline";
 import { cn } from "@/lib/utils";
 import type { Commit, Shot } from "./film-editor-cut";
@@ -38,6 +44,8 @@ const KIND_ICONS: Record<NodeFlowFilmComment["kind"], Icon> = {
   gift: GiftIcon,
 };
 const FIELD = "h-8 rounded-lg bg-muted px-2 text-[13px] md:text-[13px]";
+
+const tenth = (seconds: number) => Math.round(seconds * 10) / 10;
 
 export type RemakeShot = (nodeId: string, approvedMicroUsd?: number) => void;
 
@@ -62,7 +70,7 @@ export function LiveSettings({ plan, commit }: { plan: NodeFlowTimelinePlan; com
     { key: "viewers", max: 14 },
   ] as const;
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-3" data-film-live>
       <label htmlFor={`${id}live`} className="flex items-center justify-between gap-2">
         {t("timeline.live.title")}
         <Switch
@@ -117,11 +125,13 @@ function SpokenLines({
   const { t } = useTranslation("nodeFlow");
   const billingEnabled = useBillingEnabled();
   const group = useUndoGroup();
-  const prompt = document.nodes.find((node) => node.id === shot.nodeId)?.draft.prompt ?? "";
+  const node = document.nodes.find((item) => item.id === shot.nodeId);
+  const prompt = node?.draft.prompt ?? "";
   const lines = readFilmLines(prompt);
   const changed =
-    JSON.stringify(lines.map((line) => line.text)) !==
-    JSON.stringify(shot.lines?.map((line) => line.text));
+    !!node &&
+    JSON.stringify(readFilmLines(filmDraftPrompt(document, node)).map((line) => line.text)) !==
+      JSON.stringify(shot.lines?.map((line) => line.text));
   const cost = useMemo(
     () =>
       changed
@@ -147,7 +157,7 @@ function SpokenLines({
           key={index}
           aria-label={t("timeline.live.line", { number: index + 1 })}
           rows={1}
-          maxLength={120}
+          maxLength={Math.min(120, text.length + MAX_NODE_FLOW_PROMPT_LENGTH - prompt.length)}
           className="field-sizing-content min-h-9 resize-none rounded-xl bg-muted px-3 py-2 text-[13px] md:text-[13px]"
           value={text}
           onFocus={group.renew}
@@ -184,15 +194,17 @@ function SpokenLines({
 
 function CommentEditor({
   comment,
+  seconds,
   length,
   onChange,
   onMove,
   onRemove,
 }: {
   comment: NodeFlowFilmComment;
+  seconds: number;
   length: number;
   onChange: (patch: Partial<NodeFlowFilmComment>) => void;
-  onMove: (at: number) => void;
+  onMove: (seconds: number) => void;
   onRemove: () => void;
 }) {
   const { t } = useTranslation("nodeFlow");
@@ -235,7 +247,7 @@ function CommentEditor({
           aria-label={t("timeline.live.time")}
           inputMode="decimal"
           className={cn(FIELD, "w-14 bg-background/60 text-center tabular-nums")}
-          value={time ?? comment.at.toFixed(1)}
+          value={time ?? seconds.toFixed(1)}
           onChange={(event) => setTime(event.target.value)}
           onBlur={move}
           onKeyDown={(event) => {
@@ -292,6 +304,7 @@ export function LiveShot({
   shot,
   commit,
   offset,
+  clock,
   generating,
   onRemake,
   onSeek,
@@ -300,6 +313,7 @@ export function LiveShot({
   shot: Shot;
   commit: Commit;
   offset: number;
+  clock: FilmClipClock;
   generating: boolean;
   onRemake?: RemakeShot;
   onSeek: (secondsInClip: number) => void;
@@ -315,7 +329,7 @@ export function LiveShot({
     if (save([...rest.slice(0, index), item, ...rest.slice(index)])) setOpen(index);
   };
   return (
-    <>
+    <div className="contents" data-film-live>
       {!!shot.lines?.length && (
         <SpokenLines
           document={document}
@@ -340,7 +354,7 @@ export function LiveShot({
             disabled={comments.length >= MAX_NODE_FLOW_FILM_COMMENTS}
             onClick={() => {
               group.renew();
-              const at = Math.round(offset * 10) / 10;
+              const at = tenth(clock.toScript(offset));
               place({ kind: "chat", at, name: t("timeline.live.newName"), text: "" }, comments);
             }}
           >
@@ -366,11 +380,11 @@ export function LiveShot({
                   onClick={() => {
                     group.renew();
                     setOpen(expanded ? null : index);
-                    if (!expanded) onSeek(comment.at);
+                    if (!expanded) onSeek(clock.toClip(comment.at));
                   }}
                 >
                   <span className="w-7 shrink-0 tabular-nums text-muted-foreground">
-                    {comment.at.toFixed(1)}
+                    {clock.toClip(comment.at).toFixed(1)}
                   </span>
                   <KindIcon size={14} className="shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1 truncate">
@@ -381,6 +395,7 @@ export function LiveShot({
                 {expanded && (
                   <CommentEditor
                     comment={comment}
+                    seconds={clock.toClip(comment.at)}
                     length={shot.sourceDuration}
                     onChange={(patch) =>
                       save(
@@ -389,7 +404,9 @@ export function LiveShot({
                         ),
                       )
                     }
-                    onMove={(at) => place({ ...comment, at }, rest)}
+                    onMove={(seconds) =>
+                      place({ ...comment, at: tenth(clock.toScript(seconds)) }, rest)
+                    }
                     onRemove={() => {
                       if (save(rest)) setOpen(null);
                     }}
@@ -400,6 +417,6 @@ export function LiveShot({
           })}
         </ul>
       </section>
-    </>
+    </div>
   );
 }

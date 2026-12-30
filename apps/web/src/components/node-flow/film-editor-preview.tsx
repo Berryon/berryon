@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Shimmer } from "@/components/ui/shimmer";
 import { drawNodeFlowFilmSubtitle } from "@/lib/node-flow-film-export";
 import { FADE_SECONDS } from "@/lib/node-flow-film-export-audio";
-import type { FilmLiveTrack } from "@/lib/node-flow-film-live";
+import { type FilmLiveTrack, filmCaptionAt } from "@/lib/node-flow-film-live";
 import { drawFilmLive, loadFilmAvatar } from "@/lib/node-flow-film-live-draw";
 import {
   resolveNodeFlowFilmAspectRatio,
@@ -107,7 +107,7 @@ export function FilmPreview({
   const caption = useRef<HTMLCanvasElement>(null);
   const subtitleSize = resolveNodeFlowFilmOutput(plan.exportQuality ?? "1080p", ratio);
   const liveAt = live && !trim ? time : null;
-  const spoken = live?.captions.find((line) => time >= line.start && time < line.end)?.text;
+  const spoken = live ? filmCaptionAt(live, time) : undefined;
   const narration = shot?.narration || spoken;
   const avatarUrl = live?.avatarUrl ?? null;
   const [avatar, setAvatar] = useState<HTMLImageElement | null>(null);

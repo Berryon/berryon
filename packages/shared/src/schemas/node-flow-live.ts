@@ -5,7 +5,7 @@ export const MAX_NODE_FLOW_FILM_COMMENTS = 40;
 
 export const nodeFlowFilmCommentSchema = z.strictObject({
   kind: z.enum(NODE_FLOW_FILM_COMMENT_KINDS),
-  at: z.number().finite().min(0).max(600),
+  at: z.number().finite().min(0).max(3_600),
   name: z.string().max(24).optional(),
   text: z.string().max(60),
   icon: z.string().max(8).optional(),

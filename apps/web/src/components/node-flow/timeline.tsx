@@ -21,7 +21,7 @@ import type {
   NodeFlowFilmExportProgress,
   NodeFlowFilmExportResult,
 } from "@/lib/node-flow-film-export";
-import { filmSpeechUrls, planFilmLive } from "@/lib/node-flow-film-live";
+import { filmClipClock, filmSpeechUrls, planFilmLive } from "@/lib/node-flow-film-live";
 import {
   countPendingFilmAudio,
   getFilmMusicUrl,
@@ -117,6 +117,8 @@ export interface NodeFlowTimelineHandle {
   revealExport: () => void;
 }
 
+const inLivePanel = (target: EventTarget) =>
+  target instanceof Element && !!target.closest("[data-film-live]");
 const isGenerating = (status: Shot["status"]) =>
   ["running", "queued", "submitting", "cancelling"].includes(status);
 
@@ -336,7 +338,7 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
         )
           return;
 
-        if (e.altKey) return;
+        if (e.altKey || (!e.metaKey && !e.ctrlKey && inLivePanel(e.target))) return;
         if (e.metaKey || e.ctrlKey) {
           if (e.key.toLowerCase() !== "z" || locked || !history) return;
           e.preventDefault();
@@ -497,6 +499,7 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
                       document={document}
                       shot={selected}
                       commit={commit}
+                      clock={filmClipClock(selected, peaks.get(selected.mediaUrl ?? ""))}
                       offset={
                         selected.trimStart +
                         Math.min(
