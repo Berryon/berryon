@@ -47,7 +47,7 @@ function SidebarNavLink({
   item,
   expanded,
   active,
-  signedIn,
+  needsLogin,
   activeTaskCount,
   state,
   onNavigate,
@@ -55,20 +55,19 @@ function SidebarNavLink({
   item: SidebarNavItem;
   expanded: boolean;
   active: boolean;
-  signedIn: boolean;
+  needsLogin: boolean;
   activeTaskCount: number;
   state?: { restoreMobileMenuFocus: boolean };
   onNavigate?: () => void;
 }) {
   const ItemIcon = item.icon;
   const artwork = typeof ItemIcon === "string";
-  const needsLogin = !item.public && !signedIn;
   const linkProps = {
     onClick: onNavigate,
     "data-sidebar-item": item.id,
     "aria-label": expanded ? undefined : item.title,
     className: cn(
-      "relative flex h-10 items-center rounded-lg text-[13.5px] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+      "relative flex h-10 items-center rounded-lg text-[13.5px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
       expanded ? "gap-3 px-3" : "w-10 justify-center",
       active
         ? "bg-white/[0.09] font-medium text-foreground"
@@ -144,7 +143,7 @@ export function AppSidebar({
   const isExpanded = mobile || expanded;
   const navigationState = mobile ? MOBILE_SIDEBAR_NAVIGATION_STATE : undefined;
   const isSignedIn = Boolean(session);
-  const canUseVideo = !isSignedIn || canUseVideoWorkspace(userData);
+  const canUseVideo = isSignedIn ? canUseVideoWorkspace(userData) : !isSessionPending;
   const toggleLabel = t(isExpanded ? "sidebar.collapse" : "sidebar.expand");
   const navGroups = buildSidebarNavGroups({
     t: (key) => t(key),
@@ -259,7 +258,7 @@ export function AppSidebar({
                     item={item}
                     expanded={isExpanded}
                     active={isSidebarItemActive(item.href, location.pathname)}
-                    signedIn={isSignedIn}
+                    needsLogin={!isSignedIn && !isSessionPending && !item.public}
                     activeTaskCount={item.id === "studio" ? activeTaskCount : 0}
                     state={navigationState}
                     onNavigate={onRequestClose}
@@ -318,7 +317,7 @@ export function AppSidebar({
             </div>
           ) : (
             <div className="flex flex-col items-center">
-              <LanguageSwitcher />
+              <LanguageSwitcher compact />
             </div>
           )}
         </div>

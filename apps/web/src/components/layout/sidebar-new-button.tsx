@@ -16,9 +16,9 @@ import { SidebarIcon } from "./sidebar-icon";
 type NavigationState = { restoreMobileMenuFocus: boolean } | undefined;
 
 const EXPANDED_CLASS =
-  "group sidebar-new h-10 w-full justify-start gap-2 rounded-full px-3 text-[13px] font-semibold [@media(max-height:520px)]:h-8";
+  "group sidebar-new h-10 w-full shrink-0 justify-start gap-2 rounded-full px-3 text-[13px] font-semibold [@media(max-height:520px)]:h-8";
 const RAIL_CLASS =
-  "flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+  "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
  * The sidebar's primary "New" action. Users who can use Video pick Design or Video from a small
