@@ -128,9 +128,10 @@ async function readWebBody(
   body: ReadableStream<Uint8Array>,
   limit: number,
   signal?: AbortSignal,
+  expectedBytes = 0,
 ): Promise<Buffer> {
   const reader = body.getReader();
-  const chunks: Buffer[] = [];
+  let bytes = Buffer.allocUnsafeSlow(Math.min(expectedBytes, limit));
   let total = 0;
   const cancelOnAbort = () => {
     void reader.cancel("source download timed out").catch(() => undefined);
@@ -140,14 +141,20 @@ async function readWebBody(
     while (true) {
       const next = await reader.read();
       if (next.done) break;
+      const start = total;
       total += next.value.byteLength;
       if (total > limit) {
         await reader.cancel("download exceeds limit");
         throw new InternalMediaError("download exceeds configured limit", 413);
       }
-      chunks.push(Buffer.from(next.value));
+      if (total > bytes.byteLength) {
+        const larger = Buffer.allocUnsafeSlow(Math.min(limit, Math.max(total, 2 * start)));
+        bytes.copy(larger, 0, 0, start);
+        bytes = larger;
+      }
+      bytes.set(next.value, start);
     }
-    return Buffer.concat(chunks, total);
+    return bytes.subarray(0, total);
   } finally {
     signal?.removeEventListener("abort", cancelOnAbort);
     reader.releaseLock();
@@ -249,7 +256,12 @@ export async function fetchSourceBytes(
         }
         return {
           kind: "source",
-          bytes: await readWebBody(response.body, options.maxDownloadBytes, signal),
+          bytes: await readWebBody(
+            response.body,
+            options.maxDownloadBytes,
+            signal,
+            Number(contentLength ?? 0),
+          ),
           ...(mimeType ? { mimeType } : {}),
         };
       },
