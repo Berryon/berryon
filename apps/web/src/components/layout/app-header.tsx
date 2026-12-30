@@ -13,6 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
+import { toast } from "sonner";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
 import { useSettingsModal } from "@/components/settings/settings-context";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -35,11 +36,11 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { env } from "@/env";
 import { useUserMe } from "@/hooks/use-user-me";
-import { clearAdminQueryCache } from "@/lib/admin-query-cache";
-import { authClient, useSession } from "@/lib/auth-client";
+import { useSession } from "@/lib/auth-client";
 import { FEEDBACK_ISSUES_URL } from "@/lib/community-link";
 import { getAccountInitials, useDesktopAccount } from "@/lib/desktop-account";
 import { ROUTES } from "@/lib/routes";
+import { signOutAccount } from "@/lib/sign-out";
 import { cn } from "@/lib/utils";
 import { siteUrl } from "@/site/lib/routes";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
@@ -62,6 +63,8 @@ export function AppHeader({
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const signingOutRef = useRef(false);
   const mobileMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const sidebarFocusHandoffRef = useRef(false);
   const { t } = useTranslation(["common", "app", "public"]);
@@ -71,10 +74,16 @@ export function AppHeader({
   const { openSettingsModal } = useSettingsModal();
 
   const handleSignOut = async () => {
-    clearAdminQueryCache(queryClient);
-    await authClient.signOut();
-    // After sign-out, so a refetch cannot repopulate it: the sidebar admin link reads user/me.
-    queryClient.removeQueries({ queryKey: ["user", "me"] });
+    if (signingOutRef.current) return;
+    signingOutRef.current = true;
+    setSigningOut(true);
+    const signedOut = await signOutAccount(queryClient);
+    signingOutRef.current = false;
+    setSigningOut(false);
+    if (!signedOut) {
+      toast.error(t("app:header.signOutFailed"));
+      return;
+    }
     navigate(ROUTES.LOGIN);
   };
 
@@ -146,7 +155,7 @@ export function AppHeader({
           <SheetContent
             side="left"
             onCloseAutoFocus={handleMobileSheetCloseAutoFocus}
-            className="w-72 border-border/70 bg-background/95 p-4 [@media(max-height:520px)]:gap-1 [@media(max-height:520px)]:p-1.5"
+            className="w-72 border-white/[0.06] bg-background p-0"
           >
             <SheetTitle className="sr-only">{t("app:sidebar.mobileMenuTitle")}</SheetTitle>
             <SheetDescription className="sr-only">
@@ -286,6 +295,7 @@ export function AppHeader({
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={handleSignOut}
+                    disabled={signingOut}
                     className={cn("focus:bg-accent focus:text-foreground")}
                   >
                     <SignOut className="mr-2 h-4 w-4" />

@@ -4,20 +4,21 @@ import { ROUTES } from "@/lib/routes";
 import { canUseVideoWorkspace } from "@/lib/video-workspace";
 import { buildSidebarNavGroups, isSidebarItemActive } from "./sidebar-navigation";
 
-function navFor(user?: { id?: string }, selfHostMode = false) {
+function navFor(user?: { id?: string }, selfHostMode = false, studioHref?: string) {
   return buildSidebarNavGroups({
     t: (key) => key,
     canUseVideo: canUseVideoWorkspace(user),
     selfHostMode,
+    studioHref,
   });
 }
 
-test("self-hosted navigation swaps Explore for the static example projects page", () => {
+test("self-hosted navigation adds the static example projects page", () => {
   const main = navFor({ id: "member" }, true).find((group) => group.id === "main");
   assert.deepEqual(
     main?.items.map(({ title, href, outsideRouter }) => [title, href, outsideRouter]),
     [
-      ["sidebar.create", ROUTES.HOME, undefined],
+      ["sidebar.studio", ROUTES.HOME, undefined],
       ["sidebar.examples", "/examples/", true],
     ],
   );
@@ -25,13 +26,36 @@ test("self-hosted navigation swaps Explore for the static example projects page"
   assert.equal(hrefs.includes("/examples/"), false);
 });
 
-test("the main sidebar contains only discovery, workspaces and library destinations", () => {
+test("a deployment with its own home gets Home and Studio entries, and no Tools", () => {
   assert.deepEqual(
-    navFor({ id: "member" }).map(({ id, items }) => [id, items.map((item) => item.href)]),
+    navFor({ id: "member" }, false, "/app/studio").map(({ id, items }) => [
+      id,
+      items.map((item) => item.href),
+    ]),
     [
-      ["main", [ROUTES.HOME, ROUTES.EXPLORE]],
-      ["workspaces", [ROUTES.PROJECTS, ROUTES.FLOW_SHOWCASES]],
-      ["library", [ROUTES.BRAND_KITS, ROUTES.ASSETS, ROUTES.MOODBOARDS, ROUTES.TOOLS]],
+      ["main", [ROUTES.HOME, "/app/studio"]],
+      ["canvases", [ROUTES.PROJECTS, ROUTES.FLOW_SHOWCASES]],
+      ["library", [ROUTES.ASSETS, ROUTES.BRAND_KITS, ROUTES.MOODBOARDS]],
+    ],
+  );
+  const library = navFor({ id: "member" }).find((group) => group.id === "library");
+  assert.equal(library?.items.at(-1)?.href, ROUTES.TOOLS);
+});
+
+test("only the canvases carry a heading and coloured artwork", () => {
+  const groups = navFor({ id: "member" }, true);
+  assert.deepEqual(
+    groups.map((group) => group.title),
+    [undefined, "sidebar.canvases", undefined],
+  );
+  assert.deepEqual(
+    groups
+      .flatMap((group) => group.items)
+      .filter((item) => typeof item.icon === "string")
+      .map((item) => [item.id, item.icon]),
+    [
+      ["design-canvas", "design"],
+      ["video-flow", "video"],
     ],
   );
 });
@@ -40,15 +64,11 @@ test("pending profiles see only Design until Video is available", () => {
   for (const user of [{}, undefined]) {
     assert.deepEqual(
       navFor(user)
-        .find((group) => group.id === "workspaces")
+        .find((group) => group.id === "canvases")
         ?.items.map((item) => item.href),
       [ROUTES.PROJECTS],
     );
   }
-  const video = navFor({ id: "member" })
-    .flatMap((group) => group.items)
-    .find((item) => item.href === ROUTES.FLOW_SHOWCASES);
-  assert.equal(video?.badge, "sidebar.betaLabel");
 });
 
 test("an item is active on its own page and its sub-pages; Home only on itself", () => {

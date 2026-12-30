@@ -11,42 +11,11 @@ const shapes = {
       <path d="m8.5 11.7 2.4 2.4 4.8-5" />
     </>
   ),
-  assets: (
-    <>
-      <path
-        d="M2 17V6.5a2 2 0 0 1 2-2h5l2 2.5h7a2 2 0 0 1 2 2v1.5"
-        fill="currentColor"
-        fillOpacity=".14"
-      />
-      <path
-        d="M2 17.5V12a2 2 0 0 1 2-2h16a1.6 1.6 0 0 1 1.6 2l-1.2 6a2.2 2.2 0 0 1-2.2 1.8h-14A2.3 2.3 0 0 1 2 17.5Z"
-        fill="currentColor"
-        fillOpacity=".36"
-      />
-    </>
-  ),
   balance: (
     <>
       <path d="M20.5 10V8q0-1.5-1.5-1.5H5a2 2 0 1 1 0-4h12M3 4.5v13c0 2 1 3 3 3h13q1.5 0 1.5-1.5v-3" />
       <rect x="14" y="11" width="8" height="5" rx="2" fill="currentColor" fillOpacity=".2" />
       <path d="M17 13.5h.1" />
-    </>
-  ),
-  "brand-kits": (
-    <>
-      <g transform="rotate(42 12 17)">
-        <rect x="8.5" y="2" width="7" height="18.5" rx="2" fill="currentColor" fillOpacity=".35" />
-        <path d="M9 8h6" />
-      </g>
-      <path d="M9 20.5h10q2 0 2-2v-3q0-2-2-2h-2" />
-      <rect x="3" y="2.5" width="7.5" height="18" rx="2.2" fill="var(--color-card)" />
-      <path
-        d="M3 5a2.5 2.5 0 0 1 2.5-2.5H8A2.5 2.5 0 0 1 10.5 5v3H3Z"
-        fill="currentColor"
-        stroke="none"
-        opacity=".65"
-      />
-      <path d="M3 8h7.5M3 13h7.5M6.75 16.8v.1" />
     </>
   ),
   design: (
@@ -72,50 +41,10 @@ const shapes = {
       <path d="m6 9 6 6 6-6" strokeWidth="2.3" />
     </>
   ),
-  explore: (
-    <>
-      <circle cx="12" cy="12" r="9.4" fill="currentColor" fillOpacity=".12" />
-      <path d="m16.5 7.5-2.7 6.3-6.3 2.7 2.7-6.3Z" fill="currentColor" fillOpacity=".5" />
-      <path d="m10.2 10.2 3.6 3.6" />
-    </>
-  ),
-  examples: (
-    <>
-      <path d="M7 3.5h10M5 7h14" />
-      <rect
-        x="3"
-        y="10.5"
-        width="18"
-        height="10.5"
-        rx="2.5"
-        fill="currentColor"
-        fillOpacity=".14"
-      />
-      <path d="m10 13.5 5 2.2-5 2.3Z" fill="currentColor" fillOpacity=".5" />
-    </>
-  ),
   "feature-guide": (
     <>
       <path d="M12 6q-4-3-10-1.5v14Q8 17 12 20q4-3 10-1.5v-14Q16 3 12 6v14" />
       <path d="m5.2 8.5 3.6.5m-3.6 3 3.6.5" />
-    </>
-  ),
-  home: (
-    <>
-      <path
-        fill="currentColor"
-        fillOpacity=".18"
-        d="M3 10 12 3l9 7v8.6q0 2-2 2h-4.5v-5a2.5 2.5 0 0 0-5 0v5H5q-2 0-2-2Z"
-      />
-      <path d="m8.5 10 3.5-2.8 3.5 2.8" strokeOpacity=".7" />
-    </>
-  ),
-  moodboards: (
-    <>
-      <rect x="2.6" y="3" width="8" height="11" rx="2" fill="currentColor" fillOpacity=".3" />
-      <rect x="14" y="3" width="7.4" height="5.5" rx="1.7" />
-      <rect x="14" y="12" width="7.4" height="9" rx="1.7" fill="currentColor" fillOpacity=".18" />
-      <rect x="2.6" y="17.5" width="8" height="3.5" rx="1.3" />
     </>
   ),
   out: (
@@ -126,16 +55,6 @@ const shapes = {
   plus: (
     <>
       <path strokeWidth="2.4" d="M12 4v16M4 12h16" />
-    </>
-  ),
-  tools: (
-    <>
-      <path
-        d="m4 17.2 9.6-9.6 2.8 2.8L6.8 20a2 2 0 0 1-2.8-2.8Z"
-        fill="currentColor"
-        fillOpacity=".2"
-      />
-      <path d="m11.4 9.8 2.8 2.8M17.5 2.5v4m-2-2h4M20 11v3m-1.5-1.5h3M7.5 3.5v3M6 5h3" />
     </>
   ),
   toggle: (

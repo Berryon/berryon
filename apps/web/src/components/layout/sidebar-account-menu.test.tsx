@@ -31,7 +31,6 @@ async function openMenu(
   selfHostMode: boolean,
   mobile = false,
   desktopMode = false,
-  balance?: number | null,
 ) {
   let closed = 0;
   let feedbackOpened = 0;
@@ -45,7 +44,6 @@ async function openMenu(
           isAdmin={isAdmin}
           selfHostMode={selfHostMode}
           desktopMode={desktopMode}
-          balance={balance}
           featureGuideUrl={selfHostMode ? undefined : getFeatureGuideUrl("sidebar")}
           mobile={mobile}
           navigationState={mobile ? { restoreMobileMenuFocus: true } : undefined}
@@ -126,22 +124,4 @@ test("the desktop app opens release notes in the browser", async () => {
     "https://github.com/Berryon/berryon/releases",
   );
   assert.equal(item("What's new").getAttribute("target"), "_blank");
-});
-
-test("the desktop menu shows the Berryon balance only when Cloud is used", async () => {
-  const label = app.sidebar.balance;
-  const cloud = await openMenu(false, true, false, true, 12_400_000);
-  assert.match(
-    cloud.view.getByRole("menuitem", { name: new RegExp(label) }).textContent!,
-    /12\.40/,
-  );
-  cleanup();
-  const unknown = await openMenu(false, true, false, true, null);
-  assert.match(
-    unknown.view.getByRole("menuitem", { name: new RegExp(label) }).textContent!,
-    new RegExp(app.sidebar.balanceUnknown),
-  );
-  cleanup();
-  const keys = await openMenu(false, true, false, true);
-  assert.equal(keys.view.queryByRole("menuitem", { name: new RegExp(label) }), null);
 });

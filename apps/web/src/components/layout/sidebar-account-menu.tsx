@@ -1,5 +1,4 @@
 import { ChatDots, DotsThree, GearSix, Globe, SignOut, UsersThree } from "@phosphor-icons/react";
-import { formatBalanceUsd } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -43,9 +42,8 @@ interface SidebarAccountMenuProps {
   onOpenSettings: () => void;
   onOpenFeedback: () => void;
   onSignOut: () => void | Promise<void>;
+  signingOut?: boolean;
   desktopMode?: boolean;
-  balance?: number | null;
-  onOpenBalance?: () => void;
 }
 
 export function SidebarAccountMenu({
@@ -64,8 +62,7 @@ export function SidebarAccountMenu({
   onOpenSettings,
   onOpenFeedback,
   onSignOut,
-  balance,
-  onOpenBalance,
+  signingOut = false,
 }: SidebarAccountMenuProps) {
   const { t, i18n } = useTranslation(["app", "common"]);
   const communityLink = getCommunityLink({
@@ -79,12 +76,6 @@ export function SidebarAccountMenu({
     onBeforeModalAction?.();
     onBeforeAction?.();
     onOpenSettings();
-  };
-
-  const handleOpenBalance = () => {
-    onBeforeModalAction?.();
-    onBeforeAction?.();
-    onOpenBalance?.();
   };
 
   const handleOpenFeedback = () => {
@@ -191,15 +182,6 @@ export function SidebarAccountMenu({
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {balance === undefined ? null : (
-          <DropdownMenuItem onSelectAfterClose={handleOpenBalance}>
-            <SidebarIcon name="balance" />
-            {t("sidebar.balance")}
-            <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-              {balance === null ? t("sidebar.balanceUnknown") : formatBalanceUsd(balance)}
-            </span>
-          </DropdownMenuItem>
-        )}
         <DropdownMenuItem onSelectAfterClose={handleOpenSettings}>
           <GearSix aria-hidden={true} />
           {t("sidebar.settings")}
@@ -300,7 +282,7 @@ export function SidebarAccountMenu({
 
         <DropdownMenuSeparator />
         {!env.VITE_DESKTOP_MODE && (
-          <DropdownMenuItem onSelect={handleSignOut}>
+          <DropdownMenuItem onSelect={handleSignOut} disabled={signingOut}>
             <SignOut aria-hidden={true} />
             {t("header.signOut")}
           </DropdownMenuItem>
