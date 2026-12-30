@@ -52,6 +52,7 @@
   "src/lib/internal-media/layer-render.test.ts",
   "src/lib/internal-media/policy.test.ts",
   "src/lib/internal-media/processor.test.ts",
+  "src/lib/internal-media/source-download.property.test.ts",
   "src/lib/internal-media/svg.property.test.ts",
   "src/lib/internal-media/video-cover.test.ts",
   "src/lib/internal-media/video-probe.test.ts",
