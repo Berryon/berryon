@@ -137,6 +137,9 @@ it("reports spending once a model reply has finished", async () => {
   expect(spent).not.toHaveBeenCalled();
   expect(await reply.text()).toBe("data: hi");
   expect(spent).toHaveBeenCalledOnce();
+  const stopped = await desktopClient().llmFetch("https://unused.test", { body: "{}" });
+  await stopped.body?.cancel();
+  expect(spent).toHaveBeenCalledTimes(2);
   off();
 });
 

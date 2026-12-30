@@ -53,6 +53,18 @@ it("does not squeeze a very long image below a readable width", async () => {
   expect(await sharp(small?.data).metadata()).toMatchObject({ width: 1024, height: 10_240 });
 });
 
+it("converts wide-gamut colours to sRGB instead of only dropping the profile", async () => {
+  const red = { width: 5000, height: 2000, channels: 3 as const, background: "#c86432" };
+  const wide = await sharp({ create: red }).withIccProfile("p3").png().toBuffer();
+  const { data = Buffer.alloc(0) } = (await shrinkReferenceImage(wide)) ?? {};
+  const pixel = await sharp(data)
+    .extract({ left: 9, top: 9, width: 1, height: 1 })
+    .raw()
+    .toBuffer();
+  for (const [index, value] of [200, 100, 50].entries())
+    expect(Math.abs(pixel[index] - value)).toBeLessThanOrEqual(3);
+});
+
 it("applies the photo's rotation", async () => {
   const source = await (await photo(5000, 2500)).jpeg().withMetadata({ orientation: 6 }).toBuffer();
   const { width = 0, height = 0 } = await sharp(

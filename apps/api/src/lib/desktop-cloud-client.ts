@@ -162,7 +162,10 @@ export function desktopClient(accountId = desktopRoute().accountId, signal?: Abo
         },
         180000,
       );
-      const spent = new TransformStream({ flush: reportDesktopBalanceSpent });
+      const spent = new TransformStream({
+        flush: reportDesktopBalanceSpent,
+        cancel: reportDesktopBalanceSpent,
+      });
       return new Response(response.body?.pipeThrough(spent), response);
     } catch (error) {
       const e = error instanceof DesktopCloudError ? error : unreachable();
@@ -185,10 +188,12 @@ export function desktopClient(accountId = desktopRoute().accountId, signal?: Abo
       const stalled = new AbortController();
       let timer = setTimeout(() => stalled.abort(), UPLOAD_STALL_MS);
       let sent = 0;
+      let finished = false;
       const body = new ReadableStream<Uint8Array>(
         {
           pull(controller) {
             clearTimeout(timer);
+            if (finished) return controller.close();
             onSent?.(sent / bytes.length);
             const done = sent >= bytes.length;
             timer = setTimeout(() => stalled.abort(), done ? UPLOAD_REPLY_MS : UPLOAD_STALL_MS);
@@ -211,6 +216,7 @@ export function desktopClient(accountId = desktopRoute().accountId, signal?: Abo
         if (!reply.success) throw unreachable();
         return secureCloudUrl(reply.data.data.url).href;
       } finally {
+        finished = true;
         clearTimeout(timer);
       }
     },

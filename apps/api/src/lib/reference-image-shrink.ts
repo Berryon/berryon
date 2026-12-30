@@ -37,7 +37,8 @@ export async function shrinkReferenceImage(
     }
     let data = bytes;
     for (const { scale, quality } of JPEG_STEPS) {
-      data = await resized(fit * scale)
+      const readable = Math.min(fit, MIN_SHORT_SIDE / short);
+      data = await resized(Math.max(fit * scale, readable))
         .jpeg({ quality, chromaSubsampling: "4:4:4" })
         .toBuffer();
       if (data.length <= TARGET_BYTES) break;

@@ -34,6 +34,7 @@ it("replays a lost reply once with the same payer, then recovers from the stored
     error = "",
     expired = false,
     mediaDown = false,
+    mediaRejected = false,
     holdUpload: (() => void) | null = null;
   const server = createServer(async (req, res) => {
     const chunks: Buffer[] = [];
@@ -64,6 +65,11 @@ it("replays a lost reply once with the same payer, then recovers from the stored
       }
       if (mediaDown) {
         req.socket.destroy();
+        return;
+      }
+      if (mediaRejected) {
+        res.writeHead(401);
+        res.end(JSON.stringify({ success: false, error: { code: "DESKTOP_TOKEN_INVALID" } }));
         return;
       }
       uploads++;
@@ -297,6 +303,14 @@ it("replays a lost reply once with the same payer, then recovers from the stored
     expect(await percent(stuck.id)).toBeNull();
     expect(spent).not.toHaveBeenCalled();
     mediaDown = false;
+    mediaRejected = true;
+    const signedOut = await submit();
+    expect((await run()).status).toBe("retryable");
+    expect(await percent(signedOut.id)).toBeNull();
+    mediaRejected = false;
+    expect((await run()).status).toBe("succeeded");
+    expect(spent).toHaveBeenCalledOnce();
+    spent.mockClear();
     const stopped = await submit();
     const uploading = new Promise<void>((resolve) => {
       holdUpload = resolve;

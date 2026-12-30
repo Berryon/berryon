@@ -89,7 +89,15 @@ async function stage(
     const mime = small?.mimeType ?? (await localHead(key))?.contentType ?? inferMimeFromPath(key);
     const report = (fraction: number) =>
       setInputUploadPercent(task, ((index + fraction) / references.length) * 100);
-    urls.set(url, await client.upload(small?.data ?? bytes, mime, path.basename(key), report));
+    urls.set(
+      url,
+      await client.upload(
+        small?.data ?? bytes,
+        mime,
+        small ? "reference" : path.basename(key),
+        report,
+      ),
+    );
     inputUpload(task.id).failures = 0;
   }
   const request = { ...tagged.payload };
@@ -237,6 +245,7 @@ export async function runDesktopCloudTask(
           submission = await stageUntilCancelled(task, route.accountId, signal);
         } catch (error) {
           const offline = error instanceof DesktopCloudError && error.code === "CLOUD_UNREACHABLE";
+          if (!offline) finishInputUpload(task);
           if (signal?.aborted || !offline) throw error;
           const retryAfterMs = UPLOAD_RETRY_MS[inputUpload(task.id).failures++];
           if (retryAfterMs) return wait(retryAfterMs);
