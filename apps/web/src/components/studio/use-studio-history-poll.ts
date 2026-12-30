@@ -14,17 +14,13 @@ export function studioHistoryQueryKey(userId: string | undefined) {
   return ["marketing-history", "studio", userId] as const;
 }
 
-export function activeStudioHistoryCursors(
-  data: StudioHistoryData | undefined,
-): StudioHistoryPage["nextCursor"][] {
-  if (!data) return [];
-  const cursors: StudioHistoryPage["nextCursor"][] = [];
-  data.pages.forEach((page, index) => {
-    if (!page.tasks.some(isActiveStudioTask)) return;
-    const pageParam = data.pageParams[index] as StudioHistoryPage["nextCursor"] | undefined;
-    cursors.push(pageParam ?? null);
+function activeStudioHistoryPages(data: StudioHistoryData | undefined) {
+  return (data?.pages ?? []).flatMap((page, index) => {
+    const activeIds = page.tasks.filter(isActiveStudioTask).map((task) => task.id);
+    if (activeIds.length === 0) return [];
+    const cursor = data?.pageParams[index] as StudioHistoryPage["nextCursor"] | undefined;
+    return [{ cursor, activeIds }];
   });
-  return cursors;
 }
 
 export function useStudioHistoryPoll({
@@ -55,16 +51,17 @@ export function useStudioHistoryPoll({
       const query = queryClient.getQueryCache().find({ queryKey });
       if (!query || query.state.fetchStatus === "fetching") return;
       const currentData = query.state.data as StudioHistoryData | undefined;
-      const cursors = activeStudioHistoryCursors(currentData);
-      if (cursors.length === 0) return;
+      const activePages = activeStudioHistoryPages(currentData);
+      if (activePages.length === 0) return;
 
       const controller = new AbortController();
       inFlightController = controller;
       let expectedUpdateCount = query.state.dataUpdateCount;
+      let activeTaskMissing = false;
       try {
         const acct = accountRequest(userId, controller.signal);
         await Promise.allSettled(
-          cursors.map(async (cursor) => {
+          activePages.map(async ({ cursor, activeIds }) => {
             try {
               const result = await getStudioHistoryPage(
                 { limit: 12, cursor: cursor ?? undefined },
@@ -79,16 +76,22 @@ export function useStudioHistoryPoll({
               const liveData = liveQuery.state.data as StudioHistoryData | undefined;
               if (!liveData) return;
               const nextPages = mergeStudioHistoryPoll(liveData.pages, [result]);
-              queryClient.setQueryData<StudioHistoryData>(queryKey, {
-                ...liveData,
-                pages: nextPages,
-              });
+              queryClient.setQueryData<StudioHistoryData>(
+                queryKey,
+                { ...liveData, pages: nextPages },
+                { updatedAt: liveQuery.state.dataUpdatedAt },
+              );
               expectedUpdateCount = liveQuery.state.dataUpdateCount;
+              const returned = new Set(result.tasks.map((task) => task.id));
+              if (activeIds.some((id) => !returned.has(id))) activeTaskMissing = true;
             } catch {
               return;
             }
           }),
         );
+        if (activeTaskMissing && !disposed && query.state.dataUpdateCount === expectedUpdateCount) {
+          await queryClient.refetchQueries({ queryKey, exact: true });
+        }
       } finally {
         if (inFlightController === controller) inFlightController = null;
       }
