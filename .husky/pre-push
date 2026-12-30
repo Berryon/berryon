@@ -20,8 +20,10 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   [ "$local_sha" = "$zero" ] && continue
   [ "$local_ref" = "refs/heads/main" ] && continue
 
-  if [ "${ALLOW_STALE_PUSH:-}" != "1" ] && ! git merge-base --is-ancestor origin/main "$local_sha" 2>/dev/null; then
-    echo "pre-push: $local_ref is behind origin/main." >&2
+  conflict=0
+  git merge-tree --write-tree origin/main "$local_sha" >/dev/null 2>&1 || conflict=$?
+  if [ "${ALLOW_STALE_PUSH:-}" != "1" ] && [ "$conflict" = 1 ]; then
+    echo "pre-push: $local_ref conflicts with origin/main." >&2
     echo "  Run: git fetch origin && git rebase origin/main" >&2
     echo "  Resolve conflicts file by file; deleting files is not a conflict fix." >&2
     status=1
