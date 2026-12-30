@@ -38,6 +38,7 @@ import {
   resolveNormalizedStudioComposition,
   resolveStudioDateBucket,
   resolveStudioImageMaxReferenceImages,
+  resolveStudioModelFullName,
   resolveStudioVideoRatios,
   STUDIO_IMAGE_MODELS,
   STUDIO_VIDEO_MODELS,
@@ -103,7 +104,19 @@ describe("studio-models full registry", () => {
     assert.equal(frame.referenceImages, undefined);
   });
 
-  it("matches shared built-in registries exactly by ID and filters paused models", () => {
+  it("keeps historical names for retired models while omitting them from the picker", () => {
+    for (const model of [
+      IMAGE_MODEL_REGISTRY["gpt-image-1.5"],
+      VIDEO_MODEL_REGISTRY["seedance-v1.5-pro"],
+    ]) {
+      assert.equal(resolveStudioModelFullName(model.id), model.name);
+      assert.ok(
+        ![...STUDIO_IMAGE_MODELS, ...STUDIO_VIDEO_MODELS].some((option) => option.id === model.id),
+      );
+    }
+  });
+
+  it("matches shared selectable models exactly by ID and filters paused models", () => {
     assert.deepEqual(
       STUDIO_IMAGE_MODELS.map((m) => m.id).sort(),
       IMAGE_MODEL_LIST.map((m) => m.id).sort(),
@@ -855,7 +868,16 @@ describe("studio-models full registry", () => {
   it("computes true minimum starting prices and handles QUOTE_CHANGED requotes with stable idempotency", () => {
     const minimaxMin = quoteStudioModelMinMicroUsd(getStudioVideoModel("minimax-h3"));
     const gpt26Min = quoteStudioModelMinMicroUsd(getStudioImageModel("gpt-image-2.6-flare"));
-    const gpt15Min = quoteStudioModelMinMicroUsd(getStudioImageModel("gpt-image-1.5"));
+    assert.equal(
+      quoteStudioImageMicroUsd({
+        modelId: "gpt-image-1.5",
+        aspectRatio: "3:2",
+        imageSize: "1K",
+        quality: "low",
+      }),
+      15_600,
+    );
+    assert.notEqual(getStudioImageModel("gpt-image-1.5").id, "gpt-image-1.5");
     const longImgMin = quoteStudioModelMinMicroUsd(getStudioImageModel("kling-v4-long-image"));
     assert.ok(
       minimaxMin !== null && minimaxMin <= 400_000,
@@ -865,7 +887,7 @@ describe("studio-models full registry", () => {
       gpt26Min !== null && gpt26Min < 54_000,
       `Expected gpt26 < 54000, got ${String(gpt26Min)}`,
     );
-    assert.equal(gpt15Min, 15_600);
+    assert.notEqual(getStudioVideoModel("seedance-v1.5-pro").id, "seedance-v1.5-pro");
     assert.ok(
       longImgMin !== null && longImgMin <= 300_000,
       `Expected longImg <= 300000, got ${String(longImgMin)}`,

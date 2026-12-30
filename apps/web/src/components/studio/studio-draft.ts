@@ -10,6 +10,7 @@ import type {
   VideoAspectRatio,
   VideoResolution,
 } from "@repo/shared";
+import { isRetiredModel } from "@repo/shared";
 import {
   DEFAULT_LONG_IMAGE_OPTIONS,
   DEFAULT_MIDJOURNEY_OPTIONS,
@@ -176,11 +177,15 @@ function parseDraftRecord(parsed: unknown, nowMs: number): StudioDraft | null {
     kind: raw.kind,
     prompt: raw.prompt,
     videoModelId:
-      typeof raw.videoModelId === "string" && raw.videoModelId.trim()
+      typeof raw.videoModelId === "string" &&
+      raw.videoModelId.trim() &&
+      !isRetiredModel(raw.videoModelId)
         ? raw.videoModelId
         : getStudioDefaults().videoModelId,
     imageModelId:
-      typeof raw.imageModelId === "string" && raw.imageModelId.trim()
+      typeof raw.imageModelId === "string" &&
+      raw.imageModelId.trim() &&
+      !isRetiredModel(raw.imageModelId)
         ? raw.imageModelId
         : getStudioDefaults().imageModelId,
     videoComposerMode,

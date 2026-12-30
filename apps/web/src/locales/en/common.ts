@@ -45,6 +45,7 @@ export const common = {
     generationVerificationFailed: "Verification failed. Please try again.",
     generationVerificationClock:
       "Check your device date and time, then refresh the page and try again.",
+    modelRetired: "This model is no longer available. Choose another model.",
     generationNotAllowed:
       "This generation request does not meet our content rules. Adjust your description and try again.",
     unexpected: "An unexpected error occurred",

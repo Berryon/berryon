@@ -1065,3 +1065,25 @@ test("a source removed along with its edge stays a missing dependency of the con
   assert.equal(checkNodeFlowGroupStep(doc, step), "missing");
   assert.equal(isNodeFlowGroupExecutionNodeDone(doc, "source"), false);
 });
+
+test("retired nodes remain readable and explain why the group cannot run", () => {
+  const image = imageNode("still");
+  image.draft.image = {
+    model: "gpt-image-1.5",
+    aspectRatio: "1:1",
+    imageSize: "1K",
+    quality: "low",
+  };
+  const video = videoNode("motion");
+  video.draft.video = {
+    ...DEFAULT_NODE_FLOW_VIDEO_SETTINGS,
+    mode: "text",
+    model: "seedance-v1.5-pro",
+  };
+  for (const node of [image, video]) {
+    const document = makeDocument({ nodes: [node], groups: [group("shots", [node.id])] });
+    const plan = planNodeFlowGroupExecution(document, "shots");
+    assert.equal(plan?.canRun, false);
+    assert.ok(plan?.reasons.includes("modelRetired"));
+  }
+});

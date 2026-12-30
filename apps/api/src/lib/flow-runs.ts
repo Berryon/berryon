@@ -51,7 +51,7 @@ import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
 } from "./generation-task-service";
-import { lockUserForGenerationTx } from "./generation-task-service-helpers";
+import { lockUserForGenerationTx, retiredModelError } from "./generation-task-service-helpers";
 import { appLogger } from "./logger";
 import { resolveMediaKeys, storeMediaKeys } from "./media-storage-normalize";
 import { refreshPricingTariffsIfStale } from "./pricing-tariffs-loader";
@@ -224,6 +224,7 @@ export async function approveFlowRun(userId: string, input: FlowApproval) {
         : groupId,
       { billingEnabled: !isSelfHostMode() || isDesktopCloud() },
     );
+    if (plan?.reasons.includes("modelRetired")) throw retiredModelError();
     if (!plan?.canRun || (await flowPlanDigest(plan)) !== input.digest) reject("FLOW_CHANGED");
     if (
       plan.totalMicroUsd !== input.total ||

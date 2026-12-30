@@ -72,6 +72,7 @@ async function apiFetch(
     if (errorCode === "QUOTE_CHANGED") {
       void refreshWebPricingTariffs({ force: true });
     }
+    if (errorCode === "MODEL_RETIRED") errorMessage = i18n.t("common:errors.modelRetired");
     if (errorCode === "GENERATION_CONTENT_BLOCKED") {
       errorMessage = i18n.t("common:errors.generationNotAllowed");
     }

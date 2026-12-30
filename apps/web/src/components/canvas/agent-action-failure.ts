@@ -35,6 +35,7 @@ export function getAgentActionFailureCta(errorCode: string | undefined): AgentAc
       return { kind: "none" };
     // These failures need a changed prompt or a new image selection.
     case ERROR_CODES.GENERATION_CONTENT_BLOCKED:
+    case "MODEL_RETIRED":
     case "MODEL_REFERENCE_NOT_FOUND":
     case "MODEL_REFERENCE_LIMIT_EXCEEDED":
       return { kind: "none" };

@@ -554,7 +554,7 @@ describe("AI Image Generation Route", () => {
       expect(res.status).toBe(400);
     });
 
-    it("reserves the gpt-image-1.5 high@3:2 price for two images", async () => {
+    it("rejects retired GPT Image before reserving a charge", async () => {
       await activateProPlan(testUser.id);
       const { app } = createTestApp();
 
@@ -568,11 +568,8 @@ describe("AI Image Generation Route", () => {
         quality: "high",
       });
 
-      expect(res.status).toBe(201);
-      const json: any = await res.json();
-      expect(json.data.task.reservedMicroUsd).toBe(477_600); // high@3:2 = $0.199, × 2, + 20%
-      expect(json.data.task.provider).toBe("apimart");
-      expect(json.data.task.providerModel).toBe("gpt-image-1.5");
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ error: { code: "MODEL_RETIRED" } });
     });
 
     it("silently ignores quality on non-supportsQuality models", async () => {

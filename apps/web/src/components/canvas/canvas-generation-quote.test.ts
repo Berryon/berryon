@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { IMAGE_MODELS, quoteImageMicroUsd, quoteVideoMicroUsd, VIDEO_MODELS } from "@repo/shared";
+import {
+  IMAGE_MODEL_LIST,
+  IMAGE_MODELS,
+  quoteImageMicroUsd,
+  quoteVideoMicroUsd,
+  VIDEO_MODEL_LIST,
+  VIDEO_MODELS,
+} from "@repo/shared";
 import {
   canvasVideoInputs,
   clampVideoParamsForModel,
@@ -94,8 +101,8 @@ test("video option pricing follows the duration and resolution that will be sent
   );
 });
 
-test("projecting a menu after changing settings covers every registered model", () => {
-  for (const model of Object.values({ ...IMAGE_MODELS, ...VIDEO_MODELS })) {
+test("projecting a menu after changing settings covers every offered model", () => {
+  for (const model of [...IMAGE_MODEL_LIST, ...VIDEO_MODEL_LIST]) {
     const price = canvasOptionQuote(
       model,
       {

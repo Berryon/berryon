@@ -97,6 +97,7 @@ export type NodeFlowGroupExecutionReason =
   | "nodeUnknown"
   | "cycle"
   | "nothingToRun"
+  | "modelRetired"
   | "unknownCost"
   | "insufficientBalance";
 
@@ -211,6 +212,7 @@ const REASON_ORDER: readonly NodeFlowGroupExecutionReason[] = [
   "nodeUnknown",
   "cycle",
   "nothingToRun",
+  "modelRetired",
   "unknownCost",
   "insufficientBalance",
 ];
@@ -231,6 +233,7 @@ const RUN_INPUT_REASON: Record<string, NodeFlowGroupExecutionReason> = {
   museReferenceLimit: "missingReference",
   museInvalidVideoDuration: "unsupportedInputType",
   videoInvalidClipDuration: "unsupportedInputType",
+  modelRetired: "modelRetired",
   invalidVideoParameters: "unknownCost",
 };
 

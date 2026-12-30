@@ -37,6 +37,7 @@ const REASON_KEYS: Record<NodeFlowGroupExecutionReason, string> = {
   nodeUnknown: "groupExecution.nodeUnknown",
   cycle: "groupExecution.cycle",
   nothingToRun: "groupExecution.nothingToRun",
+  modelRetired: "modelRetired",
   unknownCost: "groupExecution.unknownCostReason",
   insufficientBalance: "groupExecution.insufficientBalance",
 };

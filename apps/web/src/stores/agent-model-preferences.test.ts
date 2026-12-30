@@ -89,8 +89,8 @@ test("agent model preferences ignore unknown or corrupt entries", () => {
           "project-good": {
             mediaMode: "image",
             autoModel: false,
-            imageModelIds: [DEFAULT_MODEL.id, "not-a-model"],
-            videoModelIds: [DEFAULT_VIDEO_MODEL.id],
+            imageModelIds: ["gpt-image-1.5", DEFAULT_MODEL.id, "not-a-model"],
+            videoModelIds: ["seedance-v1.5-pro", DEFAULT_VIDEO_MODEL.id],
           },
           "project-bad": {
             mediaMode: "hologram",

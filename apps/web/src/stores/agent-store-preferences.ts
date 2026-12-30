@@ -440,6 +440,8 @@ export function createAgentPreferenceState(
         set(getDefaultDirectGenerationState());
         return;
       }
+      if (imageModel?.retired) imageModel = DEFAULT_MODEL;
+      if (videoModel?.retired) videoModel = DEFAULT_VIDEO_MODEL;
       if (!imageModel || !videoModel) {
         set(getDefaultDirectGenerationState());
         return;

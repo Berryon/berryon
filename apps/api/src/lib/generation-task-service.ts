@@ -83,6 +83,7 @@ import {
   assertGenerationSubmissionRateAndActiveLimitTx,
   assertImageGenerationParameters,
   assertMidjourneyPromptLength,
+  assertModelNotRetired,
   assertProjectAccessTx,
   assertVideoGenerationParameters,
   BACKEND_ACTIVE_TASK_LIMIT,
@@ -287,6 +288,8 @@ async function submitGenerationTaskInternal(
     "legacy_worker",
   );
   const existingReplay = await findGenerationTaskByKey(input.userId, replayIdempotencyKey);
+  const providerModel = getProviderModel(input);
+  if (!existingReplay) assertModelNotRetired(providerModel);
   if (input.type === "image_generate" && !existingReplay) {
     assertKlingLongImageRequest(input.request);
     assertImageGenerationParameters(input.request);
@@ -320,7 +323,6 @@ async function submitGenerationTaskInternal(
   ) {
     assertVideoGenerationParameters(input.request, undefined, { skipPauseCheck: true });
   }
-  const providerModel = getProviderModel(input);
   const ledgerType = getLedgerTypeForSubmission(input.type);
   const dbTaskType = getDbTaskType(input.type);
   const taskId = options?.taskId ?? randomUUID();
