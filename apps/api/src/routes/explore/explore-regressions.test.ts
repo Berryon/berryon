@@ -30,6 +30,41 @@ describe("explore route regressions", () => {
     expect(sanitized).toEqual({ prompt: "public prompt", payload: {} });
   });
 
+  it("removes every media link when references are hidden", () => {
+    const url = "https://img.berryon.ai/users/u1/private";
+    const payload = {
+      operation: "generate",
+      metadata: {
+        displayPrompt: "public prompt",
+        preparedInputUrls: [`${url}/prepared.png`],
+        agentArtifact: { editBaseUrl: `${url}/base.png`, supersedesShapeIds: ["shape:1"] },
+        exactLogo: { logoUrl: `${url}/logo.png`, x: 0.5 },
+      },
+      payload: {
+        prompt: "https://example.com is the brand",
+        model: "seedance-2.0",
+        referenceVideos: [`${url}/clip.mp4`],
+        referenceAudios: [`${url}/voice.mp3`],
+        referenceAssets: ["asset://private-character"],
+        futureField: { nested: [`${url}/future.png`] },
+      },
+    };
+
+    expect(sanitizePublicRequestPayload(payload, false)).toEqual({
+      operation: "generate",
+      metadata: {
+        displayPrompt: "public prompt",
+        agentArtifact: { supersedesShapeIds: ["shape:1"] },
+      },
+      payload: {
+        prompt: "https://example.com is the brand",
+        model: "seedance-2.0",
+        futureField: {},
+      },
+    });
+    expect(sanitizePublicRequestPayload(payload, true)).toEqual(payload);
+  });
+
   it("strips hidden reference fields from public detail request payloads", async () => {
     const user = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
