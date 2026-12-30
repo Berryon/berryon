@@ -624,6 +624,39 @@ const scenarios = {
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });
     console.log("PASS Flow hand tool pans over nodes and typing never triggers canvas keys");
+
+    await page.keyboard.press("Escape");
+    await page.locator(".react-flow__pane").focus();
+    await page.evaluate(() => document.activeElement?.blur());
+    const surface = page.locator("[data-canvas-comment-surface]");
+    const commentInput = page.locator("[data-comment-form] textarea");
+    const nodeCount = await page.locator(".react-flow__node").count();
+    await page.keyboard.press("c");
+    await page.keyboard.press("Enter");
+    await commentInput.waitFor();
+    await page.keyboard.type("too vch dark");
+    assert.equal(await commentInput.inputValue(), "too vch dark");
+    await page.keyboard.press("Escape");
+    await commentInput.waitFor({ state: "detached" });
+    assert.ok(await surface.evaluate((el) => el === document.activeElement));
+    await page.keyboard.press("Enter");
+    assert.equal(await commentInput.inputValue(), "too vch dark");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await page.getByRole("button", { name: "Open discussion 1" }).waitFor();
+    await page.keyboard.press("Escape");
+    await surface.waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Open discussion 1" }).click();
+    const thread = page.locator("[data-review-thread]");
+    await thread.getByText("too vch dar", { exact: true }).waitFor();
+    await page.keyboard.press("Delete");
+    assert.equal(await page.locator(".react-flow__node").count(), nodeCount);
+    await page.keyboard.press("Escape");
+    await thread.waitFor({ state: "detached" });
+    await page.waitForFunction(() =>
+      document.activeElement?.hasAttribute("data-review-comments-toggle"),
+    );
+    console.log("PASS Flow comments own their keys and return focus");
     await page.setViewportSize({ width: 1470, height: 1033 });
   },
 

@@ -15,11 +15,12 @@
   isolation: isolate;
   inset-block: 0;
   left: var(--left-resource-inset, 0px);
-  right: 0;
+  right: var(--right-drawer-inset, 0px);
   overflow: hidden;
 }
 .node-flow-stage > * {
   --left-resource-inset: 0px;
+  --right-drawer-inset: 0px;
 }
 .node-flow-stage .react-flow {
   --xy-background-color: transparent;

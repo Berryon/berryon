@@ -31,6 +31,9 @@ const eventArb: fc.Arbitrary<NodeFlowChromeEvent> = fc.oneof(
     { type: "toggle-agent" } as const,
     { type: "open-agent" } as const,
     { type: "close-agent" } as const,
+    { type: "toggle-comments" } as const,
+    { type: "open-comments" } as const,
+    { type: "close-comments" } as const,
     { type: "open-film" } as const,
     { type: "close-film" } as const,
   ),
@@ -41,6 +44,11 @@ const eventArb: fc.Arbitrary<NodeFlowChromeEvent> = fc.oneof(
 function assertInvariants(state: NodeFlowChromeState) {
   assert.equal(state.left === "playlist", state.playlistId !== null);
   if (state.tight) assert.ok(!(state.agentOpen && isNodeFlowDockedPanel(state.left)));
+  if (state.commentsOpen) {
+    assert.equal(state.filmOpen, false);
+    assert.equal(isNodeFlowDockedPanel(state.left), false);
+    if (state.tight) assert.equal(state.agentOpen, false);
+  }
   if (state.disabled) {
     assert.equal(state.left, null);
     assert.equal(state.filmOpen, false);
@@ -93,4 +101,25 @@ test("a saved playlist opens its editor and closing another panel leaves it open
   assert.equal(state.left, "playlist");
   state = reduceNodeFlowChrome(state, { type: "toggle-left", panel: "search" });
   assert.deepEqual([state.left, state.playlistId], ["search", null]);
+});
+
+test("Comments sit beside the Agent, replace Assets, and give way to the Agent when space is tight", () => {
+  const assets = reduceNodeFlowChrome(start, { type: "open-left", panel: "assets" });
+  const wide = reduceNodeFlowChrome(assets, { type: "toggle-comments" });
+  assert.deepEqual([wide.agentOpen, wide.left, wide.commentsOpen], [true, null, true]);
+  const back = reduceNodeFlowChrome(wide, { type: "open-left", panel: "assets" });
+  assert.deepEqual([back.left, back.commentsOpen], ["assets", false]);
+  const tight = reduceNodeFlowChrome(
+    { ...start, tight: true, agentOpen: true },
+    { type: "open-comments" },
+  );
+  assert.deepEqual([tight.agentOpen, tight.commentsOpen], [false, true]);
+  const agent = reduceNodeFlowChrome(tight, { type: "open-agent" });
+  assert.deepEqual([agent.agentOpen, agent.commentsOpen], [true, false]);
+});
+
+test("a locked canvas keeps its comments readable", () => {
+  const open = reduceNodeFlowChrome(start, { type: "open-comments" });
+  const locked = reduceNodeFlowChrome(open, { type: "set-disabled", disabled: true });
+  assert.equal(locked.commentsOpen, true);
 });

@@ -29,6 +29,8 @@ test("the shell uses the design canvas keys and leaves browser and editor keys a
   assert.equal(press("/", { ctrlKey: true }), "toggle-agent");
   assert.equal(press("v"), "select");
   assert.equal(press("H"), "hand");
+  assert.equal(press("c"), "comment");
+  assert.equal(press("c", { metaKey: true }), null);
   assert.equal(press("!", { shiftKey: true, code: "Digit1" }), "fit");
   assert.equal(press("?", { shiftKey: true, code: "Slash" }), "shortcuts");
   assert.equal(press("f", { metaKey: true }), "search");

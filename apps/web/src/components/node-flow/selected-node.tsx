@@ -1,5 +1,6 @@
 import {
   ArrowsOutSimpleIcon,
+  ChatCircleIcon,
   CornersOutIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
@@ -102,6 +103,20 @@ function DownloadButton({ node }: { node: NodeFlowNode }) {
   );
 }
 
+function CommentButton({ nodeId }: { nodeId: string }) {
+  const { t } = useTranslation("nodeFlow");
+  const ui = useNodeFlowUI();
+  if (!ui.onComment) return null;
+  return (
+    <FloatingToolbarButton
+      label={t("context.comment")}
+      icon={<ChatCircleIcon className={icon} />}
+      compact
+      onClick={() => ui.onComment?.(nodeId)}
+    />
+  );
+}
+
 function EmptyNodeActions({ node, locked }: { node: NodeFlowNode; locked: boolean }) {
   const { t } = useTranslation("nodeFlow");
   const ui = useNodeFlowUI();
@@ -175,7 +190,14 @@ function SelectedMedia({ node, onPreview }: NodeFlowSelectedNodeProps) {
       <SelectionFrame
         nodeIds={useMemo(() => [node.id], [node.id])}
         label={t(isImage ? "selected.imageActions" : "selected.videoActions")}
-        toolbar={toolbar}
+        toolbar={
+          (toolbar || ui.onComment) && (
+            <>
+              {toolbar}
+              <CommentButton nodeId={node.id} />
+            </>
+          )
+        }
         composer={<NodeFlowComposer node={node} />}
       />
       {operation && source && ui.projectId && ui.onImageEdit && (
@@ -384,6 +406,7 @@ function SelectedText({ node, onEditText }: NodeFlowSelectedNodeProps) {
           {onEditText && <EditTextButton disabled={locked} onClick={onEditText} />}
           <TextAiActions ai={ai} />
           <RevealComposerButton />
+          <CommentButton nodeId={node.id} />
         </>
       }
       composer={ai.action && <TextAiComposer key={ai.action} ai={ai} />}
@@ -435,6 +458,7 @@ function SelectedAudio({ node, audio }: NodeFlowSelectedNodeProps) {
               <DownloadButton node={node} />
             </>
           )}
+          <CommentButton nodeId={node.id} />
         </>
       }
       composer={<NodeFlowAudioNodePanel node={node} locked={locked} {...audio} />}

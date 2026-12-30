@@ -1,18 +1,12 @@
 import { zValidator } from "@hono/zod-validator";
-import { type ReviewSyncResponse, type ReviewThread, reviewSyncSchema } from "@repo/shared";
+import { type ReviewSyncResponse, reviewSyncSchema } from "@repo/shared";
 import { and, asc, desc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
 import { Hono } from "hono";
-import {
-  projectReviewComments,
-  projectReviewMembers,
-  projectReviewPresence,
-  projectReviewThreads,
-  projects,
-  user,
-} from "../../db/schema";
+import { projectReviewMembers, projectReviewPresence, projects, user } from "../../db/schema";
 import { resolveMediaKeys } from "../../lib/media-storage-normalize";
 import { ok } from "../../lib/response";
 import { reviewDocument } from "./document";
+import { readReviewThreads, syncFlowComments } from "./flow-comments";
 import { reject, withAccess } from "./helpers";
 
 const PRESENCE_PRUNE_INTERVAL_MS = 10_000;
@@ -39,6 +33,10 @@ export const syncRoute = new Hono().post(
       c,
       input,
       async (tx, auth, session): Promise<{ response: ReviewSyncResponse; rawCanvas?: unknown }> => {
+        if (auth.flow)
+          return {
+            response: await syncFlowComments(tx, auth.project, auth.flow, auth.isOwner, session),
+          };
         const now = new Date();
         const presence = {
           projectId: input.projectId,
@@ -118,39 +116,6 @@ export const syncRoute = new Hono().post(
             .from(user)
             .where(eq(user.id, auth.project.userId));
         }
-        const rows = await tx
-          .select()
-          .from(projectReviewThreads)
-          .where(eq(projectReviewThreads.projectId, input.projectId))
-          .orderBy(asc(projectReviewThreads.createdAt));
-        const comments = rows.length
-          ? await tx
-              .select({
-                comment: projectReviewComments,
-                author: { id: user.id, name: user.name, image: user.image },
-              })
-              .from(projectReviewComments)
-              .innerJoin(user, eq(user.id, projectReviewComments.authorId))
-              .innerJoin(
-                projectReviewThreads,
-                eq(projectReviewThreads.id, projectReviewComments.threadId),
-              )
-              .where(eq(projectReviewThreads.projectId, input.projectId))
-              .orderBy(asc(projectReviewComments.createdAt))
-          : [];
-        const grouped = new Map<string, ReviewThread["comments"]>();
-        for (const { comment, author } of comments) {
-          const bucket = grouped.get(comment.threadId) ?? [];
-          bucket.push({
-            id: comment.id,
-            author,
-            body: comment.deletedAt ? "" : comment.body,
-            deleted: !!comment.deletedAt,
-            createdAt: comment.createdAt.toISOString(),
-            updatedAt: comment.updatedAt.toISOString(),
-          });
-          grouped.set(comment.threadId, bucket);
-        }
         const revision = String(auth.project.revision);
         const response: ReviewSyncResponse = {
           project: { id: auth.project.id, name: auth.project.name, owner },
@@ -169,14 +134,7 @@ export const syncRoute = new Hono().post(
               isOwner: p.userId === owner.id,
               camera: p.camera,
             })),
-          threads: rows.map((t) => ({
-            id: t.id,
-            authorId: t.authorId,
-            anchor: t.anchor,
-            resolved: t.resolved,
-            createdAt: t.createdAt.toISOString(),
-            comments: grouped.get(t.id) ?? [],
-          })),
+          threads: await readReviewThreads(tx, input.projectId),
         };
         let rawCanvas: unknown;
         const skipDocument = auth.isOwner && input.includeDocument === false;

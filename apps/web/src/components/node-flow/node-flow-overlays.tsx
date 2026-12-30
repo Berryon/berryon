@@ -98,6 +98,7 @@ export interface NodeFlowCanvasOverlaysProps {
   onSaveNodes: (nodeIds: string[]) => void;
   onOpenLibrary: () => void;
   onTidy: () => void;
+  onComment: (nodeId: string, point: { x: number; y: number }) => void;
 }
 
 /** Layers that share the canvas coordinates: group frames, stacks, pins and the canvas menus. */
@@ -112,6 +113,7 @@ export function NodeFlowCanvasOverlays({
   onSaveNodes,
   onOpenLibrary,
   onTidy,
+  onComment,
 }: NodeFlowCanvasOverlaysProps) {
   const { t } = useTranslation("nodeFlow");
   const menuNode = document.nodes.find((node) => node.id === editor.menu?.nodeId);
@@ -139,6 +141,10 @@ export function NodeFlowCanvasOverlays({
   };
   const targetIds = resolveNodeFlowMenuTargetIds(menuNode?.id, editor.selectedIds);
   const contextAction = (action: NodeFlowContextAction) => {
+    if (action === "comment") {
+      if (menuNode && editor.menu) onComment(menuNode.id, editor.menu.point);
+      return;
+    }
     // A removed menu target must never fall back to a different selection.
     if (locked || (editor.menu?.nodeId && !menuNode)) return;
     const pinColor = PIN_ACTION_COLORS[action];
@@ -246,6 +252,7 @@ export function NodeFlowCanvasOverlays({
         canUndo={editor.canUndo}
         canRedo={editor.canRedo}
         canTidy={document.nodes.length > 1}
+        canComment={!!menuNode}
         canSave={!!menuNode && getNodeFlowSaveTargets(document, targetIds).length > 0}
         canCopyMedia={menuNode?.type === "image" && !!menuNode.media}
         canGroup={canGroupNodeFlowSelection(document, targetIds)}

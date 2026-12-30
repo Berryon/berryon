@@ -1,5 +1,6 @@
 /** Frozen availability matrix for the node-flow context menu rows (ND13 action matrix). */
 export type NodeFlowContextMenuRowAction =
+  | "comment"
   | "copy"
   | "paste"
   | "duplicate"
@@ -22,6 +23,7 @@ export interface NodeFlowContextMenuAvailabilityState {
   nodeType?: "image" | "video" | "audio" | "text";
   hasMedia?: boolean;
   canSave?: boolean;
+  canComment?: boolean;
   canCopyMedia?: boolean;
   canPaste: boolean;
   canGroup?: boolean;
@@ -49,6 +51,8 @@ export function isNodeFlowContextMenuRowAvailable(
     switch (action) {
       case "save":
         return Boolean(state.canSave);
+      case "comment":
+        return Boolean(state.canComment);
       case "download":
         return Boolean(state.hasMedia);
       case "copy":

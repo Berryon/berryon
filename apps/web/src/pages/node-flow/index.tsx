@@ -27,6 +27,12 @@ import { NODE_FLOW_EDGE_TYPES } from "@/components/node-flow/edges";
 import { FilmAgentHeader, NodeFlowFilmEditor } from "@/components/node-flow/film-editor";
 import { hasFinishedNodeFlowVideo } from "@/components/node-flow/film-ready";
 import { NodeFlowAgentDrawer } from "@/components/node-flow/flow-agent-drawer";
+import {
+  FlowCommentsButton,
+  FlowCommentsDrawer,
+  FlowCommentsLayer,
+} from "@/components/node-flow/flow-comments";
+import { AskAgentButton } from "@/components/node-flow/flow-comments-agent";
 import { FlowShareDialog } from "@/components/node-flow/flow-share-dialog";
 import { NodeFlowGroupExecutionDialog } from "@/components/node-flow/group-execution-dialog";
 import { NodeFlowImageEditProvider } from "@/components/node-flow/image-edit-context";
@@ -45,6 +51,7 @@ import { NodeFlowShortcutsDialog } from "@/components/node-flow/shortcuts";
 import { NodeFlowTasksPopover } from "@/components/node-flow/tasks-popover";
 import type { FilmEditorRequest } from "@/components/node-flow/timeline";
 import { NodeFlowUploadStatus } from "@/components/node-flow/upload-status";
+import { useFlowComments } from "@/components/node-flow/use-flow-comments";
 import { NodeFlowWorkbench } from "@/components/node-flow/workbench";
 import { NodeFlowEmptyState } from "@/components/node-flow/workbench-empty";
 import { NodeFlowNotice } from "@/components/node-flow/workbench-notice";
@@ -498,6 +505,22 @@ function NodeFlowEditor({
     if (editor.tidyUp()) requestAnimationFrame(() => fit());
   };
   const selectNodesOnly = (nodeIds: readonly string[]) => selectNodeFlowNodes(editor, nodeIds);
+  const comments = useFlowComments({
+    projectId,
+    nodes: flow.document.nodes,
+    open: chrome.state.commentsOpen,
+    onOpenChange: (open) => chrome.dispatch({ type: open ? "open-comments" : "close-comments" }),
+    suspended: picking || filmOpen,
+    onStart: () => {
+      editor.setMenu(null);
+      setOpenResultsNodeId(null);
+      selectNodesOnly([]);
+    },
+  });
+  const chooseTool = (next: NodeFlowPointerTool) => {
+    comments.stop();
+    setTool(next);
+  };
   const agentPanel = useNodeFlowAgentPanel({
     commit: editor.commit,
     translateMediaTitle: (type) => t(`media.${type}`),
@@ -545,7 +568,8 @@ function NodeFlowEditor({
     else if (command === "fit") fit();
     else if (command === "actual-size") void editor.graph.zoomTo(1);
     else if (command === "shortcuts") setShortcutsOpen(true);
-    else setTool(command);
+    else if (command === "comment") comments.togglePicking();
+    else chooseTool(command);
   });
   const renameFailed = () => toast.error(t("canvas:page.renameFailed"));
   const reportRenameFailure = useRef(renameFailed);
@@ -579,7 +603,7 @@ function NodeFlowEditor({
     onNew: () => navigate(ROUTES.FLOW_NEW),
     onPublishShowcase: account?.isAdmin ? () => setPublishOpen(true) : undefined,
   } satisfies ComponentProps<typeof NodeFlowWorkbench>["menu"];
-  const hand = tool === "hand" && !picking;
+  const hand = tool === "hand" && !picking && !comments.picking;
   const empty = flow.document.nodes.length === 0;
   // biome-ignore format: keep the image-edit provider wrapper without reindenting the editor JSX
   return (
@@ -636,6 +660,7 @@ function NodeFlowEditor({
         onOpenSubjectCreate: requestNodeFlowSubjectCreate,
         onChooseAsset: (nodeId) => setPicker({ nodeId }),
         onDuplicate: (nodeId) => editor.duplicate(nodeId),
+        onComment: comments.commentOnNode,
         onDelete: (nodeId) => editor.remove([nodeId]),
         onDeleteEdge: (edgeId) => editor.remove([], [edgeId]),
         referencePickTarget: referencePick.targetId,
@@ -865,6 +890,7 @@ function NodeFlowEditor({
           {!picking && editor.selectedIds.length > 1 && (
             <NodeFlowSelectionToolbar ids={editor.selectedIds} />
           )}
+          <FlowCommentsLayer comments={comments} />
         </ReactFlow>
         {picking && <NodeFlowReferencePickBanner onExit={referencePick.exit} />}
         {picking && referencePick.hint && <NodeFlowReferencePickHint {...referencePick.hint} />}
@@ -879,6 +905,7 @@ function NodeFlowEditor({
           onSaveNodes={openSaveNodes}
           onOpenLibrary={openLibrary}
           onTidy={tidy}
+          onComment={comments.commentOnNode}
         />
         {empty && !agentStarted && !editor.menu && !picking && (
           <NodeFlowEmptyState agentOpen={chrome.state.agentOpen} onIdea={draftIdea} />
@@ -920,7 +947,9 @@ function NodeFlowEditor({
           menu={menu}
           toolbar={{
             tool,
-            onToolChange: setTool,
+            onToolChange: chooseTool,
+            commenting: comments.picking,
+            onToggleComment: comments.togglePicking,
             onAdd: (type) => createNodeFlowStarterNode(editor, type),
             onUpload: () => upload(),
             above: uploadProgress && (
@@ -970,10 +999,25 @@ function NodeFlowEditor({
               onCancel={(nodeId) => void flow.cancel(nodeId)}
             />
           }
+          comments={<FlowCommentsButton comments={comments} />}
+          commentsOpen={comments.open}
           share={
             env.VITE_DESKTOP_MODE ? null : (
               <FlowShareDialog key={projectId} projectId={projectId} />
             )
+          }
+        />
+        <FlowCommentsDrawer
+          comments={comments}
+          threadActions={(thread) =>
+            ownerId && !locked && !thread.resolved ? (
+              <AskAgentButton
+                projectId={projectId}
+                thread={thread}
+                nodes={flow.document.nodes}
+                onOpenAgent={() => chrome.dispatch({ type: "open-agent" })}
+              />
+            ) : null
           }
         />
         </div>

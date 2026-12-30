@@ -9,6 +9,7 @@ export type NodeFlowShellCommand =
   | "search"
   | "select"
   | "hand"
+  | "comment"
   | "fit"
   | "actual-size"
   | "shortcuts";
@@ -31,6 +32,7 @@ export function getNodeFlowShellCommand(
   if (event.key === "?") return "shortcuts";
   if (event.shiftKey) return event.code === "Digit1" ? "fit" : null;
   if (key === "v") return "select";
+  if (key === "c") return "comment";
   return key === "h" ? "hand" : null;
 }
 

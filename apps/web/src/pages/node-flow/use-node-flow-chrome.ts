@@ -109,6 +109,7 @@ export function useNodeFlowChrome({ nodes, disabled, onSelectNode }: UseNodeFlow
     agentSide,
     agentOpen: state.agentOpen,
     left: state.left,
+    comments: state.commentsOpen,
   });
   const stageRef = useStageSlide(insets.agentLeft + insets.resource);
 

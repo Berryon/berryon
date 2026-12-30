@@ -96,6 +96,7 @@ export interface NodeFlowUIContextValue {
   stackDropFeedback?: NodeFlowStackDropFeedback | null;
   onChooseAsset: (nodeId: string) => void;
   onDuplicate: (nodeId: string) => void;
+  onComment?: (nodeId: string) => void;
   onDelete: (nodeId: string) => void;
   onDeleteEdge: (edgeId: string) => void;
   referencePickTarget: string | null;

@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { zValidator } from "@hono/zod-validator";
 import {
   createProjectSchema,
@@ -27,6 +27,7 @@ import { errors, ok } from "../../lib/response";
 import { checkWorkspaceStorageQuota, incrementCanvasUpload } from "../../lib/storage-service";
 import { ipRateLimit } from "../../middleware/rate-limit";
 import type { IR2Service } from "../../services/types";
+import { flowHandle, flowNodeHandle } from "./flow-comments";
 import { hashToken, newToken, type ReviewTx, reject, tokensMatch } from "./helpers";
 
 const ownerInput = z.strictObject({
@@ -38,8 +39,6 @@ const copyInput = access.extend({ mutationId: z.uuid() });
 const missing = (): never => reject(404, "Not found");
 const flow = (id: string) =>
   and(eq(projects.id, id), eq(projects.editorType, "flow"), isNull(projects.deletedAt));
-const handle = (token: string, key: string) =>
-  createHmac("sha256", token).update(key).digest("hex");
 
 async function manage(
   tx: ReviewTx,
@@ -104,7 +103,7 @@ async function readFlow(
     includeShowcases: false,
   });
   const media = new Map<string, string>();
-  for (const key of permitted) media.set(key, handle(row.link.token, key));
+  for (const key of permitted) media.set(key, flowHandle(row.link.token, key));
   return {
     name: row.name,
     link: row.link,
@@ -116,7 +115,7 @@ async function readFlow(
 
 function view({ document, name, link, media }: Awaited<ReturnType<typeof readFlow>>): SharedFlow {
   const display = (url: string) => media.get(mediaKeyFromUrl(url) ?? "") ?? null;
-  const ids = new Map(document.nodes.map(({ id }, index) => [id, String(index)]));
+  const ids = new Map(document.nodes.map(({ id }) => [id, flowNodeHandle(link.token, id)]));
   return {
     name,
     allowCopy: link.allowCopy,

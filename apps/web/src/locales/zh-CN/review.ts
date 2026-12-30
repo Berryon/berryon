@@ -37,6 +37,8 @@ export const review = {
   newComment: "选择位置评论",
   noComments: "这里还没有讨论",
   locate: "定位",
+  nodeRemoved: "节点已移除",
+  askAgent: "让 Agent 修改",
   objectDeleted: "原对象已删除",
   openThread: "打开讨论 {{count}}",
   edit: "编辑",

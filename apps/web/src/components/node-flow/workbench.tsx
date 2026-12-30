@@ -29,6 +29,8 @@ export interface NodeFlowWorkbenchProps {
   tasks: ReactNode;
   /** Present once at least one video is ready and the film editor is available. */
   onOpenFilm?: () => void;
+  comments: ReactNode;
+  commentsOpen: boolean;
   share: ReactNode;
   /** While a reference is being picked only navigation stays on screen. */
   picking: boolean;
@@ -36,7 +38,7 @@ export interface NodeFlowWorkbenchProps {
 
 export function NodeFlowWorkbench(props: NodeFlowWorkbenchProps) {
   const { t } = useTranslation("nodeFlow");
-  const hiddenOnPhone = props.agentOpen || props.panelDocked;
+  const hiddenOnPhone = props.agentOpen || props.panelDocked || props.commentsOpen;
   const embedded = props.agentOpen && props.agentSide === "left";
   return (
     <>
@@ -70,6 +72,7 @@ export function NodeFlowWorkbench(props: NodeFlowWorkbenchProps) {
                 />
               </TopBarPill>
             ) : null}
+            {props.comments}
             {props.share}
           </TopBarEnd>
         </OverlayLayer.Provider>

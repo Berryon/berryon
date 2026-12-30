@@ -5,6 +5,7 @@ import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { db } from "../../db";
 import {
+  flowShareLinks,
   projectReviewInvitations,
   projectReviewLinks,
   projectReviewMembers,
@@ -28,6 +29,9 @@ export function tokensMatch(token: string, hash: string): boolean {
   const actual = hashToken(token);
   return actual.length === hash.length && timingSafeEqual(Buffer.from(actual), Buffer.from(hash));
 }
+export interface FlowAccess {
+  token: string | null;
+}
 export async function authorize(
   tx: ReviewTx,
   access: ReviewAccess,
@@ -42,12 +46,25 @@ export async function authorize(
       name: projects.name,
       userId: projects.userId,
       revision: projects.reviewRevision,
+      editorType: projects.editorType,
     })
     .from(projects)
     .where(and(eq(projects.id, access.projectId), isNull(projects.deletedAt)))
     .for(lock);
   if (!project) reject(404, "Project not found");
   const isOwner = session?.user.id === project.userId;
+  if (project.editorType === "flow") {
+    const { token = null } = access;
+    const [link] = await tx
+      .select({ tokenHash: flowShareLinks.tokenHash })
+      .from(flowShareLinks)
+      .where(eq(flowShareLinks.projectId, project.id));
+    const allowed = token ? !!link && tokensMatch(token, link.tokenHash) : isOwner;
+    if (!allowed) reject(404, "Not found");
+    if (ownerOnly && !isOwner) reject(session ? 403 : 401, "Owner access required");
+    const flow: FlowAccess = { token };
+    return { project, isOwner, flow, linkHash: null, currentLinkHash: null };
+  }
   if (ownerOnly && !isOwner) reject(session ? 403 : 401, "Owner access required");
   const [link] = await tx
     .select({ tokenHash: projectReviewLinks.tokenHash })
@@ -70,6 +87,7 @@ export async function authorize(
   return {
     project,
     isOwner,
+    flow: null,
     linkHash: hasLink ? link!.tokenHash : null,
     currentLinkHash: link?.tokenHash ?? null,
   };

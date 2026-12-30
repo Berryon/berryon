@@ -8,12 +8,14 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, quietApi, unwrap } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
+import { isProjectRealtimeConnected, subscribeProjectRealtime } from "@/lib/project-realtime";
 import { isReviewAccessEnded, mergeReviewSync, reviewPollDelay } from "@/lib/review-sync-state";
 
 export type ReviewConnection = "loading" | "connected" | "disconnected" | "ended";
 export function useProjectReview(
   access: ReviewAccess & { includeDocument?: boolean },
   getCamera?: () => ReviewCamera | undefined,
+  nodeCanvas = false,
 ) {
   const { data: session, isPending } = useSession();
   const [data, setData] = useState<ReviewSyncResponse | null>(null);
@@ -39,6 +41,11 @@ export function useProjectReview(
     let ownerIdle = Boolean(cameraRef.current);
     const current = () => generation === epoch.current && !controller.signal.aborted;
     const ended = () => stateRef.current === "ended";
+    const visibleDelay = () => {
+      if (!nodeCanvas) return 1000;
+      if (token) return 3000;
+      return isProjectRealtimeConnected(projectId) ? 15000 : 4000;
+    };
     const transition = (next: ReviewConnection) => {
       stateRef.current = next;
       setConnection(next);
@@ -98,7 +105,9 @@ export function useProjectReview(
       } finally {
         running = false;
         if (current() && !ended()) {
-          const delay = queued ? 0 : reviewPollDelay(document.hidden || ownerIdle, failures);
+          const delay = queued
+            ? 0
+            : reviewPollDelay(document.hidden || ownerIdle, failures, visibleDelay());
           queued = false;
           timer = setTimeout(poll, delay);
         }
@@ -117,18 +126,25 @@ export function useProjectReview(
     window.addEventListener("focus", wake);
     window.addEventListener("blur", wake);
     document.addEventListener("visibilitychange", wake);
+    const unsubscribe =
+      nodeCanvas && !token
+        ? subscribeProjectRealtime(projectId, (event) => {
+            if (event.kind === "project_review" && event.revision === undefined) void poll();
+          })
+        : undefined;
     void poll();
     return () => {
       ++epoch.current;
       controller.abort();
       clearTimeout(timer);
+      unsubscribe?.();
       window.removeEventListener("offline", offline);
       window.removeEventListener("online", wake);
       window.removeEventListener("focus", wake);
       window.removeEventListener("blur", wake);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [projectId, token, includeDocument, session?.user.id, isPending]);
+  }, [projectId, token, includeDocument, nodeCanvas, session?.user.id, isPending]);
 
   const mutate = useCallback(async (request: () => Promise<unknown>) => {
     if (stateRef.current !== "connected") throw new Error("Review unavailable");

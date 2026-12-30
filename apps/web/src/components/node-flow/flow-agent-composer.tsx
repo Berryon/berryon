@@ -7,7 +7,7 @@ import {
   PlusIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { type NodeFlowDocument, parseFlowMessage } from "@repo/shared";
+import { flowNodeToken, type NodeFlowDocument, parseFlowMessage } from "@repo/shared";
 import { type ClipboardEvent, type DragEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -42,6 +42,7 @@ import { useAgentStore } from "@/stores/use-agent-store";
 import {
   FlowAgentKindIcon,
   flowAgentDraftDocument,
+  flowAgentDraftText,
   useFlowAgentMentionItems,
 } from "./flow-agent-mention";
 import type { FlowAgentDraft } from "./use-flow-agent-queue";
@@ -72,6 +73,11 @@ function readDraft(projectId: string) {
   } catch {
     return null;
   }
+}
+
+export function readFlowAgentDraftText(projectId: string) {
+  const saved = readDraft(projectId);
+  return saved ? flowAgentDraftText(saved, flowNodeToken) : "";
 }
 
 export function FlowAgentComposer({

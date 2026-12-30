@@ -1,15 +1,9 @@
 import type { SharedFlow } from "@repo/shared";
-import {
-  Handle,
-  type NodeProps,
-  Position,
-  ReactFlow,
-  ReactFlowProvider,
-  useReactFlow,
-} from "@xyflow/react";
+import { Handle, type NodeProps, Position, ReactFlow, useReactFlow } from "@xyflow/react";
 import {
   type CSSProperties,
   createContext,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
@@ -200,15 +194,17 @@ function SharedNodeCard({ id, data, selected, width, height }: NodeProps<SharedN
 
 const NODE_TYPES = { shared: SharedNodeCard };
 
-export function SharedFlowCanvas(props: { projectId: string; flow: SharedFlow }) {
-  return (
-    <ReactFlowProvider>
-      <Canvas {...props} />
-    </ReactFlowProvider>
-  );
-}
-
-function Canvas({ projectId, flow }: { projectId: string; flow: SharedFlow }) {
+export function SharedFlowCanvas({
+  projectId,
+  flow,
+  covered = false,
+  children,
+}: {
+  projectId: string;
+  flow: SharedFlow;
+  covered?: boolean;
+  children?: ReactNode;
+}) {
   const { t } = useTranslation("nodeFlow");
   const graph = useReactFlow();
   const { theme } = useCanvasBackgroundTheme();
@@ -311,7 +307,9 @@ function Canvas({ projectId, flow }: { projectId: string; flow: SharedFlow }) {
                 }}
                 onNodeClick={() => {}}
                 onPaneClick={() => setSelectedId(null)}
-              />
+              >
+                {children}
+              </ReactFlow>
             ) : (
               <p className="absolute inset-0 grid place-items-center text-muted-foreground text-sm">
                 {t("sharing.empty")}
@@ -325,7 +323,7 @@ function Canvas({ projectId, flow }: { projectId: string; flow: SharedFlow }) {
                 fit(180);
               }}
               selectedIds={[]}
-              hiddenOnPhone={false}
+              hiddenOnPhone={covered}
             />
           )}
         </div>
