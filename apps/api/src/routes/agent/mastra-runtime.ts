@@ -162,6 +162,7 @@ export async function runMastraAgentRuntime({
   }
   let awaitingResumeEntry = Boolean(resume?.begin);
   const assistantSegments: AgentMessageSegment[] = [...(resume?.priorSegments ?? [])];
+  let segmentsBeforeResult = assistantSegments.length;
   const brandSegments =
     brandKitSnapshot && !assistantSegments.some((s) => s.type === "brand_kit")
       ? [brandKitSnapshot]
@@ -926,6 +927,12 @@ export async function runMastraAgentRuntime({
       await resume.begin();
       awaitingResumeEntry = false;
     }
+    const getBoundary = () =>
+      buildAgentVisibleTextBoundary(
+        emitCtx.canvasContext,
+        request.responseLanguage ?? userMessage,
+        toolRecords,
+      );
     liveDraft = createLiveDraft({
       stream,
       isEligible: () =>
@@ -942,13 +949,23 @@ export async function runMastraAgentRuntime({
         !stopRequested() &&
         !abort.signal.aborted &&
         tracker.totalCount === 0,
-      getBoundary: () =>
-        buildAgentVisibleTextBoundary(
-          emitCtx.canvasContext,
-          request.responseLanguage ?? userMessage,
-          toolRecords,
-        ),
+      getBoundary,
       getResponseLanguage: () => request.responseLanguage,
+      publish: async (text) => {
+        if (
+          blockedReason ||
+          suppressedImageCallId ||
+          abort.signal.aborted ||
+          toolRecords.some(({ status }) => isGenerationPolicyBlock(status))
+        )
+          return false;
+        const { messageTexts } = await streamFinalText(text, stream, getBoundary());
+        assistantSegments.push(
+          ...messageTexts.map((text): AgentMessageSegment => ({ type: "text", content: text })),
+        );
+        segmentsBeforeResult = assistantSegments.length;
+        return messageTexts.length > 0;
+      },
     });
     const output = resume
       ? await agent.resumeStream(resume.answer, { ...streamOptions, toolCallId: resume.toolCallId })
@@ -1188,11 +1205,7 @@ export async function runMastraAgentRuntime({
     const textResult = await streamFinalText(
       finalToolGuidance ? `<message>${finalToolGuidance}</message>` : finalText,
       stream,
-      buildAgentVisibleTextBoundary(
-        emitCtx.canvasContext,
-        request.responseLanguage ?? userMessage,
-        toolRecords,
-      ),
+      getBoundary(),
     );
     allMessageTexts.push(...textResult.messageTexts);
     if (textResult.messageTexts.length === 0 && !abort.signal.aborted && !blockedReason) {
@@ -1284,7 +1297,7 @@ export async function runMastraAgentRuntime({
         );
       }
     }
-    if (assistantSegments.length === (resume?.priorSegments.length ?? 0)) {
+    if (assistantSegments.length === segmentsBeforeResult) {
       assistantSegments.push(...currentActionSegments());
     }
     if (cancelled) {

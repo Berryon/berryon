@@ -12,14 +12,17 @@ previous behavior.
 A draft is an additional `message_draft` SSE event: `text` is appended, `reset` drops what was shown.
 
 - The final path is unchanged. It runs the same checks, sends the same `message_delta` events and
-  stores the same records. Drafts are not stored, billed, replayed or added to model history.
+  stores the same records, except for the segment described below. Drafts are not stored, billed, replayed or added to model history.
 - Text is cut at complete lines or sentences, outside open tags, brackets, code spans, positions and
   table headers, and goes through the same rendering as the final text. If anything internal is still visible, or
   the language looks wrong, the step stops drafting.
-- A tool call, an unknown stream chunk, a rejected step or a new step withdraws the draft.
+- A tool call does not withdraw the draft. The text stays while the tool runs, and nothing is final until the
+  step is accepted. If the run ends there, the final text is that same text and replaces the draft in place. If
+  another step follows, or the tool asks the user a question, the accepted text is published and stored as its
+  own text segment first. Before, text written ahead of such a step was lost, even when the user had asked for it.
+- A rejected step, a failed run or an unknown stream chunk withdraws the draft.
 - A lead-in such as "I'll read the canvas first" would flash before every tool call, so a draft
-  starts at 160 characters. Chinese, Japanese and Korean characters count twice. A longer text that
-  ends in a tool call is still visible until that call starts.
+  starts at 160 characters. Chinese, Japanese and Korean characters count twice.
 - Draft writes are not awaited, because a stalled client must not hold up the model stream. While a
   write is pending, text accumulates for the next one. A failure while drafting only ends the draft.
 - Every update renders the text again, so the interval grows with length to keep the work linear.
@@ -29,3 +32,7 @@ renders it with the key of the final text segment, which then replaces it withou
 "responding" line sits below visible text: removing a line above it makes the browser shift the
 scroll position, which would stop the panel from following the reply.
 Clients that do not know the event ignore it.
+
+The reviewer model often assesses tool calls it was not asked to assess. The whole review then counted as
+unavailable, which rejected the step. `reviewStep` now ignores those extra entries. It still needs exactly one
+assessment for every call it asked about.

@@ -101,6 +101,15 @@ const PASSIVE_CHUNKS = new Set([
   "reasoning-signature",
   "redacted-reasoning",
 ]);
+const TOOL_CHUNKS = new Set([
+  "tool-call-input-streaming-start",
+  "tool-call-delta",
+  "tool-call-input-streaming-end",
+  "tool-call",
+  "tool-output",
+  "tool-result",
+  "tool-error",
+]);
 const DELIVERED_FINISH_REASONS = new Set(["stop", "length", "max-tokens", "max_tokens"]);
 
 function finishReason(payload: unknown): string | undefined {
@@ -112,13 +121,14 @@ export function createLiveDraft(input: {
   isEligible: () => boolean;
   getBoundary: () => AgentVisibleTextBoundary;
   getResponseLanguage: () => AgentResponseLanguage | undefined;
+  publish: (text: string) => Promise<boolean>;
   now?: () => number;
 }) {
   const now = input.now ?? (() => performance.now());
   let raw = "";
   let cut = 0;
   let shown = "";
-  let drafting = false;
+  let phase: "off" | "drafting" | "tools" | "accepted" = "off";
   let nextRenderAt = 0;
   let pendingWrites = 0;
   function send(event: { reset?: true; text?: string }) {
@@ -132,11 +142,17 @@ export function createLiveDraft(input: {
   }
 
   function reset() {
-    drafting = false;
+    phase = "off";
     raw = "";
     cut = 0;
     if (shown) send({ reset: true });
     shown = "";
+  }
+
+  async function publish() {
+    const published = await input.publish(raw).catch(() => false);
+    if (published) shown = "";
+    reset();
   }
 
   async function append(delta: string) {
@@ -167,23 +183,35 @@ export function createLiveDraft(input: {
   }
 
   return {
-    async handle(chunk: StreamChunk): Promise<void> {
-      if (chunk.type === "step-start") {
-        reset();
-        drafting = input.isEligible();
+    async handle({ type, payload }: StreamChunk): Promise<void> {
+      if (type === "step-start") {
+        if (phase === "accepted") await publish();
+        else reset();
+        phase = input.isEligible() ? "drafting" : "off";
         return;
       }
-      if (!drafting || PASSIVE_CHUNKS.has(chunk.type)) return;
-      if (chunk.type === "text-delta") {
-        await append((chunk.payload as { text: string }).text).catch(reset);
+      if (phase === "off" || PASSIVE_CHUNKS.has(type)) return;
+      if (type === "text-delta") {
+        const { text } = payload as { text: string };
+        if (phase === "drafting") await append(text).catch(reset);
+        else raw += text;
         return;
       }
-      if (
-        chunk.type === "step-finish" &&
-        DELIVERED_FINISH_REASONS.has(finishReason(chunk.payload) ?? "")
-      ) {
-        drafting = false;
+      if (shown && TOOL_CHUNKS.has(type)) {
+        if (phase === "drafting") phase = "tools";
         return;
+      }
+      if (phase === "tools" && type === "tool-call-suspended") return publish();
+      if (type === "step-finish") {
+        const reason = finishReason(payload) ?? "";
+        if (phase === "tools" && reason === "tool-calls") {
+          phase = "accepted";
+          return;
+        }
+        if (phase === "drafting" && DELIVERED_FINISH_REASONS.has(reason)) {
+          phase = "off";
+          return;
+        }
       }
       reset();
     },
