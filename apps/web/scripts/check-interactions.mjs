@@ -448,7 +448,7 @@ const scenarios = {
     await node("notes").locator("[data-text-node-body]").dblclick();
     const textEditor = node("notes").locator("[data-text-node-editor]");
     const textInput = textEditor.locator("[contenteditable]");
-    await textEditor.waitFor();
+    await textEditor.locator("[contenteditable]:focus").waitFor();
     await page.keyboard.type(" more");
     assert.equal(await textInput.innerText(), "Opening line more");
     await page.keyboard.press("Backspace");
