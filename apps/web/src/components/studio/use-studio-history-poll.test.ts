@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { after, afterEach, test } from "node:test";
+import { QueryObserver } from "@tanstack/react-query";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 import type { StudioHistoryPage, StudioTask } from "./studio-api";
 import type { StudioHistoryData } from "./studio-history-merge";
@@ -202,4 +203,48 @@ test("does not poll in a hidden tab and resumes when visible", async (t) => {
   });
   await tick(t);
   assert.equal(calls, 1);
+});
+
+test("a running task that its page no longer returns triggers one full refetch", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const loadedAt = Date.now() - 45_000;
+  queryClient.setQueryData<StudioHistoryData>(
+    key,
+    { pages: [page([task("old", "running")], cursor)], pageParams: [null] },
+    { updatedAt: loadedAt },
+  );
+  let polled = [task("old", "running"), task("new", "running")];
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ success: true, data: { tasks: polled, mediaFacts: {}, nextCursor: null } }),
+  );
+  let fullReads = 0;
+  const observer = new QueryObserver<StudioHistoryData>(queryClient, {
+    queryKey: key,
+    staleTime: Number.POSITIVE_INFINITY,
+    queryFn: async () => {
+      fullReads += 1;
+      return {
+        pages: [page([task("new", "running")]), page([task("old", "succeeded")])],
+        pageParams: [null, cursor],
+      };
+    },
+  });
+  t.after(observer.subscribe(() => {}));
+  const { unmount } = renderHook(() =>
+    useStudioHistoryPoll({ userId, data: queryClient.getQueryData<StudioHistoryData>(key) }),
+  );
+  t.after(unmount);
+
+  await tick(t);
+  assert.equal(fullReads, 0);
+  assert.equal(queryClient.getQueryState(key)?.dataUpdatedAt, loadedAt);
+
+  polled = [task("new", "running")];
+  await tick(t);
+  assert.equal(fullReads, 1);
+  const cached = queryClient.getQueryData<StudioHistoryData>(key)!;
+  assert.equal(cached.pages[1]?.tasks[0]?.status, "succeeded");
+
+  await tick(t);
+  assert.equal(fullReads, 1);
 });
