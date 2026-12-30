@@ -102,6 +102,16 @@ test("waiting is bounded, and a foreign program on the port does not block", asy
   assert.match((await run("c", 1).closed).stderr, /belongs to another program/);
 });
 
+test("commands that waited the full time start one after another, not together", async (t) => {
+  const { run, read } = setup(t, await freePort());
+  const holder = run("a", 60_000);
+  await until(() => read() === "a+");
+  const extraEnv = { BERRYON_QUEUE_MAX_WAIT_MS: "1500" };
+  await Promise.all(["b", "c"].map((name) => run(name, 500, { extraEnv }).closed));
+  holder.child.kill("SIGKILL");
+  assert.match(read(), /^a\+ (?:b\+ b- c\+ c-|c\+ c- b\+ b-)$/);
+});
+
 test("the command's exit code is kept", async () => {
   const port = String(await freePort());
   const child = spawn(process.execPath, [queue, process.execPath, "-e", "process.exit(3)"], {
