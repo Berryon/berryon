@@ -6,6 +6,8 @@ import {
   isHappyWanModel,
   MAGI_2_DELIVERY_MS,
   MAGI_2_MODEL_ID,
+  MUSE_VIDEO_2_DELIVERY_MS,
+  MUSE_VIDEO_2_MODEL_ID,
   privateAvatarAssetReferenceSchema,
 } from "@repo/shared";
 import { type MediaKind, resolveApimartMediaUrl } from "./apimart-media-upload";
@@ -134,7 +136,9 @@ export class ApimartVideoGenerationAdapter {
         ? MAGI_2_DELIVERY_MS
         : isHappyWanModel(params.model)
           ? HAPPYWAN_DELIVERY_MS
-          : this.timeoutMs;
+          : params.model === MUSE_VIDEO_2_MODEL_ID
+            ? MUSE_VIDEO_2_DELIVERY_MS
+            : this.timeoutMs;
     const deadlineMs = startTime + budgetMs;
     const requestBody = isCatalogVideoModelId(params.model ?? "")
       ? buildApimartVideoGenerationBody(params)

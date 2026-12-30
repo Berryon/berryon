@@ -467,6 +467,42 @@ describe("APIMart video adapter", () => {
     });
   });
 
+  it.each(["muse-video-2", "magi-2", "happywan"] as const)(
+    "waits for a slow %s clip past the general limit",
+    async (model) => {
+      let polls = 0;
+      const fetch = async (url: string) => {
+        if (url.endsWith("/v1/videos/generations"))
+          return Response.json({ code: 200, data: [{ task_id: "slow" }] });
+        if (!url.includes("/v1/tasks/slow")) return new Response("video-bytes");
+        polls += 1;
+        return Response.json({
+          code: 200,
+          data:
+            polls < 4
+              ? { status: "processing" }
+              : {
+                  status: "completed",
+                  result: { videos: [{ url: ["https://cdn.example.com/out.mp4"] }] },
+                },
+        });
+      };
+      const adapter = new ApimartVideoGenerationAdapter({
+        apiKey: "test-key",
+        fetch,
+        pollIntervalMs: 5,
+        timeoutMs: 10,
+      });
+      const result = await adapter.generateVideo({
+        prompt: "Rain on glass",
+        model,
+        duration: 5,
+        aspectRatio: "16:9",
+      });
+      expect(result.videoData.toString()).toBe("video-bytes");
+    },
+  );
+
   it("knows which video models APIMart can execute", () => {
     expect(canApimartExecuteVideoModel("seedance-2.0")).toBe(true);
     expect(canApimartExecuteVideoModel("happy-horse")).toBe(true);
