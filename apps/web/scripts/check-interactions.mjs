@@ -649,6 +649,7 @@ const scenarios = {
     await page.getByRole("button", { name: "Open discussion 1" }).click();
     const thread = page.locator("[data-review-thread]");
     await thread.getByText("too vch dar", { exact: true }).waitFor();
+    await page.waitForFunction(() => document.activeElement?.matches("[data-review-thread]"));
     await page.keyboard.press("Delete");
     assert.equal(await page.locator(".react-flow__node").count(), nodeCount);
     await page.keyboard.press("Escape");
