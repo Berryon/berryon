@@ -8,6 +8,7 @@ import { isNodeFlowNodeLocked } from "@/lib/node-flow";
 import { exportNodeFlowTimelineFilm } from "@/lib/node-flow-film-export";
 import type { NodeFlowPlaylistOriginalMedia } from "@/lib/node-flow-playlist";
 import {
+  exportedClipVideoDraft,
   insertPlaylistExportNode,
   persistExportedClipDuration,
   summarizeOriginalDownloads,
@@ -102,12 +103,7 @@ export function useNodeFlowPlaylist(
               editor.updateNode(inserted.id, {
                 draft: {
                   ...inserted.draft,
-                  video: {
-                    model: "seedance-2.0",
-                    mode: "reference",
-                    duration: Math.max(1, Math.round(result.durationSeconds)),
-                    aspectRatio: "16:9",
-                  },
+                  video: exportedClipVideoDraft(result.durationSeconds),
                 },
               }),
             removeNode: () => editor.remove([inserted.id]),

@@ -1,3 +1,5 @@
+import { NODE_FLOW_MAX_DRAFT_SECONDS, type NodeFlowVideoDraft } from "@repo/shared";
+
 /** Text helpers for the playlist host actions (export-to-canvas insertion, originals zip status). */
 export type PlaylistOriginalDownloadStatus = "success" | "partial" | "failed";
 
@@ -27,6 +29,15 @@ export async function insertPlaylistExportNode<T>(
     // Best effort: the orphan asset can still be removed from the library later.
   }
   return null;
+}
+
+export function exportedClipVideoDraft(durationSeconds: number): NodeFlowVideoDraft {
+  return {
+    model: "seedance-2.0",
+    mode: "reference",
+    duration: Math.min(NODE_FLOW_MAX_DRAFT_SECONDS, Math.max(1, Math.round(durationSeconds))),
+    aspectRatio: "16:9",
+  };
 }
 
 /**

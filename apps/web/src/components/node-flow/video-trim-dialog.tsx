@@ -170,19 +170,19 @@ export function NodeFlowVideoTrimDialog({
   detectRef.current = detectCuts ?? sampleNodeFlowVideoCuts;
   const url = node.media?.url ?? null;
 
-  const draftDuration = node.draft.video?.duration ?? 0;
+  const initialDuration = node.media?.duration ?? node.draft.video?.duration ?? 0;
   useEffect(() => {
     if (!open) return;
     created.current = false;
     setMode("trim");
-    setDuration(draftDuration);
+    setDuration(initialDuration);
     setTrimStart(0);
-    setTrimEnd(draftDuration);
+    setTrimEnd(initialDuration);
     setAnalyzing(false);
     setSegments(null);
     setCutCount(0);
     setError(null);
-  }, [open, draftDuration]);
+  }, [open, initialDuration]);
 
   const busy = creating;
   const durationLimit = duration > 0 ? duration : 1;
