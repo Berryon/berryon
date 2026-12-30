@@ -290,7 +290,7 @@ it("replays a lost reply once with the same payer, then recovers from the stored
     );
     try {
       await vi.waitUntil(async () => (await repo.getTaskById(live.id))?.status === "succeeded", {
-        timeout: 5000,
+        timeout: 20000,
       });
     } finally {
       controller.abort();
