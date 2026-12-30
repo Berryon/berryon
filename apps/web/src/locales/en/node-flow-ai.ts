@@ -3,19 +3,14 @@ import { flowAgentFilm } from "./node-flow-film-agent";
 export const nodeFlowAi = {
   textAi: {
     usageBased: "Charged by usage",
-    shotCount: "Shots",
-    shots_one: "{{count}} shot",
-    shots_other: "{{count}} shots",
     quickActions: {
       write: "Write",
       expand: "Expand",
       rewrite: "Rewrite",
       translate_en: "Translate",
-      storyboard: "Storyboard",
     },
     quickPrompts: {
       expand: "Expand into vivid visual beats with camera and lighting details.",
-      storyboard: "Break this concept into cohesive storyboard shots.",
       translate_en: "Translate and adapt this text into natural, production-ready English.",
       rewrite: "Rewrite and sharpen this text into a clear, concise prompt.",
     },
@@ -26,8 +21,6 @@ export const nodeFlowAi = {
     missingKeyCallout: "Add a language model key in Settings to use this.",
     authFailedCallout: "Your language model key was rejected. Check it in Settings.",
     openSettings: "Open Settings",
-    spawnAll_one: "Add {{count}} shot to canvas",
-    spawnAll_other: "Add {{count}} shots to canvas",
   },
   flowAgent: {
     film: flowAgentFilm,

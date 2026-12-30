@@ -139,7 +139,7 @@ test("two groups run in the background at the same time, each with its own progr
   // Start group A, then send it to the background instead of stopping it.
   fireEvent.click(view.getByText("open ga"));
   await act(async () => {
-    fireEvent.click(view.getByRole("button", { name: "Run group" }));
+    fireEvent.click(view.getByRole("button", { name: "Generate" }));
   });
   await flush();
   assert.deepEqual(world.submitted.sort(), ["a1", "a2"]);
@@ -151,7 +151,7 @@ test("two groups run in the background at the same time, each with its own progr
   // Group B is startable while A is still running and does not wait for it.
   fireEvent.click(view.getByText("open gb"));
   await act(async () => {
-    fireEvent.click(view.getByRole("button", { name: "Run group" }));
+    fireEvent.click(view.getByRole("button", { name: "Generate" }));
   });
   await flush();
   assert.deepEqual(world.submitted.sort(), ["a1", "a2", "b1", "b2"]);

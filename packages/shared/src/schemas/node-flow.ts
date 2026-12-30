@@ -28,6 +28,7 @@ import {
   nodeFlowViewportSchema,
 } from "./node-flow-base";
 import { type LegacyNodeFlowDocument, legacyNodeFlowDocumentSchema } from "./node-flow-legacy";
+import { nodeFlowShotTableSchema } from "./node-flow-shots";
 import { storedVideoModelSchema } from "./video-model-catalog";
 
 export { NODE_FLOW_FORMAT, type NodeFlowMedia, type NodeFlowRun } from "./node-flow-base";
@@ -243,6 +244,7 @@ export const nodeFlowNodeSchema = z.strictObject({
     .optional(),
   title: z.string().max(200),
   text: z.string().max(MAX_NODE_FLOW_PROMPT_LENGTH).optional(),
+  shots: nodeFlowShotTableSchema.optional(),
   media: nodeFlowMediaSchema.nullable(),
   /** Only present on playlist nodes: the ordered, trimmed clip list. */
   playlist: nodeFlowPlaylistSchema.optional(),
@@ -636,6 +638,8 @@ export const nodeFlowDocumentSchema = z
       }
       if (node.text !== undefined && node.type !== "text")
         issue(["nodes", index, "text"], "Only text nodes can contain text");
+      if (node.shots && node.type !== "text")
+        issue(["nodes", index, "shots"], "Only text nodes can contain a shot table");
       if (node.draft.audio && node.type !== "audio")
         issue(["nodes", index, "draft", "audio"], "Only audio nodes can contain audio settings");
       // Audio nodes own their uploaded/generated audio media (D06); text nodes never own media.

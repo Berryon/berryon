@@ -11,6 +11,8 @@ import {
   type NodeFlowPromptPart,
   type NodeFlowRunRecord,
 } from "@repo/shared";
+import { relinkShotTable } from "./node-flow-shot-links";
+import { snapshotShotTables } from "./node-flow-shot-view";
 
 type NodeFlowResultBatch = NonNullable<NodeFlowNode["resultHistory"]>[number];
 
@@ -95,7 +97,7 @@ export function extractNodeFlowTemplate(
   nodeIds: readonly string[],
 ): FlowTemplatePayload {
   const requested = new Set(nodeIds);
-  const selectedNodes = document.nodes.filter((node) => requested.has(node.id));
+  const selectedNodes = snapshotShotTables(document).nodes.filter((node) => requested.has(node.id));
   if (selectedNodes.length === 0) throw new Error("Select nodes first");
   if (selectedNodes.length > MAX_FLOW_TEMPLATE_NODES) throw templateTooLarge();
 
@@ -182,7 +184,7 @@ export function applyNodeFlowTemplate(
   const { minX, minY } = getPositionBounds(template.nodes);
   const newNodes = template.nodes.map((node, index) => {
     const newId = newNodeIds[index] ?? crypto.randomUUID();
-    const copy = structuredClone(node);
+    const copy = structuredClone(relinkShotTable(node, nodeIdMap));
     copy.id = newId;
     copy.position = {
       x: anchor.x + (copy.position.x - minX),

@@ -12,7 +12,7 @@ import {
   type RequestFilmAudioAction,
   type RequestFlowRunAction,
 } from "@repo/shared";
-import { eq, sql } from "drizzle-orm";
+import { eq, isNull, sql } from "drizzle-orm";
 import fc from "fast-check";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { authAdminUserIds } from "../auth-admin-ids";
@@ -151,13 +151,15 @@ async function expire() {
   await db
     .update(flowRuns)
     .set({ dueAt: sql`now()`, leaseUntil: sql`now()-interval '1 second'` })
-    .where(eq(flowRuns.status, "active"));
+    .where(isNull(flowRuns.finishedAt));
 }
 async function settle(projectId: string, fail = false) {
   const [task] = await db
     .update(generationTasks)
     .set({ status: "running", attemptCount: 1, startedAt: new Date() })
-    .where(sql`project_id=${projectId} and status='queued'`)
+    .where(
+      sql`id=(select id from generation_tasks where project_id=${projectId} and status='queued' order by created_at limit 1)`,
+    )
     .returning();
   if (!task) return false;
   const running = { ...task, status: "running" as const };
@@ -485,6 +487,129 @@ it.each(["stop", "timeout", "change"])("ends a paused run on %s", async (end) =>
   });
   expect(await db.select().from(balanceLedger)).toHaveLength(1);
 });
+async function parallelFixture(pictures: number) {
+  const owner = (await createTestUser({ balanceMicroUsd: 50_000_000 })).id;
+  const { id: projectId } = await createTestProject(owner);
+  const doc = createNodeFlowDocument();
+  const ids = Array.from({ length: pictures }, (_, index) => `p${index}`);
+  for (const id of [...ids, "clip"])
+    doc.nodes.push({
+      type: id === "clip" ? "video" : "image",
+      id,
+      title: id,
+      position: { x: 0, y: 0 },
+      draft: { prompt: "a garden", count: 1 },
+      media: null,
+      origin: null,
+    });
+  doc.edges = [{ id: "clip-source", source: "p0", target: "clip" }];
+  doc.groups = [{ id: "g", title: "test", color: "blue", nodeIds: [...ids, "clip"] }];
+  await db
+    .update(projects)
+    .set({ editorType: "flow", canvasData: nodeFlowDocumentSchema.parse(doc) })
+    .where(eq(projects.id, projectId));
+  const plan = planNodeFlowGroupExecution(doc, "g", { billingEnabled: true })!;
+  const id = await approveFlowRun(owner, {
+    projectId,
+    groupId: "g",
+    revision: 0,
+    seen: 0,
+    approvalId: randomUUID(),
+    digest: await flowPlanDigest(plan),
+    caps: flowRunCaps(plan),
+    total: plan.totalMicroUsd!,
+  });
+  const phases = async () => {
+    const [run] = (await listFlowRuns(owner, projectId)).runs;
+    return Object.fromEntries(run!.steps.map((step) => [step.nodeId, step.phase]));
+  };
+  const sweep = async (times: number) => {
+    for (let i = 0; i < times; i++) {
+      await expire();
+      await Promise.all([advanceFlowRun(), advanceFlowRun()]);
+    }
+  };
+  return { id, owner, projectId, total: plan.totalMicroUsd!, phases, sweep };
+}
+
+it("makes independent pictures at the same time, four at most, and a clip after its picture", async () => {
+  const f = await parallelFixture(5);
+  await f.sweep(7);
+  expect(await f.phases()).toEqual({
+    p0: "admitted",
+    p1: "admitted",
+    p2: "admitted",
+    p3: "admitted",
+    p4: "waiting",
+    clip: "waiting",
+  });
+  expect(await db.select().from(generationTasks)).toHaveLength(4);
+  for (let i = 0; i < 8; i++) {
+    await settle(f.projectId);
+    await f.sweep(2);
+  }
+  const [run] = (await listFlowRuns(f.owner, f.projectId)).runs;
+  expect(run?.status).toBe("completed");
+  const ledger = await db.select().from(balanceLedger);
+  expect(ledger).toHaveLength(6);
+  expect(ledger.reduce((sum, row) => sum - row.amountMicroUsd, 0)).toBe(f.total);
+});
+
+it("a failed picture blocks only the clip made from it", async () => {
+  const f = await parallelFixture(3);
+  await f.sweep(5);
+  await settle(f.projectId, true);
+  await settle(f.projectId);
+  await settle(f.projectId);
+  await f.sweep(3);
+  expect(await f.phases()).toEqual({
+    p0: "failed",
+    p1: "succeeded",
+    p2: "succeeded",
+    clip: "blocked",
+  });
+});
+
+it("keeps a step paused for balance until it can pay, whatever else finishes", async () => {
+  const f = await parallelFixture(2);
+  const [step] = await db.select().from(flowRunSteps).where(eq(flowRunSteps.nodeId, "p0"));
+  const price = step!.approvedMicroUsd;
+  await db.update(user).set({ balanceMicroUsd: price }).where(eq(user.id, f.owner));
+  await f.sweep(3);
+  expect(await f.phases()).toEqual({ p0: "admitted", p1: "prepared", clip: "waiting" });
+  await settle(f.projectId);
+  await f.sweep(2);
+  await db.update(user).set({ balanceMicroUsd: price }).where(eq(user.id, f.owner));
+  await f.sweep(3);
+  expect(await f.phases()).toEqual({ p0: "succeeded", p1: "admitted", clip: "prepared" });
+  const [run] = (await listFlowRuns(f.owner, f.projectId)).runs;
+  expect(run).toMatchObject({ status: "active", reason: "INSUFFICIENT_BALANCE" });
+});
+
+it("advances while a finished task is being saved to the same project", async () => {
+  const f = await parallelFixture(2);
+  await db.transaction(async (saving) => {
+    await saving.execute(sql`select 1 from projects where id=${f.projectId} for key share`);
+    const stuck = new Promise((resolve) => setTimeout(() => resolve("stuck"), 3000));
+    expect(await Promise.race([advanceFlowRun(), stuck])).toBe(true);
+    await saving.execute(sql`select 1 from "user" where id=${f.owner} for key share`);
+  });
+  expect((await f.phases()).p0).toBe("admitted");
+});
+
+it("stop cancels every task in flight and starts nothing else", async () => {
+  const f = await parallelFixture(5);
+  await f.sweep(6);
+  await stopFlowRun(f.owner, f.projectId, f.id);
+  await f.sweep(3);
+  const [run] = (await listFlowRuns(f.owner, f.projectId)).runs;
+  expect(run?.status).toBe("stopped");
+  const tasks = await db.select().from(generationTasks);
+  expect(tasks.map((task) => task.status)).toEqual(Array(4).fill("cancelled"));
+  const ledger = await db.select().from(balanceLedger);
+  expect(ledger.reduce((sum, row) => sum + row.amountMicroUsd, 0)).toBe(0);
+});
+
 it("keeps self-host reservations at zero", async () => {
   vi.stubEnv("SELF_HOST_MODE", "true");
   const f = await fixture();

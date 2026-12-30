@@ -94,6 +94,7 @@ export interface NodeFlowCanvasOverlaysProps {
   /** Selects and centers a node. */
   locate: (nodeId: string) => void;
   chooseMenuNode: (type: NodeFlowNode["type"]) => void;
+  onShotTable: () => void;
   upload: (nodeId?: string) => void;
   onSaveNodes: (nodeIds: string[]) => void;
   onOpenLibrary: () => void;
@@ -109,6 +110,7 @@ export function NodeFlowCanvasOverlays({
   locked,
   locate,
   chooseMenuNode,
+  onShotTable,
   upload,
   onSaveNodes,
   onOpenLibrary,
@@ -234,6 +236,7 @@ export function NodeFlowCanvasOverlays({
         })()}
         onClose={() => editor.setMenu(null)}
         onCreate={chooseMenuNode}
+        onShotTable={onShotTable}
         onUpload={upload}
       />
       <NodeFlowContextMenu

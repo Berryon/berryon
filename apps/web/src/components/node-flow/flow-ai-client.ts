@@ -1,6 +1,8 @@
 import type {
   ApiFailure,
   ApiSuccess,
+  FlowShotsRequest,
+  FlowShotsResponse,
   FlowTextGenerateRequest,
   FlowTextGenerateResponse,
 } from "@repo/shared";
@@ -53,18 +55,23 @@ export function classifyFlowAiError(error: unknown, fallbackMessage: string): Fl
   };
 }
 
+async function readFlowAi<T>(response: Response): Promise<T> {
+  const json = (await response.json()) as ApiSuccess<T> | ApiFailure;
+  if (json.success) return json.data;
+  throw new ApiError(
+    json.error?.message || "Flow text generation failed",
+    json.error?.code,
+    json.error?.details,
+    response.status,
+  );
+}
+
 export async function requestFlowTextGenerate(
   input: FlowTextGenerateRequest,
 ): Promise<FlowTextGenerateResponse> {
-  const response = await quietApi.api.agent.flow.text.$post({ json: input });
-  const json = (await response.json()) as ApiSuccess<FlowTextGenerateResponse> | ApiFailure;
-  if (!json.success) {
-    throw new ApiError(
-      json.error?.message || "Flow text generation failed",
-      json.error?.code,
-      json.error?.details,
-      response.status,
-    );
-  }
-  return json.data;
+  return readFlowAi(await quietApi.api.agent.flow.text.$post({ json: input }));
+}
+
+export async function requestFlowShots(input: FlowShotsRequest): Promise<FlowShotsResponse> {
+  return readFlowAi(await quietApi.api.agent.flow.shots.$post({ json: input }));
 }

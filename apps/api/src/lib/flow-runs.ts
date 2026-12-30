@@ -78,6 +78,8 @@ const balancePause = "INSUFFICIENT_BALANCE";
 const audioDeadlineMs = 20 * 60 * 1000;
 const balanceTimeoutMs = 24 * 60 * 60 * 1000;
 const satisfied: FlowStepPhase[] = ["succeeded", "partial", "skipped"];
+const unfinished: FlowStepPhase[] = ["waiting", "prepared", "admitted"];
+const maxOutstanding = 4;
 function reject(code: string, status: 400 | 402 | 404 | 409 | 422 = 409): never {
   throw new GenerationTaskSubmissionError("Flow run could not continue", status, code);
 }
@@ -95,7 +97,7 @@ async function lockDocument(tx: Tx, owner: { userId: string; projectId: string }
     .select({ data: projects.canvasData })
     .from(projects)
     .where(projectWhere(owner.userId, owner.projectId))
-    .for("update");
+    .for("no key update");
   if (!row) return null;
   return nodeFlowDocumentSchema.parse(resolveMediaKeys(row.data));
 }
@@ -910,27 +912,30 @@ async function prepare(c: Claim, checkpoint?: Checkpoint) {
       const revision = await finish(tx, run, doc, all, checkpoint);
       return { kind: "finished" as const, revision };
     }
-    const admitted = all.find((s) => s.phase === "admitted");
-    if (admitted && !(await reconcile(tx, run, admitted))) {
-      await release(tx, c, 3);
-      return run.status === "stopping" ? { kind: "cancel" as const, id: admitted.id } : undefined;
-    }
+    const inFlight: string[] = [];
+    for (const step of all)
+      if (step.phase === "admitted" && !(await reconcile(tx, run, step))) inFlight.push(step.id);
     const waiting = all.filter((s) => s.phase === "waiting" || s.phase === "prepared");
     if (doc && waiting.some((s) => !compatible(run, doc, s))) run.reason = "FLOW_CHANGED";
     if (run.reason === balancePause) {
-      const paused = waiting.find((s) => s.phase === "prepared");
+      const paused = waiting.find((s) => s.submission?.balancePausedAt);
       const since = paused?.submission?.balancePausedAt;
       if (run.status === "stopping") run.reason = null;
       else if (paused && since && Date.now() - since < balanceTimeoutMs) {
-        if (balance < paused.approvedMicroUsd) return release(tx, c, 15);
+        if (balance < paused.approvedMicroUsd) {
+          await release(tx, c, inFlight.length ? 3 : 15);
+          return;
+        }
         run.reason = null;
       }
     }
+    const ready: Step[] = [];
     for (const step of waiting) {
+      const sources = step.dependencies.map((id) => all.find((s) => s.nodeId === id)!.phase);
       if (
         run.status === "stopping" ||
         run.reason ||
-        step.dependencies.some((id) => !satisfied.includes(all.find((s) => s.nodeId === id)!.phase))
+        sources.some((phase) => !satisfied.includes(phase) && !unfinished.includes(phase))
       ) {
         step.phase = run.status === "stopping" ? "cancelled" : "blocked";
         await tx
@@ -939,6 +944,11 @@ async function prepare(c: Claim, checkpoint?: Checkpoint) {
           .where(eq(steps.id, step.id));
         continue;
       }
+      if (sources.every((phase) => satisfied.includes(phase))) ready.push(step);
+    }
+    const next = ready.find((s) => s.phase === "prepared") ?? ready[0];
+    if (next && inFlight.length < maxOutstanding) {
+      const step = next;
       if (!step.submission) {
         const graph = resolveMediaKeys(run.snapshot!);
         for (const prev of all) {
@@ -968,7 +978,8 @@ async function prepare(c: Claim, checkpoint?: Checkpoint) {
             .update(steps)
             .set({ phase: "failed", errorCode: "FLOW_INVALID_INPUT" })
             .where(eq(steps.id, step.id));
-          continue;
+          await release(tx, c);
+          return;
         }
         await tx
           .update(steps)
@@ -976,6 +987,12 @@ async function prepare(c: Claim, checkpoint?: Checkpoint) {
           .where(eq(steps.id, step.id));
       }
       return { kind: "admit" as const, step };
+    }
+    if (inFlight.length) {
+      if (run.reason)
+        await tx.update(flowRuns).set({ reason: run.reason }).where(eq(flowRuns.id, run.id));
+      await release(tx, c, 3);
+      return run.status === "stopping" ? { kind: "cancel" as const, ids: inFlight } : undefined;
     }
     const revision = await finish(tx, run, doc, all, checkpoint);
     return { kind: "finished" as const, revision };
@@ -1020,8 +1037,8 @@ async function admit(c: Claim, step: Step, checkpoint?: Checkpoint) {
               sql`${steps.submission}->>'kind' is distinct from 'audio'`,
             ),
           )
-          .limit(4);
-        if (outstanding.length >= 4)
+          .limit(maxOutstanding);
+        if (outstanding.length >= maxOutstanding)
           throw new GenerationTaskSubmissionError(
             "Waiting for capacity",
             429,
@@ -1057,20 +1074,19 @@ async function afterAdmission(c: Claim, step: Step, error?: unknown) {
       .select({ phase: steps.phase })
       .from(steps)
       .where(eq(steps.id, step.id));
-    if (stored.phase === "admitted") return release(tx, c, 2);
+    if (stored.phase === "admitted") return release(tx, c);
     const problem = error instanceof GenerationTaskSubmissionError ? error : null;
     if (problem?.code === "CLOUD_SIGN_IN_REQUIRED" || problem?.code === "CLOUD_UNREACHABLE")
       return release(tx, c, 10);
     if (problem?.code === balancePause && step.submission) {
-      if (!step.submission.balancePausedAt) {
+      if (!step.submission.balancePausedAt)
         await tx
           .update(steps)
           .set({
             submission: { ...step.submission, balancePausedAt: Date.now() },
           })
           .where(eq(steps.id, step.id));
-        await tx.update(flowRuns).set({ reason: balancePause }).where(eq(flowRuns.id, c.id));
-      }
+      await tx.update(flowRuns).set({ reason: balancePause }).where(eq(flowRuns.id, c.id));
       return release(tx, c, 15);
     }
     if (problem?.status === 429) return release(tx, c, 10);
@@ -1108,7 +1124,7 @@ export async function advanceFlowRun(
   return resumeDesktopRun(c.id, async () => {
     const action = await prepare(c, checkpoint);
     if (action?.kind === "cancel") {
-      const changed = await cancelGenerationTasks({ userId: c.userId, taskIds: [action.id] });
+      const changed = await cancelGenerationTasks({ userId: c.userId, taskIds: action.ids });
       if (isSelfHostMode())
         for (const task of changed)
           if (task.status === "cancelled") publishLocalTaskEvents(task, task.status);

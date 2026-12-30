@@ -1,6 +1,8 @@
 import { zValidator } from "@hono/zod-validator";
 import {
   ERROR_CODES,
+  FLOW_SHOTS_MICRO_USD,
+  flowShotsRequestSchema,
   flowTextGenerateRequestSchema,
   LLM_KEY_REQUIRED_MESSAGE,
   quoteFlowTextMicroUsd,
@@ -35,7 +37,7 @@ const FLOW_AI_LIMIT = { windowMs: 60_000, maxRequests: 30 };
 
 interface FlowAiUsage {
   userId: string;
-  endpoint: "text";
+  endpoint: "text" | "shots";
   projectId: string;
   imageCount?: number;
 }
@@ -66,7 +68,7 @@ function handleFlowAiError(
   c: Context,
   error: unknown,
   fallbackMessage: string,
-  meta: { userId: string; projectId: string; endpoint: "text" },
+  meta: { userId: string; projectId: string; endpoint: FlowAiUsage["endpoint"] },
 ) {
   const cloudFailure = desktopModelError(error);
   if (cloudFailure) return err(c, cloudFailure.status, cloudFailure.message, cloudFailure.code);
@@ -114,6 +116,7 @@ export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
   async function run<T>(
     c: Context,
     usage: FlowAiUsage,
+    amountMicroUsd: number,
     execute: (credentials?: FlowLlmCredentials) => Promise<T>,
     approvedMicroUsd?: number,
   ) {
@@ -131,7 +134,6 @@ export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
       );
       const billingApplies = !isSelfHostMode() && !hasUserLlmByok;
       if (!billingApplies) return ok(c, await execute(credentials));
-      const amountMicroUsd = quoteFlowTextMicroUsd(usage.imageCount ?? 0);
       if (approvedMicroUsd !== undefined && amountMicroUsd > approvedMicroUsd) {
         return err(c, 409, "Flow text price changed", "QUOTE_CHANGED", undefined, {
           microUsd: amountMicroUsd,
@@ -151,37 +153,54 @@ export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
     }
   }
 
-  return new Hono().post("/text", zValidator("json", flowTextGenerateRequestSchema), async (c) => {
-    const session = await getSession(c);
-    if (!session) return errors.unauthorized(c);
+  return new Hono()
+    .post("/shots", zValidator("json", flowShotsRequestSchema), async (c) => {
+      const session = await getSession(c);
+      if (!session) return errors.unauthorized(c);
+      const { approvedMicroUsd, ...body } = c.req.valid("json");
+      const { projectId } = body;
+      const { error } = await verifyAccess(c, projectId, session.user.id);
+      if (error) return error;
+      return run(
+        c,
+        { userId: session.user.id, projectId, endpoint: "shots" },
+        FLOW_SHOTS_MICRO_USD,
+        (credentials) => executor.writeShots(body, credentials),
+        approvedMicroUsd,
+      );
+    })
+    .post("/text", zValidator("json", flowTextGenerateRequestSchema), async (c) => {
+      const session = await getSession(c);
+      if (!session) return errors.unauthorized(c);
 
-    const { approvedMicroUsd, ...body } = c.req.valid("json");
-    const { error } = await verifyAccess(c, body.projectId, session.user.id);
-    if (error) return error;
+      const { approvedMicroUsd, ...body } = c.req.valid("json");
+      const { error } = await verifyAccess(c, body.projectId, session.user.id);
+      if (error) return error;
 
-    if (body.upstreamImages.length > 0) {
-      try {
-        await verifyMedia(session.user.id, body.upstreamImages);
-      } catch (caught) {
-        if (caught instanceof GenerationTaskSubmissionError) {
-          return err(c, caught.status, caught.message, caught.code);
+      if (body.upstreamImages.length > 0) {
+        try {
+          await verifyMedia(session.user.id, body.upstreamImages);
+        } catch (caught) {
+          if (caught instanceof GenerationTaskSubmissionError) {
+            return err(c, caught.status, caught.message, caught.code);
+          }
+          return errors.forbidden(c, "Media resource is not accessible");
         }
-        return errors.forbidden(c, "Media resource is not accessible");
       }
-    }
 
-    return run(
-      c,
-      {
-        userId: session.user.id,
-        projectId: body.projectId,
-        endpoint: "text",
-        imageCount: body.upstreamImages.length,
-      },
-      (credentials) => executor.generateText(body, credentials),
-      approvedMicroUsd,
-    );
-  });
+      return run(
+        c,
+        {
+          userId: session.user.id,
+          projectId: body.projectId,
+          endpoint: "text",
+          imageCount: body.upstreamImages.length,
+        },
+        quoteFlowTextMicroUsd(body.upstreamImages.length),
+        (credentials) => executor.generateText(body, credentials),
+        approvedMicroUsd,
+      );
+    });
 }
 
 const flowAiRoute = createFlowAiRoute({

@@ -1,6 +1,7 @@
 import {
   ChatCircleIcon,
   CursorIcon,
+  FilmSlateIcon,
   HandIcon,
   type Icon,
   ImageIcon,
@@ -35,6 +36,7 @@ export interface NodeFlowToolbarProps {
   commenting: boolean;
   onToggleComment: () => void;
   onAdd: (type: NodeFlowAddType) => void;
+  onShotTable: () => void;
   onUpload: () => void;
   above?: ReactNode;
   disabled: boolean;
@@ -66,7 +68,7 @@ export function NodeFlowToolbar(props: NodeFlowToolbarProps) {
       }
     >
       <Glyph className="h-[18px] w-[18px]" />
-      {props.labelled ? <span>{label}</span> : null}
+      {props.labelled ? <span className="whitespace-nowrap">{label}</span> : null}
     </BarButton>
   );
   return (
@@ -124,6 +126,7 @@ export function NodeFlowToolbar(props: NodeFlowToolbarProps) {
       {ADD_TOOLS.map(({ type, icon }) =>
         creation(t(`media.${type}`), t(`workbench.add.${type}`), icon, () => props.onAdd(type)),
       )}
+      {creation(t("shots.title"), t("shots.title"), FilmSlateIcon, props.onShotTable)}
       <ToolbarDivider />
       {creation(
         t("workbench.uploadShort"),

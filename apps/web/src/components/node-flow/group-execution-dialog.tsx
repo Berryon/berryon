@@ -279,7 +279,7 @@ export function NodeFlowGroupExecutionDialog({
       // frame shows its progress) and stays cancellable through "Stop run" or by reopening it.
       onOpenChange={onOpenChange}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" style={{ zIndex: 320 }}>
         <DialogTitle className="text-base font-semibold">{t("groupExecution.title")}</DialogTitle>
         <DialogDescription className="text-xs">
           {t(billingEnabled ? "groupExecution.hint" : "groupExecution.providerHint")}

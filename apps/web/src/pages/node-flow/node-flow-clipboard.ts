@@ -7,6 +7,7 @@ import {
 import { getNodeFlowNodeSize } from "../../lib/node-flow";
 import { placeBesideNodeFlowNode } from "../../lib/node-flow-placement";
 import { getNodeFlowReferences } from "../../lib/node-flow-references";
+import { snapshotShotTables } from "../../lib/node-flow-shot-view";
 
 const CLIPBOARD_FORMAT = "berryon-node-flow-selection";
 const MAX_CLIPBOARD_BYTES = 256 * 1024;
@@ -72,8 +73,8 @@ export function parseNodeFlowClipboard(text: string): NodeFlowClipboard | null {
 
 export function serializeNodeFlowClipboard(document: NodeFlowDocument, ids: string[]) {
   const selected = new Set(ids);
-  const nodes = document.nodes
-    .filter((node) => selected.has(node.id))
+  const nodes = snapshotShotTables(document)
+    .nodes.filter((node) => selected.has(node.id))
     .map((node) => {
       const {
         resultHistory: _resultHistory,

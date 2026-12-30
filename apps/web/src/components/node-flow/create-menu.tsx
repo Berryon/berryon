@@ -1,4 +1,5 @@
 import {
+  FilmSlateIcon,
   ImageIcon,
   TextTIcon,
   UploadSimpleIcon,
@@ -26,6 +27,7 @@ export interface NodeFlowAddMenuProps {
   open?: boolean;
   onClose: () => void;
   onCreate: (type: NodeFlowMenuNodeType) => void;
+  onShotTable?: () => void;
   onUpload: () => void;
 }
 
@@ -49,6 +51,7 @@ export function NodeFlowAddMenu({
   open = true,
   onClose,
   onCreate,
+  onShotTable,
   onUpload,
 }: NodeFlowAddMenuProps) {
   const { t } = useTranslation("nodeFlow");
@@ -105,6 +108,12 @@ export function NodeFlowAddMenu({
         })}
         {!port && (
           <>
+            {onShotTable && (
+              <DropdownMenuItem className="text-[13px]" onSelect={onShotTable}>
+                <FilmSlateIcon />
+                {t("shots.title")}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-[13px]" onSelect={onUpload}>
               <UploadSimpleIcon />

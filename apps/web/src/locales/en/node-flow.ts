@@ -6,6 +6,7 @@ import { p2 } from "./node-flow-p2";
 import { playlist } from "./node-flow-playlist";
 import { results } from "./node-flow-results";
 import { selected } from "./node-flow-selected";
+import { shots } from "./node-flow-shots";
 import { showcase } from "./node-flow-showcase";
 import { timeline } from "./node-flow-timeline";
 import { videoTrim } from "./node-flow-video";
@@ -47,6 +48,7 @@ export const nodeFlow = {
   audioNode,
   results,
   selected,
+  shots,
   showcase,
   p2,
   playlist,
@@ -602,16 +604,16 @@ export const nodeFlow = {
     stopped: "Group stopped. Some tasks may still finish and incur charges.",
     cancelUnavailable: "Could not cancel · may still incur charges",
     reconfirm: "Remaining steps cost {{next}}. This excludes earlier charges.",
-    title: "Run group",
-    hint: "Run the member nodes in dependency order. Completed members are skipped and every new step is charged when it starts.",
-    order: "Execution order",
+    title: "Generate this group",
+    hint: "Finished items are skipped. Each step is charged when it starts.",
+    order: "Order",
     step: "Step {{index}}",
     cost: "{{cost}}",
     total: "Estimated total: {{cost}}",
     unknownCost: "Cost estimate unavailable",
-    blocked: "Cannot run this group",
+    blocked: "This group is not ready",
     empty: "This group has no runnable nodes",
-    confirm: "Run group",
+    confirm: "Generate",
     running: "Running…",
     done: "Group run completed",
     failed: "Group run failed",
@@ -624,7 +626,7 @@ export const nodeFlow = {
     nothingToRun: "All member nodes already completed",
     promptTooLong: "A member's prompt is too long",
     unsupportedInputType: "A member has an unsupported input type",
-    missingReference: "A member is missing reference media",
+    missingReference: "A picture or reference is not ready yet",
     otherNodeRunning: "Another node in this canvas still has an unfinished run",
     unknownCostReason: "A member's cost cannot be estimated",
     insufficientBalance: "Not enough balance for this group",
