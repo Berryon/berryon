@@ -42,8 +42,13 @@ export const MAX_REQUIRED_TOOL_CORRECTIONS = 5;
 export const MAX_RUN_PROTOCOL_CORRECTIONS = 5;
 const TEXTUAL_TOOL_CALL = /<tool(?:\s[^>]*)?>/i;
 const INTERNAL_SHAPE_ID = /\bshape:[A-Za-z0-9_-]+(?:(?:\.{3}|…)[A-Za-z0-9_-]+)?/g;
-const INTERNAL_CANVAS_SCHEMA_LABEL =
-  /[（(]\s*(?:primaryArtifact|committedIdentity|committedConstraints|artifactIntent|generationTaskId|contentLength|shapeCount|layoutFacts|missingShapeIds)\s*[）)]|`(?:primaryArtifact|committedIdentity|committedConstraints|artifactIntent|generationTaskId|contentLength|shapeCount|layoutFacts|missingShapeIds)`/g;
+const CANVAS_SCHEMA_LABELS =
+  "primaryArtifact|committedIdentity|committedConstraints|artifactIntent|generationTaskId|contentLength|shapeCount|layoutFacts|missingShapeIds";
+export const CANVAS_SCHEMA_LABEL_TEST = new RegExp(`\\b(?:${CANVAS_SCHEMA_LABELS})\\b`);
+const INTERNAL_CANVAS_SCHEMA_LABEL = new RegExp(
+  `[（(]\\s*(?:${CANVAS_SCHEMA_LABELS})\\s*[）)]|\`(?:${CANVAS_SCHEMA_LABELS})\``,
+  "g",
+);
 const INTERNAL_POSITION =
   /[（(]?\s*(?:位置|坐标|position|coordinates?)\s*(?:为|是|[:：=]|at)?\s*(?:x\s*[:=]\s*)?-?\d+(?:\.\d+)?\s*[,，]\s*(?:y\s*[:=]\s*)?-?\d+(?:\.\d+)?\s*[）)]?/gi;
 const INTERNAL_MOVE_POSITION =

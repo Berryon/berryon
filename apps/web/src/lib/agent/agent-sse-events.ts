@@ -19,6 +19,7 @@ import { z } from "zod";
 import { i18n } from "@/i18n";
 import { getCurrentUserId } from "@/lib/auth-client";
 import { applyAppendSteeringReceipt } from "@/stores/agent-append-queue";
+import { applyAgentDraft, clearAgentDraft } from "@/stores/agent-draft-store";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { rememberInspirationPreviews } from "./inspiration-previews";
@@ -89,6 +90,11 @@ interface ProcessSSEEventOptions {
   flow?: FlowAgentHost;
 }
 
+const messageDraftSchema = z.object({
+  reset: z.boolean().optional(),
+  text: z.string().optional(),
+});
+
 const streamErrorSchema = z.object({
   message: z.string(),
   code: z.string().optional(),
@@ -158,6 +164,7 @@ export async function processSSEEvent(
     case "question": {
       if (!options.request) break;
       const receipt = agentQuestionReceiptSchema.parse(JSON.parse(data));
+      clearAgentDraft();
       store.applyQuestion(options.request.projectId, receipt, options.request.requestId);
       break;
     }
@@ -192,6 +199,12 @@ export async function processSSEEvent(
     case "text_segment_end": {
       break;
     }
+    case "message_draft": {
+      const parsed = messageDraftSchema.safeParse(readOptionalData(data));
+      if (parsed.success && store.activeRequestId)
+        applyAgentDraft(store.activeRequestId, parsed.data);
+      break;
+    }
     case "message_delta":
     case "text": {
       const parsed = readOptionalData(data);
@@ -200,7 +213,10 @@ export async function processSSEEvent(
         eventType === "message_delta"
           ? "text" in parsed && parsed.text
           : "content" in parsed && parsed.content;
-      if (typeof text === "string") store.appendToLastAssistant(text);
+      if (typeof text === "string") {
+        clearAgentDraft();
+        store.appendToLastAssistant(text);
+      }
       break;
     }
     case "action": {
@@ -314,11 +330,13 @@ export async function processSSEEvent(
     case "error": {
       const parsed = streamErrorSchema.safeParse(readOptionalData(data));
       if (!parsed.success) break;
+      clearAgentDraft();
       store.addErrorToLastAssistant({ type: "error", ...parsed.data });
       if (options.request) store.updateRequestRun(options.request.requestId, { status: "failed" });
       break;
     }
     case "done": {
+      clearAgentDraft();
       const parsed = agentRunDoneSchema.parse({
         runId: store.activeRunId,
         ...JSON.parse(data),

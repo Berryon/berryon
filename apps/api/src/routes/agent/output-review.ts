@@ -189,6 +189,16 @@ function describesFlowEdit(action: string, evidence: readonly ActionEvidence[]):
   return !GENERATION_CLAIM.test(action) && hasFlowEdit(evidence);
 }
 
+export function isUnreviewedReply(
+  input: Pick<ReviewInput, "priorTools" | "evidence" | "ledgerAvailable"> & {
+    calls: readonly unknown[];
+  },
+): boolean {
+  return (
+    !input.calls.length && !input.priorTools && !input.evidence.length && !input.ledgerAvailable
+  );
+}
+
 export async function reviewStep(
   input: Omit<ReviewInput, "documents">,
   review: ReviewOutput,
@@ -199,13 +209,7 @@ export async function reviewStep(
   );
   const inventoryReply = input.ledgerAvailable && isInventoryReply(input.reply);
   const silent = !input.reply.trim() || inventoryReply;
-  const languageOnly =
-    !documents.length &&
-    (silent ||
-      (!input.calls.length &&
-        !input.priorTools &&
-        !input.evidence.length &&
-        !input.ledgerAvailable));
+  const languageOnly = !documents.length && (silent || isUnreviewedReply(input));
   if (languageOnly) {
     const questionMismatch = input.calls.some(
       (call) =>

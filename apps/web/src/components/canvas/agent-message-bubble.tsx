@@ -31,6 +31,7 @@ import { useBillingEnabled } from "@/lib/billing-display";
 import { resolveGenerationErrorMessage } from "@/lib/generation-preparation-error";
 import { keyedMessageSegments, withOccurrenceKeys } from "@/lib/list-keys";
 import { cn } from "@/lib/utils";
+import { useAgentDraft } from "@/stores/agent-draft-store";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
@@ -507,6 +508,7 @@ export const MessageBubble = memo(function MessageBubble({
   questionError?: { questionId: string; message: string };
 }) {
   const { t } = useTranslation("canvas");
+  const draft = useAgentDraft(message.requestId, isWorking);
   const isUser = message.role === "user";
 
   if (isUser) {
@@ -558,6 +560,7 @@ export const MessageBubble = memo(function MessageBubble({
   }
 
   const visibleSegments = message.segments.filter(isVisibleAssistantSegment);
+  if (draft) visibleSegments.push({ type: "text", content: draft });
   const firstLegacyLimitIndex = visibleSegments.findIndex(
     (segment) =>
       segment.type === "action" && isActiveGenerationLimitError(segment.action.errorCode),
@@ -586,6 +589,13 @@ export const MessageBubble = memo(function MessageBubble({
       (segment.action.type === "web_search" || segment.action.type === "web_fetch"),
   );
   if (visibleSegments.length === 0 && !isWorking && !processTrace) return null;
+  const hasText = visibleSegments.some((segment) => segment.type === "text");
+  const responding =
+    isWorking && !processTrace ? (
+      <Shimmer className="px-1 text-xs text-muted-foreground">
+        {t("agentEvents.process.responding")}
+      </Shimmer>
+    ) : null;
 
   return (
     <div data-chat-message-role="assistant" className="flex w-full flex-col items-start gap-2">
@@ -598,11 +608,7 @@ export const MessageBubble = memo(function MessageBubble({
           <AgentInspiration key={action.toolCallId} search={action.webSearch} />
         ) : null,
       )}
-      {isWorking && !processTrace ? (
-        <Shimmer className="px-1 text-xs text-muted-foreground">
-          {t("agentEvents.process.responding")}
-        </Shimmer>
-      ) : null}
+      {hasText ? null : responding}
       {keyedMessageSegments(visibleSegments).map(({ item: seg, key: segKey }, i) => {
         // The balance block below stands in for the failed call and carries its own action.
         if (
@@ -665,6 +671,7 @@ export const MessageBubble = memo(function MessageBubble({
 
         return <ActionStatusCard key={segKey} action={seg.action} onRetry={onRetry} />;
       })}
+      {hasText ? responding : null}
       {balanceBlocked ? <AgentBalanceBlock /> : null}
       {brandKitSegment ? (
         <div

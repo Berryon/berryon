@@ -452,15 +452,11 @@ export function normalizeFinishReason(
   return "other";
 }
 
-export async function streamFinalText(
-  text: string,
-  stream: SSEStream,
-  boundary: AgentVisibleTextBoundary,
-): Promise<AgentTextStreamResult> {
-  const bufferedEvents: Array<{ event: string; data: string }> = [];
+export async function renderFinalText(text: string, boundary: AgentVisibleTextBoundary) {
+  const events: Array<{ event: string; data: string }> = [];
   const writer = createServerClaimFilteringWriter({
     writeSSE: (event) => {
-      bufferedEvents.push(event);
+      events.push(event);
       return Promise.resolve();
     },
   });
@@ -472,7 +468,16 @@ export async function streamFinalText(
   if (safeText) await parser.push(safeText);
   const result = await parser.finish();
   await writer.flush();
-  for (const event of bufferedEvents) await stream.writeSSE(event);
+  return { events, result };
+}
+
+export async function streamFinalText(
+  text: string,
+  stream: SSEStream,
+  boundary: AgentVisibleTextBoundary,
+): Promise<AgentTextStreamResult> {
+  const { events, result } = await renderFinalText(text, boundary);
+  for (const event of events) await stream.writeSSE(event);
   return result;
 }
 
