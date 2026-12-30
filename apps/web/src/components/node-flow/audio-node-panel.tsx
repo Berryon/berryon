@@ -2,7 +2,10 @@ import { MicrophoneIcon, MusicNotesIcon, WaveformIcon } from "@phosphor-icons/re
 import {
   AUDIO_CLIP_MODELS,
   type AudioClipInput,
+  DEFAULT_FILM_VOICE,
+  isNodeFlowVoiceAvailable,
   type NodeFlowNode,
+  type NodeFlowVoice,
   quoteAudioClipMicroUsd,
   TTS_SPEED_MAX,
   TTS_SPEED_MIN,
@@ -78,6 +81,19 @@ function clampSpeed(value: number): number {
   return Math.min(TTS_SPEED_MAX, Math.max(TTS_SPEED_MIN, value));
 }
 
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+
+function startingVoice(node: NodeFlowNode, models: readonly NodeFlowTtsModel[]): NodeFlowVoice {
+  const draft = node.draft.audio;
+  const wanted = draft?.mode === "voice" ? draft : DEFAULT_FILM_VOICE;
+  const model =
+    models.find((entry) => entry.id === wanted.model)?.id ?? models[0]?.id ?? wanted.model;
+  const voice = { model, voiceId: wanted.voiceId, speed: clampSpeed(wanted.speed) };
+  return isNodeFlowVoiceAvailable(voice)
+    ? voice
+    : { ...voice, voiceId: defaultNodeFlowTtsVoiceId(model) };
+}
+
 const MODES = [
   { value: "voice", icon: MicrophoneIcon },
   { value: "music", icon: MusicNotesIcon },
@@ -142,7 +158,8 @@ export function NodeFlowAudioNodePanel({
     () => models ?? listNodeFlowTtsModels(),
     [models],
   );
-  const [model, setModel] = useState<TtsModelId>(modelOptions[0]?.id ?? "kokoro");
+  const [start] = useState(() => startingVoice(node, modelOptions));
+  const [model, setModel] = useState<TtsModelId>(start.model);
   const pending = ui?.getRunningAudioClip?.(node.id);
   const [choice, setMode] = useState<"voice" | "music" | "effect">("voice");
   const mode = pending?.model ?? choice;
@@ -162,15 +179,21 @@ export function NodeFlowAudioNodePanel({
       })),
     [voices, model, t],
   );
-  const [drafts, setDrafts] = useState({ voice: "", music: "", effect: "" });
+  const [drafts, setDrafts] = useState({
+    voice: node.draft.audio?.mode === "voice" ? node.draft.prompt : "",
+    music: "",
+    effect: "",
+  });
   const text = pending?.text ?? drafts[mode];
   const [voiceId, setVoiceId] = useState<string>(
-    voiceOptions[0]?.id ?? defaultNodeFlowTtsVoiceId(model),
+    (voiceOptions.find((voice) => voice.id === start.voiceId) ?? voiceOptions[0])?.id ??
+      start.voiceId,
   );
-  const [speed, setSpeed] = useState(1);
+  const [speed, setSpeed] = useState(start.speed);
   const [withSubtitles, setWithSubtitles] = useState(false);
   const trimmed = text.trim() || upstreamText.trim();
   const charCount = trimmed.length;
+  const englishOnly = mode === "voice" && model === "kokoro" && CJK.test(trimmed);
   const tooLong = charCount > textLimit;
   const quoteMicroUsd =
     tooLong || !billingEnabled || unsupported
@@ -382,6 +405,15 @@ export function NodeFlowAudioNodePanel({
           onClick={generate}
         />
       </ComposerFooter>
+      {englishOnly && (
+        <p
+          role="status"
+          data-audio-english-only
+          className="px-3.5 pb-2.5 text-xs text-muted-foreground"
+        >
+          {t("audioNode.englishOnly")}
+        </p>
+      )}
     </div>
   );
 }

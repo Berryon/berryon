@@ -44,6 +44,7 @@ import { NodeFlowSelectionToolbar } from "@/components/node-flow/selection-toolb
 import { NodeFlowShortcutsDialog } from "@/components/node-flow/shortcuts";
 import { NodeFlowTasksPopover } from "@/components/node-flow/tasks-popover";
 import type { FilmEditorRequest } from "@/components/node-flow/timeline";
+import { NodeFlowUploadStatus } from "@/components/node-flow/upload-status";
 import { NodeFlowWorkbench } from "@/components/node-flow/workbench";
 import { NodeFlowEmptyState } from "@/components/node-flow/workbench-empty";
 import { NodeFlowNotice } from "@/components/node-flow/workbench-notice";
@@ -77,7 +78,7 @@ import {
 } from "./node-flow-menu-create";
 import { selectNodeFlowNodes } from "./node-flow-selection";
 import {
-  createNodeFlowUploadBatch,
+  createNodeFlowUploads,
   NODE_FLOW_UPLOAD_ACCEPT,
   nodeFlowUploadAccept,
   nodeFlowUploadType,
@@ -249,7 +250,7 @@ function NodeFlowEditor({
     nodeId?: string;
     position: { x: number; y: number } | null;
   } | null>(null);
-  const [uploadBatch] = useState(createNodeFlowUploadBatch);
+  const [uploads] = useState(createNodeFlowUploads);
   const locked = flow.conflict || paused;
   const canvasDisplay = useNodeFlowCanvasDisplay({
     document: flow.document,
@@ -299,7 +300,7 @@ function NodeFlowEditor({
     },
     [editor, flow.document, t],
   );
-  uploadBatch.sync(ownerId, projectId);
+  uploads.sync(locked ? null : ownerId, projectId);
   const uploadLive = useRef({ document: flow.document, editor, locked, ownerId, mounted: true });
   uploadLive.current.document = flow.document;
   uploadLive.current.editor = editor;
@@ -309,9 +310,9 @@ function NodeFlowEditor({
     uploadLive.current.mounted = true;
     return () => {
       uploadLive.current.mounted = false;
-      uploadBatch.cancel();
+      uploads.cancel();
     };
-  }, [uploadBatch]);
+  }, [uploads]);
   const referencePick = useNodeFlowReferencePicking(flow.document, locked, editor);
   const picking = referencePick.targetId !== null;
   const chrome = useNodeFlowChrome({
@@ -351,18 +352,22 @@ function NodeFlowEditor({
     handleFiles: uploadFiles,
     inputRef,
     openFilePicker,
-    isUploading,
+    uploadProgress,
+    cancelUpload,
   } = useAssetUpload({
     accept: NODE_FLOW_UPLOAD_ACCEPT,
+    queue: true,
+    onSettled: uploads.settle,
     scopeKey: ownerId && !locked ? `${ownerId}:${projectId}` : null,
-    onUploaded: (asset) => {
+    onUploaded: async (asset, { file }) => {
       const live = uploadLive.current;
-      const batch = uploadBatch.current();
-      if (!live.mounted || !batch || batch.cancelled) return;
+      const batch = uploads.find(file);
+      if (!live.mounted || !batch) return;
       if (!asset.r2Url) throw new Error(t("assets.uploadFailed"));
       const existing = live.document.nodes.find((node) => node.id === batch.target?.id);
       if (
-        !uploadBatch.canApply(
+        !uploads.canApply(
+          file,
           live.locked || (!!existing && isNodeFlowNodeLocked(live.document, existing.id)),
           existing,
         )
@@ -382,44 +387,56 @@ function NodeFlowEditor({
       if (existing) {
         if (!live.editor.updateNode(existing.id, { media, size: undefined }))
           throw new Error(t("assets.uploadNotApplied"));
-        return;
+      } else {
+        const position = batch.position;
+        const node = live.editor.addNode(type, position ?? undefined, [], media, asset.title);
+        if (!node) throw new Error(t("assets.uploadNotApplied"));
+        if (position)
+          batch.position = {
+            x: position.x + getNodeFlowNodeSize(node).width + 100,
+            y: position.y,
+          };
       }
-      const position = batch.position;
-      const node = live.editor.addNode(type, position ?? undefined, [], media, asset.title);
-      if (!node) throw new Error(t("assets.uploadNotApplied"));
-      if (position)
-        batch.position = {
-          x: position.x + getNodeFlowNodeSize(node).width + 100,
-          y: position.y,
-        };
+      if (!(await flow.save())) throw new Error(t("assets.uploadSaveFailed"));
     },
   });
   const handleFiles = async (files: FileList) => {
     const live = uploadLive.current;
     const intent = uploadIntent.current;
     uploadIntent.current = null;
-    if (!live.mounted || !live.ownerId || live.locked || isUploading || files.length === 0) return;
+    if (!live.mounted || !live.ownerId || live.locked || files.length === 0) return;
     const target = live.document.nodes.find((node) => node.id === intent?.nodeId);
     if (intent?.nodeId && !target) {
       toast.error(t("missingNode"));
       return;
     }
-    const batch = uploadBatch.start({
-      ownerId: live.ownerId,
-      projectId,
-      target: target ?? null,
-      position: intent?.position ?? null,
-    });
-    if (!batch) return;
-    try {
-      await uploadFiles(files, nodeFlowUploadAccept(batch.target));
-    } finally {
-      uploadBatch.finish(batch);
+    const chosen = Array.from(files);
+    const batch = uploads.start(
+      {
+        ownerId: live.ownerId,
+        projectId,
+        target: target ?? null,
+        position: intent?.position ?? null,
+      },
+      chosen,
+    );
+    if (!batch) {
+      toast.info(t("assets.uploadWait"));
+      return;
     }
+    await uploadFiles(chosen, nodeFlowUploadAccept(batch.target));
   };
-  const drop = useAssetDropZone({ handleFiles, disabled: locked || isUploading });
+  const cancelUploads = () => {
+    uploads.cancel();
+    cancelUpload();
+  };
+  const drop = useAssetDropZone({ handleFiles, disabled: locked });
   const upload = (nodeId?: string) => {
-    if (locked || isUploading || uploadBatch.current()) return;
+    if (locked) return;
+    if (nodeId && uploads.replacing(nodeId)) {
+      toast.info(t("assets.uploadWait"));
+      return;
+    }
     const target = flow.document.nodes.find((node) => node.id === nodeId);
     if (inputRef.current) {
       inputRef.current.accept = nodeFlowUploadAccept(target);
@@ -572,7 +589,7 @@ function NodeFlowEditor({
           audioNode.generating.has(nodeId),
         nodeActivity: (nodeId) =>
           getNodeFlowActivity(nodeId, {
-            uploadingNodeId: isUploading ? uploadBatch.current()?.target?.id : undefined,
+            uploadingNodeId: uploads.replacing(nodeId) ? nodeId : undefined,
             submittingNodeIds: [...flow.submittingNodeIds, ...audioNode.generating.keys(), ...agentFilm.generatingIds],
             serverRuns: feed.active,
             changedNodeIds: preview.changedNodeIds,
@@ -670,7 +687,7 @@ function NodeFlowEditor({
           {...drop.dropZoneProps}
           onClick={() => setOpenResultsNodeId(null)}
           onDrop={(event) => {
-            if (!locked && !isUploading && !uploadBatch.current())
+            if (!locked)
               uploadIntent.current = {
                 position: editor.graph.screenToFlowPosition({
                   x: event.clientX,
@@ -899,7 +916,9 @@ function NodeFlowEditor({
             onToolChange: setTool,
             onAdd: (type) => createNodeFlowStarterNode(editor, type),
             onUpload: () => upload(),
-            uploading: isUploading,
+            above: uploadProgress && (
+              <NodeFlowUploadStatus progress={uploadProgress} onCancel={cancelUploads} />
+            ),
             disabled: locked,
             labelled: empty && chrome.labelled,
             stacked: chrome.stacked,

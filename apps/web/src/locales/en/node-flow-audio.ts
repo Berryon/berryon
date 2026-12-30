@@ -29,6 +29,7 @@ export const audioNode = {
   text: "Text",
   model: "Model",
   voice: "Voice",
+  englishOnly: "This model only speaks English",
   speed: "Speed",
   subtitles: "Add subtitles",
   generated: "Audio generated",

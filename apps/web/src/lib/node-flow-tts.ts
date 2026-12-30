@@ -48,7 +48,7 @@ export interface NodeFlowVoiceoverInput {
   speed: number;
 }
 
-/** Models offered by the shared TTS contract; Kokoro first so it stays the UI default. */
+/** Models offered by the shared TTS contract. */
 export function listNodeFlowTtsModels(): NodeFlowTtsModel[] {
   return TTS_MODELS.map((model) => ({
     id: model.id,

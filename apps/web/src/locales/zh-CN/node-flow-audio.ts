@@ -26,6 +26,7 @@ export const audioNode = {
   text: "文本",
   model: "模型",
   voice: "音色",
+  englishOnly: "这个模型只会英文",
   speed: "语速",
   subtitles: "添加字幕",
   generated: "音频已生成",

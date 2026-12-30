@@ -195,6 +195,12 @@ export const nodeFlow = {
     askAgent: "让 Agent 制作或修改短片…",
     upload: "上传素材",
     uploadShort: "上传",
+    uploadStatus: {
+      announce: "正在上传第 {{current}} 个，共 {{total}} 个：{{name}}",
+      processing: "正在处理",
+      progress: "上传进度",
+      cancel: "取消上传",
+    },
     add: {
       text: "添加文本",
       image: "添加图片",
@@ -498,6 +504,8 @@ export const nodeFlow = {
     loading: "正在加载图片…",
     loadFailed: "图片加载失败。",
     uploadFailed: "无法使用刚上传的图片。",
+    uploadWait: "这个节点正在上传文件，请等上传完成后再试。",
+    uploadSaveFailed: "文件已存入素材库，画布尚未保存。请重试保存后再离开。",
     uploadNotApplied: "文件已上传到素材库，但画布已发生变化。请从素材库选择后使用。",
     empty: "还没有图片，上传一张即可开始。",
     choose: "使用 {{name}} 作为参考图",
