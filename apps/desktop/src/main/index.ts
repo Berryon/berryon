@@ -670,8 +670,7 @@ async function boot() {
       },
     });
   } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    if (!(error instanceof RestoreDeclined)) dialog.showErrorBox("Berryon Failed to Start", detail);
+    if (!(error instanceof RestoreDeclined)) reportStartFailure(error);
     app.quit();
     return;
   }
@@ -763,10 +762,15 @@ app.on("window-all-closed", () => {
   else if (process.platform !== "darwin") app.quit();
 });
 
-void boot().catch((error) => {
+function reportStartFailure(error: unknown) {
+  if (quit.pending) return;
   dialog.showErrorBox(
     "Berryon Failed to Start",
     error instanceof Error ? error.message : String(error),
   );
+}
+
+void boot().catch((error) => {
+  reportStartFailure(error);
   app.quit();
 });
