@@ -23,6 +23,7 @@ export function nodeFlowShortcutSections(mac: boolean): NodeFlowShortcutSection[
       rows: [
         { label: canvasItem("toolSelect"), keys: ["V"] },
         { label: canvasItem("toolHand"), keys: ["H"] },
+        { label: canvasItem("toolComment"), keys: ["C"] },
         { label: "shortcuts.search", keys: [mod, "F"] },
         { label: canvasItem("viewToggleAgent"), keys: [mod, "/"] },
         { label: canvasItem("toolShortcuts"), keys: ["?"] },

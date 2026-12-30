@@ -28,7 +28,10 @@ test("the Agent reserves its own side and a docked panel sits next to it", () =>
     "--agent-dock-inset": "400px",
     "--agent-right-dock-inset": "0px",
     "--left-resource-inset": "360px",
+    "--right-drawer-inset": "0px",
   });
+  const comments = getNodeFlowInsets({ ...desktop, comments: true });
+  assert.deepEqual([comments.drawer, comments.stage], [280, 760]);
   const right = getNodeFlowInsets({ ...desktop, agentSide: "right" });
   assert.deepEqual([right.agentLeft, right.agentRight, right.stage], [0, 400, 1040]);
   assert.equal(getNodeFlowInsets({ ...desktop, left: "search" }).resource, 0);
@@ -36,9 +39,14 @@ test("the Agent reserves its own side and a docked panel sits next to it", () =>
 });
 
 test("on a phone both panels are layers over a full-width canvas", () => {
-  const phone = getNodeFlowInsets({ ...desktop, viewportWidth: 390, left: "assets" });
+  const phone = getNodeFlowInsets({
+    ...desktop,
+    viewportWidth: 390,
+    left: "assets",
+    comments: true,
+  });
   assert.equal(phone.stage, 390);
-  assert.equal(phone.agentLeft + phone.agentRight + phone.resource, 0);
+  assert.equal(phone.agentLeft + phone.agentRight + phone.resource + phone.drawer, 0);
   assert.equal(phone.stacked, true);
 });
 

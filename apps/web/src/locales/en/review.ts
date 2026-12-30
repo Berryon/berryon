@@ -39,6 +39,8 @@ export const review = {
   newComment: "Comment at a location",
   noComments: "No discussions here yet.",
   locate: "Locate",
+  nodeRemoved: "Node was removed",
+  askAgent: "Ask Agent to fix",
   objectDeleted: "Original object was deleted",
   openThread: "Open discussion {{count}}",
   edit: "Edit",

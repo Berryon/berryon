@@ -2,6 +2,7 @@ import {
   ArrowClockwiseIcon,
   ArrowCounterClockwiseIcon,
   BoundingBoxIcon,
+  ChatCircleIcon,
   ClipboardIcon,
   CopyIcon,
   CopySimpleIcon,
@@ -38,6 +39,7 @@ import {
 } from "@/lib/node-flow-keys";
 import { useOptionalNodeFlowUI } from "./context";
 export type NodeFlowContextAction =
+  | "comment"
   | "copy"
   | "paste"
   | "duplicate"
@@ -73,6 +75,7 @@ export interface NodeFlowContextMenuProps {
   canTidy?: boolean;
   hasMedia?: boolean;
   canSave?: boolean;
+  canComment?: boolean;
   canCopyMedia?: boolean;
   /** The node context menu can group the current selection (selection length >= 2). */
   canGroup?: boolean;
@@ -84,6 +87,7 @@ export interface NodeFlowContextMenuProps {
 }
 
 const commandIcons = {
+  comment: ChatCircleIcon,
   copy: CopyIcon,
   duplicate: CopySimpleIcon,
   paste: ClipboardIcon,
@@ -112,7 +116,7 @@ export function NodeFlowContextMenu(props: NodeFlowContextMenuProps) {
     (action !== "delete" || props.canDelete !== false);
   const chosen = (...commands: Command[]) => commands.filter(available);
   const primary = nodeId
-    ? chosen("copy", "duplicate", "paste", "group", "ungroup")
+    ? chosen("comment", "copy", "duplicate", "paste", "group", "ungroup")
     : chosen("add", "upload", "assets");
   const secondary = nodeId ? chosen("save", "download") : chosen("tidy", "paste", "undo", "redo");
   const mod =
@@ -159,7 +163,7 @@ export function NodeFlowContextMenu(props: NodeFlowContextMenuProps) {
   }, [open, onAction, onClose]);
   const row = (action: Command) => {
     const Icon = commandIcons[action];
-    const handoff = action === "save" || action === "assets" || action === "add";
+    const handoff = ["save", "assets", "add", "comment"].includes(action);
     return (
       <DropdownMenuItem
         key={action}

@@ -10,12 +10,13 @@ import { Hono } from "hono";
 import { projectReviewComments, projectReviewThreads } from "../../db/schema";
 import { publishRealtimeEvent } from "../../lib/realtime-bus";
 import { ok } from "../../lib/response";
+import { limitFlowComments, toStoredFlowAnchor } from "./flow-comments";
 import { reject, withAccess } from "./helpers";
 
 export const commentsRoute = new Hono()
   .post("/comment-add", zValidator("json", reviewCommentAddSchema), async (c) => {
     const input = c.req.valid("json");
-    const result = await withAccess(c, input, async (tx, _auth, session) => {
+    const result = await withAccess(c, input, async (tx, { flow }, session) => {
       if (!session) reject(401, "Sign in to comment");
       const [existing] = await tx
         .select({
@@ -42,6 +43,7 @@ export const commentsRoute = new Hono()
           reject(409, "Mutation belongs to another discussion");
         return { threadId: existing.threadId, commentId: existing.commentId };
       }
+      if (flow) limitFlowComments(flow, session.user.id);
       let threadId = input.threadId;
       if (threadId) {
         const [thread] = await tx
@@ -60,7 +62,9 @@ export const commentsRoute = new Hono()
           .values({
             projectId: input.projectId,
             authorId: session.user.id,
-            anchor: input.anchor!,
+            anchor: flow
+              ? await toStoredFlowAnchor(tx, input.projectId, flow, input.anchor!)
+              : input.anchor!,
           })
           .returning({ id: projectReviewThreads.id });
         threadId = thread.id;

@@ -1,4 +1,5 @@
 import {
+  ChatCircleIcon,
   CursorIcon,
   HandIcon,
   type Icon,
@@ -31,6 +32,8 @@ const ADD_TOOLS: readonly { type: NodeFlowAddType; icon: Icon }[] = [
 export interface NodeFlowToolbarProps {
   tool: NodeFlowPointerTool;
   onToolChange: (tool: NodeFlowPointerTool) => void;
+  commenting: boolean;
+  onToggleComment: () => void;
   onAdd: (type: NodeFlowAddType) => void;
   onUpload: () => void;
   above?: ReactNode;
@@ -74,7 +77,7 @@ export function NodeFlowToolbar(props: NodeFlowToolbarProps) {
       above={props.above}
     >
       <SplitSegment
-        active
+        active={!props.commenting}
         open={pointerOpen}
         onOpenChange={setPointerOpen}
         chevronLabel={pointer("pointerModes")}
@@ -82,9 +85,9 @@ export function NodeFlowToolbar(props: NodeFlowToolbarProps) {
         main={
           <BarButton
             label={pointer(hand ? "handShortcut" : "selectShortcut")}
-            aria-pressed
+            aria-pressed={!props.commenting}
             className="w-9"
-            onClick={() => choose(hand ? "select" : "hand")}
+            onClick={() => choose(hand !== props.commenting ? "select" : "hand")}
           >
             <PointerIcon className="h-[18px] w-[18px]" />
           </BarButton>
@@ -108,6 +111,15 @@ export function NodeFlowToolbar(props: NodeFlowToolbarProps) {
           </div>
         }
       />
+      <BarButton
+        label={pointer("comment")}
+        active={props.commenting}
+        aria-pressed={props.commenting}
+        className="w-9"
+        onClick={props.onToggleComment}
+      >
+        <ChatCircleIcon className="h-[18px] w-[18px]" />
+      </BarButton>
       <ToolbarDivider />
       {ADD_TOOLS.map(({ type, icon }) =>
         creation(t(`media.${type}`), t(`workbench.add.${type}`), icon, () => props.onAdd(type)),

@@ -4,12 +4,13 @@ import {
   AGENT_PANEL_MIN_CANVAS_WIDTH,
   type AgentPanelSide,
 } from "@/stores/agent-panel-layout";
+import { RIGHT_DRAWER_WIDTH } from "@/stores/use-canvas-rail-store";
 import { isNodeFlowDockedPanel, type NodeFlowLeftPanel } from "./chrome-state";
 
 export const NODE_FLOW_DOCK_MIN_WIDTH = 768;
 export const NODE_FLOW_LEFT_PANEL_WIDTH = 360;
-const TOOLBAR_AND_ZOOM_WIDTH = 650;
-const LABELLED_TOOLBAR_WIDTH = 980;
+const TOOLBAR_AND_ZOOM_WIDTH = 690;
+const LABELLED_TOOLBAR_WIDTH = 1020;
 
 export interface NodeFlowInsetsInput {
   viewportWidth: number;
@@ -18,12 +19,14 @@ export interface NodeFlowInsetsInput {
   agentMaximized: boolean;
   agentSide: AgentPanelSide;
   left: NodeFlowLeftPanel | null;
+  comments?: boolean;
 }
 
 export interface NodeFlowInsets {
   agentLeft: number;
   agentRight: number;
   resource: number;
+  drawer: number;
   stage: number;
   stacked: boolean;
   labelled: boolean;
@@ -36,6 +39,7 @@ export function getNodeFlowInsets({
   agentMaximized,
   agentSide,
   left,
+  comments = false,
 }: NodeFlowInsetsInput): NodeFlowInsets {
   const docks = viewportWidth >= NODE_FLOW_DOCK_MIN_WIDTH;
   const width = agentMaximized
@@ -43,11 +47,13 @@ export function getNodeFlowInsets({
     : Math.min(agentWidth, viewportWidth);
   const agent = docks && agentOpen ? width : 0;
   const resource = docks && isNodeFlowDockedPanel(left) ? NODE_FLOW_LEFT_PANEL_WIDTH : 0;
-  const stage = Math.max(0, viewportWidth - agent - resource);
+  const drawer = docks && comments ? RIGHT_DRAWER_WIDTH : 0;
+  const stage = Math.max(0, viewportWidth - agent - resource - drawer);
   return {
     agentLeft: agentSide === "left" ? agent : 0,
     agentRight: agentSide === "right" ? agent : 0,
     resource,
+    drawer,
     stage,
     stacked: stage < TOOLBAR_AND_ZOOM_WIDTH,
     labelled: stage >= LABELLED_TOOLBAR_WIDTH,
@@ -68,6 +74,7 @@ export function nodeFlowInsetStyle(insets: NodeFlowInsets): CSSProperties {
     "--agent-dock-inset": `${insets.agentLeft}px`,
     "--agent-right-dock-inset": `${insets.agentRight}px`,
     "--left-resource-inset": `${insets.resource}px`,
+    "--right-drawer-inset": `${insets.drawer}px`,
   } as CSSProperties;
 }
 

@@ -8,6 +8,7 @@ const dom = installDomTestGlobals();
 const { cleanup, render, fireEvent } = await import("@testing-library/react");
 const { createInstance } = await import("i18next");
 const { I18nextProvider } = await import("react-i18next");
+const { ReactFlowProvider } = await import("@xyflow/react");
 const { SharedFlowCanvas } = await import("./shared-flow-canvas");
 afterEach(cleanup);
 after(() => dom.restore());
@@ -28,10 +29,12 @@ async function open(nodes: SharedFlowNode[]) {
   await i18n.init({ lng: "en", resources: { en: { nodeFlow } } });
   return render(
     <I18nextProvider i18n={i18n}>
-      <SharedFlowCanvas
-        projectId="test"
-        flow={{ nodes, edges: [], allowCopy: false, name: "Preview" }}
-      />
+      <ReactFlowProvider>
+        <SharedFlowCanvas
+          projectId="test"
+          flow={{ nodes, edges: [], allowCopy: false, name: "Preview" }}
+        />
+      </ReactFlowProvider>
     </I18nextProvider>,
   );
 }

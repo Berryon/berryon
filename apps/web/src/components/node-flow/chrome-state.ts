@@ -8,6 +8,7 @@ export interface NodeFlowChromeState {
   playlistId: string | null;
   popover: NodeFlowChromePopover | null;
   agentOpen: boolean;
+  commentsOpen: boolean;
   filmOpen: boolean;
   /** The window cannot hold the Agent, a docked panel and a usable canvas side by side. */
   tight: boolean;
@@ -26,6 +27,9 @@ export type NodeFlowChromeEvent =
   | { type: "toggle-agent" }
   | { type: "open-agent" }
   | { type: "close-agent" }
+  | { type: "toggle-comments" }
+  | { type: "open-comments" }
+  | { type: "close-comments" }
   | { type: "open-film" }
   | { type: "close-film" }
   | { type: "set-tight"; tight: boolean }
@@ -36,6 +40,7 @@ export const INITIAL_NODE_FLOW_CHROME_STATE: NodeFlowChromeState = {
   playlistId: null,
   popover: null,
   agentOpen: true,
+  commentsOpen: false,
   filmOpen: false,
   tight: false,
   disabled: false,
@@ -55,14 +60,26 @@ function openLeft(
   playlistId: string | null,
 ): NodeFlowChromeState {
   if (state.disabled) return state;
-  const agentOpen = state.agentOpen && !(state.tight && isNodeFlowDockedPanel(left));
-  return { ...state, left, playlistId, agentOpen, popover: null };
+  const docked = isNodeFlowDockedPanel(left);
+  const agentOpen = state.agentOpen && !(state.tight && docked);
+  const commentsOpen = state.commentsOpen && !docked;
+  return { ...state, left, playlistId, agentOpen, commentsOpen, popover: null };
 }
 
 function openAgent(state: NodeFlowChromeState): NodeFlowChromeState {
   if (state.agentOpen) return state;
   const next = state.tight && isNodeFlowDockedPanel(state.left) ? closeLeft(state) : state;
-  return { ...next, agentOpen: true };
+  return { ...next, agentOpen: true, commentsOpen: state.commentsOpen && !state.tight };
+}
+
+function openComments(state: NodeFlowChromeState): NodeFlowChromeState {
+  if (state.commentsOpen || state.filmOpen) return state;
+  const next = isNodeFlowDockedPanel(state.left) ? closeLeft(state) : state;
+  return { ...next, commentsOpen: true, agentOpen: state.agentOpen && !state.tight, popover: null };
+}
+
+function closeComments(state: NodeFlowChromeState): NodeFlowChromeState {
+  return state.commentsOpen ? { ...state, commentsOpen: false } : state;
 }
 
 export function reduceNodeFlowChrome(
@@ -92,13 +109,25 @@ export function reduceNodeFlowChrome(
       return openAgent(state);
     case "close-agent":
       return state.agentOpen ? { ...state, agentOpen: false } : state;
+    case "toggle-comments":
+      return state.commentsOpen ? closeComments(state) : openComments(state);
+    case "open-comments":
+      return openComments(state);
+    case "close-comments":
+      return closeComments(state);
     case "open-film":
-      return state.disabled || state.filmOpen ? state : { ...state, filmOpen: true, popover: null };
+      return state.disabled || state.filmOpen
+        ? state
+        : { ...state, filmOpen: true, commentsOpen: false, popover: null };
     case "close-film":
       return state.filmOpen ? { ...state, filmOpen: false } : state;
     case "set-tight": {
       if (state.tight === event.tight) return state;
-      const next = { ...state, tight: event.tight };
+      const next = {
+        ...state,
+        tight: event.tight,
+        commentsOpen: state.commentsOpen && !(event.tight && state.agentOpen),
+      };
       return event.tight && state.agentOpen && isNodeFlowDockedPanel(state.left)
         ? closeLeft(next)
         : next;

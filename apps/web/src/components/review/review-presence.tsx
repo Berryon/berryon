@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Editor, TLPageId } from "tldraw";
-import { Button } from "@/components/ui/button";
 import { resolveReviewAnchor } from "@/lib/review-anchors";
 import { isReviewPointInViewport, projectReviewCursor } from "@/lib/review-cursor";
 import { fitReviewCamera } from "@/lib/review-geometry";
@@ -15,6 +14,8 @@ import {
   reviewPresenceKey,
 } from "@/lib/review-presence-people";
 import { selectReviewPresenter } from "@/lib/review-sync-state";
+
+import { ReviewPin } from "./review-comment-parts";
 
 export { ReviewPresenceAvatars } from "./review-presence-avatars";
 
@@ -263,18 +264,13 @@ export function ReviewAnchors({
         if (anchor.pageId !== editor.getCurrentPageId()) return null;
         const point = editor.pageToScreen(anchor);
         return (
-          <Button
+          <ReviewPin
             key={thread.id}
-            size="icon"
-            variant="secondary"
-            className="pointer-events-auto absolute size-7 rounded-full border border-border shadow-sm"
-            style={{ left: point.x - 14, top: point.y - 14 }}
+            number={index + 1}
             title={t(anchor.deleted ? "objectDeleted" : "locate")}
-            aria-label={t("openThread", { count: index + 1 })}
+            style={{ left: point.x - 14, top: point.y - 14 }}
             onClick={() => onSelect(thread)}
-          >
-            {index + 1}
-          </Button>
+          />
         );
       })}
     </div>

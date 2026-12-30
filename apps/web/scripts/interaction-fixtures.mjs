@@ -186,6 +186,7 @@ export async function installFixtures(context, delays = new Map()) {
     "access-control-allow-credentials": "true",
     "access-control-allow-methods": "GET,OPTIONS,POST,PATCH,PUT",
   };
+  const reviewThreads = [];
   await context.route("**/*", async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -261,6 +262,42 @@ export async function installFixtures(context, delays = new Map()) {
       return route.fulfill({
         headers,
         json: { success: true, data: { entries: [entry], pagination: { total: 1 } } },
+      });
+    }
+    if (path === "/api/project-review/comment-add") {
+      const { body, anchor } = req.postDataJSON();
+      const id = `11111111-1111-4111-8111-1111111112${reviewThreads.length + 10}`;
+      const author = { id: profile.id, name: "Test", image: null };
+      const comment = { id, author, body, deleted: false, createdAt: now, updatedAt: now };
+      const comments = [comment];
+      reviewThreads.push({
+        id,
+        authorId: profile.id,
+        anchor,
+        resolved: false,
+        createdAt: now,
+        comments,
+      });
+      return route.fulfill({
+        headers,
+        json: { success: true, data: { threadId: id, commentId: id } },
+      });
+    }
+    if (path === "/api/project-review/sync") {
+      const { projectId } = req.postDataJSON();
+      const owner = { id: profile.id, name: "Test", image: null };
+      return route.fulfill({
+        headers,
+        json: {
+          success: true,
+          data: {
+            project: { id: projectId, name: "Test", owner },
+            viewer: { id: profile.id, isOwner: true, canComment: true },
+            revision: "1",
+            presence: [],
+            threads: reviewThreads,
+          },
+        },
       });
     }
     if (path.startsWith("/api/flow-runs/"))

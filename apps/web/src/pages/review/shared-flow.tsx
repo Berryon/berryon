@@ -1,17 +1,25 @@
 import { ArrowsClockwiseIcon, CopyIcon, EyeIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { ReactFlowProvider } from "@xyflow/react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { TopBarEnd, TopBarPill, TopBarStart } from "@/components/canvas/canvas-top-bar-parts";
 import { BerryonLoader } from "@/components/common/berryon-loader";
 import { LogoIcon } from "@/components/common/logo";
+import {
+  FlowCommentsButton,
+  FlowCommentsDrawer,
+  FlowCommentsLayer,
+} from "@/components/node-flow/flow-comments";
+import { useFlowComments } from "@/components/node-flow/use-flow-comments";
 import { Button } from "@/components/ui/button";
 import { projectKeys } from "@/hooks/project-cache";
 import { ApiError, quietApi, unwrap } from "@/lib/api";
 import { accountRequest, getCurrentUserId, useSession } from "@/lib/auth-client";
 import { getNodeFlowRoute, ROUTES } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import { SharedFlowCanvas } from "./shared-flow-canvas";
 
 function Notice({ title, children }: { title: string; children: ReactNode }) {
@@ -57,6 +65,20 @@ function Viewer({ projectId, token }: { projectId: string; token: string }) {
       void view.refetch();
     },
   });
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const comments = useFlowComments({
+    projectId,
+    token,
+    nodes: view.data?.nodes ?? [],
+    open: commentsOpen,
+    onOpenChange: setCommentsOpen,
+  });
+  const ended = comments.review.connection === "ended";
+  const { refetch } = view;
+  useEffect(() => {
+    if (ended) void refetch();
+  }, [ended, refetch]);
+  const signIn = () => navigate(ROUTES.LOGIN, { state: { from: location } });
   if (view.error instanceof ApiError && view.error.status === 404)
     return (
       <Notice title={t("sharing.ended")}>
@@ -81,9 +103,11 @@ function Viewer({ projectId, token }: { projectId: string; token: string }) {
       </div>
     );
   return (
-    <>
-      <SharedFlowCanvas projectId={projectId} flow={view.data} />
-      <TopBarStart hiddenOnPhone={false}>
+    <div className={cn("contents", commentsOpen && "md:[--right-drawer-inset:280px]")}>
+      <SharedFlowCanvas projectId={projectId} flow={view.data} covered={commentsOpen}>
+        <FlowCommentsLayer comments={comments} />
+      </SharedFlowCanvas>
+      <TopBarStart hiddenOnPhone={commentsOpen}>
         <div className="pointer-events-auto min-w-0 rounded-full border border-border/80 bg-popover/75 px-4 py-1 backdrop-blur-md">
           <h1 className="max-w-48 truncate font-medium text-[13px] sm:max-w-72">
             {view.data.name}
@@ -94,10 +118,11 @@ function Viewer({ projectId, token }: { projectId: string; token: string }) {
           </p>
         </div>
       </TopBarStart>
-      <TopBarEnd hiddenOnPhone={false}>
+      <TopBarEnd hiddenOnPhone={commentsOpen}>
+        <FlowCommentsButton comments={comments} />
         {view.data.allowCopy ? (
           <Button
-            className="rounded-full px-4"
+            className="rounded-full px-3 sm:px-4"
             disabled={copy.isPending || isPending}
             onClick={() =>
               session
@@ -106,11 +131,11 @@ function Viewer({ projectId, token }: { projectId: string; token: string }) {
                       if (getCurrentUserId() === userId) navigate(getNodeFlowRoute(data.projectId));
                     },
                   })
-                : navigate(ROUTES.LOGIN, { state: { from: location } })
+                : signIn()
             }
           >
             <CopyIcon aria-hidden />
-            {t(session ? "sharing.copy" : "sharing.login")}
+            <span className="max-sm:sr-only">{t(session ? "sharing.copy" : "sharing.login")}</span>
           </Button>
         ) : (
           <TopBarPill>
@@ -124,7 +149,8 @@ function Viewer({ projectId, token }: { projectId: string; token: string }) {
           </TopBarPill>
         )}
       </TopBarEnd>
-    </>
+      <FlowCommentsDrawer comments={comments} onSignIn={signIn} />
+    </div>
   );
 }
 
@@ -133,7 +159,9 @@ export default function SharedFlowPage() {
   const { hash } = useLocation();
   return (
     <main className="fixed inset-0 overflow-hidden bg-background text-foreground">
-      <Viewer key={projectId + hash} projectId={projectId} token={hash.slice(1)} />
+      <ReactFlowProvider key={projectId + hash}>
+        <Viewer projectId={projectId} token={hash.slice(1)} />
+      </ReactFlowProvider>
     </main>
   );
 }
