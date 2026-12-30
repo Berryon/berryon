@@ -281,12 +281,17 @@ function mediaManifestConsumers() {
     .filter(Boolean);
 }
 
+const SKILL_DIR = "apps/api/src/routes/agent/deliverable-skills";
+
+function withImplicitApiInputs(file) {
+  if (MEDIA_MANIFEST.test(file)) return mediaManifestConsumers();
+  if (file.startsWith(`${SKILL_DIR}/`)) return [file, `${SKILL_DIR}/index.ts`];
+  if (!file.startsWith("apps/api/") || !/(?<!\.test)\.ts$/.test(file)) return [file];
+  return [file, file.replace(/\.ts$/, ".test.ts")];
+}
+
 export function apiTestPlan(files, scope) {
-  const related = [
-    ...new Set(
-      files.flatMap((file) => (MEDIA_MANIFEST.test(file) ? mediaManifestConsumers() : [file])),
-    ),
-  ]
+  const related = [...new Set(files.flatMap(withImplicitApiInputs))]
     .filter(
       (file) =>
         (file.startsWith("apps/api/") || file.startsWith("packages/")) &&

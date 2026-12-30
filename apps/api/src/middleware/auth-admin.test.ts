@@ -25,8 +25,7 @@ const target = { id: "target-1", email: "target@example.com", role: null };
 const initialAuthAdminUserIds = [...authAdminUserIds];
 
 async function loadGuardFactory(): Promise<GuardFactory> {
-  const modulePath = "./auth-admin";
-  const guardModule = (await import(modulePath).catch(() => null)) as {
+  const guardModule = (await import("./auth-admin").catch(() => null)) as {
     createAuthAdminGuard?: GuardFactory;
   } | null;
 

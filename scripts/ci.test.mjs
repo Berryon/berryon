@@ -152,6 +152,20 @@ test("API suites run in full only for inputs that every test shares", () => {
   );
 });
 
+test("an API change also selects its own test and the loader of a skill file", () => {
+  const related = (file) =>
+    apiTestPlan([file], classifyChanges([file], ossWorkspace)).related.map((path) =>
+      path.split("/apps/api/src/").pop(),
+    );
+  assert.deepEqual(related("apps/api/src/middleware/auth-admin.ts"), [
+    "middleware/auth-admin.ts",
+    "middleware/auth-admin.test.ts",
+  ]);
+  assert.deepEqual(related("apps/api/src/routes/agent/deliverable-skills/poster-pack.skill.ts"), [
+    "routes/agent/deliverable-skills/index.ts",
+  ]);
+});
+
 test("web-only source edit runs static + web, skips api db", () => {
   const scope = classifyChanges(["apps/web/src/components/canvas/toolbar.tsx"], ossWorkspace);
   assert.equal(scope.docs_only, false);

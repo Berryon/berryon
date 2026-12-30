@@ -178,6 +178,9 @@ function message(timeout = BUSY_MACHINE_MS) {
   return once(child, "message", { signal: AbortSignal.timeout(timeout) }).then(([value]) => value);
 }
 
+const sourcesForTestSelection = () => import("./desktop-worker");
+void sourcesForTestSelection;
+
 async function bundleWorkerForFastRestarts() {
   const parent = path.resolve(import.meta.dirname, "../../.turbo");
   await mkdir(parent, { recursive: true });

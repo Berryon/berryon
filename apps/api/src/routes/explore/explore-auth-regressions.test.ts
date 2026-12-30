@@ -39,8 +39,7 @@ function createTestApp() {
 }
 
 async function loadExploreRoute() {
-  const routeModulePath = "./index";
-  const routeModule = (await import(routeModulePath)) as { default: typeof exploreRoute };
+  const routeModule = (await import("./index")) as { default: typeof exploreRoute };
   exploreRoute = routeModule.default;
 }
 

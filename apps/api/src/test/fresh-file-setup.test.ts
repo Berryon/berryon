@@ -3,6 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, onTestFinished, test } from "vitest";
 
+const sourcesForTestSelection = () => import("./fresh-file-setup");
+void sourcesForTestSelection;
+
 const apiRoot = resolve(import.meta.dirname, "../..");
 const header = `import { expect, test, vi } from "vitest";
 import { state } from "./state";
