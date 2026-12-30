@@ -1,8 +1,8 @@
 import {
   generateVideoSchema,
   quoteVideoMicroUsd,
+  VIDEO_MODEL_LIST,
   VIDEO_MODEL_PRICING_MAP,
-  VIDEO_MODELS,
   videoResolutionSchema,
 } from "@repo/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +10,7 @@ import { buildApimartVideoGenerationBody } from "../apimart-video-request";
 import { getMicroUsdToReserve } from "../generation-task-pricing";
 import { assertVideoGenerationParameters } from "../generation-task-service-helpers";
 
-const models = Object.values(VIDEO_MODELS).filter(
+const models = VIDEO_MODEL_LIST.filter(
   (model) => model.provider === "apimart" && VIDEO_MODEL_PRICING_MAP[model.id],
 );
 
