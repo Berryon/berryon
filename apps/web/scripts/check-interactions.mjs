@@ -143,6 +143,7 @@ const scenarios = {
     await page.locator(".tl-canvas").click({ position: { x: 470, y: 400 } });
     await page.keyboard.press("a");
     await page.locator(".tl-shape").first().waitFor();
+    await page.locator('[contenteditable="true"]:focus').waitFor();
     console.log("PASS Canvas pickers, focus, insertion and A shortcut");
     const rename = page.locator("[data-media-label] > button:enabled").first();
     await rename.focus();
