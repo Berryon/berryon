@@ -399,3 +399,26 @@ test("keys pressed after focus is lost reach the film, never the canvas", () => 
   fireEvent.keyDown(window.document.body, { key: "Escape" });
   assert.equal(find("[data-film-layer]"), null);
 });
+
+test("timeline thumbnails and the next clip wait for the clip on screen", async () => {
+  const create = window.document.createElement.bind(window.document);
+  const created: HTMLVideoElement[] = [];
+  window.document.createElement = ((tag: string, options?: ElementCreationOptions) => {
+    const element = create(tag, options);
+    if (tag === "video") created.push(element as HTMLVideoElement);
+    return element;
+  }) as typeof window.document.createElement;
+  try {
+    const { open, get } = setup();
+    open();
+    const thumbnails = () => created.filter((video) => !video.isConnected && video.src);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 180)));
+    assert.equal(thumbnails().length, 0);
+    assert.equal(get('video[data-source^="b:"]').getAttribute("preload"), "none");
+    fireEvent.error(get('video[data-source^="a:"]'));
+    await waitFor(() => assert.equal(thumbnails().length, 2));
+    assert.equal(get('video[data-source^="b:"]').getAttribute("preload"), "auto");
+  } finally {
+    window.document.createElement = create;
+  }
+});

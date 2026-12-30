@@ -60,6 +60,7 @@ export function FilmPreview({
   playing,
   trim,
   voiceSeconds,
+  onSettled,
   onTime,
   onPause,
   onToggle,
@@ -69,6 +70,7 @@ export function FilmPreview({
   playing: boolean;
   trim: Trim | null;
   voiceSeconds?: FilmVoiceSeconds;
+  onSettled: () => void;
   onTime: (n: number) => void;
   onPause: () => void;
   onToggle: () => void;
@@ -86,6 +88,10 @@ export function FilmPreview({
   const current = useRef<HTMLVideoElement | null>(null);
   const callbacks = useRef({ onPause, onTime });
   callbacks.current = { onPause, onTime };
+  const settled = !url || status !== "loading";
+  useEffect(() => {
+    if (settled) onSettled();
+  }, [settled, onSettled]);
   const ratio = resolveNodeFlowFilmAspectRatio(
     plan.shots.map((s) => ({
       width: sizes[s.mediaUrl ?? ""]?.width ?? s.width ?? 0,
@@ -214,7 +220,7 @@ export function FilmPreview({
               crossOrigin="anonymous"
               hidden
               playsInline
-              preload="auto"
+              preload={s === shot || settled ? "auto" : "none"}
               data-source={`${s.nodeId}:${retry}`}
               key={`${s.nodeId}:${retry}`}
               ref={s === shot ? current : null}
