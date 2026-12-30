@@ -28,6 +28,11 @@ import {
   nodeFlowViewportSchema,
 } from "./node-flow-base";
 import { type LegacyNodeFlowDocument, legacyNodeFlowDocumentSchema } from "./node-flow-legacy";
+import {
+  MAX_NODE_FLOW_FILM_COMMENTS,
+  nodeFlowFilmCommentSchema,
+  nodeFlowFilmLiveSchema,
+} from "./node-flow-live";
 import { nodeFlowShotTableSchema } from "./node-flow-shots";
 import { storedVideoModelSchema } from "./video-model-catalog";
 
@@ -165,6 +170,7 @@ export const nodeFlowTimelineShotSchema = z.strictObject({
   /** Editable storyboard metadata; optional so pre-storyboard timelines keep parsing. */
   shotSize: z.enum(NODE_FLOW_SHOT_SIZES).optional(),
   dialogue: z.string().max(500).optional(),
+  comments: z.array(nodeFlowFilmCommentSchema).max(MAX_NODE_FLOW_FILM_COMMENTS).optional(),
 });
 export type NodeFlowTimelineShot = z.infer<typeof nodeFlowTimelineShotSchema>;
 
@@ -201,6 +207,7 @@ export const nodeFlowTimelineSchema = z.strictObject({
   captions: z.boolean().optional(),
   /** Export resolution chosen in the timeline; absent means the default (1080p). */
   exportQuality: nodeFlowFilmQualitySchema.optional(),
+  live: nodeFlowFilmLiveSchema.optional(),
 });
 export type NodeFlowTimeline = z.infer<typeof nodeFlowTimelineSchema>;
 

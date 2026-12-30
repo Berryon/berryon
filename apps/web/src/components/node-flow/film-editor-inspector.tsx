@@ -20,6 +20,7 @@ import {
 } from "@/lib/node-flow-timeline";
 import { cn } from "@/lib/utils";
 import type { Commit, Shot } from "./film-editor-cut";
+import { LiveSettings } from "./film-editor-live";
 
 function Caption({ shot, commit }: { shot: Shot; commit: Commit }) {
   const { t } = useTranslation("nodeFlow");
@@ -107,6 +108,7 @@ export function Inspector({
   music,
   commit,
   voiceover,
+  live,
   source,
   musicSelected,
   subtitles,
@@ -118,6 +120,7 @@ export function Inspector({
   music: string | null;
   commit: Commit;
   voiceover: ReactNode;
+  live?: ReactNode;
   source: ReactNode;
   musicSelected: boolean;
   subtitles: boolean;
@@ -148,7 +151,8 @@ export function Inspector({
         )}
       </div>
 
-      {shot && (
+      {live}
+      {shot && !(live && shot.lines?.length) && (
         <div className="grid gap-2">
           <Caption key={`caption-${shot.nodeId}`} shot={shot} commit={commit} />
           {voiceover}
@@ -175,6 +179,7 @@ export function Inspector({
               onCheckedChange={onSubtitles}
             />
           </label>
+          <LiveSettings plan={plan} commit={commit} />
           {srt && (
             <a
               className="text-muted-foreground underline"

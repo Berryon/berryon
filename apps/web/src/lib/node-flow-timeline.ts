@@ -1,9 +1,12 @@
 import {
   getNodeFlowClipSeconds,
+  MAX_NODE_FLOW_FILM_COMMENTS,
   NODE_FLOW_DEFAULT_CLIP_SECONDS,
   NODE_FLOW_MUSIC_TRACKS,
   NODE_FLOW_SHOT_SIZES,
   type NodeFlowDocument,
+  type NodeFlowFilmComment,
+  type NodeFlowFilmLive,
   type NodeFlowFilmQuality,
   type NodeFlowNode,
   type NodeFlowRunRecord,
@@ -12,6 +15,7 @@ import {
   type NodeFlowTimelineShot,
 } from "@repo/shared";
 import { getNodeFlowRun } from "./node-flow";
+import { type FilmLine, filmClipPrompt, readFilmLines } from "./node-flow-film-lines";
 import { getNodeFlowRunLifecycle, type NodeFlowRunLifecycleKind } from "./node-flow-run-lifecycle";
 
 /**
@@ -106,6 +110,8 @@ export interface NodeFlowTimelineShotPlan {
   shotSize: NodeFlowShotSize | null;
   /** Spoken dialogue for the storyboard (distinct from subtitle narration); "" when empty. */
   dialogue: string;
+  comments?: readonly NodeFlowFilmComment[];
+  lines?: readonly FilmLine[];
   width?: number;
   height?: number;
 }
@@ -116,6 +122,7 @@ export interface NodeFlowTimelinePlan {
   totalSeconds: number;
   audio: NodeFlowTimelineAudioPlan;
   captions?: boolean;
+  live?: NodeFlowFilmLive & { avatarUrl: string | null };
   /**
    * Persisted export resolution. Timeline plans always carry one (1080p by default); a one-off
    * clip plan leaves it unset so the exporter keeps the source frame size.
@@ -392,6 +399,7 @@ function planShotForNode(document: NodeFlowDocument, node: NodeFlowNode): NodeFl
     shotSize,
     dialogue,
   } = persistedOverrides(document, node.id, sourceDuration);
+  const comments = document.timeline?.shots.find((shot) => shot.nodeId === node.id)?.comments;
   const run = getNodeFlowRun(document, node.id) ?? null;
   const status = getNodeFlowRunLifecycle(document, node.id).kind;
   const media = node.media;
@@ -412,9 +420,22 @@ function planShotForNode(document: NodeFlowDocument, node: NodeFlowNode): NodeFl
     ...(voiceoverSeconds !== undefined && { voiceoverSeconds }),
     shotSize,
     dialogue,
+    ...(comments?.length && { comments }),
+    ...(document.timeline?.live?.enabled && {
+      lines: readFilmLines(filmClipPrompt(document, node, run)),
+    }),
     width: media?.width ?? latest?.width,
     height: media?.height ?? latest?.height,
   };
+}
+
+function findFirstFrame(document: NodeFlowDocument, nodeId: string | undefined): string | null {
+  const nodes = new Map(document.nodes.map((node) => [node.id, node]));
+  for (const { source, target } of document.edges) {
+    const image = target === nodeId ? nodes.get(source) : undefined;
+    if (image?.type === "image" && image.media) return image.media.url;
+  }
+  return null;
 }
 
 /**
@@ -446,6 +467,9 @@ export function buildNodeFlowTimeline(document: NodeFlowDocument): NodeFlowTimel
     totalSeconds: shots.reduce((total, shot) => total + shot.duration, 0),
     audio: normalizeAudio(document.timeline?.audio, document),
     captions: document.timeline?.captions ?? true,
+    ...(document.timeline?.live && {
+      live: { ...document.timeline.live, avatarUrl: findFirstFrame(document, shots[0]?.nodeId) },
+    }),
     exportQuality: document.timeline?.exportQuality ?? NODE_FLOW_TIMELINE_DEFAULT_EXPORT_QUALITY,
   };
 }
@@ -538,6 +562,10 @@ function persistedShot(shot: NodeFlowTimelineShotPlan): NodeFlowTimelineShot {
   if (shotSize) record.shotSize = shotSize;
   const dialogue = normalizeDialogue(shot.dialogue);
   if (dialogue) record.dialogue = dialogue;
+  if (shot.comments?.length)
+    record.comments = shot.comments.slice(0, MAX_NODE_FLOW_FILM_COMMENTS).map((item) => ({
+      ...item,
+    }));
   return record;
 }
 
@@ -568,6 +596,7 @@ function writeTimeline(
   audio: NodeFlowTimelineAudioPlan,
   exportQuality: NodeFlowFilmQuality | undefined,
   captions: boolean,
+  live: NodeFlowTimeline["live"],
 ): NodeFlowDocument {
   const videoIds = new Set(
     document.nodes.filter((node) => node.type === "video").map((node) => node.id),
@@ -587,6 +616,7 @@ function writeTimeline(
   // Only a non-default choice is written, so untouched timelines keep their persisted shape.
   if (exportQuality && exportQuality !== NODE_FLOW_TIMELINE_DEFAULT_EXPORT_QUALITY)
     timeline.exportQuality = exportQuality;
+  if (live) timeline.live = live;
   if (document.timeline && timelineEquals(document.timeline, timeline)) return document;
   return { ...document, timeline };
 }
@@ -596,6 +626,7 @@ export function withNodeFlowTimeline(
   document: NodeFlowDocument,
   plan: NodeFlowTimelinePlan,
 ): NodeFlowDocument {
+  const { avatarUrl: _avatar, ...live } = plan.live ?? { avatarUrl: null };
   return writeTimeline(
     document,
     plan.shots,
@@ -603,6 +634,7 @@ export function withNodeFlowTimeline(
     plan.audio,
     plan.exportQuality ?? document.timeline?.exportQuality,
     plan.captions ?? document.timeline?.captions ?? true,
+    plan.live ? (live as NodeFlowFilmLive) : document.timeline?.live,
   );
 }
 

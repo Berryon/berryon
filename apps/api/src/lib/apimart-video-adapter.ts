@@ -32,6 +32,7 @@ import {
 import type { EditVideoParams, GenerateVideoParams, GenerateVideoResult } from "./generation-types";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
 
+const VIDEO_DOWNLOAD_TIMEOUT_MS = 120_000;
 const APIMART_DEFAULT_BASE_URL = "https://api.apimart.ai";
 const DEFAULT_POLL_INTERVAL_MS = 2_000;
 const DEFAULT_TIMEOUT_MS = APIMART_VIDEO_GENERATION_TIMEOUT_MS;
@@ -244,6 +245,7 @@ export class ApimartVideoGenerationAdapter {
       throw new ApimartApiError(`APIMart task ${taskId} completed without video URLs`);
     }
 
+    const requestTimeoutMs = Math.max(this.requestTimeoutMs, VIDEO_DOWNLOAD_TIMEOUT_MS);
     const timed = await fetchWithTimeout(
       this.fetch,
       videoUrl,
@@ -255,7 +257,7 @@ export class ApimartVideoGenerationAdapter {
         },
       },
       {
-        requestTimeoutMs: this.requestTimeoutMs,
+        requestTimeoutMs,
         deadlineMs,
         label: "APIMart video download",
       },
@@ -267,7 +269,7 @@ export class ApimartVideoGenerationAdapter {
     }
 
     const buffer = await readTimedResponseBody(timed, {
-      requestTimeoutMs: this.requestTimeoutMs,
+      requestTimeoutMs,
       deadlineMs,
       label: "APIMart video download",
     });

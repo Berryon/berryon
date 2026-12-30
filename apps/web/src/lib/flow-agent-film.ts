@@ -14,6 +14,7 @@ import {
   resolveNodeFlowAudioRequest,
 } from "@repo/shared";
 import { createNodeFlowNode, getNodeFlowNodeSize } from "./node-flow";
+import { setFilmComments, setFilmLive } from "./node-flow-film-live";
 import { findFreeNodeFlowPosition, NODE_FLOW_GAP } from "./node-flow-placement";
 import {
   buildNodeFlowTimeline,
@@ -74,10 +75,12 @@ export function snapshotFlowFilm(
         ...(shot.narration && { narration: shot.narration }),
         ...(media?.duration && { voiceSeconds: media.duration }),
         ...(shot.voiceoverNodeId && !media && { voicePending: true }),
+        ...(shot.comments?.length && { comments: [...shot.comments] }),
       };
     }),
     transition: plan.transition,
     captions: plan.captions !== false,
+    ...(document.timeline?.live && { live: document.timeline.live }),
     ...(music && { music: music.slice(0, 1_000) }),
     musicVolume: audio.musicVolume,
     shotAudioVolume: audio.shotAudioVolume,
@@ -120,7 +123,8 @@ export function applyFlowFilmEdit(
       shots.push(shot);
     }
     next = withNodeFlowTimeline(next, { ...plan, shots });
-    for (const { nodeId, trimStart, trimEnd, narration } of edit.shots) {
+    for (const { nodeId, trimStart, trimEnd, narration, comments } of edit.shots) {
+      if (comments) next = setFilmComments(next, nodeId, comments);
       const source = all.get(nodeId)?.sourceDuration ?? 0;
       const before = placed.get(nodeId);
       if (
@@ -142,6 +146,7 @@ export function applyFlowFilmEdit(
     }
   }
   if (edit.transition) next = setNodeFlowTimelineTransition(next, edit.transition);
+  if (edit.live) next = setFilmLive(next, edit.live);
   if (edit.captions !== undefined) next = setNodeFlowTimelineCaptions(next, edit.captions);
   next = setNodeFlowTimelineAudio(next, {
     ...(edit.musicVolume !== undefined && { musicVolume: edit.musicVolume }),

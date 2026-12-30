@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Shimmer } from "@/components/ui/shimmer";
 import { drawNodeFlowFilmSubtitle } from "@/lib/node-flow-film-export";
 import { FADE_SECONDS } from "@/lib/node-flow-film-export-audio";
+import type { FilmLiveTrack } from "@/lib/node-flow-film-live";
+import { drawFilmLive, loadFilmAvatar } from "@/lib/node-flow-film-live-draw";
 import {
   resolveNodeFlowFilmAspectRatio,
   resolveNodeFlowFilmOutput,
@@ -59,6 +61,7 @@ export function FilmPreview({
   time,
   playing,
   trim,
+  live = null,
   voiceSeconds,
   onSettled,
   onTime,
@@ -66,6 +69,7 @@ export function FilmPreview({
   onToggle,
 }: {
   plan: NodeFlowTimelinePlan;
+  live?: FilmLiveTrack | null;
   time: number;
   playing: boolean;
   trim: Trim | null;
@@ -102,14 +106,28 @@ export function FilmPreview({
   const { width, height } = resolveNodeFlowFilmOutput("720p", ratio);
   const caption = useRef<HTMLCanvasElement>(null);
   const subtitleSize = resolveNodeFlowFilmOutput(plan.exportQuality ?? "1080p", ratio);
-  const narration = shot?.narration;
+  const liveAt = live && !trim ? time : null;
+  const spoken = live?.captions.find((line) => time >= line.start && time < line.end)?.text;
+  const narration = shot?.narration || spoken;
+  const avatarUrl = live?.avatarUrl ?? null;
+  const [avatar, setAvatar] = useState<HTMLImageElement | null>(null);
+  useEffect(() => {
+    let current = true;
+    void loadFilmAvatar(avatarUrl).then((image) => {
+      if (current) setAvatar(image);
+    });
+    return () => {
+      current = false;
+    };
+  }, [avatarUrl]);
   useLayoutEffect(() => {
     const ctx = caption.current?.getContext("2d");
     if (!ctx) return;
-    ctx.clearRect(0, 0, subtitleSize.width, subtitleSize.height);
-    if (narration)
-      drawNodeFlowFilmSubtitle(ctx, narration, subtitleSize.width, subtitleSize.height);
-  }, [narration, subtitleSize.width, subtitleSize.height]);
+    const size = [subtitleSize.width, subtitleSize.height] as const;
+    ctx.clearRect(0, 0, ...size);
+    if (live && liveAt !== null) drawFilmLive(ctx, live, liveAt, ...size, avatar);
+    if (narration) drawNodeFlowFilmSubtitle(ctx, narration, ...size, !!live);
+  }, [narration, live, liveAt, avatar, subtitleSize.width, subtitleSize.height]);
   const next = plan.shots[(frame?.index ?? 0) + 1];
   const position =
     trim && trim.nodeId === shot?.nodeId

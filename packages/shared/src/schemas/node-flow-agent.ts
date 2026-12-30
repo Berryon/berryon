@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { BERRYON_ACCOUNT_LIMITS } from "../config/plans";
 import { nodeFlowMusicSchema, nodeFlowVoiceSchema } from "./node-flow-audio";
+import {
+  MAX_NODE_FLOW_FILM_COMMENTS,
+  nodeFlowFilmCommentSchema,
+  nodeFlowFilmLiveSchema,
+} from "./node-flow-live";
 
 const MAX_FLOW_AGENT_TEXT = 12_000;
 const nodeRefSchema = z.string().trim().min(1).max(128);
@@ -40,6 +45,7 @@ const secondsSchema = z.number().finite().min(0);
 export const MAX_FILM_SHOTS = 100;
 export const MAX_FILM_LINES = 30;
 const filmLineSchema = z.string().trim().max(300);
+const filmCommentsSchema = z.array(nodeFlowFilmCommentSchema).max(MAX_NODE_FLOW_FILM_COMMENTS);
 
 export const flowAgentFilmSchema = z.object({
   revision: revisionSchema,
@@ -53,6 +59,7 @@ export const flowAgentFilmSchema = z.object({
         narration: z.string().max(300).optional(),
         voiceSeconds: secondsSchema.optional(),
         voicePending: z.boolean().optional(),
+        comments: filmCommentsSchema.optional(),
       }),
     )
     .max(MAX_FILM_SHOTS),
@@ -63,6 +70,7 @@ export const flowAgentFilmSchema = z.object({
   shotAudioVolume: z.number().min(0).max(1),
   duckMusic: z.boolean(),
   voice: nodeFlowVoiceSchema.optional(),
+  live: nodeFlowFilmLiveSchema.optional(),
   selectedNodeId: nodeRefSchema.optional(),
 });
 export type FlowAgentFilm = z.infer<typeof flowAgentFilmSchema>;
@@ -203,6 +211,7 @@ export const flowFilmEditSchema = z.object({
         trimStart: secondsSchema.optional(),
         trimEnd: secondsSchema.optional(),
         narration: filmLineSchema.optional(),
+        comments: filmCommentsSchema.optional(),
       }),
     )
     .min(1)
@@ -210,6 +219,7 @@ export const flowFilmEditSchema = z.object({
     .optional(),
   transition: z.enum(["cut", "fade"]).optional(),
   captions: z.boolean().optional(),
+  live: nodeFlowFilmLiveSchema.partial().optional(),
   musicVolume: z.number().min(0).max(1).optional(),
   shotAudioVolume: z.number().min(0).max(1).optional(),
   duckMusic: z.boolean().optional(),
