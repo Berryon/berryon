@@ -158,7 +158,12 @@ async function main() {
   const cpus = Math.max(2, rawCpus);
   const pureShards = shardFiles(pure, Math.min(Math.max(2, Math.floor(cpus / 2)), 5), 20);
   const domShards = shardFiles(dom, Math.min(Math.max(2, Math.floor(cpus / 3)), 4), 10);
-  const serialDomShards = shardFiles(lanes["serial-dom"], cpus >= 8 ? 2 : 1, 15);
+  const domCpus = Math.min(cpus, os.availableParallelism());
+  const serialDomShards = shardFiles(
+    lanes["serial-dom"],
+    Math.min(3, 1 + Math.floor(domCpus / 4)),
+    15,
+  );
   const isolatedConcurrency = Math.max(2, Math.min(8, cpus));
 
   if (all.length >= QUEUE_FROM_FILE_COUNT) await enterHeavyQueue(`${all.length} web test files`);
