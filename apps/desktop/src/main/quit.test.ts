@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { createCloseGuard, createLeaveGuard, createQuitController } from "./quit";
+import { createCloseGuard, createLeaveGuard, createQuitController, settledWithin } from "./quit";
 
 it.each(["quit", "install", "relaunch"] as const)(
   "keeps the backend alive until autosave and all windows close for %s",
@@ -124,4 +124,23 @@ it("asks before leaving unsaved work behind, and a window close takes over", () 
 it("does not prevent an unload nobody asked for", () => {
   const guard = createLeaveGuard(vi.fn(), () => true);
   expect(guard.blocked()).toBe(false);
+});
+
+it("waits for a start in progress, but not for a failed or endless one", async () => {
+  vi.useFakeTimers();
+  try {
+    let finish: (value: string) => void = () => {};
+    const starting = settledWithin(new Promise<string>((resolve) => (finish = resolve)), 1000);
+    await vi.advanceTimersByTimeAsync(900);
+    finish("backend");
+    expect(await starting).toBe("backend");
+    expect(await settledWithin(Promise.reject(Error("failed")), 1000)).toBeUndefined();
+    expect(await settledWithin(undefined, 1000)).toBeUndefined();
+    const endless = settledWithin(new Promise(() => {}), 1000);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await endless).toBeUndefined();
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
 });

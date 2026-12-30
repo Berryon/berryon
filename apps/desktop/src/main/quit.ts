@@ -95,3 +95,15 @@ export function createLeaveGuard(close: () => void, discard: (leaving: boolean) 
     reset,
   };
 }
+
+export async function settledWithin<T>(work: Promise<T> | undefined, ms: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<undefined>((resolve) => {
+    timer = setTimeout(resolve, ms, undefined);
+  });
+  try {
+    return await Promise.race([work?.catch(() => undefined), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}

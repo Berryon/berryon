@@ -35,7 +35,7 @@ import {
   saveDesktopConfig,
 } from "./config";
 import { installDesktopMenu } from "./menu";
-import { createLeaveGuard, createQuitController } from "./quit";
+import { createLeaveGuard, createQuitController, settledWithin } from "./quit";
 import {
   clearAccountCredential,
   loadAccountCredential,
@@ -56,9 +56,12 @@ import { createDesktopUpdater, type DesktopUpdater } from "./updater";
 
 const MAX_SAVE_FILE_BYTES = 512 * 1024 * 1024;
 const ACCOUNT_TICK_MS = 60_000;
+const STARTUP_QUIT_WAIT_MS = 15_000;
 
 let mainWindow: BrowserWindow | null = null;
 let backend: StartedBackend | null = null;
+let launching: Promise<StartedBackend> | undefined;
+let askingToRestore = false;
 let disposeTokenHook: (() => void) | null = null;
 let desktopConfig: DesktopConfig;
 
@@ -631,11 +634,14 @@ async function boot() {
   account.start();
   const cloudSession = account.getSession();
 
+  if (quit.pending) return;
   try {
-    backend = await launchBackendProcess({
+    launching = launchBackendProcess({
       cloudSession,
       onAccountRejected: () => void account?.refresh(),
       confirmRestore: async (date) => {
+        if (quit.pending) return false;
+        askingToRestore = true;
         const { response } = await dialog.showMessageBox({
           type: "warning",
           message: "Berryon could not open your database.",
@@ -644,7 +650,8 @@ async function boot() {
           defaultId: 0,
           cancelId: 0,
         });
-        return response === 1;
+        askingToRestore = false;
+        return response === 1 && !quit.pending;
       },
       logsDir,
       options: {
@@ -669,6 +676,9 @@ async function boot() {
         }
       },
     });
+    const started = await launching;
+    if (quit.pending) return;
+    backend = started;
   } catch (error) {
     if (!(error instanceof RestoreDeclined)) reportStartFailure(error);
     app.quit();
@@ -737,7 +747,9 @@ const quit = createQuitController({
   async stopBackend() {
     disposeTokenHook?.();
     disposeTokenHook = null;
-    await backend?.shutdown();
+    const starting = askingToRestore ? undefined : launching;
+    const running = backend ?? (await settledWithin(starting, STARTUP_QUIT_WAIT_MS));
+    await running?.shutdown();
     backend = null;
   },
   finish(action) {
