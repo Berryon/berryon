@@ -82,12 +82,27 @@ jobs:
         timeout-minutes: 5
         run: pnpm install --frozen-lockfile --prefer-offline
       - name: Restore FFmpeg build
+        id: ffmpeg-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: apps/desktop/.ffmpeg-cache
           key: ffmpeg-v1-${{ matrix.os }}-${{ matrix.arch }}-${{ hashFiles('apps/desktop/scripts/prepare-ffmpeg.mjs', 'apps/desktop/scripts/build-ffmpeg.sh') }}
+      - name: Check cached FFmpeg and packaging tools
+        id: ffmpeg
+        if: steps.ffmpeg-cache.outputs.cache-hit == 'true'
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            macOS) command -v otool || exit 0 ;;
+            Linux) for tool in readelf xvfb-run xauth Xvfb; do command -v "$tool" || exit 0; done ;;
+            Windows) command -v objdump || exit 0 ;;
+            *) exit 0 ;;
+          esac
+          if node apps/desktop/scripts/prepare-ffmpeg.mjs; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Install FFmpeg build tools (macOS)
-        if: runner.os == 'macOS'
+        if: steps.ffmpeg.outputs.ready != 'true' && runner.os == 'macOS'
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: |
@@ -97,12 +112,12 @@ jobs:
             command -v "$tool" >/dev/null || brew install "$tool"
           done
       - name: Install FFmpeg build tools (Linux)
-        if: runner.os == 'Linux'
+        if: steps.ffmpeg.outputs.ready != 'true' && runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential binutils curl xz-utils cmake meson ninja-build nasm pkg-config xvfb
       - name: Install FFmpeg build tools (Windows)
-        if: runner.os == 'Windows'
+        if: steps.ffmpeg.outputs.ready != 'true' && runner.os == 'Windows'
         uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
         with:
           msystem: UCRT64
@@ -119,10 +134,11 @@ jobs:
       - name: Build web client and desktop bundles
         run: pnpm --filter @repo/desktop build
       - name: Stage packaged runtime dependencies
-        if: runner.os != 'Windows'
+        if: runner.os != 'Windows' || steps.ffmpeg.outputs.ready == 'true'
+        shell: bash
         run: node apps/desktop/scripts/stage-package.mjs
       - name: Stage packaged runtime dependencies (Windows)
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && steps.ffmpeg.outputs.ready != 'true'
         shell: msys2 {0}
         run: node apps/desktop/scripts/stage-package.mjs
       - name: Package Electron application
