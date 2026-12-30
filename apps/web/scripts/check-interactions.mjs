@@ -24,40 +24,39 @@ if (!chrome && process.env.CI && process.platform === "linux") {
     stdio: "inherit",
   });
 }
-const browser = await chromium.launch({ executablePath: chrome });
-try {
-  const context = await browser.newContext({
-    locale: "en-US",
-    viewport: { width: 1470, height: 1033 },
-    serviceWorkers: "block",
+
+const secondAccount = {
+  id: "11111111-1111-4111-8111-111111111101",
+  name: "Second Account",
+  email: "second@example.test",
+  isAdmin: false,
+};
+// Same-origin storage events are how Better Auth informs other tabs of a session change.
+const notifySession = (tab) =>
+  tab.evaluate(() => {
+    localStorage.setItem(
+      "better-auth.message",
+      JSON.stringify({
+        event: "session",
+        data: { trigger: "updateUser" },
+        clientId: crypto.randomUUID(),
+      }),
+    );
   });
-  const delays = new Map();
-  const profile = await installFixtures(context, delays);
-  await context.tracing.start({ screenshots: true, snapshots: true });
-  const page = await context.newPage();
-  page.setDefaultTimeout(20000);
-  const errors = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  const button = (name) => page.getByRole("button", { name, exact: true });
-  const menuItem = (name) => page.getByRole("menuitem", { name });
-  const dialog = page.getByRole("dialog");
-  const openSettings = (tab) =>
-    page.evaluate((tab) => {
-      history.replaceState(history.state, "", `?tab=${tab}`);
-      window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
-    }, tab);
-  async function openPicker(name) {
-    await button("Add to message").click();
-    await menuItem(name).click();
-    await page.getByRole("menu").waitFor({ state: "detached" });
-    await dialog.waitFor();
-    await dialog.evaluate(async (node) => {
-      await Promise.allSettled(node.getAnimations().map((animation) => animation.finished));
-      if (!node.isConnected || !node.contains(document.activeElement))
-        throw Error("Picker lost focus after menu exit");
-    });
-  }
-  try {
+
+const scenarios = {
+  async canvas({ page, button, menuItem, dialog }) {
+    async function openPicker(name) {
+      await button("Add to message").click();
+      await menuItem(name).click();
+      await page.getByRole("menu").waitFor({ state: "detached" });
+      await dialog.waitFor();
+      await dialog.evaluate(async (node) => {
+        await Promise.allSettled(node.getAnimations().map((animation) => animation.finished));
+        if (!node.isConnected || !node.contains(document.activeElement))
+          throw Error("Picker lost focus after menu exit");
+      });
+    }
     await page.goto(`${origin}/canvas/${canvasId}`);
     const resize = page.getByRole("separator", { name: "Resize assistant panel" });
     await resize.focus();
@@ -155,7 +154,21 @@ try {
       await page.locator('[data-media-label] > button[aria-label="New name"]:focus').waitFor();
     }
     console.log("PASS Media rename restores keyboard focus on commit and cancel");
+  },
 
+  async sessions({
+    page,
+    button,
+    menuItem,
+    dialog,
+    node,
+    menu,
+    context,
+    profile,
+    delays,
+    errors,
+    openSettings,
+  }) {
     const sidebar = page.locator("[data-app-sidebar]");
     await page.goto(`${origin}/projects`);
     await sidebar.locator('a[href="/flows"]').waitFor();
@@ -258,10 +271,8 @@ try {
       timeout: 2000,
     });
     console.log("PASS Flow share dialog returns focus on Escape");
-    const node = (id) => page.locator(`.react-flow__node[data-id="${id}"]`);
     await node("first").click({ position: { x: 35, y: 50 } });
     await node("second").click({ button: "right", position: { x: 40, y: 180 } });
-    const menu = page.getByRole("menu");
     await menu.waitFor();
     await menu.evaluate(async (el) => {
       await Promise.allSettled(el.getAnimations().map((animation) => animation.finished));
@@ -282,18 +293,6 @@ try {
     const otherSidebar = otherTab.locator("[data-app-sidebar]");
     await checkAccountMenu(otherTab, true);
     await otherTab.locator(`#owned-projects-panel a[href="/canvas/${canvasId}"]`).waitFor();
-    // Same-origin storage events are how Better Auth informs other tabs of a session change.
-    const notifySession = (tab) =>
-      tab.evaluate(() => {
-        localStorage.setItem(
-          "better-auth.message",
-          JSON.stringify({
-            event: "session",
-            data: { trigger: "updateUser" },
-            clientId: crypto.randomUUID(),
-          }),
-        );
-      });
     const firstNode = await node("first").elementHandle();
     // Force a background profile refresh while the editor has a local deletion. A cold
     // remount would restore both original nodes from the fixture.
@@ -329,12 +328,7 @@ try {
     await menuItem("Video").waitFor();
 
     const previous = { ...profile };
-    Object.assign(profile, {
-      id: "11111111-1111-4111-8111-111111111101",
-      name: "Second Account",
-      email: "second@example.test",
-      isAdmin: false,
-    });
+    Object.assign(profile, secondAccount);
     const session = Promise.withResolvers();
     const nextProfile = Promise.withResolvers();
     delays.set("/api/auth/get-session", session.promise);
@@ -430,6 +424,10 @@ try {
     await node("first").waitFor();
     Object.assign(profile, previous);
     console.log("PASS Same-account demotion removes publishing and preserves editing");
+  },
+
+  async flow({ page, menuItem, dialog, node, menu, profile }) {
+    profile.isAdmin = true;
     // Fullscreen node dialogs cancel the shared Dialog's centering translate. The production
     // CSS minifier once dropped that override, shifting them half a viewport up-left.
     async function assertFullscreen(name) {
@@ -626,6 +624,15 @@ try {
     await dialog.waitFor({ state: "detached" });
     console.log("PASS Flow hand tool pans over nodes and typing never triggers canvas keys");
     await page.setViewportSize({ width: 1470, height: 1033 });
+  },
+
+  async account({ page, button, dialog, context, profile, delays, errors, openSettings }) {
+    profile.isAdmin = true;
+    const previous = { ...profile };
+    const ordinary = { ...profile, ...secondAccount };
+    const otherTab = await context.newPage();
+    otherTab.on("pageerror", (error) => errors.push(error.message));
+    await otherTab.goto(`${origin}/app`);
     await page.goto(`${origin}/assets?tab=account`);
     const bio = dialog.getByPlaceholder("A short public bio");
     const name = dialog.locator("#name");
@@ -841,9 +848,53 @@ try {
     await tone.press("Enter");
     await tone.pressSequentially("bold");
     assert.equal(await tone.inputValue(), "calm voice\nbold");
-    assert.deepEqual(errors, []);
     console.log("PASS Brand multiline input");
+  },
+};
+
+let traceClaimed = false;
+async function runGroup(browser, ...checks) {
+  const context = await browser.newContext({
+    locale: "en-US",
+    viewport: { width: 1470, height: 1033 },
+    serviceWorkers: "block",
+  });
+  const delays = new Map();
+  const profile = await installFixtures(context, delays);
+  await context.tracing.start({ screenshots: true, snapshots: true });
+  const page = await context.newPage();
+  page.setDefaultTimeout(20000);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const menuItem = (name) => page.getByRole("menuitem", { name });
+  const dialog = page.getByRole("dialog");
+  const openSettings = (tab) =>
+    page.evaluate((tab) => {
+      history.replaceState(history.state, "", `?tab=${tab}`);
+      window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+    }, tab);
+  const node = (id) => page.locator(`.react-flow__node[data-id="${id}"]`);
+  const menu = page.getByRole("menu");
+  try {
+    const fixtures = {
+      page,
+      button,
+      menuItem,
+      dialog,
+      node,
+      menu,
+      context,
+      profile,
+      delays,
+      errors,
+      openSettings,
+    };
+    for (const check of checks) await check(fixtures);
+    assert.deepEqual(errors, []);
   } catch (error) {
+    const trace = traceClaimed ? `trace-${checks[0].name}.zip` : "trace.zip";
+    traceClaimed = true;
     mkdirSync(output, { recursive: true });
     console.error(
       page.url(),
@@ -855,9 +906,24 @@ try {
           .catch(() => "")
       ).slice(0, 1200),
     );
-    await context.tracing.stop({ path: resolve(output, "trace.zip") });
+    await context.tracing.stop({ path: resolve(output, trace) });
     throw error;
+  } finally {
+    await context.close();
   }
+}
+
+const browser = await chromium.launch({ executablePath: chrome });
+try {
+  const results = await Promise.allSettled([
+    runGroup(browser, scenarios.canvas, scenarios.flow),
+    runGroup(browser, scenarios.sessions),
+    runGroup(browser, scenarios.account),
+  ]);
+  const errors = results
+    .filter((result) => result.status === "rejected")
+    .map((result) => result.reason);
+  if (errors.length) throw new AggregateError(errors, "Browser interaction checks failed");
 } finally {
   await browser.close();
 }
