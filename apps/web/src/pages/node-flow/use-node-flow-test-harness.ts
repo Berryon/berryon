@@ -35,6 +35,7 @@ import {
   rebaseFlowResults,
 } from "../../lib/node-flow-save-retry.ts";
 import { CanvasSaveTimeoutError, runWithSaveTimeout } from "../../lib/save-timeout.ts";
+import { useInputUploads } from "../../stores/use-input-uploads.ts";
 import type { UseNodeFlowOptions, useNodeFlow } from "./use-node-flow";
 
 const source = readFileSync(new URL("./use-node-flow.ts", import.meta.url), "utf8");
@@ -233,6 +234,7 @@ export function setup({
     useSession: () => ({ data: { user: { id: "user" } } }),
     subscribeProjectRealtime: () => () => {},
     isProjectRealtimeConnected: () => false,
+    useInputUploads,
     useQueryClient: () => ({
       invalidateQueries: (options: { queryKey: unknown }) => {
         invalidatedQueries.push(options.queryKey);

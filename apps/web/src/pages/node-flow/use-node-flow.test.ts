@@ -12,6 +12,7 @@ import {
 import { quoteNodeFlowRequest } from "../../lib/node-flow-quote";
 import { nodeFlow as nodeFlowEn } from "../../locales/en/node-flow";
 import { nodeFlow as nodeFlowZh } from "../../locales/zh-CN/node-flow";
+import { useInputUploads } from "../../stores/use-input-uploads.ts";
 import { ApiError, deferred, flush, projectId, setup } from "./use-node-flow-test-harness.ts";
 
 function runningSubmission() {
@@ -326,6 +327,17 @@ test("video refresh recovery reuses frozen frame roles, resolution, and key with
   assert.equal(harness.events.includes("gate"), false);
   assert.deepEqual(harness.errors, []);
   assert.equal(getNodeFlowRun(harness.render().document, "video")?.status, "queued");
+});
+
+test("polling shares upload progress without saving it in the document", async () => {
+  const { document, taskId } = runningSubmission();
+  const harness = setup({
+    initialDocument: document,
+    statusTasks: [{ ...cancelTask(taskId, "running"), inputUploadPercent: 40 }],
+  });
+  await harness.poll();
+  assert.equal(useInputUploads.getState().percents[taskId], 40);
+  assert.equal(JSON.stringify(harness.render().document).includes("inputUploadPercent"), false);
 });
 
 test("polling batches persisted tasks and associates reversed responses with their run owner", async () => {
