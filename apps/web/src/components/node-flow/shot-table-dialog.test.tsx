@@ -7,7 +7,7 @@ import {
 } from "@repo/shared";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 import { createNodeFlowNode } from "@/lib/node-flow";
-import { createShotTable, setShotTable } from "@/lib/node-flow-shots";
+import { createShotTable, placeShotTable, setShotTable } from "@/lib/node-flow-shots";
 import type { NodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
 
 const dom = installDomTestGlobals();
@@ -38,7 +38,10 @@ const answer: FlowShotsResponse = {
   ],
 };
 
-function setup(start: "script" | "table") {
+function setup(
+  start: "script" | "table" | NodeFlowDocument,
+  voices = { ready: true, accepted: true },
+) {
   let document: NodeFlowDocument = {
     ...createNodeFlowDocument(),
     nodes: [createNodeFlowNode("text", { x: 0, y: 0 }, { id: "t", text: "INT. SHOP" })],
@@ -49,7 +52,8 @@ function setup(start: "script" | "table") {
       "t",
       createShotTable(answer, { aspectRatio: "16:9", videoModel: "muse-video-2" }),
     );
-  const calls: Record<string, unknown[]> = { reveal: [], generate: [] };
+  const calls: Record<string, unknown[]> = { reveal: [], generate: [], voices: [] };
+  if (typeof start === "object") document = start;
   function Host() {
     const [, bump] = React.useReducer((value: number) => value + 1, 0);
     const editor = {
@@ -83,7 +87,11 @@ function setup(start: "script" | "table") {
           onReveal={(ids) => calls.reveal?.push(ids)}
           onGenerate={(id) => calls.generate?.push(id)}
           onRunNode={() => {}}
-          onVoices={() => {}}
+          voicesReady={voices.ready}
+          onVoices={(lines) => {
+            calls.voices?.push(lines);
+            return voices.accepted;
+          }}
           onOpenFilm={() => {}}
         />
       </>
@@ -139,4 +147,50 @@ test("breaking the script down again asks before it replaces rows", async () => 
   fireEvent.click(view.getByRole("button", { name: /Break down again/ }));
   await waitFor(() => view.getByText("Replace the shots?"));
   assert.equal(read().nodes[0]?.shots, before);
+});
+
+function finishedFilm(): NodeFlowDocument {
+  const table = createShotTable(answer, { aspectRatio: "16:9", videoModel: "muse-video-2" });
+  const titles = {
+    image: String,
+    video: String,
+    imageGroup: "Pictures",
+    videoGroup: "Clips",
+    castSheet: "Sheet",
+    castReference: "Cast:",
+    stillMotion: "Slow",
+    speech: (speaker: string, line: string) => `${speaker}: ${line}`,
+    silence: "Silent",
+  };
+  const base = {
+    ...createNodeFlowDocument(),
+    nodes: [createNodeFlowNode("text", { x: 0, y: 0 }, { id: "t", text: "INT. SHOP" })],
+  };
+  const placed = placeShotTable(setShotTable(base, "t", table), "t", { titles });
+  assert.ok(!("error" in placed));
+  return {
+    ...placed.document,
+    nodes: placed.document.nodes.map((node) =>
+      node.type === "text"
+        ? node
+        : { ...node, media: { id: node.id, url: `https://img.berryon.ai/${node.id}` } },
+    ),
+  };
+}
+
+test("the voice step waits until it can start, and keeps the table open if it cannot", async () => {
+  const waiting = setup(finishedFilm(), { ready: false, accepted: true });
+  const button = waiting.view.getByRole("button", { name: "Generate voices" });
+  assert.equal((button as HTMLButtonElement).disabled, true);
+  cleanup();
+
+  const refused = setup(finishedFilm(), { ready: true, accepted: false });
+  fireEvent.click(refused.view.getByRole("button", { name: "Generate voices" }));
+  assert.equal(refused.calls.voices?.length, 1);
+  assert.ok(refused.view.getByRole("dialog"));
+  cleanup();
+
+  const accepted = setup(finishedFilm());
+  fireEvent.click(accepted.view.getByRole("button", { name: "Generate voices" }));
+  await waitFor(() => assert.equal(accepted.view.queryByRole("dialog"), null));
 });

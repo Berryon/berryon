@@ -7,6 +7,7 @@ import {
   NODE_FLOW_UPLOAD_ACCEPT,
   nodeFlowUploadAccept,
   nodeFlowUploadType,
+  waitWhile,
 } from "./node-flow-upload-batch.ts";
 
 test("a valid MP3 passes picker validation and maps to audio without allowing a mismatched target", () => {
@@ -87,4 +88,13 @@ test("account/project changes and cancellation permanently drop the accepted fil
     assert.ok(uploads.start(input, [next]));
     assert.equal(uploads.canApply(next, false), true);
   }
+});
+
+test("waits out a short lock, and gives up on one that stays", async () => {
+  let locked = true;
+  setTimeout(() => {
+    locked = false;
+  }, 20);
+  assert.equal(await waitWhile(() => locked, 1_000, 5), true);
+  assert.equal(await waitWhile(() => true, 20, 5), false);
 });

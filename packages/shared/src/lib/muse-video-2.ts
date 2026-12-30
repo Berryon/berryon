@@ -1,5 +1,6 @@
 export const MUSE_VIDEO_2_MODEL_ID = "muse-video-2";
 export const MUSE_VIDEO_2_APIMART_MODEL = "muse-video-2-ext";
+export const MUSE_VIDEO_2_DELIVERY_MS = 20 * 60 * 1000;
 
 export const MUSE_VIDEO_2_ENDPOINTS = {
   text: "meta/muse-video-2/text-to-video",

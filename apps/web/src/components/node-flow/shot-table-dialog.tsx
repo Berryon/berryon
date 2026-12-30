@@ -67,7 +67,8 @@ export interface ShotTableDialogProps {
   onRunNode: (nodeId: string, approvedMicroUsd?: number) => void;
   onReveal: (nodeIds: string[]) => void;
   onGenerate: (groupId: string) => void;
-  onVoices: (lines: { nodeId: string; text: string }[]) => void;
+  voicesReady: boolean;
+  onVoices: (lines: { nodeId: string; text: string }[]) => boolean;
   onOpenFilm: () => void;
 }
 
@@ -359,6 +360,7 @@ function TableView({
   onVoices,
   onOpenFilm,
   onRunNode,
+  voicesReady,
 }: ShotTableDialogProps & { tableId: string; view: ShotTableView; working: boolean }) {
   const { t } = useTranslation("nodeFlow");
   const billed = useBillingEnabled();
@@ -427,10 +429,13 @@ function TableView({
   };
   const advance = () => {
     if (stage === "place") return place();
-    if (stage === "film" || stage === "voice") {
+    if (stage === "voice") {
+      if (onVoices(unvoicedShots(document, view))) controller.close();
+      return;
+    }
+    if (stage === "film") {
       controller.close();
-      if (stage === "film") return onOpenFilm();
-      return onVoices(unvoicedShots(document, view));
+      return onOpenFilm();
     }
     const [only, ...more] = pending;
     if (only && more.length === 0) {
@@ -557,7 +562,7 @@ function TableView({
         <PrimaryButton
           label={primary}
           price={stageCost ? formatFilmCost(stageCost) : null}
-          disabled={!settled}
+          disabled={!settled || (stage === "voice" && !voicesReady)}
           onClick={advance}
         />
       </Footer>
