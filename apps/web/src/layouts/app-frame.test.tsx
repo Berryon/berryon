@@ -16,7 +16,10 @@ const { SettingsProvider } = await import("@/components/settings/settings-contex
 const { AppFrame } = await import("./app-frame");
 const i18n = createInstance();
 await i18n.init({ lng: "en", resources: { en: { app, common } } });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+});
 after(() => {
   globalThis.fetch = originalFetch;
   dom.restore();
@@ -36,9 +39,8 @@ function renderFrame(selfHostMode: boolean) {
   );
 }
 
-test("the hosted shell opens the feedback dialog and links to Explore", async () => {
+test("the hosted shell opens the feedback dialog and has no example projects", async () => {
   const view = renderFrame(false);
-  assert.ok(view.getByRole("link", { name: app.sidebar.explore }));
   assert.equal(view.queryByRole("link", { name: app.sidebar.examples }), null);
   fireEvent.click(view.getByRole("button", { name: common.feedback.send }));
   assert.ok(await view.findByRole("alertdialog"));
@@ -48,10 +50,19 @@ test("the self-hosted shell links to examples and GitHub issues instead", () => 
   const view = renderFrame(true);
   const examples = view.getByRole("link", { name: app.sidebar.examples });
   assert.equal(examples.getAttribute("href"), "/examples/");
-  assert.equal(view.queryByRole("link", { name: app.sidebar.explore }), null);
   const feedback = view.getByRole("link", { name: common.feedback.send });
   assert.equal(feedback.getAttribute("href"), "https://github.com/Berryon/berryon/issues/new");
   assert.equal(feedback.getAttribute("target"), "_blank");
   assert.equal(feedback.getAttribute("rel"), "noopener noreferrer");
   assert.equal(view.queryByRole("button", { name: common.feedback.send }), null);
+});
+
+test("the canvases sit under their own heading, and keep their names once collapsed", () => {
+  const view = renderFrame(true);
+  assert.ok(view.getByRole("heading", { name: app.sidebar.canvases }));
+  fireEvent.click(view.getByRole("button", { name: app.sidebar.collapse }));
+  assert.equal(view.queryByRole("heading", { name: app.sidebar.canvases }), null);
+  assert.ok(view.getByRole("link", { name: app.sidebar.design }));
+  cleanup();
+  assert.ok(renderFrame(true).getByRole("button", { name: app.sidebar.expand }));
 });

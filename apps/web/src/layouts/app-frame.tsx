@@ -6,6 +6,7 @@ import { AppSidebar } from "@/components/layout/app-sidebar";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
 import { ReleaseLaunchBar } from "@/components/layout/release-launch-bar";
 import { env } from "@/env";
+import { useSidebarExpanded } from "@/hooks/use-sidebar-expanded";
 import { cn } from "@/lib/utils";
 
 interface AppFrameProps {
@@ -21,7 +22,7 @@ export function AppFrame({
   fullBleed = false,
   selfHostMode = env.VITE_SELF_HOST_MODE,
 }: AppFrameProps) {
-  const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
+  const [isSidebarExpanded, setIsSidebarExpanded] = useSidebarExpanded();
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const handleOpenFeedback = () => {
     setIsFeedbackOpen(true);
@@ -34,8 +35,8 @@ export function AppFrame({
       <div className="relative flex min-h-screen" style={{ paddingTop: SHELL_TOP }}>
         <div
           className={cn(
-            "hidden transition-[width] duration-200 lg:fixed lg:left-0 lg:block",
-            isSidebarExpanded ? "lg:w-[232px]" : "lg:w-[80px]",
+            "hidden transition-[width] duration-200 motion-reduce:transition-none lg:fixed lg:left-0 lg:block",
+            isSidebarExpanded ? "lg:w-[216px]" : "lg:w-16",
           )}
           style={{
             top: SHELL_TOP,
@@ -52,11 +53,11 @@ export function AppFrame({
 
         <div
           className={cn(
-            "flex min-w-0 flex-1 flex-col transition-[margin-left] duration-200",
+            "flex min-w-0 flex-1 flex-col transition-[margin-left] duration-200 motion-reduce:transition-none",
             fullBleed
               ? "max-lg:px-3 max-lg:pt-3 sm:max-lg:px-4"
               : "overflow-hidden px-3 pb-3 pt-3 sm:px-4 lg:px-6 lg:pb-6 lg:pt-4",
-            isSidebarExpanded ? "lg:ml-[232px]" : "lg:ml-[80px]",
+            isSidebarExpanded ? "lg:ml-[216px]" : "lg:ml-16",
           )}
         >
           <AppHeader onOpenFeedback={handleOpenFeedback} selfHostMode={selfHostMode} />

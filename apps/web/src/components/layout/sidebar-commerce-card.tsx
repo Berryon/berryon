@@ -5,7 +5,7 @@ import { SidebarIcon } from "./sidebar-icon";
 
 interface SidebarCommerceCardProps {
   expanded: boolean;
-  balanceMicroUsd?: number;
+  balanceMicroUsd?: number | null;
   onOpen: () => void;
 }
 
@@ -19,7 +19,7 @@ export function SidebarCommerceCard({
   const { t } = useTranslation(["app", "common"]);
   const openLabel = t("sidebar.openCommerceCenter");
   const balanceLabel =
-    balanceMicroUsd === undefined ? UNRESOLVED_VALUE : formatBalanceUsd(balanceMicroUsd);
+    balanceMicroUsd == null ? UNRESOLVED_VALUE : formatBalanceUsd(balanceMicroUsd);
 
   if (!expanded) {
     return (
