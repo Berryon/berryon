@@ -192,6 +192,8 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
   const [position, setPosition] = useState(0);
   const [playing, play] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [framesShown, setFramesShown] = useState(false);
+  const showFrames = useCallback(() => setFramesShown(true), []);
   const [trim, setTrim] = useState<Trim | null>(null);
   const selected =
     selection == null ? undefined : (shots.find((s) => s.nodeId === selection) ?? shots[0]);
@@ -430,6 +432,7 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
                   playing={playing}
                   trim={trim}
                   voiceSeconds={voiceSeconds}
+                  onSettled={showFrames}
                   onTime={(n) => {
                     setPosition(n);
                     if (n >= totalSeconds) pause();
@@ -600,6 +603,7 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
               </div>
             </div>
             <FilmStrip
+              loadFrames={framesShown}
               plan={cut}
               selected={selected?.nodeId}
               time={time}

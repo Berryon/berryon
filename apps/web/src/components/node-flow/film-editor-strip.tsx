@@ -34,13 +34,21 @@ const STRIP_HEIGHT = 64;
 const MUSIC_WAVE_HEIGHT = 22;
 const MAX_CANVAS_WIDTH = 16_000;
 
-const Frames = memo(function Frames({ shot, width }: { shot: Shot; width: number }) {
+const Frames = memo(function Frames({
+  shot,
+  width,
+  load,
+}: {
+  shot: Shot;
+  width: number;
+  load: boolean;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
   const { mediaUrl, trimStart, duration } = shot;
   useEffect(() => {
     const canvas = ref.current;
-    if (!canvas || !mediaUrl) return;
+    if (!canvas || !mediaUrl || !load) return;
     const video = document.createElement("video");
     setFailed(false);
     video.muted = true;
@@ -88,7 +96,7 @@ const Frames = memo(function Frames({ shot, width }: { shot: Shot; width: number
       video.removeAttribute("src");
       video.load();
     };
-  }, [mediaUrl, trimStart, duration, width]);
+  }, [mediaUrl, trimStart, duration, width, load]);
   return (
     <>
       <canvas ref={ref} className="absolute inset-0 size-full object-cover" />
@@ -106,6 +114,7 @@ export function FilmStrip({
   time,
   zoom,
   playing,
+  loadFrames,
   add,
   music,
   output,
@@ -125,6 +134,7 @@ export function FilmStrip({
   time: number;
   zoom: number;
   playing: boolean;
+  loadFrames: boolean;
   add: React.ReactNode;
   music: (waveform: React.ReactNode) => React.ReactNode;
   output: NodeFlowTimelinePlan;
@@ -347,6 +357,7 @@ export function FilmStrip({
                     >
                       <Frames
                         shot={shot}
+                        load={loadFrames}
                         width={Math.max(4, Math.round(shot.duration * pps - 4))}
                       />
                       <span className="absolute bottom-1 left-3 max-w-[calc(100%-1.5rem)] truncate rounded bg-background/80 px-1.5 py-0.5 text-[11px] tabular-nums">
