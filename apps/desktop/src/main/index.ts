@@ -61,6 +61,7 @@ const STARTUP_QUIT_WAIT_MS = 15_000;
 let mainWindow: BrowserWindow | null = null;
 let backend: StartedBackend | null = null;
 let launching: Promise<StartedBackend> | undefined;
+let askingToRestore = false;
 let disposeTokenHook: (() => void) | null = null;
 let desktopConfig: DesktopConfig;
 
@@ -639,6 +640,8 @@ async function boot() {
       cloudSession,
       onAccountRejected: () => void account?.refresh(),
       confirmRestore: async (date) => {
+        if (quit.pending) return false;
+        askingToRestore = true;
         const { response } = await dialog.showMessageBox({
           type: "warning",
           message: "Berryon could not open your database.",
@@ -647,7 +650,8 @@ async function boot() {
           defaultId: 0,
           cancelId: 0,
         });
-        return response === 1;
+        askingToRestore = false;
+        return response === 1 && !quit.pending;
       },
       logsDir,
       options: {
@@ -743,7 +747,8 @@ const quit = createQuitController({
   async stopBackend() {
     disposeTokenHook?.();
     disposeTokenHook = null;
-    const running = backend ?? (await settledWithin(launching, STARTUP_QUIT_WAIT_MS));
+    const starting = askingToRestore ? undefined : launching;
+    const running = backend ?? (await settledWithin(starting, STARTUP_QUIT_WAIT_MS));
     await running?.shutdown();
     backend = null;
   },
