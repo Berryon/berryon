@@ -96,33 +96,35 @@ export class FlowGraphSession {
     if (!film?.shots.length) return;
     const { voice } = film;
     return {
-      shots: film.shots.map(
-        ({ nodeId, trimStart, trimEnd, sourceSeconds, narration, voiceSeconds, voicePending }) => {
-          const shot = this.alias(nodeId);
-          const length = seconds(trimEnd - trimStart);
-          const needed = seconds((voiceSeconds ?? 0) + FILM_VOICE_PADDING_SECONDS);
-          return {
-            shot,
-            title: shorten(this.find(shot)?.title, 36),
-            in: trimStart,
-            out: trimEnd,
-            length,
-            sourceSeconds,
-            narration: shorten(narration, 96),
-            voiceSeconds: voicePending ? "pending" : voiceSeconds,
-            voiceTooLongFor:
-              voiceSeconds && needed > sourceSeconds
-                ? "source clip"
-                : voiceSeconds && needed > length
-                  ? "cut"
-                  : undefined,
-          };
-        },
-      ),
+      shots: film.shots.map(({ comments, ...shotState }) => {
+        const { nodeId, trimStart, trimEnd, sourceSeconds, narration } = shotState;
+        const { voiceSeconds, voicePending } = shotState;
+        const shot = this.alias(nodeId);
+        const length = seconds(trimEnd - trimStart);
+        const needed = seconds((voiceSeconds ?? 0) + FILM_VOICE_PADDING_SECONDS);
+        return {
+          shot,
+          title: shorten(this.find(shot)?.title, 36),
+          in: trimStart,
+          out: trimEnd,
+          length,
+          sourceSeconds,
+          narration: shorten(narration, 96),
+          comments,
+          voiceSeconds: voicePending ? "pending" : voiceSeconds,
+          voiceTooLongFor:
+            voiceSeconds && needed > sourceSeconds
+              ? "source clip"
+              : voiceSeconds && needed > length
+                ? "cut"
+                : undefined,
+        };
+      }),
       selectedShot: film.selectedNodeId && this.alias(film.selectedNodeId),
       totalSeconds: this.filmSeconds(),
       transition: film.transition,
       captions: film.captions,
+      livestream: film.live,
       music: shorten(film.music, INDEX_TEXT_LIMIT),
       musicVolume: Math.round(film.musicVolume * 100),
       originalSoundVolume: Math.round(film.shotAudioVolume * 100),

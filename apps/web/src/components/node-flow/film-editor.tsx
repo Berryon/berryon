@@ -12,6 +12,7 @@ import { uploadNodeFlowAudioAsset } from "@/lib/node-flow-audio-upload";
 import type { useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
 import type { AgentPanelSide } from "@/stores/agent-panel-layout";
 import { useAgentStore } from "@/stores/use-agent-store";
+import type { RemakeShot } from "./film-editor-live";
 import { type FilmEditorRequest, NodeFlowTimeline } from "./timeline";
 import type { RequestFilmVoice } from "./timeline-voiceover";
 import { useFilmCompact } from "./use-film-compact";
@@ -37,6 +38,7 @@ export interface NodeFlowFilmEditorProps {
   onOpenAgent?: () => void;
   onSelectedShotChange?: (nodeId: string | undefined) => void;
   onRequestVoice?: RequestFilmVoice;
+  onRemakeShot?: RemakeShot;
   failedVoiceIds?: ReadonlySet<string>;
   request?: FilmEditorRequest;
   onRequestHandled?: () => void;
@@ -91,6 +93,7 @@ function FilmLayer({
   onOpenAgent,
   onSelectedShotChange,
   onRequestVoice,
+  onRemakeShot,
   failedVoiceIds,
   request,
   onRequestHandled,
@@ -148,6 +151,7 @@ function FilmLayer({
           onClose={close}
           onSelectedShotChange={onSelectedShotChange}
           onRequestVoice={onRequestVoice}
+          onRemakeShot={onRemakeShot}
           failedVoiceIds={failedVoiceIds}
           request={request}
           onRequestHandled={onRequestHandled}

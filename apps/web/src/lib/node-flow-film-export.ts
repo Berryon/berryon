@@ -1,4 +1,5 @@
 import { ArrayBufferTarget, Muxer } from "mp4-muxer";
+import { type AudioPeaks, measureAudioPeaks } from "./audio-peaks";
 import {
   FADE_SECONDS,
   type LoadedShot,
@@ -6,6 +7,8 @@ import {
   loadVoiceover,
   mixNodeFlowFilmAudio,
 } from "./node-flow-film-export-audio";
+import { filmCaptionAt, planFilmLive } from "./node-flow-film-live";
+import { drawFilmLive, loadFilmAvatar } from "./node-flow-film-live-draw";
 import {
   NODE_FLOW_FILM_DEFAULT_QUALITY,
   type NodeFlowFilmOutputSpec,
@@ -296,6 +299,48 @@ function drawCover(
   );
 }
 
+type LiveLayer = (
+  context: CanvasRenderingContext2D,
+  seconds: number,
+  width: number,
+  height: number,
+) => void;
+
+async function loadLiveLayer(
+  plan: NodeFlowTimelinePlan,
+  shots: NodeFlowTimelinePlan["shots"],
+  loaded: readonly LoadedShot[],
+  signal?: AbortSignal,
+): Promise<LiveLayer | null> {
+  if (!plan.live?.enabled) return null;
+  const peaks = new Map<string, AudioPeaks>();
+  const rendered = shots.map((shot, index) => {
+    const { trim, video } = loaded[index]!;
+    const { start, end, duration } = trim;
+    return { ...shot, trimStart: start, trimEnd: end, duration, sourceDuration: video.duration };
+  });
+  for (const [index, shot] of rendered.entries()) {
+    const sound = loaded[index]?.audio;
+    if (sound && shot.mediaUrl && shot.lines?.length)
+      peaks.set(shot.mediaUrl, await measureAudioPeaks(sound.getChannelData(0), sound.duration));
+    signal?.throwIfAborted();
+  }
+  const track = planFilmLive({ ...plan, shots: rendered }, peaks);
+  if (!track) return null;
+  const avatar = await Promise.race([
+    loadFilmAvatar(track.avatarUrl),
+    delay(AVATAR_WAIT_MS, signal).then(() => null),
+  ]);
+  return (context, seconds, width, height) => {
+    drawFilmLive(context, track, seconds, width, height, avatar);
+    const caption = filmCaptionAt(track, seconds);
+    if (caption) drawNodeFlowFilmSubtitle(context, caption, width, height, true);
+  };
+}
+
+const AVATAR_WAIT_MS = 8_000;
+const LIVE_SUBTITLE_BOTTOM = 0.37;
+const SUBTITLE_BOTTOM = 0.075;
 const SUBTITLE_FONT_FAMILY = '"PingFang SC", "Songti SC", "Noto Sans SC", sans-serif';
 
 export function drawNodeFlowFilmSubtitle(
@@ -303,6 +348,7 @@ export function drawNodeFlowFilmSubtitle(
   text: string,
   width: number,
   height: number,
+  aboveComments = false,
 ): void {
   context.save();
   // Real text measurement (not a per-character budget): Latin is ~0.55em per glyph, CJK 1em.
@@ -327,7 +373,8 @@ export function drawNodeFlowFilmSubtitle(
   context.strokeStyle = "rgba(0, 0, 0, 0.86)";
   context.fillStyle = "rgba(255, 255, 255, 0.97)";
   const lineHeight = Math.round(fontSize * 1.35);
-  const bottom = height - Math.round(height * 0.075);
+  const margin = aboveComments ? LIVE_SUBTITLE_BOTTOM : SUBTITLE_BOTTOM;
+  const bottom = height - Math.round(height * margin);
   lines.forEach((line, index) => {
     const y = bottom - (lines.length - 1 - index) * lineHeight;
     context.strokeText(line, width / 2, y);
@@ -399,6 +446,8 @@ async function renderWebm(
     const narration = plan.captions === false ? "" : shot.narration;
     loaded.push({ video, audio, trim, narration, voiceover });
   }
+  const drawLive = await loadLiveLayer(plan, shots, loaded, signal);
+  signal?.throwIfAborted();
   const output = resolveNodeFlowFilmExportOutput(
     options.quality ?? plan.exportQuality,
     loadedClipSizes(loaded),
@@ -491,7 +540,8 @@ async function renderWebm(
       const elapsed = performance.now() - shotStartedAt;
       const shotProgress = Math.min(1, elapsed / shotDurationMs);
       drawCover(context, video, width, height);
-      drawNodeFlowFilmSubtitle(context, shot.narration, width, height);
+      drawLive?.(context, elapsedTotal + shotProgress * shot.trim.duration, width, height);
+      drawNodeFlowFilmSubtitle(context, shot.narration, width, height, !!drawLive);
       if (plan.transition === "fade") {
         const fadeIn = Math.max(0, 1 - elapsed / (FADE_SECONDS * 1000));
         const fadeOut = Math.max(0, 1 - (shotDurationMs - elapsed) / (FADE_SECONDS * 1000));
@@ -607,6 +657,8 @@ async function renderMp4(
     const narration = plan.captions === false ? "" : shot.narration;
     loaded.push({ video, audio, trim, narration, voiceover });
   }
+  const drawLive = await loadLiveLayer(plan, shots, loaded, signal);
+  signal?.throwIfAborted();
   const output = resolveNodeFlowFilmExportOutput(
     options.quality ?? plan.exportQuality,
     loadedClipSizes(loaded),
@@ -706,6 +758,7 @@ async function renderMp4(
   }
 
   let frameIndex = 0;
+  let renderedSeconds = 0;
   const totalFrames = Math.round(totalSeconds * OUTPUT_FPS);
   for (const [index, shot] of loaded.entries()) {
     const video = shot.video;
@@ -721,8 +774,10 @@ async function renderMp4(
       await delay(4, signal);
       if (encoderError) throw encoderError;
       drawCover(context, video, width, height);
-      drawNodeFlowFilmSubtitle(context, shot.narration, width, height);
       const elapsed = performance.now() - shotStartedAt;
+      const played = Math.min(shot.trim.duration, elapsed / 1000);
+      drawLive?.(context, renderedSeconds + played, width, height);
+      drawNodeFlowFilmSubtitle(context, shot.narration, width, height, !!drawLive);
       if (plan.transition === "fade") {
         const fadeIn = Math.max(0, 1 - elapsed / (FADE_SECONDS * 1000));
         const fadeOut = Math.max(
@@ -761,6 +816,7 @@ async function renderMp4(
     signal?.throwIfAborted();
     if (encoderError) throw encoderError;
     video.pause();
+    renderedSeconds += shot.trim.duration;
   }
   while (frameIndex < totalFrames) {
     signal?.throwIfAborted();

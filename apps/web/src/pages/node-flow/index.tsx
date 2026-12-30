@@ -1100,6 +1100,7 @@ function NodeFlowEditor({
               if (outcome === "panel") chrome.dispatch({ type: "open-agent" });
             })
           }
+          onRemakeShot={(nodeId, approvedMicroUsd) => void flow.run(nodeId, { approvedMicroUsd })}
           failedVoiceIds={agentFilm.failedVoiceIds}
           request={filmRequest}
           onRequestHandled={clearFilmRequest}

@@ -327,6 +327,33 @@ describe("film tools", () => {
     expect(last()).not.toHaveProperty("edit.musicVolume");
   });
 
+  it("rewrites livestream comments and the host of a shot", async () => {
+    const { call, last } = filmTools();
+    await call("edit_film", {
+      livestream: { host: "Printer", note: null },
+      shots: [
+        {
+          shot: "n2",
+          comments: [{ kind: "gift", at: 2, name: "Paper", text: "jam", icon: null, count: 9 }],
+        },
+      ],
+    });
+    expect(last()).toMatchObject({
+      edit: {
+        live: { host: "Printer" },
+        shots: [
+          { nodeId: "intro" },
+          {
+            nodeId: "boat",
+            comments: [{ kind: "gift", at: 2, name: "Paper", text: "jam", count: 9 }],
+          },
+          { nodeId: "dock" },
+        ],
+      },
+    });
+    expect(last()).not.toHaveProperty("edit.live.note");
+  });
+
   it("removes only explicit shots and can reorder or add finished videos", async () => {
     const { call, last } = filmTools();
     await call("edit_film", { removeShots: ["n2"] });

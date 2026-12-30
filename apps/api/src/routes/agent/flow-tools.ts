@@ -14,6 +14,9 @@ import {
   MAX_FILM_LINES,
   MAX_FILM_SHOTS,
   MAX_FLOW_MEDIA_EDITS,
+  MAX_NODE_FLOW_FILM_COMMENTS,
+  NODE_FLOW_FILM_COMMENT_KINDS,
+  nodeFlowFilmCommentSchema,
   type RequestFilmAudioAction,
   TTS_SPEED_MAX,
   TTS_SPEED_MIN,
@@ -120,6 +123,18 @@ const proposalFields = {
 
 const shotAlias = z.string().trim().min(1).max(64).describe("Video node id such as n3.");
 const volume = z.number().min(0).max(100).nullish();
+const filmComment = z.strictObject({
+  kind: z
+    .enum(NODE_FLOW_FILM_COMMENT_KINDS)
+    .describe(
+      "chat is the list at the bottom, float scrolls across the top, join announces a viewer, gift shows a present.",
+    ),
+  at: z.number().min(0).max(3_600).describe("Seconds within the source clip."),
+  name: z.string().trim().max(24).nullish(),
+  text: z.string().trim().max(60),
+  icon: z.string().trim().max(8).nullish().describe("One emoji, for gifts."),
+  count: z.number().int().min(1).max(99_999).nullish(),
+});
 const filmInput = z.strictObject({
   shots: z
     .array(
@@ -133,6 +148,13 @@ const filmInput = z.strictObject({
           .max(300)
           .nullish()
           .describe("Caption text only. Empty clears it. This does not generate speech."),
+        comments: z
+          .array(filmComment)
+          .max(MAX_NODE_FLOW_FILM_COMMENTS)
+          .nullish()
+          .describe(
+            "Audience comments of a livestream film. The list replaces every comment on this shot, so send all that should stay.",
+          ),
       }),
     )
     .max(MAX_FILM_SHOTS)
@@ -147,6 +169,15 @@ const filmInput = z.strictObject({
     .describe("Only these shots leave the cut. Their nodes stay on the canvas."),
   transition: z.enum(["cut", "fade"]).nullish(),
   captions: z.boolean().nullish(),
+  livestream: z
+    .strictObject({
+      enabled: z.boolean().nullish(),
+      host: z.string().trim().max(24).nullish(),
+      note: z.string().trim().max(24).nullish().describe("Small text under the host name."),
+      viewers: z.string().trim().max(14).nullish(),
+    })
+    .nullish()
+    .describe("Livestream look of the film. Turning it on makes comments visible."),
   musicVolume: volume,
   originalSoundVolume: volume,
   duckMusic: z.boolean().nullish().describe("Lower music during speech."),
@@ -539,6 +570,7 @@ function resolveFilmEdit(graph: FlowGraphSession, input: z.infer<typeof filmInpu
     removeVoice,
     musicVolume,
     originalSoundVolume,
+    livestream,
     shots: changes,
     ...settings
   } = input;
@@ -549,13 +581,14 @@ function resolveFilmEdit(graph: FlowGraphSession, input: z.infer<typeof filmInpu
   const edit: FlowFilmEdit = withoutNulls(settings);
   if (musicVolume != null && film.music) edit.musicVolume = musicVolume / 100;
   if (originalSoundVolume != null) edit.shotAudioVolume = originalSoundVolume / 100;
+  if (livestream) edit.live = withoutNulls(livestream);
   if (removeVoice?.some((alias) => removed.has(alias)))
     return { error: "Only remove voices from shots kept in the film." };
   if (removeVoice?.length) edit.removeVoice = removeVoice.map((alias) => shots.get(alias)!.nodeId);
 
   if (changes?.length || removed.size) {
     const updated = new Map<string, NonNullable<FlowFilmEdit["shots"]>[number]>();
-    for (const { shot, start, end, narration } of changes ?? []) {
+    for (const { shot, start, end, narration, comments } of changes ?? []) {
       if (removed.has(shot))
         return { error: `Remove "${shot}" or include it in shots, never both.` };
       if (updated.has(shot)) return { error: `Shot "${shot}" appears twice.` };
@@ -581,6 +614,11 @@ function resolveFilmEdit(graph: FlowGraphSession, input: z.infer<typeof filmInpu
       updated.set(shot, {
         nodeId: node.id,
         ...withoutNulls({ trimStart: start, trimEnd: end, narration }),
+        ...(comments && {
+          comments: comments.map((comment) =>
+            nodeFlowFilmCommentSchema.parse(withoutNulls(comment)),
+          ),
+        }),
       });
     }
     const kept = [...shots.keys()].filter((alias) => !removed.has(alias));

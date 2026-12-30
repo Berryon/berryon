@@ -51,6 +51,7 @@ The Agent panel sits on the left of the canvas. If it is closed, use the Agent b
 - The Agent starts in **Manual** mode and asks before each generation. On Cloud, choose **Automatic** to charge your balance without asking when the price is known and you have enough funds. Reopening the project resets the mode to **Manual**.
 - It can also finish the film. Ask for “a voiceover and music, cut to 20 seconds”. It trims and orders the clips at once, then shows the script, voice and music for you to edit and approve. Text changes are free until you generate.
 - In **Film** the panel stays beside the editor. Select a shot and say “shorter”, or ask for faster cuts, another voice, other music or no captions. Changes to the cut are free.
+- To make a film look like a livestream, open **Film settings** and turn on **Livestream comments**. Select a shot to add, move or rewrite its comments. When a video prompt lists timed beats with quoted words, such as `0-4s: he asks: "..."`, those words become the captions and follow the voice in the clip.
 - It cannot delete your nodes, hear sound or export the film. If you edit a node while it works, your version stays.
 - Keep the canvas open while it generates, unless Berryon says you can close the tab.
 - Canvas text, titles and prompts go to the configured language model. When the Agent needs to look at a picture, it also sends that image or a few frames of the video. On Cloud each turn is billed by model usage.

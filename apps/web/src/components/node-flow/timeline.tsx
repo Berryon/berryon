@@ -21,6 +21,7 @@ import type {
   NodeFlowFilmExportProgress,
   NodeFlowFilmExportResult,
 } from "@/lib/node-flow-film-export";
+import { filmClipClock, filmSpeechUrls, planFilmLive } from "@/lib/node-flow-film-live";
 import {
   countPendingFilmAudio,
   getFilmMusicUrl,
@@ -40,6 +41,7 @@ import { NodeFlowEditorHandoff } from "./editor-handoff";
 import type { NodeFlowFilmEditorProps } from "./film-editor";
 import { clock, filmCut, frameAt, reorder, type Shot, startOf, type Trim } from "./film-editor-cut";
 import { Inspector } from "./film-editor-inspector";
+import { LiveShot, type RemakeShot } from "./film-editor-live";
 import { ClipPicker, MusicPicker } from "./film-editor-pickers";
 import { FilmPreview } from "./film-editor-preview";
 import { FilmStrip } from "./film-editor-strip";
@@ -93,6 +95,7 @@ export interface NodeFlowTimelineProps {
   open?: boolean;
   onSelectedShotChange?: (nodeId: string | undefined) => void;
   onRequestVoice?: RequestFilmVoice;
+  onRemakeShot?: RemakeShot;
   failedVoiceIds?: ReadonlySet<string>;
   request?: FilmEditorRequest;
   onRequestHandled?: () => void;
@@ -114,6 +117,11 @@ export interface NodeFlowTimelineHandle {
   revealExport: () => void;
 }
 
+const inLivePanel = (target: EventTarget) =>
+  target instanceof Element && !!target.closest("[data-film-live]");
+const isGenerating = (status: Shot["status"]) =>
+  ["running", "queued", "submitting", "cancelling"].includes(status);
+
 export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
   const {
     document,
@@ -129,6 +137,7 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
     closeInspector,
     onSelectedShotChange,
     onRequestVoice,
+    onRemakeShot,
     failedVoiceIds,
     request,
     onRequestHandled,
@@ -163,7 +172,9 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
   const peaks = useAudioPeaks([
     ...shots.map((shot) => shot.voiceoverUrl),
     getFilmMusicUrl(plan.audio),
+    ...filmSpeechUrls(cut),
   ]);
+  const live = useMemo(() => planFilmLive(output, peaks), [output, peaks]);
   const voiceSeconds = useCallback(
     (shot: Shot) => peaks.get(shot.voiceoverUrl ?? "")?.seconds ?? shot.voiceoverSeconds,
     [peaks],
@@ -289,9 +300,7 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
       </Button>
     </div>
   );
-  const generating = plan.shots.filter(
-    (s) => !s.mediaUrl && ["running", "queued", "submitting", "cancelling"].includes(s.status),
-  ).length;
+  const generating = plan.shots.filter((s) => !s.mediaUrl && isGenerating(s.status)).length;
   const showFilm = () => {
     select(undefined);
     setMobile(compact);
@@ -329,7 +338,7 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
         )
           return;
 
-        if (e.altKey) return;
+        if (e.altKey || (!e.metaKey && !e.ctrlKey && inLivePanel(e.target))) return;
         if (e.metaKey || e.ctrlKey) {
           if (e.key.toLowerCase() !== "z" || locked || !history) return;
           e.preventDefault();
@@ -431,6 +440,7 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
                   time={time}
                   playing={playing}
                   trim={trim}
+                  live={live}
                   voiceSeconds={voiceSeconds}
                   onSettled={showFrames}
                   onTime={(n) => {
@@ -481,6 +491,32 @@ export function NodeFlowTimeline(props: NodeFlowTimelineProps) {
                 onSubtitles={(value) => commit((doc) => setNodeFlowTimelineCaptions(doc, value))}
                 musicSelected={musicSelected}
                 source={source}
+                live={
+                  selected &&
+                  plan.live?.enabled && (
+                    <LiveShot
+                      key={selected.nodeId}
+                      document={document}
+                      shot={selected}
+                      commit={commit}
+                      clock={filmClipClock(selected, peaks.get(selected.mediaUrl ?? ""))}
+                      offset={
+                        selected.trimStart +
+                        Math.min(
+                          selected.duration,
+                          Math.max(0, time - startOf(shots, selected.nodeId)),
+                        )
+                      }
+                      generating={
+                        !!isNodeSubmitting?.(selected.nodeId) || isGenerating(selected.status)
+                      }
+                      onRemake={onRemakeShot}
+                      onSeek={(seconds) =>
+                        seek(startOf(shots, selected.nodeId) + seconds - selected.trimStart)
+                      }
+                    />
+                  )
+                }
                 voiceover={
                   selected && (
                     <VoiceoverControl

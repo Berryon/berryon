@@ -14,9 +14,11 @@ import {
   resolveNodeFlowAudioRequest,
 } from "@repo/shared";
 import { createNodeFlowNode, getNodeFlowNodeSize } from "./node-flow";
+import { setFilmComments, setFilmLive } from "./node-flow-film-live";
 import { findFreeNodeFlowPosition, NODE_FLOW_GAP } from "./node-flow-placement";
 import {
   buildNodeFlowTimeline,
+  type NodeFlowTimelineShotPlan,
   normalizeNodeFlowTimeline,
   setNodeFlowTimelineAudio,
   setNodeFlowTimelineCaptions,
@@ -74,10 +76,12 @@ export function snapshotFlowFilm(
         ...(shot.narration && { narration: shot.narration }),
         ...(media?.duration && { voiceSeconds: media.duration }),
         ...(shot.voiceoverNodeId && !media && { voicePending: true }),
+        ...(shot.comments?.length && { comments: [...shot.comments] }),
       };
     }),
     transition: plan.transition,
     captions: plan.captions !== false,
+    ...(document.timeline?.live && { live: document.timeline.live }),
     ...(music && { music: music.slice(0, 1_000) }),
     musicVolume: audio.musicVolume,
     shotAudioVolume: audio.shotAudioVolume,
@@ -91,6 +95,20 @@ function filmChanged(document: NodeFlowDocument, revision: string) {
   return getFlowAgentFilmRevision(document) !== revision
     ? { error: "The user changed the film after you read it. Nothing was applied." }
     : null;
+}
+
+function keepUnfinished(
+  before: readonly NodeFlowTimelineShotPlan[],
+  edited: readonly NodeFlowTimelineShotPlan[],
+): NodeFlowTimelineShotPlan[] {
+  const next = [...edited];
+  for (const [index, shot] of before.entries()) {
+    if (shot.mediaUrl) continue;
+    const earlier = before.slice(0, index).map((item) => item.nodeId);
+    const anchor = next.findLastIndex((item) => earlier.includes(item.nodeId));
+    next.splice(anchor + 1, 0, shot);
+  }
+  return next;
 }
 
 export function applyFlowFilmEdit(
@@ -119,8 +137,9 @@ export function applyFlowFilmEdit(
       if (!shot?.mediaUrl) return { error: "Only video nodes with a finished clip can be used." };
       shots.push(shot);
     }
-    next = withNodeFlowTimeline(next, { ...plan, shots });
-    for (const { nodeId, trimStart, trimEnd, narration } of edit.shots) {
+    next = withNodeFlowTimeline(next, { ...plan, shots: keepUnfinished(plan.shots, shots) });
+    for (const { nodeId, trimStart, trimEnd, narration, comments } of edit.shots) {
+      if (comments) next = setFilmComments(next, nodeId, comments);
       const source = all.get(nodeId)?.sourceDuration ?? 0;
       const before = placed.get(nodeId);
       if (
@@ -142,6 +161,7 @@ export function applyFlowFilmEdit(
     }
   }
   if (edit.transition) next = setNodeFlowTimelineTransition(next, edit.transition);
+  if (edit.live) next = setFilmLive(next, edit.live);
   if (edit.captions !== undefined) next = setNodeFlowTimelineCaptions(next, edit.captions);
   next = setNodeFlowTimelineAudio(next, {
     ...(edit.musicVolume !== undefined && { musicVolume: edit.musicVolume }),
