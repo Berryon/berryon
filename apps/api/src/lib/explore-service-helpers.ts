@@ -13,10 +13,13 @@ type SummaryCoverAsset = Pick<ExploreAssetRow, "id" | "resultUrlSnapshot" | "wid
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const HIDDEN_REFERENCE_PAYLOAD_FIELDS = new Set(
-  "appliedReferenceImages endImage endImageUrl end_image end_image_url executionSpec imageUrl imageUrls imageData image_data image_url image_urls inputImage inputImageUrl input_image input_image_url input_image_urls maskImage maskData mask_data maskImageUrl maskUrl mask_image mask_image_url mask_url referenceImage referenceImageUrl referenceImageUrls referenceImages reference_image reference_image_url reference_image_urls reference_images sourceImage sourceImageUrl source_image source_image_url source_image_urls sourceReferenceImages sourceVideo sourceVideoUrl source_video source_video_url source_video_urls startImage startImageUrl start_image start_image_url videoUrl video_url".split(
+  "appliedReferenceImages editBaseUrl endImage endImageUrl end_image end_image_url exactLogo executionSpec imageUrl imageUrls imageData image_data image_url image_urls inputImage inputImageUrl input_image input_image_url input_image_urls maskImage maskData mask_data maskImageUrl maskUrl mask_image mask_image_url mask_url preparedInputUrls referenceAssets referenceAudios referenceImage referenceImageUrl referenceImageUrls referenceImages reference_image reference_image_url reference_image_urls reference_images referenceVideos sourceImage sourceImageUrl source_image source_image_url source_image_urls sourceReferenceImages sourceVideo sourceVideoUrl source_video source_video_url source_video_urls startImage startImageUrl start_image start_image_url videoUrl video_url".split(
     " ",
   ),
 );
+
+const PROMPT_PAYLOAD_FIELDS = new Set(["prompt", "displayPrompt", "negativePrompt"]);
+const MEDIA_LINK_PATTERN = /^\s*(?:[a-z][a-z0-9+.-]*:\/\/|data:|blob:)/i;
 
 const IMAGE_REFERENCE_PAYLOAD_FIELDS = new Set(
   "endImage endImageUrl end_image end_image_url imageUrl imageUrls image_url image_urls inputImage inputImageUrl input_image input_image_url input_image_urls referenceImage referenceImageUrl referenceImageUrls referenceImages reference_image reference_image_url reference_image_urls reference_images sourceImage sourceImageUrl source_image source_image_url source_image_urls startImage startImageUrl start_image start_image_url".split(
@@ -117,8 +120,12 @@ export async function getSummaryAssetsByWorkIds(workIds: string[]) {
 }
 
 function stripHiddenReferencePayloadFields(value: unknown): unknown {
+  if (typeof value === "string") return MEDIA_LINK_PATTERN.test(value) ? undefined : value;
   if (Array.isArray(value)) {
-    return value.map((item) => stripHiddenReferencePayloadFields(item));
+    const kept = value
+      .map((item) => stripHiddenReferencePayloadFields(item))
+      .filter((item) => item !== undefined);
+    return value.length > 0 && kept.length === 0 ? undefined : kept;
   }
 
   if (!value || typeof value !== "object") {
@@ -127,9 +134,11 @@ function stripHiddenReferencePayloadFields(value: unknown): unknown {
 
   const sanitized: Record<string, unknown> = {};
   for (const [key, nestedValue] of Object.entries(value)) {
-    if (!HIDDEN_REFERENCE_PAYLOAD_FIELDS.has(key)) {
-      sanitized[key] = stripHiddenReferencePayloadFields(nestedValue);
-    }
+    if (HIDDEN_REFERENCE_PAYLOAD_FIELDS.has(key)) continue;
+    const kept = PROMPT_PAYLOAD_FIELDS.has(key)
+      ? nestedValue
+      : stripHiddenReferencePayloadFields(nestedValue);
+    if (kept !== undefined) sanitized[key] = kept;
   }
 
   return sanitized;
@@ -158,7 +167,8 @@ export function sanitizePublicRequestPayload(
     return stripExecutionSpecs(payload) as ExploreAssetDetail["requestPayload"];
   }
 
-  return stripHiddenReferencePayloadFields(payload) as ExploreAssetDetail["requestPayload"];
+  return (stripHiddenReferencePayloadFields(payload) ??
+    null) as ExploreAssetDetail["requestPayload"];
 }
 
 function createStableReferenceMediaId(url: string) {
