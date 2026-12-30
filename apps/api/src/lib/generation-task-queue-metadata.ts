@@ -2,7 +2,9 @@ import { generationTaskSummarySchema, taskPayloadForDisplay } from "@repo/shared
 import { sql } from "drizzle-orm";
 import { db } from "../db";
 import type { generationTasks } from "../db/schema";
+import { isDesktopMode } from "./desktop-security";
 import { normalizeGenerationTaskResults } from "./generation-task-result-compat";
+import { inputUploadPercent } from "./input-upload-progress";
 
 const QUEUE_ETA_SECONDS_BY_TYPE = {
   image_generate: 45,
@@ -42,6 +44,7 @@ export function toSummary(
     attemptCount: task.attemptCount,
     executionEngine: task.executionEngine,
     executionPhase: task.executionPhase,
+    ...(isDesktopMode() && { inputUploadPercent: inputUploadPercent(task) }),
     stateVersion: task.stateVersion,
     cancellationRequestedAt: task.cancellationRequestedAt?.toISOString() ?? null,
     queuePosition: queueMetadata?.queuePosition ?? null,

@@ -96,6 +96,7 @@ interface LaunchOptions {
   options: DesktopRuntimeOptions;
   cloudSession?: CloudSession | null;
   onAccountRejected?: () => void;
+  onBalanceSpent?: () => void;
   logsDir: string;
   onUnexpectedExit: (code: number) => void;
 }
@@ -230,6 +231,7 @@ async function start(params: LaunchOptions, restore?: string): Promise<StartedBa
 
   child.on("message", (message: Record<string, unknown>) => {
     if (message.type === "account-rejected") params.onAccountRejected?.();
+    if (message.type === "balance-spent") params.onBalanceSpent?.();
   });
 
   const pauseWorker = async () => {

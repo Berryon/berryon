@@ -13,6 +13,7 @@ export const OFFLINE_LIMIT_MS = 30 * 24 * 60 * 60_000;
 
 const FOCUS_CHECK_INTERVAL_MS = 60_000;
 const TOP_UP_WINDOW_MS = 30 * 60_000;
+const SPEND_SETTLE_MS = 1000;
 const CLOCK_SAVE_INTERVAL_MS = 60 * 60_000;
 
 type AccountSettings = Pick<DesktopConfig, "aiSource" | "aiSourcePrompted" | "account">;
@@ -56,6 +57,7 @@ export function createAccountManager(host: AccountManagerHost) {
   let signingOut: Promise<void> | null = null;
   let lastCheckStartedAt = Number.NEGATIVE_INFINITY;
   let topUpOpenedAt: number | null = null;
+  let spendTimer: ReturnType<typeof setTimeout> | undefined;
 
   let highestTimeSeen = 0;
   let savedTimeSeen = 0;
@@ -163,7 +165,7 @@ export function createAccountManager(host: AccountManagerHost) {
     const result = await host.client.me(current.token);
     if (credential !== current) return;
     if (result.ok && result.user.id === current.accountId) {
-      if (balanceMicroUsd !== null && result.balanceMicroUsd !== balanceMicroUsd)
+      if (balanceMicroUsd !== null && (result.balanceMicroUsd ?? 0) > balanceMicroUsd)
         topUpOpenedAt = null;
       user = result.user;
       balanceMicroUsd = result.balanceMicroUsd;
@@ -314,6 +316,14 @@ export function createAccountManager(host: AccountManagerHost) {
       const now = host.monotonic();
       const toppingUp = topUpOpenedAt !== null && now - topUpOpenedAt < TOP_UP_WINDOW_MS;
       if (toppingUp || now - lastCheckStartedAt >= FOCUS_CHECK_INTERVAL_MS) void refresh();
+    },
+
+    onBalanceSpent(): void {
+      clearTimeout(spendTimer);
+      spendTimer = setTimeout(async () => {
+        await check?.done;
+        await refresh();
+      }, SPEND_SETTLE_MS);
     },
 
     tick(): void {

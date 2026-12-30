@@ -4,6 +4,8 @@ export const aiNeeds = {
   cloudSignIn: "Sign in to your Berryon account, then try again.",
   cloudUnreachable:
     "Berryon Cloud can't be reached. Check your internet connection, then try again.",
+  cloudUpload:
+    "Your files could not be uploaded because the connection is too slow or unstable. You were not charged. Try again, or use smaller files.",
   cloudFeature: "Berryon Cloud doesn't support this yet. You can use your own API keys for it.",
 } as const;
 
@@ -14,6 +16,7 @@ export const aiNeedTitles = {
   cloudBalanceTitle: "Not enough balance",
   cloudSignInTitle: "Sign in to use Berryon Cloud",
   cloudUnreachableTitle: "Connection problem",
+  cloudUploadTitle: "Upload failed",
   cloudFeatureTitle: "Not in Berryon Cloud yet",
 } as const;
 

@@ -39,6 +39,14 @@ function TaskPlaceholder({ meta, ...frame }: Parameters<typeof ShapeMediaPlaceho
     meta.source === "decomposing"
   ) {
     status = task?.status === "queued" ? "queued" : "generating";
+    if (task?.inputUploadPercent != null) status = "uploading";
   }
-  return <MediaPlaceholder {...frame} status={status} queuePosition={task?.queuePosition} />;
+  return (
+    <MediaPlaceholder
+      {...frame}
+      status={status}
+      queuePosition={task?.queuePosition}
+      progressFraction={(task?.inputUploadPercent ?? Number.NaN) / 100}
+    />
+  );
 }

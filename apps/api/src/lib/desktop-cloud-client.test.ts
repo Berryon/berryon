@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cloudError, desktopClient, desktopTariffs, secureCloudUrl } from "./desktop-cloud-client";
-import { onDesktopAccountRejected, setDesktopCloudSession } from "./desktop-cloud-session";
+import {
+  onDesktopAccountRejected,
+  onDesktopBalanceSpent,
+  setDesktopCloudSession,
+} from "./desktop-cloud-session";
 
 const session = {
   apiOrigin: "https://cloud.test",
@@ -70,6 +74,73 @@ it("uses the cached tariff snapshot during an outage but never to bypass rejecti
   } finally {
     clock.mockRestore();
   }
+});
+
+it("reports how much of an upload was sent and sends the file unchanged", async () => {
+  const data = Buffer.alloc(300_000, 7);
+  let received: File | undefined;
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    const form = await new Request(url, init).formData();
+    received = form.get("file") as File;
+    return Response.json({ success: true, data: { url: "https://cdn.test/a.png" } });
+  });
+  const sent: number[] = [];
+  const url = await desktopClient().upload(data, "image/png", "a.png", (part) => {
+    sent.push(part);
+  });
+  expect(url).toBe("https://cdn.test/a.png");
+  expect(received).toMatchObject({ name: "a.png", type: "image/png" });
+  expect(data.equals(Buffer.from(await new Response(received).arrayBuffer()))).toBe(true);
+  expect(sent[0]).toBe(0);
+  expect(sent.at(-1)).toBeGreaterThanOrEqual(1);
+  expect(sent).toEqual([...sent].sort((a, b) => a - b));
+});
+
+it("gives up on an upload only when it stops moving", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  let begin = () => {};
+  const begun = new Promise<void>((resolve) => {
+    begin = resolve;
+  });
+  try {
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      const reader = (init.body as ReadableStream<Uint8Array>).getReader();
+      await reader.read();
+      begin();
+      await new Promise((resolve) => setTimeout(resolve, 50_000));
+      await reader.read();
+      return new Promise((_, reject) => {
+        init.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+      });
+    });
+    let settled = false;
+    const upload = desktopClient().upload(Buffer.alloc(300_000), "image/png", "a.png");
+    upload.catch(() => {
+      settled = true;
+    });
+    const failed = expect(upload).rejects.toThrow("CLOUD_UNREACHABLE");
+    await begun;
+    await vi.advanceTimersByTimeAsync(109_000);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(2000);
+    await failed;
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("reports spending once a model reply has finished", async () => {
+  const spent = vi.fn();
+  const off = onDesktopBalanceSpent(spent);
+  vi.stubGlobal("fetch", async () => new Response("data: hi", { status: 200 }));
+  const reply = await desktopClient().llmFetch("https://unused.test", { body: "{}" });
+  expect(spent).not.toHaveBeenCalled();
+  expect(await reply.text()).toBe("data: hi");
+  expect(spent).toHaveBeenCalledOnce();
+  const stopped = await desktopClient().llmFetch("https://unused.test", { body: "{}" });
+  await stopped.body?.cancel();
+  expect(spent).toHaveBeenCalledTimes(2);
+  off();
 });
 
 it("reports a rejected account to the shell, but not an outage", async () => {

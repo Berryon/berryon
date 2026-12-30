@@ -110,10 +110,12 @@ it("hands the Cloud session to the backend at start and on change", async () => 
     appVersion: "1.0.0",
   };
   const onAccountRejected = vi.fn();
+  const onBalanceSpent = vi.fn();
   const pending = launchBackendProcess({
     ...params,
     cloudSession: session,
     onAccountRejected,
+    onBalanceSpent,
   });
   expect(child.postMessage).toHaveBeenCalledWith(
     expect.objectContaining({ type: "init", cloudSession: session }),
@@ -122,6 +124,8 @@ it("hands the Cloud session to the backend at start and on change", async () => 
   const backend = await pending;
   child.emit("message", { type: "account-rejected" });
   expect(onAccountRejected).toHaveBeenCalledOnce();
+  child.emit("message", { type: "balance-spent" });
+  expect(onBalanceSpent).toHaveBeenCalledOnce();
   backend.setCloudSession(null);
   expect(child.postMessage).toHaveBeenLastCalledWith({ type: "set-cloud-session", session: null });
 

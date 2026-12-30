@@ -70,6 +70,16 @@ export function getRetryCapability(task: TaskMediaInputSource): {
   return { taskType, mediaInputs: imageInputs, imageInputs };
 }
 
+export function guidingImageReferences(task: TaskMediaInputSource): readonly string[] {
+  if (task.type !== "image_generate") return getRetryCapability(task).imageInputs ?? [];
+  const tagged = extractImageTaskPayload(task.requestPayload);
+  if (tagged.operation !== "generate" && tagged.operation !== "inpaint") return [];
+  const excluded = new Set<string | undefined>([tagged.metadata?.exactLogo?.logoUrl]);
+  if (tagged.operation === "inpaint")
+    excluded.add(tagged.payload.imageData).add(tagged.payload.maskData);
+  return (tagged.payload.referenceImages ?? []).filter((url) => !excluded.has(url));
+}
+
 /** Provider capability counts exclude overlays. Permission and moderation include them. */
 export function taskResourceReferences(task: TaskMediaInputSource): readonly string[] {
   const references = getRetryCapability(task).mediaInputs ?? [];

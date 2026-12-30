@@ -231,6 +231,7 @@ export const generationTaskSummarySchema = z.object({
   attemptCount: z.number().int().nonnegative(),
   executionEngine: generationExecutionEngineSchema.optional(),
   executionPhase: generationExecutionPhaseSchema.nullable().optional(),
+  inputUploadPercent: z.number().int().min(0).max(100).nullable().optional(),
   stateVersion: z.number().int().nonnegative().optional(),
   cancellationRequestedAt: z.string().datetime({ offset: true }).nullable().optional(),
   queuePosition: z.number().int().nonnegative().nullable(),

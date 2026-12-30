@@ -27,6 +27,7 @@ const DESKTOP_NEED_BY_CODE = {
   CLOUD_BALANCE_EMPTY: "cloudBalance",
   CLOUD_SIGN_IN_REQUIRED: "cloudSignIn",
   CLOUD_UNREACHABLE: "cloudUnreachable",
+  CLOUD_UPLOAD_FAILED: "cloudUpload",
   CLOUD_FEATURE_UNAVAILABLE: "cloudFeature",
 } as const;
 
@@ -53,6 +54,7 @@ const STEPS_BY_NEED: Record<ApiKeyNeed, readonly AiStep[]> = {
   cloudBalance: ["topUp"],
   cloudSignIn: ["signIn"],
   cloudUnreachable: [],
+  cloudUpload: [],
   cloudFeature: ["openSettings"],
 };
 

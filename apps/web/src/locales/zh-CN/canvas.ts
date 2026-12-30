@@ -353,6 +353,7 @@ export const canvas = {
       submissionUnknown: "正在确认提交",
     },
     taskPhases: {
+      uploading_inputs: "正在上传素材",
       dispatching: "准备任务中",
       waiting_lane: "等待生成名额",
       submitting: "正在提交生成",

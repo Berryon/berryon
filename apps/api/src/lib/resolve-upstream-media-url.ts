@@ -8,6 +8,7 @@ import {
 import { prepareImage } from "./image-processing";
 import { getFalClient } from "./media-byok-context";
 import { readR2Bytes } from "./r2";
+import { shrinkReferenceImage } from "./reference-image-shrink";
 
 const EXT_TO_MIME: Record<string, string> = {
   png: "image/png",
@@ -105,12 +106,24 @@ export function isSelfHostLocalMediaUrl(rawUrl: string): boolean {
  * cloud providers like APIMart cannot fetch localhost URLs directly. Read the object via
  * internal S3 and inline it as a normalized image data URL.
  */
-export async function resolveUpstreamImageUrl(rawUrl: string): Promise<string> {
+export function resolveUpstreamImageUrl(rawUrl: string): Promise<string> {
+  return inlineLocalImage(rawUrl, async () => null);
+}
+
+export function resolveUpstreamReferenceUrl(rawUrl: string): Promise<string> {
+  return inlineLocalImage(rawUrl, shrinkReferenceImage);
+}
+
+async function inlineLocalImage(
+  rawUrl: string,
+  shrink: typeof shrinkReferenceImage,
+): Promise<string> {
   if (!isSelfHostLocalMediaUrl(rawUrl)) return rawUrl;
   const key = mediaKeyFromUrl(rawUrl);
   if (!key) throw new Error("Invalid local media resource");
   const rawBytes = await readR2Bytes(key, MAX_UPLOAD_SIZE);
-  const prepared = await prepareImage(rawBytes, { format: "jpeg-or-png" });
+  const prepared =
+    (await shrink(rawBytes)) ?? (await prepareImage(rawBytes, { format: "jpeg-or-png" }));
   return `data:${prepared.mimeType};base64,${prepared.data.toString("base64")}`;
 }
 

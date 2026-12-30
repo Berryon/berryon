@@ -293,6 +293,9 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
   const executionPhase = useGenerationTaskStore(
     (state) => state.tasks.get(task.taskId)?.executionPhase,
   );
+  const uploadPercent = useGenerationTaskStore(
+    (state) => state.tasks.get(task.taskId)?.inputUploadPercent,
+  );
   const queuePosition = useGenerationTaskStore(
     (state) => state.tasks.get(task.taskId)?.queuePosition,
   );
@@ -309,6 +312,8 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
     statusLabel = t("rail.taskStatuses.submissionUnknown");
   } else if (isActive && (isSubmittingRetry || isRetryTask)) {
     statusLabel = t("chat.generationTask.retrying");
+  } else if (isActive && uploadPercent != null) {
+    statusLabel = t("rail.taskPhases.uploading_inputs");
   } else if (isActive && executionPhase) {
     statusLabel = t(`rail.taskPhases.${executionPhase}`);
   }
@@ -343,6 +348,9 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
         </div>
       );
     } else {
+      let status: "queued" | "generating" | "uploading" = "generating";
+      if (isSubmittingRetry || task.status === "queued") status = "queued";
+      if (!isSubmittingRetry && uploadPercent != null) status = "uploading";
       activePreview = (
         <div
           className="max-h-[320px] w-full overflow-hidden rounded-xl"
@@ -350,7 +358,8 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
         >
           <MediaPlaceholder
             mediaType={task.mediaType}
-            status={isSubmittingRetry || task.status === "queued" ? "queued" : "generating"}
+            status={status}
+            progressFraction={(uploadPercent ?? Number.NaN) / 100}
             queuePosition={isSubmittingRetry ? undefined : queuePosition}
             frameWidth="100%"
             frameHeight="100%"

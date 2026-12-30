@@ -2,7 +2,9 @@ import { generationTaskStatusUpdateSchema } from "@repo/shared";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
 import { generationTasks } from "../db/schema";
+import { isDesktopMode } from "./desktop-security";
 import { normalizeGenerationTaskResults } from "./generation-task-result-compat";
+import { inputUploadPercent } from "./input-upload-progress";
 import { projectChargeReceipt } from "./task-charge-receipt";
 
 export async function getGenerationTaskStatusUpdates(input: { userId: string; taskIds: string[] }) {
@@ -61,6 +63,7 @@ export async function getGenerationTaskStatusUpdates(input: { userId: string; ta
   return tasks.map((task) =>
     generationTaskStatusUpdateSchema.parse({
       ...task,
+      ...(isDesktopMode() && { inputUploadPercent: inputUploadPercent(task) }),
       chargeReceipt: projectChargeReceipt(task),
       // Diagnostic text can quote a provider; clients render errorCode with their own copy.
       errorMessage: null,

@@ -18,16 +18,23 @@ import {
   desktopClient,
   secureCloudUrl,
 } from "./desktop-cloud-client";
+import { reportDesktopBalanceSpent } from "./desktop-cloud-session";
 import { readGeneratedVideoDimensions } from "./generated-video-dimensions";
 import {
   finalizeGenerationTaskFailure,
   finalizeGenerationTaskSuccess,
   publishLocalTaskEvents,
 } from "./generation-task-finalization";
-import { getRetryCapability, taskResourceReferences } from "./generation-task-media-inputs";
+import {
+  getRetryCapability,
+  guidingImageReferences,
+  taskResourceReferences,
+} from "./generation-task-media-inputs";
 import type { ClaimedGenerationTask } from "./generation-task-repository";
+import { finishInputUpload, inputUpload, setInputUploadPercent } from "./input-upload-progress";
 import { inferMimeFromPath, localHead, localReadBytes, localUpload } from "./local-storage";
 import { mediaResourceKey } from "./media-resource-access";
+import { shrinkReferenceImage } from "./reference-image-shrink";
 
 function fence(task: ClaimedGenerationTask) {
   return and(
@@ -37,6 +44,7 @@ function fence(task: ClaimedGenerationTask) {
   );
 }
 async function cancel(task: ClaimedGenerationTask): Promise<TaskExecutionResult> {
+  finishInputUpload(task);
   const changed = await db.transaction(async (tx) => {
     const [row] = await tx
       .update(tasks)
@@ -66,15 +74,31 @@ async function stage(
       : task.type === "video_edit"
         ? extractVideoEditTaskPayload(task.requestPayload)
         : extractVideoTaskPayload(task.requestPayload);
-  const urls = new Map<string, string>();
-  for (const url of new Set(taskResourceReferences(task))) {
+  const references = [...new Set(taskResourceReferences(task))];
+  const shrinkable = new Set(guidingImageReferences(task));
+  if (references.length > 0) setInputUploadPercent(task, inputUpload(task.id).percent);
+  const { urls } = inputUpload(task.id);
+  for (const [index, url] of references.entries()) {
+    if (urls.has(url)) continue;
     const key = mediaResourceKey(url);
     const bytes = await localReadBytes(key, MAX_VIDEO_UPLOAD_SIZE, signal).catch(() => {
       signal?.throwIfAborted();
       throw new DesktopCloudError("GENERATION_INPUT_REUPLOAD_REQUIRED", 422);
     });
-    const mime = (await localHead(key))?.contentType ?? inferMimeFromPath(key);
-    urls.set(url, await client.upload(bytes, mime, path.basename(key)));
+    const small = shrinkable.has(url) ? await shrinkReferenceImage(bytes) : null;
+    const mime = small?.mimeType ?? (await localHead(key))?.contentType ?? inferMimeFromPath(key);
+    const report = (fraction: number) =>
+      setInputUploadPercent(task, ((index + fraction) / references.length) * 100);
+    urls.set(
+      url,
+      await client.upload(
+        small?.data ?? bytes,
+        mime,
+        small ? "reference" : path.basename(key),
+        report,
+      ),
+    );
+    inputUpload(task.id).failures = 0;
   }
   const request = { ...tagged.payload };
   if ("projectId" in request) Reflect.deleteProperty(request, "projectId");
@@ -87,6 +111,32 @@ async function stage(
   return JSON.parse(
     JSON.stringify(body, (_k, v) => (typeof v === "string" ? (urls.get(v) ?? v) : v)),
   ) as typeof body;
+}
+const UPLOAD_RETRY_MS = [10_000, 30_000, 60_000];
+const CANCEL_CHECK_MS = 2000;
+async function stageUntilCancelled(
+  task: ClaimedGenerationTask,
+  accountId: string | null,
+  signal?: AbortSignal,
+) {
+  const cancelled = new AbortController();
+  const timer = setInterval(async () => {
+    const rows = await db
+      .select({ requestedAt: tasks.cancellationRequestedAt })
+      .from(tasks)
+      .where(eq(tasks.id, task.id))
+      .catch(() => []);
+    if (rows[0]?.requestedAt) cancelled.abort();
+  }, CANCEL_CHECK_MS);
+  const either = signal ? AbortSignal.any([signal, cancelled.signal]) : cancelled.signal;
+  try {
+    return await stage(task, desktopClient(accountId, either), either);
+  } catch (error) {
+    if (signal?.aborted || !cancelled.signal.aborted) throw error;
+    return null;
+  } finally {
+    clearInterval(timer);
+  }
 }
 const MISSING_OUTPUT_RETRY_MS = 60 * 60_000;
 const extensions = new Map([
@@ -191,7 +241,18 @@ export async function runDesktopCloudTask(
       if (route.approvedMicroUsd === null) throw new DesktopCloudError("PRICE_CHANGED", 409);
       let submission = route.submission;
       if (!submission) {
-        submission = await stage(task, client, signal);
+        try {
+          submission = await stageUntilCancelled(task, route.accountId, signal);
+        } catch (error) {
+          const offline = error instanceof DesktopCloudError && error.code === "CLOUD_UNREACHABLE";
+          if (!offline) finishInputUpload(task);
+          if (signal?.aborted || !offline) throw error;
+          const retryAfterMs = UPLOAD_RETRY_MS[inputUpload(task.id).failures++];
+          if (retryAfterMs) return wait(retryAfterMs);
+          throw new DesktopCloudError("CLOUD_UPLOAD_FAILED", 422);
+        }
+        if (!submission) return cancel(task);
+        finishInputUpload(task);
         const staged = await db.transaction(async (tx) => {
           const [active] = await tx.select().from(tasks).where(fence(task)).for("update");
           if (!active || active.cancellationRequestedAt) return false;
@@ -258,10 +319,12 @@ export async function runDesktopCloudTask(
         .update(tasks)
         .set({ chargedMicroUsd: result.chargedMicroUsd })
         .where(eq(tasks.id, task.id));
+    reportDesktopBalanceSpent();
     return { status: "succeeded" };
   } catch (error) {
     if (signal?.aborted || !(error instanceof DesktopCloudError) || error.transient)
       return wait(10000);
+    finishInputUpload(task);
     const failure = {
       errorCode: error.code,
       errorMessage: error.message,

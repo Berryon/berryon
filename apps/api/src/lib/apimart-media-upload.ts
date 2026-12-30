@@ -8,6 +8,7 @@ import { FormData } from "undici";
 import { ApimartApiError, type ProviderFetchInit } from "./apimart-provider-http";
 import { prepareImage } from "./image-processing";
 import { readR2Bytes } from "./r2";
+import { shrinkReferenceImage } from "./reference-image-shrink";
 import { isSelfHostLocalMediaUrl } from "./resolve-upstream-media-url";
 
 const APIMART_AUDIO_UPLOAD_LIMIT = 15 * 1024 * 1024;
@@ -40,9 +41,9 @@ export async function resolveApimartMediaUrl(
   if (!key) throw new ApimartApiError(`Invalid local ${kind} resource`);
   let file: File;
   if (kind === "image") {
-    const image = await prepareImage(await readR2Bytes(key, MAX_UPLOAD_SIZE), {
-      format: "jpeg-or-png",
-    });
+    const bytes = await readR2Bytes(key, MAX_UPLOAD_SIZE);
+    const image =
+      (await shrinkReferenceImage(bytes)) ?? (await prepareImage(bytes, { format: "jpeg-or-png" }));
     file = new File([new Uint8Array(image.data)], `source.${image.mimeType.split("/")[1]}`, {
       type: image.mimeType,
     });

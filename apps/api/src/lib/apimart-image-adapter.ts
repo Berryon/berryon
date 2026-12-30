@@ -47,7 +47,7 @@ import type {
   UpscaleImageResult,
 } from "./generation-types";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
-import { resolveUpstreamImageUrl } from "./resolve-upstream-media-url";
+import { resolveUpstreamImageUrl, resolveUpstreamReferenceUrl } from "./resolve-upstream-media-url";
 
 const APIMART_DEFAULT_BASE_URL = "https://api.apimart.ai";
 const DEFAULT_POLL_INTERVAL_MS = 2_000;
@@ -399,7 +399,7 @@ export class ApimartImageGenerationAdapter {
       return this.generateSingleRequest({ ...params, referenceImages }, startTime);
     }
     const referenceImages = params.referenceImages?.length
-      ? await Promise.all(params.referenceImages.map(resolveUpstreamImageUrl))
+      ? await Promise.all(params.referenceImages.map(resolveUpstreamReferenceUrl))
       : params.referenceImages;
     return this.generateSingleRequest({ ...params, referenceImages }, startTime);
   }
@@ -411,7 +411,7 @@ export class ApimartImageGenerationAdapter {
   }> {
     const startTime = Date.now();
     const referenceImages = params.referenceImages?.length
-      ? await Promise.all(params.referenceImages.map(resolveUpstreamImageUrl))
+      ? await Promise.all(params.referenceImages.map(resolveUpstreamReferenceUrl))
       : params.referenceImages;
     const requestBody = buildApimartImageGenerationBody({
       ...params,
@@ -480,7 +480,7 @@ export class ApimartImageGenerationAdapter {
       resolveUpstreamImageUrl(params.imageData),
       resolveUpstreamImageUrl(params.maskData),
       params.referenceImages?.length
-        ? Promise.all(params.referenceImages.map(resolveUpstreamImageUrl))
+        ? Promise.all(params.referenceImages.map(resolveUpstreamReferenceUrl))
         : Promise.resolve(undefined),
     ]);
     const providerModel = params.providerModel ?? NANO_BANANA_3_MODEL_ID;

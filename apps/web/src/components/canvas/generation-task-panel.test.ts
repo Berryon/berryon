@@ -178,6 +178,10 @@ test("delivery timeout describes our missed deadline instead of claiming a provi
     "rail.taskPhases.materializing",
   );
   assert.equal(
+    getGenerationTaskStatusKey({ status: "queued", inputUploadPercent: 0 }),
+    "rail.taskPhases.uploading_inputs",
+  );
+  assert.equal(
     getGenerationTaskStatusKey({ status: "failed", executionPhase: "waiting_provider" }),
     "rail.taskStatuses.failed",
   );

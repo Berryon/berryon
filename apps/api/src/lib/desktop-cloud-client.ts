@@ -8,6 +8,7 @@ import {
   getDesktopCloudSession,
   isDesktopCloud,
   reportDesktopAccountRejected,
+  reportDesktopBalanceSpent,
 } from "./desktop-cloud-session";
 
 export class DesktopCloudError extends Error {
@@ -73,6 +74,11 @@ function credentials(accountId: string | null) {
     version: session.appVersion,
   };
 }
+const UPLOAD_CHUNK_BYTES = 64 * 1024;
+const UPLOAD_STALL_MS = 60_000;
+const UPLOAD_REPLY_MS = 120_000;
+const mediaSchema = z.object({ success: z.literal(true), data: z.object({ url: z.url() }) });
+
 const outputSchema = generationTaskResultSchema.partial({ mediaId: true, mediaType: true }).extend({
   duration: z.number().nullish(),
   resolution: z.string().nullish(),
@@ -97,14 +103,14 @@ export type CloudOutput = z.infer<typeof outputSchema>;
 
 export function desktopClient(accountId = desktopRoute().accountId, signal?: AbortSignal) {
   const { base } = credentials(accountId);
-  async function send(route: string, init: RequestInit, timeout = 30000) {
+  async function send(route: string, init: RequestInit, timeout: number | null = 30000) {
     const auth = credentials(accountId);
     if (base !== auth.base) throw cloudError("CLOUD_SIGN_IN_REQUIRED");
     if (/[^\x21-\x7e]/.test(auth.token)) throw cloudError("CLOUD_SIGN_IN_REQUIRED");
     const headers = new Headers(init.headers);
     headers.set("Authorization", `Bearer ${auth.token}`);
     headers.set("X-Berryon-Desktop-Version", auth.version);
-    const signals = [AbortSignal.timeout(timeout), signal, init.signal].filter(
+    const signals = [timeout && AbortSignal.timeout(timeout), signal, init.signal].filter(
       (s): s is AbortSignal => Boolean(s),
     );
     const response = await fetch(base + route, {
@@ -126,19 +132,18 @@ export function desktopClient(accountId = desktopRoute().accountId, signal?: Abo
     return response;
   }
   async function request<T>(route: string, schema: z.ZodType<T>, body?: unknown, key?: string) {
-    const form = body instanceof FormData;
     const response = await send(
       route,
       body === undefined
         ? {}
         : {
             method: "POST",
-            headers: form
-              ? {}
-              : { "Content-Type": "application/json", ...(key ? { "Idempotency-Key": key } : {}) },
-            body: form ? body : JSON.stringify(body),
+            headers: {
+              "Content-Type": "application/json",
+              ...(key ? { "Idempotency-Key": key } : {}),
+            },
+            body: JSON.stringify(body),
           },
-      form ? 180000 : 30000,
     );
     const raw = await response.json().catch(() => null);
     const result = z.object({ success: z.literal(true), data: schema }).safeParse(raw);
@@ -147,7 +152,7 @@ export function desktopClient(accountId = desktopRoute().accountId, signal?: Abo
   }
   const llmFetch: typeof fetch = async (_input, init) => {
     try {
-      return await send(
+      const response = await send(
         "/llm/v1/chat/completions",
         {
           method: "POST",
@@ -157,6 +162,11 @@ export function desktopClient(accountId = desktopRoute().accountId, signal?: Abo
         },
         180000,
       );
+      const spent = new TransformStream({
+        flush: reportDesktopBalanceSpent,
+        cancel: reportDesktopBalanceSpent,
+      });
+      return new Response(response.body?.pipeThrough(spent), response);
     } catch (error) {
       const e = error instanceof DesktopCloudError ? error : unreachable();
       return Response.json(
@@ -169,11 +179,46 @@ export function desktopClient(accountId = desktopRoute().accountId, signal?: Abo
     llmFetch,
     llmBase: `${base}/llm/v1`,
     tariffs: () => request("/pricing-tariffs?catalog=1", tariffsSchema),
-    async upload(data: Buffer, mime: string, name: string) {
+    async upload(data: Buffer, mime: string, name: string, onSent?: (fraction: number) => void) {
       const form = new FormData();
       form.append("file", new Blob([new Uint8Array(data)], { type: mime }), name);
-      const media = await request("/media", z.object({ url: z.url() }), form);
-      return secureCloudUrl(media.url).href;
+      const encoded = new Response(form);
+      const type = encoded.headers.get("content-type") ?? "";
+      const bytes = new Uint8Array(await encoded.arrayBuffer());
+      const stalled = new AbortController();
+      let timer = setTimeout(() => stalled.abort(), UPLOAD_STALL_MS);
+      let sent = 0;
+      let finished = false;
+      const body = new ReadableStream<Uint8Array>(
+        {
+          pull(controller) {
+            clearTimeout(timer);
+            if (finished) return controller.close();
+            onSent?.(sent / bytes.length);
+            const done = sent >= bytes.length;
+            timer = setTimeout(() => stalled.abort(), done ? UPLOAD_REPLY_MS : UPLOAD_STALL_MS);
+            if (done) return controller.close();
+            controller.enqueue(bytes.slice(sent, sent + UPLOAD_CHUNK_BYTES));
+            sent += UPLOAD_CHUNK_BYTES;
+          },
+        },
+        { highWaterMark: 0 },
+      );
+      try {
+        const init: RequestInit & { duplex: "half" } = {
+          method: "POST",
+          headers: { "Content-Type": type },
+          body,
+          duplex: "half",
+        };
+        const response = await send("/media", { ...init, signal: stalled.signal }, null);
+        const reply = mediaSchema.safeParse(await response.json().catch(() => null));
+        if (!reply.success) throw unreachable();
+        return secureCloudUrl(reply.data.data.url).href;
+      } finally {
+        finished = true;
+        clearTimeout(timer);
+      }
     },
     async submit(
       body: { type: string; request: unknown; metadata?: unknown; approvedMicroUsd: number },

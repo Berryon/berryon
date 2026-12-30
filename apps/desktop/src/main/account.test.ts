@@ -324,6 +324,23 @@ it("limits focus checks but refreshes the balance after a top-up", async () => {
   expect(checks()).toBeGreaterThan(settled);
 });
 
+it("shows the new balance after spending, with one check for charges close together", async () => {
+  const { manager } = await signedIn();
+  const checks = () => cloud.requests.filter(({ route }) => route === "/me").length;
+  await manager.openTopUp();
+  const before = checks();
+  cloud.balanceMicroUsd = 4_982_000;
+  manager.onBalanceSpent();
+  manager.onBalanceSpent();
+  await vi.waitFor(() => expect(manager.getState().balanceMicroUsd).toBe(4_982_000), {
+    timeout: 5000,
+  });
+  expect(checks()).toBe(before + 1);
+  manager.onFocus();
+  await manager.refresh();
+  expect(checks()).toBe(before + 2);
+});
+
 it("remembers the AI source per installation and requires an account for Cloud", async () => {
   const signedOut = launch().manager;
   expect(() => signedOut.setAiSource("cloud")).toThrow(/Sign in/);

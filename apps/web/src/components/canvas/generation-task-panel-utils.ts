@@ -36,9 +36,11 @@ export function isGenerationTaskSubmissionUnknown(
 }
 
 export function getGenerationTaskStatusKey(
-  task: Pick<GenerationTaskSummary, "status" | "executionPhase">,
+  task: Pick<GenerationTaskSummary, "status" | "executionPhase" | "inputUploadPercent">,
 ) {
-  if ((task.status === "queued" || task.status === "running") && task.executionPhase) {
+  const active = task.status === "queued" || task.status === "running";
+  if (active && task.inputUploadPercent != null) return "rail.taskPhases.uploading_inputs" as const;
+  if (active && task.executionPhase) {
     return `rail.taskPhases.${task.executionPhase}` as const;
   }
   return `rail.taskStatuses.${task.status}` as const;
