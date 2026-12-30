@@ -18,6 +18,7 @@ import {
   GIF_FRAME_DURATION_STEP_MS,
   GIF_MAX_FRAME_COUNT,
   GIF_MAX_FRAME_DURATION_MS,
+  GIF_MAX_FRAME_SIDE,
   GIF_MIN_FRAME_COUNT,
   GIF_MIN_FRAME_DURATION_MS,
   GIF_TOTAL_PIXELS_MAX,
@@ -209,17 +210,19 @@ export function fitGifDimensions(input: { width: number; height: number; frameCo
   const minPerFrame = Math.ceil(GIF_TOTAL_PIXELS_MIN / frameCount);
   const ratio = width / height;
   const target = Math.min(maxPerFrame, Math.max(minPerFrame, width * height));
-  let outWidth = roundDownTo16(Math.sqrt(target * ratio));
-  let outHeight = roundDownTo16(Math.sqrt(target / ratio));
+  const scale = Math.min(1, GIF_MAX_FRAME_SIDE / Math.sqrt(target * Math.max(ratio, 1 / ratio)));
+  let outWidth = roundDownTo16(Math.sqrt(target * ratio) * scale);
+  let outHeight = roundDownTo16(Math.sqrt(target / ratio) * scale);
   while (outWidth * outHeight * frameCount > GIF_TOTAL_PIXELS_MAX) {
     if (outWidth >= outHeight) outWidth -= 16;
     else outHeight -= 16;
     if (outWidth < 16 || outHeight < 16) break;
   }
+  if (outWidth > outHeight * 3) outWidth = outHeight * 3;
+  if (outHeight > outWidth * 3) outHeight = outWidth * 3;
   while (outWidth * outHeight * frameCount < GIF_TOTAL_PIXELS_MIN) {
-    if (outWidth / ratio < outHeight * ratio) outWidth += 16;
-    else outHeight += 16;
-    if (outWidth > 3840 || outHeight > 3840) break;
+    if (outWidth >= outHeight) outHeight += 16;
+    else outWidth += 16;
   }
   return { height: Math.max(16, outHeight), width: Math.max(16, outWidth) };
 }
