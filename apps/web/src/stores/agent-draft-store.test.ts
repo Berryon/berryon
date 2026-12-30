@@ -84,6 +84,29 @@ test("the final text replaces the draft in place, exactly once", async () => {
   assert.deepEqual(assistant().segments, [{ type: "text", content: "First line. Then the rest." }]);
 });
 
+test("text kept before a later step stays in place as its own part of the reply", async () => {
+  const { container } = render(createElement(Bubble));
+  await act(async () => {
+    await emit("message_draft", { text: "The plan." });
+    await frame();
+  });
+  const node = container.querySelector("[data-agent-message-text]");
+  await act(async () => {
+    await emit("text_segment_start", {});
+    await emit("message_delta", { text: "The plan. In full." });
+    await emit("text_segment_end", {});
+  });
+  assert.deepEqual(visible(container), ["The plan. In full."]);
+  assert.equal(container.querySelector("[data-agent-message-text]"), node);
+  await act(async () => {
+    await emit("text_segment_start", {});
+    await emit("message_delta", { text: "Done." });
+    await emit("text_segment_end", {});
+  });
+  assert.deepEqual(visible(container), ["The plan. In full.", "Done."]);
+  assert.equal(container.querySelector("[data-agent-message-text]"), node);
+});
+
 test("a reset drops shown and queued text, and can carry a replacement", async () => {
   await emit("message_draft", { text: "Old." });
   await emit("message_draft", { reset: true });
