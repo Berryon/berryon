@@ -474,3 +474,27 @@ it("distinguishes a successful cut from an audio proposal", async () => {
   expect(await review("trim")).toBeNull();
   expect(await review("request_film_audio")).toBe("COMPLETION_CLAIM_WITHOUT_TOOL");
 });
+
+it("uses only the document assessments it asked for, and needs exactly one of each", async () => {
+  const assess = (callId: string) => ({
+    callId,
+    requiredFields: [],
+    requestedCount: null,
+    issue: "none" as const,
+  });
+  const image = { toolCallId: "image", toolName: "generate_image", args: { prompt: "A bottle" } };
+  const note = { toolCallId: "note", toolName: "create_script", args: { title: "Plan" } };
+  const promise = { kind: "promise" as const, action: "generate_image", evidenceId: "image" };
+  const step = async (calls: (typeof image | typeof note)[], documents: string[]) =>
+    reviewStep({ ...empty, reply: "I'll make the bottle image now.", calls }, async () => ({
+      claims: [promise],
+      documents: documents.map(assess),
+      inventory: false,
+      wrongLanguage: false,
+    }));
+
+  expect(await step([image], ["image"])).toBeNull();
+  expect(await step([image, note], ["image", "note"])).toBeNull();
+  expect(await step([image, note], ["image"])).toBe("OUTPUT_REVIEW_UNAVAILABLE");
+  expect(await step([image, note], ["note", "note"])).toBe("OUTPUT_REVIEW_UNAVAILABLE");
+});

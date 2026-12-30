@@ -12,8 +12,15 @@ const LONG =
   "The wall stays matte so the eye settles on the rim first, then moves to the headline above it.";
 const boundary = { internalShapeIds: ["shape:q7Zk29fLmXa1"] };
 
-function setup(options: { eligible?: () => boolean; language?: AgentResponseLanguage } = {}) {
+function setup(
+  options: {
+    eligible?: () => boolean;
+    language?: AgentResponseLanguage;
+    publish?: (text: string) => Promise<boolean>;
+  } = {},
+) {
   const states: string[] = [];
+  const published: string[] = [];
   let shown = "";
   let clock = 0;
   const draft = createLiveDraft({
@@ -28,6 +35,12 @@ function setup(options: { eligible?: () => boolean; language?: AgentResponseLang
     isEligible: options.eligible ?? (() => true),
     getBoundary: () => boundary,
     getResponseLanguage: () => options.language,
+    publish:
+      options.publish ??
+      (async (text) => {
+        published.push(text);
+        return true;
+      }),
     now: () => clock,
   });
   const step = async (chunks: string[], reason = "stop") => {
@@ -39,7 +52,7 @@ function setup(options: { eligible?: () => boolean; language?: AgentResponseLang
     }
     await draft.handle({ type: "step-finish", payload: { stepResult: { reason } } });
   };
-  return { draft, step, states, shown: () => shown };
+  return { draft, step, states, published, shown: () => shown };
 }
 
 const finalText = async (raw: string) =>
@@ -76,24 +89,79 @@ describe("createLiveDraft", () => {
     expect(states).toEqual([]);
   });
 
-  it.each([
-    "tool-call-input-streaming-start",
-    "tool-call",
-    "tool-call-suspended",
-    "tripwire",
-    "abort",
-    "error",
-    "a-chunk-type-added-later",
-  ])("drops the draft on %s and stays silent for the rest of the step", async (type) => {
-    const { draft, shown, states } = setup();
+  it.each(["tool-call-suspended", "tripwire", "abort", "error", "a-chunk-type-added-later"])(
+    "drops the draft on %s and stays silent for the rest of the step",
+    async (type) => {
+      const { draft, shown, states } = setup();
+      await draft.handle({ type: "step-start" });
+      await draft.handle({ type: "text-delta", payload: { text: `${LONG}\n` } });
+      expect(shown()).toBe(LONG);
+      await draft.handle({ type });
+      await draft.handle({ type: "text-delta", payload: { text: `${LONG}\n` } });
+      expect(shown()).toBe("");
+      expect(states).toHaveLength(2);
+    },
+  );
+
+  const textThenTool = async (draft: ReturnType<typeof setup>["draft"]) => {
     await draft.handle({ type: "step-start" });
-    await draft.handle({ type: "text-delta", payload: { text: `${LONG}\n` } });
-    expect(shown()).toBe(LONG);
-    await draft.handle({ type });
-    await draft.handle({ type: "text-delta", payload: { text: `${LONG}\n` } });
-    expect(shown()).toBe("");
-    expect(states).toHaveLength(2);
+    await draft.handle({ type: "text-delta", payload: { text: `${LONG}\nLast wo` } });
+    await draft.handle({ type: "tool-call-input-streaming-start" });
+    await draft.handle({ type: "text-delta", payload: { text: "rds" } });
+    await draft.handle({ type: "tool-call" });
+    await draft.handle({ type: "tool-result" });
+  };
+  const finish = (reason: string) => ({ type: "step-finish", payload: { stepResult: { reason } } });
+
+  it("keeps the draft while a tool runs and leaves it for the final text if the run ends there", async () => {
+    const { draft, states, published } = setup();
+    await textThenTool(draft);
+    await draft.handle(finish("tool-calls"));
+    await draft.handle({ type: "finish" });
+    expect(states).toEqual([LONG]);
+    expect(published).toEqual([]);
   });
+
+  it("publishes the complete accepted text before the next step", async () => {
+    const { draft, states, published } = setup();
+    await textThenTool(draft);
+    await draft.handle(finish("tool-calls"));
+    await draft.handle({ type: "step-start" });
+    expect(published).toEqual([`${LONG}\nLast words`]);
+    expect(states).toEqual([LONG]);
+  });
+
+  it("publishes the text before a question that pauses the run", async () => {
+    const { draft, states, published } = setup();
+    await textThenTool(draft);
+    await draft.handle({ type: "tool-call-suspended" });
+    expect(published).toEqual([`${LONG}\nLast words`]);
+    expect(states).toEqual([LONG]);
+  });
+
+  it.each(["retry", "tripwire", "other"])(
+    "withdraws text before a tool call when the step finished with %s",
+    async (reason) => {
+      const { draft, shown, published } = setup();
+      await textThenTool(draft);
+      await draft.handle(finish(reason));
+      await draft.handle({ type: "step-start" });
+      expect(shown()).toBe("");
+      expect(published).toEqual([]);
+    },
+  );
+
+  it.each([async () => false, () => Promise.reject(new Error("closed"))])(
+    "withdraws accepted text that could not be published",
+    async (publish) => {
+      const { draft, shown } = setup({ publish });
+      await textThenTool(draft);
+      await draft.handle(finish("tool-calls"));
+      expect(shown()).toBe(LONG);
+      await draft.handle({ type: "step-start" });
+      expect(shown()).toBe("");
+    },
+  );
 
   it.each(["retry", "tripwire", "tool-calls", "other"])(
     "drops the draft of a step that finished with %s",
@@ -132,6 +200,7 @@ describe("createLiveDraft", () => {
         isEligible: () => true,
         getBoundary: () => boundary,
         getResponseLanguage: () => undefined,
+        publish: async () => false,
         now: () => clock,
       });
       await draft.handle({ type: "step-start" });
@@ -175,6 +244,7 @@ describe("createLiveDraft", () => {
       isEligible: () => true,
       getBoundary: () => boundary,
       getResponseLanguage: () => undefined,
+      publish: async () => false,
       now: () => clock,
     });
     await draft.handle({ type: "step-start" });

@@ -232,10 +232,10 @@ export async function reviewStep(
       documents: documents.map((call) => call.toolCallId),
     });
     if (languageOnly) return verdict.wrongLanguage ? "RESPONSE_LANGUAGE_MISMATCH" : null;
-    if (verdict.documents.length !== documents.length) throw new ReviewFailure("invalid_documents");
     for (const call of documents) {
-      const assessment = verdict.documents.find((item) => item.callId === call.toolCallId);
-      if (!assessment) throw new ReviewFailure("invalid_documents");
+      const assessments = verdict.documents.filter((item) => item.callId === call.toolCallId);
+      if (assessments.length !== 1) throw new ReviewFailure("invalid_documents");
+      const [assessment] = assessments;
       const violation = documentViolation(call.args, assessment);
       if (violation) return violation;
     }

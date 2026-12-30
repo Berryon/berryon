@@ -153,17 +153,31 @@ describe("Mastra text-only steps", () => {
     expect(classifyStep).toHaveBeenCalledOnce();
   });
 
-  it.each([
-    ["a rejected step", { finishReason: "tool-calls" as const }],
-    ["text before a tool call", { finishReason: "tool-calls" as const, toolName: "read_canvas" }],
-  ])("withdraws the draft of %s before the next step and drafts no more", async (_name, step) => {
-    const result = await run([{ text: LONG_REPLY, ...step }, { text: `Final. ${LONG_REPLY}` }], {});
-    const drafts = result.draftEvents;
-    expect(drafts).toHaveLength(2);
-    expect(drafts[0]?.text).toBeTruthy();
-    expect(drafts[1]).toEqual({ reset: true });
+  it("withdraws the draft of a rejected step before the next step and drafts no more", async () => {
+    const result = await run(
+      [{ text: LONG_REPLY, finishReason: "tool-calls" }, { text: `Final. ${LONG_REPLY}` }],
+      {},
+    );
+    expect(result.draftEvents).toEqual([{ text: expect.any(String) }, { reset: true }]);
     expect(result.streamedText).toBe(`Final. ${LONG_REPLY}`);
-    expect(result.assistant).toContainEqual({ type: "text", content: `Final. ${LONG_REPLY}` });
+    expect(result.assistant).toEqual([{ type: "text", content: `Final. ${LONG_REPLY}` }]);
+  });
+
+  it("keeps drafted text before a tool call as its own part of the reply", async () => {
+    const result = await run(
+      [
+        { text: LONG_REPLY, finishReason: "tool-calls", toolName: "read_canvas" },
+        { text: "The canvas is empty." },
+      ],
+      {},
+    );
+    expect(result.draftEvents).toEqual([{ text: expect.any(String) }]);
+    expect(result.events.filter((event) => event === "message_delta")).toHaveLength(2);
+    expect(result.streamedText).toBe(`${LONG_REPLY}The canvas is empty.`);
+    expect(result.assistant?.slice(0, 2)).toEqual([
+      { type: "text", content: LONG_REPLY },
+      { type: "text", content: "The canvas is empty." },
+    ]);
   });
 
   async function run(
