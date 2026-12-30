@@ -12,15 +12,27 @@ const owner = "11111111-1111-4111-8111-111111111100";
 const requests: { path: string; body: Record<string, unknown> | null }[] = [];
 let failure: { status: number; code: string } | null = null;
 let tasks: unknown[] = [];
+let historyPageForRequest:
+  | ((body: Record<string, unknown> | null) => {
+      tasks: unknown[];
+      nextCursor: unknown;
+      mediaFacts: Record<string, unknown>;
+    })
+  | null = null;
 globalThis.fetch = async (input, init) => {
   const request = input instanceof Request ? input : null;
   const path = new URL(request?.url ?? String(input), "http://localhost").pathname;
   const raw = request ? await request.text() : init?.body;
-  requests.push({ path, body: typeof raw === "string" && raw ? JSON.parse(raw) : null });
+  const body = typeof raw === "string" && raw ? JSON.parse(raw) : null;
+  requests.push({ path, body });
   if (path.endsWith("/get-session"))
     return Response.json({ user: { id: owner }, session: { id: "local", userId: owner } });
-  if (/history$/.test(path))
-    return Response.json({ success: true, data: { tasks, nextCursor: null, mediaFacts: {} } });
+  if (/history$/.test(path)) {
+    const data = historyPageForRequest
+      ? historyPageForRequest(body)
+      : { tasks, nextCursor: null, mediaFacts: {} };
+    return Response.json({ success: true, data });
+  }
   if (path.endsWith("/api/byok"))
     return Response.json({
       success: true,
@@ -54,6 +66,7 @@ afterEach(() => {
   desktop.calls.length = 0;
   failure = null;
   tasks = [];
+  historyPageForRequest = null;
   window.localStorage.clear();
   window.sessionStorage.clear();
 });
@@ -206,4 +219,79 @@ test("a failed card offers its next step, and a changed price never replaces a t
   studio.type("");
   await retry();
   await waitFor(() => assert.equal(studio.prompt().value, "Earlier prompt"));
+});
+
+test("a Studio poll refreshes only loaded pages that contain active work", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const taskId = (index: number) =>
+    `11111111-1111-4111-8111-${String(index + 1).padStart(12, "0")}`;
+  const createdAt = new Date().toISOString();
+  const pageTasks = (pageIndex: number) =>
+    Array.from({ length: 12 }, (_, row) => {
+      const index = pageIndex * 12 + row;
+      const running = index === 0;
+      const id = taskId(index);
+      return {
+        id,
+        createdAt,
+        updatedAt: createdAt,
+        provider: "desktop_cloud",
+        providerModel: "gpt-image-2",
+        status: running ? "running" : "succeeded",
+        type: "image_generate",
+        marketingTool: { toolSlug: "text-to-image" },
+        results: running
+          ? []
+          : [{ mediaType: "image", url: `https://img.berryon.ai/studio/${id}.png`, mediaId: id }],
+        errorMessage: null,
+        errorCode: null,
+        generation: {
+          kind: "image",
+          prompt: "test",
+          referenceImages: [],
+          missingReferences: 0,
+          remixable: true,
+          imageSize: "1K",
+          aspectRatio: "1:1",
+          numberOfImages: 1,
+        },
+      };
+    });
+  const pages = [0, 1, 2].map((pageIndex) => {
+    const page = pageTasks(pageIndex);
+    return {
+      tasks: page,
+      mediaFacts: {},
+      nextCursor: pageIndex < 2 ? { createdAt, id: page.at(-1)!.id } : null,
+    };
+  });
+  historyPageForRequest = (body) => {
+    const cursor = body?.cursor as { id: string } | null | undefined;
+    if (!cursor) return pages[0]!;
+    return (
+      pages[Number(cursor.id.slice(-12)) / 12] ?? { tasks: [], mediaFacts: {}, nextCursor: null }
+    );
+  };
+
+  const studio = await open("cloud");
+  const taskCount = () => studio.view.container.querySelectorAll("[data-studio-task]").length;
+  await waitFor(() => assert.equal(taskCount(), 12));
+  for (const expected of [24, 36]) {
+    await press(studio.view.getByRole("button", { name: "Load more" }));
+    await waitFor(() => assert.equal(taskCount(), expected));
+  }
+
+  const historyRequests = () => requests.filter(({ path }) => /history$/.test(path));
+  const beforePoll = historyRequests().length;
+  await act(async () => {
+    t.mock.timers.tick(5000);
+    for (let i = 0; i < 25; i++) await Promise.resolve();
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  });
+  const polled = historyRequests().slice(beforePoll);
+  assert.equal(polled.length, 1);
+  assert.deepEqual(
+    polled.map(({ body }) => body?.cursor ?? null),
+    [null],
+  );
 });

@@ -54,7 +54,7 @@ import { getDocumentLanguage } from "@/lib/public-locale";
 import { queryClient } from "@/lib/query-client";
 import { getNodeFlowRoute, ROUTES } from "@/lib/routes";
 import { useAvailableVideoModels } from "@/lib/video-model-catalog";
-import { ACTIVE_TASK_STATUSES, getTaskMarketingToolMetadata } from "@/site/lib/marketing-tools-api";
+import { getTaskMarketingToolMetadata } from "@/site/lib/marketing-tools-api";
 import { useRechargeStore } from "@/stores/use-recharge-store";
 import { StudioAgentDock } from "./studio-agent-dock";
 import {
@@ -75,6 +75,7 @@ import { clearStudioDraft, readStudioDraft, saveStudioDraft } from "./studio-dra
 import { StudioEmptyState } from "./studio-empty-state";
 import { studioExtension } from "./studio-extension";
 import { StudioGenerationCard } from "./studio-generation-card";
+import { isActiveStudioTask } from "./studio-history-merge";
 import {
   buildStudioHistoryImageMeta,
   extractStudioGeneratedImages,
@@ -137,6 +138,7 @@ import {
   uploadStudioReferenceMediaQuiet,
 } from "./studio-upload-helper";
 import { useStudioAgentComposer } from "./use-studio-agent-composer";
+import { studioHistoryQueryKey, useStudioHistoryPoll } from "./use-studio-history-poll";
 import "./studio-styles.css";
 
 const FILTER_OPTIONS: readonly {
@@ -647,7 +649,7 @@ export function StudioWorkspace({
 
   const history = useInfiniteQuery(
     {
-      queryKey: ["marketing-history", "studio", confirmedUserId],
+      queryKey: studioHistoryQueryKey(confirmedUserId),
       queryFn: ({ pageParam, signal }) => {
         const acct = accountRequest(confirmedUserId, signal);
         return getStudioHistoryPage(
@@ -659,18 +661,10 @@ export function StudioWorkspace({
       getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
       enabled: Boolean(confirmedUserId),
       refetchOnWindowFocus: true,
-      refetchInterval: (query) =>
-        query.state.data?.pages.some((page) =>
-          page.tasks.some(
-            (task) =>
-              task.status === "awaiting_submission" || ACTIVE_TASK_STATUSES.has(task.status),
-          ),
-        )
-          ? 5000
-          : false,
     },
     queryClient,
   );
+  useStudioHistoryPoll({ userId: confirmedUserId, data: history.data });
   const historyRef = useRef(history);
   historyRef.current = history;
   const handleLoadMoreHistory = useCallback(() => {
@@ -715,13 +709,7 @@ export function StudioWorkspace({
     [allMediaFacts, quoteRuntime],
   );
 
-  const activeTaskCount = useMemo(
-    () =>
-      allTasks.filter(
-        (task) => task.status === "awaiting_submission" || ACTIVE_TASK_STATUSES.has(task.status),
-      ).length,
-    [allTasks],
-  );
+  const activeTaskCount = useMemo(() => allTasks.filter(isActiveStudioTask).length, [allTasks]);
 
   useEffect(() => {
     onActiveTaskCountChange?.(activeTaskCount);
