@@ -207,6 +207,34 @@ describe("Presigned Video Upload confirm quota", () => {
     expect(await getDb().select().from(userStorageUsage)).toHaveLength(0);
   });
 
+  it("does not let a retry confirm an object whose rejection cleanup is still running", async () => {
+    const r2 = new MockR2Service();
+    const key = `projects/${testProject.id}/videos/cleanup.mp4`;
+    let exists = true;
+    let deleting!: () => void;
+    let release!: () => void;
+    const deleteStarted = new Promise<void>((resolve) => {
+      deleting = resolve;
+    });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.spyOn(r2, "headObject").mockImplementation(async () => (exists ? { size: 100 } : null));
+    vi.spyOn(r2, "delete").mockImplementation(async () => {
+      deleting();
+      await gate;
+      exists = false;
+    });
+    const rejected = confirm(r2, key, { fileSize: 1 });
+    await deleteStarted;
+    const retry = confirm(r2, key);
+    await Promise.race([retry, new Promise((resolve) => setTimeout(resolve, 300))]);
+    release();
+    expect((await rejected).status).toBe(400);
+    expect((await retry).status).toBe(400);
+    expect(await getDb().select().from(aiImages)).toHaveLength(0);
+  });
+
   it("rolls back video and usage together without deleting the retryable object", async () => {
     const r2 = new MockR2Service();
     const key = `projects/${testProject.id}/videos/rollback.mp4`;
