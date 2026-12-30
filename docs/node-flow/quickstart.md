@@ -32,6 +32,15 @@ When **Video → Templates** has no published films, it offers three starter pro
 
 Use **Zoom to fit** in the project menu (Shift+1) to find off-screen nodes. A connection supplies context to the next step. Editing text does not rerun downstream models. If a shot is missing from the film, use **Add clip**. Existing clips can be reused.
 
+## Turn a script into shots
+
+1. Choose **Shot table** in the bottom toolbar, paste a script or a story, pick a format and choose **Break into shots**. You get one row per shot: the picture, the action and camera, the line with its speaker, the characters and the length.
+2. Edit any cell. Drag the row number to reorder. Click a character to change the face and clothes, or to use a picture that is already on the canvas.
+3. Choose **Add to canvas**. Every character and shot becomes a connected node. From then on a row and its nodes are the same thing: change either one and the other follows.
+4. The button at the bottom right is always the next step: pictures, videos, voices for narrator lines, then the film. Each step shows its price before it starts. Up to four items are made at the same time.
+
+With a video model that makes sound, characters say their own lines in the clip. Narrator lines are voiced afterwards.
+
 ## Ask the Agent
 
 The Agent panel sits on the left of the canvas. If it is closed, use the Agent bar at the bottom left. Describe a workflow or a change, such as “Build a three-shot rain scene with a character reference” or “Make shot 3 a night scene”. Select nodes first to say “these”, or type `@` to name one.
@@ -46,10 +55,14 @@ The Agent panel sits on the left of the canvas. If it is closed, use the Agent b
 - Keep the canvas open while it generates, unless Berryon says you can close the tab.
 - Canvas text, titles and prompts go to the configured language model. When the Agent needs to look at a picture, it also sends that image or a few frames of the video. On Cloud each turn is billed by model usage.
 
+## Share and comment
+
+Choose **Share** to create a link. Anyone with the link can view the canvas and its comments. People who are signed in can also comment on a node and reply. Open **Comments** at the top right to read and resolve them. **Ask Agent to fix** puts a comment and its node into the Agent message box, and you decide when to send it. Turning the link off ends access at once.
+
 ## Before using an AI model
 
 - Review the price, number of outputs, resolution, clip length and connected reference media. Model input limits differ. Text shortcuts fill an instruction. **Generate** or Enter submits it. Shift+Enter starts a new line.
-- On Cloud, text generation costs $0.0024 plus $0.0012 per reference image when billed to the platform balance. Image, video and voice prices vary. On Docker, the canvas shows the work you submit. Check usage and charges in your provider’s dashboard.
+- On Cloud, text generation costs $0.0024 plus $0.0012 per reference image when billed to the platform balance, and breaking a script into shots costs $0.01. Image, video and voice prices vary. On Docker, the canvas shows the work you submit. Check usage and charges in your provider’s dashboard.
 - On Cloud, confirm group costs before starting. If an estimate increases, review it again. Stopping a queue cannot undo provider work that has already started. Before retrying an uncertain submission, check **Tasks** at the top right and **Assets → Generated**.
 - A private project can still send prompts and references to a provider when you generate. Only use material you have permission to share. Publishing gallery templates is reserved for admins. Public templates may include prompts and media.
 
