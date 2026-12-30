@@ -23,6 +23,7 @@ export const reviewAnchorSchema = z.object({
 });
 export const reviewSyncSchema = reviewAccessSchema.extend({
   connectionId: z.string().uuid(),
+  includeDocument: z.boolean().optional(),
   knownRevision: z.string().max(100).optional(),
   camera: reviewCameraSchema.optional(),
 });

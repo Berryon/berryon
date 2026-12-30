@@ -11,7 +11,10 @@ import { useSession } from "@/lib/auth-client";
 import { isReviewAccessEnded, mergeReviewSync, reviewPollDelay } from "@/lib/review-sync-state";
 
 export type ReviewConnection = "loading" | "connected" | "disconnected" | "ended";
-export function useProjectReview(access: ReviewAccess, getCamera?: () => ReviewCamera | undefined) {
+export function useProjectReview(
+  access: ReviewAccess & { includeDocument?: boolean },
+  getCamera?: () => ReviewCamera | undefined,
+) {
   const { data: session, isPending } = useSession();
   const [data, setData] = useState<ReviewSyncResponse | null>(null);
   const [connectionId, setConnectionId] = useState("");
@@ -21,7 +24,7 @@ export function useProjectReview(access: ReviewAccess, getCamera?: () => ReviewC
   const stateRef = useRef<ReviewConnection>("loading");
   const epoch = useRef(0);
   const refreshRef = useRef<() => void>(() => {});
-  const { projectId, token } = access;
+  const { projectId, token, includeDocument } = access;
   // This state is intentionally private to this mounted review surface, never the owner project cache.
   // biome-ignore lint/correctness/useExhaustiveDependencies: Session changes invalidate all cached review authorization.
   useEffect(() => {
@@ -68,6 +71,7 @@ export function useProjectReview(access: ReviewAccess, getCamera?: () => ReviewC
                 projectId,
                 token,
                 connectionId,
+                includeDocument,
                 knownRevision: revision,
                 camera: cameraRef.current?.(),
               },
@@ -124,7 +128,7 @@ export function useProjectReview(access: ReviewAccess, getCamera?: () => ReviewC
       window.removeEventListener("blur", wake);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [projectId, token, session?.user.id, isPending]);
+  }, [projectId, token, includeDocument, session?.user.id, isPending]);
 
   const mutate = useCallback(async (request: () => Promise<unknown>) => {
     if (stateRef.current !== "connected") throw new Error("Review unavailable");
