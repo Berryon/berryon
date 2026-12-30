@@ -475,6 +475,7 @@ export const nodeFlow = {
   outputPort: "Output connection",
   variantImage: "Variant {{number}}",
   status: {
+    uploadingInputs: "Uploading files… {{percent}}%",
     stale: "Inputs changed. Run again to update the result.",
     submitting: "Submitting request…",
     unknown: "Submission unconfirmed. Recover to check the same request.",

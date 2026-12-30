@@ -4,6 +4,7 @@ import { MediaPlaceholder } from "@/components/canvas/media-placeholder";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { useGenerationTaskCreatedAt } from "@/hooks/use-flow-history";
 import { getNodeFlowErrorKey, type NodeFlowRunLifecycle } from "@/lib/node-flow-run-lifecycle";
+import { useInputUploads } from "@/stores/use-input-uploads";
 import { ElapsedTime } from "./elapsed-time";
 
 function Wait({ startedAt }: { startedAt: string | null }) {
@@ -57,14 +58,17 @@ export function NodeFlowRunStatus({
   startedAt?: string | null;
 }) {
   const { t } = useTranslation("nodeFlow");
+  const taskId = lifecycle.active ? lifecycle.run?.taskId : null;
+  const uploadPercent = useInputUploads((state) => (taskId ? state.percents[taskId] : undefined));
   const busy = isNodeFlowActivityBusy(activity) || lifecycle.active;
   if (!busy && !activity && !lifecycle.labelKey) return null;
   if (activity === "notStarted" && !empty) return null;
-  const taskId = lifecycle.active ? lifecycle.run?.taskId : null;
   const elapsed = taskId ? <TaskWait taskId={taskId} /> : <Wait startedAt={startedAt} />;
   let label = t(lifecycle.labelKey ?? "status.running");
   if (activity === "uploading") label = t("assets.uploading");
   else if (activity && !lifecycle.active) label = t(`status.${activity}`);
+  if (uploadPercent !== undefined && lifecycle.kind !== "cancelling")
+    label = t("status.uploadingInputs", { percent: uploadPercent });
   const reason = statusReason(lifecycle, t);
   const attributes = {
     "aria-live": "polite",

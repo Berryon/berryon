@@ -121,7 +121,10 @@ Cloud serves the feature by default; `DESKTOP_CLOUD_ENABLED=false` turns it off.
   personal keys.
 - Cloud mode never reads personal keys. Personal-key mode never sends anything to Berryon except
   account checks.
+- Inputs stay local until a task runs. Large images that only guide a result are sent as a smaller
+  copy (long side up to 4096 pixels, about 2 MB). Edited images, masks and logos are sent unchanged.
+  An upload fails only after it stalls or cannot connect four times, with `CLOUD_UPLOAD_FAILED`.
 - Local error codes: `AI_SOURCE_REQUIRED`, `CLOUD_SIGN_IN_REQUIRED`, `CLOUD_BALANCE_EMPTY`,
-  `CLOUD_UNREACHABLE`, `CLOUD_FEATURE_UNAVAILABLE`, plus the existing personal-key codes.
+  `CLOUD_UNREACHABLE`, `CLOUD_UPLOAD_FAILED`, `CLOUD_FEATURE_UNAVAILABLE`, plus the existing personal-key codes.
 - In Cloud mode the UI shows prices before a run, as on the web. In personal-key mode it does not.
   Text written by a model has no fixed price: it is charged by usage, and text nodes say so.

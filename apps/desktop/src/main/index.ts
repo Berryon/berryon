@@ -639,6 +639,7 @@ async function boot() {
     launching = launchBackendProcess({
       cloudSession,
       onAccountRejected: () => void account?.refresh(),
+      onBalanceSpent: () => account?.onBalanceSpent(),
       confirmRestore: async (date) => {
         if (quit.pending) return false;
         askingToRestore = true;

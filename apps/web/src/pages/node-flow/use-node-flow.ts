@@ -51,6 +51,7 @@ import {
 } from "@/lib/node-flow-save-retry";
 import { isProjectRealtimeConnected, subscribeProjectRealtime } from "@/lib/project-realtime";
 import { CanvasSaveTimeoutError, runWithSaveTimeout } from "@/lib/save-timeout";
+import { useInputUploads } from "@/stores/use-input-uploads";
 
 export interface NodeFlowRunOutcome {
   status: "submitted" | "blocked" | "failed";
@@ -1007,6 +1008,7 @@ export function useNodeFlow(
         if (!json.success) throw new Error(t("pollFailed"));
         if (!active) return;
         setPollingError(null);
+        useInputUploads.getState().record(json.data.tasks);
         for (const target of targets) {
           const task = json.data.tasks.find((item) => item.id === target.taskId);
           if (!task) {

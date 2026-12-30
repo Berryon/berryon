@@ -80,18 +80,21 @@ export function StudioGenerationCard({
   const isFailed = task.status === "failed" || task.status === "cancelled";
 
   if (isActive) {
+    const uploading = isZh ? "正在上传素材" : "Uploading files";
     const statusText =
-      task.status === "running"
-        ? isZh
-          ? isVideo
-            ? "视频渲染中"
-            : "图片生成中"
-          : isVideo
-            ? "Rendering video"
-            : "Generating image"
-        : isZh
-          ? "排队处理中"
-          : "Queued";
+      task.inputUploadPercent != null
+        ? `${uploading} ${task.inputUploadPercent}%`
+        : task.status === "running"
+          ? isZh
+            ? isVideo
+              ? "视频渲染中"
+              : "图片生成中"
+            : isVideo
+              ? "Rendering video"
+              : "Generating image"
+          : isZh
+            ? "排队处理中"
+            : "Queued";
 
     return (
       <article

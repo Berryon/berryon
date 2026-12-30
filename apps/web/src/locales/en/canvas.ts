@@ -361,6 +361,7 @@ export const canvas = {
       submissionUnknown: "Confirming submission",
     },
     taskPhases: {
+      uploading_inputs: "Uploading files",
       dispatching: "Preparing task",
       waiting_lane: "Waiting for capacity",
       submitting: "Submitting generation",

@@ -3,6 +3,7 @@ export const aiNeeds = {
   cloudBalance: "Berryon 余额不够这次使用，请充值后重试。",
   cloudSignIn: "请登录 Berryon 账号，然后重试。",
   cloudUnreachable: "暂时连不上 Berryon Cloud，请检查网络连接后重试。",
+  cloudUpload: "网络太慢或不稳定，素材没能传上去，这次没有扣费。请重试，或换小一点的文件。",
   cloudFeature: "Berryon Cloud 暂不支持这个功能，你可以改用自己的 API 密钥。",
 } as const;
 
@@ -13,6 +14,7 @@ export const aiNeedTitles = {
   cloudBalanceTitle: "余额不足",
   cloudSignInTitle: "登录后即可使用 Berryon Cloud",
   cloudUnreachableTitle: "网络连接有问题",
+  cloudUploadTitle: "素材上传失败",
   cloudFeatureTitle: "Berryon Cloud 还不支持",
 } as const;
 

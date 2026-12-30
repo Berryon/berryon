@@ -5,7 +5,7 @@ import { BerryOrbit } from "@/components/common/berryon-loader";
 
 export interface MediaPlaceholderProps {
   mediaType: "image" | "video";
-  status: "draft" | "generating" | "queued" | "loading";
+  status: "draft" | "generating" | "queued" | "loading" | "uploading";
   frameWidth: number | string;
   frameHeight: number | string;
   queuePosition?: number | null;
@@ -37,7 +37,9 @@ export function MediaPlaceholder({
   const isVideo = mediaType === "video";
   const Icon = isVideo ? VideoCameraIcon : ImageIcon;
   const fraction =
-    status === "generating" && progressFraction !== undefined && Number.isFinite(progressFraction)
+    (status === "generating" || status === "uploading") &&
+    progressFraction !== undefined &&
+    Number.isFinite(progressFraction)
       ? Math.max(0, Math.min(1, progressFraction))
       : undefined;
   let statusDetail = detail;
@@ -71,7 +73,7 @@ export function MediaPlaceholder({
         </>
       ) : (
         <>
-          {(status === "generating" || status === "queued") && <div className="berry-media-veil" />}
+          {status !== "loading" && <div className="berry-media-veil" />}
           <div
             className="absolute inset-x-2.5 bottom-2.5 flex items-center gap-[7px] text-[11px]"
             style={zoomStable ? ZOOM_STABLE_ROW : undefined}
@@ -97,5 +99,6 @@ export function MediaPlaceholder({
 const statusLabels = {
   generating: "rail.taskPhases.waiting_provider",
   queued: "rail.taskStatuses.queued",
+  uploading: "rail.taskPhases.uploading_inputs",
   loading: "common:status.loaderLabel",
 } as const;

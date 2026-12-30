@@ -463,6 +463,7 @@ export const nodeFlow = {
   outputPort: "输出连接",
   variantImage: "变体 {{number}}",
   status: {
+    uploadingInputs: "正在上传素材 {{percent}}%",
     stale: "输入已变化，请重新运行以更新结果。",
     submitting: "正在提交…",
     unknown: "尚未确认提交，恢复后将检查同一请求。",

@@ -9,10 +9,11 @@ import { runMigrations } from "../db/migrate";
 import { aiImages, balanceLedger, desktopTaskRoutes, generationTasks, user } from "../db/schema";
 import { getDefaultAIService } from "../middleware/services";
 import { startWorker } from "../worker";
-import { setDesktopCloudSession } from "./desktop-cloud-session";
+import { onDesktopBalanceSpent, setDesktopCloudSession } from "./desktop-cloud-session";
 import { runDesktopCloudTask } from "./desktop-cloud-worker";
 import { GenerationTaskRepository } from "./generation-task-repository";
 import { cancelGenerationTasks, submitGenerationTask } from "./generation-task-service";
+import { getGenerationTaskStatusUpdates } from "./generation-task-status-service";
 import { ensureLocalStorageRoot, localReadBytes, localUpload } from "./local-storage";
 
 it("replays a lost reply once with the same payer, then recovers from the stored id without another submit", async () => {
@@ -31,7 +32,9 @@ it("replays a lost reply once with the same payer, then recovers from the stored
     uploads = 0,
     origin = "",
     error = "",
-    expired = false;
+    expired = false,
+    mediaDown = false,
+    holdUpload: (() => void) | null = null;
   const server = createServer(async (req, res) => {
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(chunk);
@@ -55,6 +58,14 @@ it("replays a lost reply once with the same payer, then recovers from the stored
       violations.push("wrong session");
     const send = (data: unknown) => res.end(JSON.stringify({ success: true, data }));
     if (url === "/media") {
+      if (holdUpload) {
+        holdUpload();
+        return;
+      }
+      if (mediaDown) {
+        req.socket.destroy();
+        return;
+      }
       uploads++;
       send({ url: `${origin}/media/asset`, expiresAt: new Date(Date.now() + 60000).toISOString() });
       return;
@@ -272,6 +283,34 @@ it("replays a lost reply once with the same payer, then recovers from the stored
     await submit();
     expect(await run()).toMatchObject({ status: "failed", errorCode: error });
     error = "";
+    const spent = vi.fn();
+    const offSpent = onDesktopBalanceSpent(spent);
+    mediaDown = true;
+    const stuck = await submit();
+    const percent = async (id: string) =>
+      (await getGenerationTaskStatusUpdates({ userId, taskIds: [id] }))[0].inputUploadPercent;
+    for (const retryAfterMs of [10_000, 30_000, 60_000]) {
+      expect(await run()).toMatchObject({ status: "retryable", retryAfterMs });
+      expect(await percent(stuck.id)).toBeTypeOf("number");
+    }
+    expect(await run()).toMatchObject({ status: "failed", errorCode: "CLOUD_UPLOAD_FAILED" });
+    expect(await percent(stuck.id)).toBeNull();
+    expect(spent).not.toHaveBeenCalled();
+    mediaDown = false;
+    const stopped = await submit();
+    const uploading = new Promise<void>((resolve) => {
+      holdUpload = resolve;
+    });
+    const stopping = run();
+    await uploading;
+    await cancelGenerationTasks({ userId, taskIds: [stopped.id] });
+    await stopping;
+    holdUpload = null;
+    expect((await repo.getTaskById(stopped.id))?.status).toBe("cancelled");
+    await submit();
+    expect((await run()).status).toBe("succeeded");
+    expect(spent).toHaveBeenCalledOnce();
+    offSpent();
     const live = await submit();
     const controller = new AbortController();
     const worker = startWorker(

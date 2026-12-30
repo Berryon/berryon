@@ -25,6 +25,7 @@ export {
   type DesktopCloudSession,
   getDesktopCloudSession,
   onDesktopAccountRejected,
+  onDesktopBalanceSpent,
   onDesktopCloudSessionChange,
   setDesktopCloudSession,
 } from "./lib/desktop-cloud-session";

@@ -16,6 +16,7 @@ type Route = Pick<DesktopCloudSession, "aiSource" | "accountId"> & {
 };
 const listeners = new Set<(session: Session) => void>();
 const rejectionListeners = new Set<() => void>();
+const spendListeners = new Set<() => void>();
 const routes = new AsyncLocalStorage<Route>();
 let current: Session = null;
 
@@ -42,6 +43,15 @@ export function onDesktopAccountRejected(listener: () => void) {
 }
 export function reportDesktopAccountRejected() {
   for (const listener of rejectionListeners) listener();
+}
+export function onDesktopBalanceSpent(listener: () => void) {
+  spendListeners.add(listener);
+  return () => {
+    spendListeners.delete(listener);
+  };
+}
+export function reportDesktopBalanceSpent() {
+  for (const listener of spendListeners) listener();
 }
 export function desktopRoute(): Route {
   const session = getDesktopCloudSession();

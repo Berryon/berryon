@@ -5,7 +5,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApimartMidjourneyAdapter } from "./apimart-midjourney-adapter";
 import { ApimartVideoGenerationAdapter } from "./apimart-video-adapter";
 import * as r2 from "./r2";
-import { isSelfHostLocalMediaUrl } from "./resolve-upstream-media-url";
+import {
+  isSelfHostLocalMediaUrl,
+  resolveUpstreamImageUrl,
+  resolveUpstreamReferenceUrl,
+} from "./resolve-upstream-media-url";
 import { prepareLayerizeImageUrl } from "./seedream-layerize-adapter";
 
 const origin = "http://localhost:8080/media";
@@ -56,6 +60,19 @@ it("stages a local video with APIMart multipart upload before submitting the edi
     "https://custom.example/v1/uploads/videos?retention_days=3",
     "https://custom.example/v1/videos/generations",
   ]);
+});
+
+it("sends a smaller copy of a large reference image but never of an image being edited", async () => {
+  const large = { width: 5000, height: 2500, channels: 3 as const, background: "white" };
+  const png = await sharp({ create: large }).png().toBuffer();
+  vi.spyOn(r2, "readR2Bytes").mockResolvedValue(png);
+  expect(await resolveUpstreamImageUrl(imageUrl)).toBe(
+    `data:image/png;base64,${png.toString("base64")}`,
+  );
+  const sent = await resolveUpstreamReferenceUrl(imageUrl);
+  expect(sent).toMatch(/^data:image\/jpeg;base64,/);
+  const bytes = Buffer.from(sent.split(",")[1], "base64");
+  expect(await sharp(bytes).metadata()).toMatchObject({ width: 4096, height: 2048 });
 });
 
 it("reads local Seedream and Midjourney inputs via internal storage and preserves public references", async () => {

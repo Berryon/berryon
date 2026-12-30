@@ -53,6 +53,7 @@ test("storage and key failures explain what to check", () => {
 test("desktop AI source failures name the cause in both canvases", () => {
   assert.equal(getNodeFlowErrorKey("AI_SOURCE_REQUIRED"), "errors.source");
   assert.equal(getNodeFlowErrorKey("CLOUD_UNREACHABLE"), "errors.cloudUnreachable");
+  assert.equal(getNodeFlowErrorKey("CLOUD_UPLOAD_FAILED"), "errors.cloudUpload");
   assert.match(resolveGenerationErrorMessage("CLOUD_BALANCE_EMPTY") ?? "", /balance is too low/);
   assert.match(resolveGenerationErrorMessage("PRICE_CHANGED") ?? "", /price changed/);
 });

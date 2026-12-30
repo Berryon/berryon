@@ -21,7 +21,7 @@ import type {
   GenerateMultipleImagesResult,
 } from "./generation-types";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
-import { resolveUpstreamImageUrl } from "./resolve-upstream-media-url";
+import { resolveUpstreamReferenceUrl } from "./resolve-upstream-media-url";
 
 const APIMART_DEFAULT_BASE_URL = "https://api.apimart.ai";
 const DEFAULT_POLL_INTERVAL_MS = 2_000;
@@ -165,7 +165,7 @@ export class ApimartMidjourneyAdapter {
     const deadlineMs = startTime + this.timeoutMs;
     const body = buildApimartMidjourneyBody(params);
     if (body.image_urls)
-      body.image_urls = await Promise.all(body.image_urls.map(resolveUpstreamImageUrl));
+      body.image_urls = await Promise.all(body.image_urls.map(resolveUpstreamReferenceUrl));
     const taskId = await this.submit(body, deadlineMs);
     await params.onProviderRequestId?.(taskId);
     return this.downloadImages(taskId, startTime, deadlineMs);
