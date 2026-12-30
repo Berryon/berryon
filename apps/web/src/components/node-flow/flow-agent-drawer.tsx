@@ -91,6 +91,8 @@ export interface NodeFlowAgentDrawerProps {
   locked?: boolean;
   onClose: () => void;
   header?: ReactNode;
+  intro?: ReactNode;
+  summarizedIds?: string[];
   side?: AgentPanelSide;
   onToggleSide?: () => void;
   film?: { selectedShotId?: string; onLocate?: (shotId: string) => void };
@@ -176,6 +178,8 @@ function OpenDrawer({
   locked = false,
   onClose,
   header,
+  intro,
+  summarizedIds,
   side,
   onToggleSide,
   film,
@@ -214,7 +218,7 @@ function OpenDrawer({
   if (!working) settledFilm.current = filmId;
   const filmReady = !working || settledFilm.current === filmId;
 
-  const hasContent = messages.length > 0 || !!error || requestShown;
+  const hasContent = !!intro || messages.length > 0 || !!error || requestShown;
   const { scrollRef, contentRef, isFollowEnabled, followScroll, jumpToBottom } = useChatFollow(
     hasContent,
     scrollRequest,
@@ -276,8 +280,10 @@ function OpenDrawer({
   );
   const latestFilm = looseResults?.at(-1) ?? [...filmResults.values()].at(-1);
   const filmBusy = !!filmAudio?.busy;
+  const summarizedAudio =
+    intro && filmAudio?.activeRun && summarizedIds?.includes(filmAudio.activeRun.id);
   const renderFilm = (record: FilmRecord, key: string) =>
-    filmAudio ? (
+    filmAudio && !(intro && summarizedIds?.includes(record.id)) ? (
       <FlowAgentFilmResult
         key={key}
         record={record}
@@ -311,6 +317,7 @@ function OpenDrawer({
   };
 
   const renderReport = (message: ChatMessage, report: FlowAgentRunReport) => {
+    if (intro && summarizedIds?.includes(message.id)) return null;
     const result = filmResults.get(message.id);
     if (result) return renderFilm(result, message.id);
     const server = serverRuns.get(message.id);
@@ -410,6 +417,7 @@ function OpenDrawer({
           className="h-full overflow-y-auto px-4 py-4"
         >
           <div ref={contentRef} aria-live="polite" className="space-y-3">
+            {intro}
             {messages.map((message, index) => {
               const report = reportOf(message);
               if (report) return renderReport(message, report);
@@ -475,7 +483,7 @@ function OpenDrawer({
                 onLocate={locate}
               />
             ) : null}
-            {filmAudio ? (
+            {filmAudio && !summarizedAudio ? (
               <FlowAgentFilmCard
                 film={filmAudio}
                 document={flow}

@@ -25,6 +25,7 @@ import {
 } from "@/lib/project-list-view";
 import { ROUTES } from "@/lib/routes";
 import { parseVideoTab, resolveVideoTab } from "@/lib/video-workspace";
+import { videoWorkspaceExtension } from "@/lib/video-workspace-extension";
 
 const SELECTED_PARAM = "template";
 const TAB_PARAM = "tab";
@@ -239,6 +240,7 @@ function TemplatesPanel({ isAdmin, visible }: { isAdmin: boolean; visible: boole
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const query = useFlowShowcases(visible || params.has(SELECTED_PARAM));
   const items = query.data?.items;
+  const { Gallery } = videoWorkspaceExtension;
   const selectedId = params.get(SELECTED_PARAM);
   const selected = items?.find((item) => item.id === selectedId) ?? null;
   const openedFromGallery = (location.state as GalleryLocationState | null)?.showcaseFromGallery;
@@ -277,28 +279,31 @@ function TemplatesPanel({ isAdmin, visible }: { isAdmin: boolean; visible: boole
     <>
       {visible ? (
         <div id="video-templates-panel" role="tabpanel">
+          {Gallery && <Gallery />}
           {items?.length ? (
             <p className="mb-4 max-w-2xl text-sm text-muted-foreground">{t("showcase.subtitle")}</p>
           ) : null}
-          <FlowShowcaseGrid
-            items={items}
-            loading={query.isPending}
-            error={query.isError}
-            onRetry={() => void query.refetch()}
-            renderCard={(showcase, index, layout) => (
-              <FlowShowcaseCard
-                key={showcase.id}
-                showcase={showcase}
-                locale={locale}
-                priority={index < 3}
-                coverSizes={layout.coverSizes}
-                onOpen={(item, trigger) => {
-                  triggerRef.current = trigger;
-                  open(item.id);
-                }}
-              />
-            )}
-          />
+          {(!Gallery || !items || items.length > 0) && (
+            <FlowShowcaseGrid
+              items={items}
+              loading={query.isPending}
+              error={query.isError}
+              onRetry={() => void query.refetch()}
+              renderCard={(showcase, index, layout) => (
+                <FlowShowcaseCard
+                  key={showcase.id}
+                  showcase={showcase}
+                  locale={locale}
+                  priority={index < 3}
+                  coverSizes={layout.coverSizes}
+                  onOpen={(item, trigger) => {
+                    triggerRef.current = trigger;
+                    open(item.id);
+                  }}
+                />
+              )}
+            />
+          )}
         </div>
       ) : null}
       <FlowShowcaseDetailDialog
