@@ -122,7 +122,7 @@ export async function enterHeavyQueue(label) {
       say(`A port from ${PORT} belongs to another program; running without waiting.`);
       return hold();
     }
-    await sleep(50 + result.ahead * 150);
+    if (result.ahead > 0) await sleep(50 + result.ahead * 150);
   }
 }
 
