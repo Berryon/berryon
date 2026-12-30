@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import type { ImageMeta } from "@/lib/image-assets";
+import { findMockupDropTarget } from "@/lib/shapes/mockup/mockup-drop-target";
 import {
   createMockupDecal,
   MOCKUP_SHAPE_TYPE,
@@ -68,28 +69,14 @@ export function MockupDragDropBridge() {
 
     const findHoveredMockup = (clientX: number, clientY: number) => {
       const pagePt = editor.screenToPage({ x: clientX, y: clientY });
-      const mockups = editor
-        .getCurrentPageShapes()
-        .filter((s): s is TLMockupShape => s.type === MOCKUP_SHAPE_TYPE);
-      // Reverse order so top-most mockup wins
-      for (let i = mockups.length - 1; i >= 0; i -= 1) {
-        const m = mockups[i];
-        const bounds = editor.getShapePageBounds(m.id);
-        if (!bounds) continue;
-        if (
-          pagePt.x >= bounds.x &&
-          pagePt.x <= bounds.x + bounds.w &&
-          pagePt.y >= bounds.y &&
-          pagePt.y <= bounds.y + bounds.h
-        ) {
-          return {
-            mockup: m,
-            normX: Math.min(0.95, Math.max(0.05, (pagePt.x - bounds.x) / Math.max(bounds.w, 1))),
-            normY: Math.min(0.95, Math.max(0.05, (pagePt.y - bounds.y) / Math.max(bounds.h, 1))),
-          };
-        }
-      }
-      return null;
+      const target = findMockupDropTarget(editor, pagePt);
+      if (!target) return null;
+      const { mockup, bounds } = target;
+      return {
+        mockup,
+        normX: Math.min(0.95, Math.max(0.05, (pagePt.x - bounds.x) / Math.max(bounds.w, 1))),
+        normY: Math.min(0.95, Math.max(0.05, (pagePt.y - bounds.y) / Math.max(bounds.h, 1))),
+      };
     };
 
     const onPointerMove = (event: PointerEvent) => {
