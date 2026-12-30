@@ -66,3 +66,10 @@ test("the canvases sit under their own heading, and keep their names once collap
   cleanup();
   assert.ok(renderFrame(true).getByRole("button", { name: app.sidebar.expand }));
 });
+
+test("while the session is still loading, entries keep their own page and Video waits", () => {
+  const view = renderFrame(true);
+  const design = view.getByRole("link", { name: app.sidebar.design });
+  assert.equal(design.getAttribute("href"), "/projects");
+  assert.equal(view.queryByRole("link", { name: app.sidebar.video }), null);
+});
