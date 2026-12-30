@@ -108,7 +108,7 @@ Error codes: `DESKTOP_TOKEN_INVALID` (401), `INSUFFICIENT_BALANCE` (402), `ACCOU
 `PRICE_CHANGED` (409), `CLIENT_OUTDATED` (426), `DESKTOP_CLOUD_DISABLED` (503). Existing generation
 error codes pass through unchanged.
 
-Cloud keeps the feature off until `DESKTOP_CLOUD_ENABLED=true`.
+Cloud serves the feature by default; `DESKTOP_CLOUD_ENABLED=false` turns it off.
 
 ## Local backend
 

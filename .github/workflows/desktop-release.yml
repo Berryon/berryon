@@ -177,8 +177,11 @@ jobs:
           if [ "$RUNNER_OS" = "macOS" ] && [ -z "${CSC_LINK:-}" ]; then
             args+=(-c.mac.identity=-)
             export CSC_FOR_PULL_REQUEST=true
-          elif [ "$RUNNER_OS" = "macOS" ] && [ "$PUBLISHING" = "true" ]; then
-            args+=(-c.forceCodeSigning=true)
+          elif [ "$RUNNER_OS" = "macOS" ]; then
+            args+=(-c.dmg.sign=true)
+            if [ "$PUBLISHING" = "true" ]; then
+              args+=(-c.forceCodeSigning=true)
+            fi
           fi
           args+=("${builder_args[@]}" --publish never)
           pnpm exec electron-builder "${args[@]}"
@@ -188,6 +191,25 @@ jobs:
           if [ "$RUNNER_OS" = "macOS" ] && [ "$PUBLISHING" = "true" ]; then
             xcrun stapler validate release/mac*/Berryon.app
           fi
+      - name: Notarize disk image
+        if: runner.os == 'macOS' && github.event_name != 'pull_request'
+        timeout-minutes: 30
+        working-directory: apps/desktop
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "$APPLE_ID" ] || [ -z "$APPLE_APP_SPECIFIC_PASSWORD" ] || [ -z "$APPLE_TEAM_ID" ]; then
+            echo "Apple credentials are not configured; the disk image is not notarized."
+            exit 0
+          fi
+          # Not stapled: that would change the file after latest-mac.yml recorded its checksum.
+          for dmg in release/*.dmg; do
+            xcrun notarytool submit "$dmg" --wait --timeout 25m \
+              --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID"
+            spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"
+          done
       - name: Launch packaged app
         if: runner.os != 'Linux'
         timeout-minutes: 5
