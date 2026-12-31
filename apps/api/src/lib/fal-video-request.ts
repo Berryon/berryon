@@ -7,7 +7,9 @@ import {
   getVideoModelConfig,
   isCatalogVideoModelId,
   isHappyWanModel,
+  isMuseVideo2Model,
   MUSE_VIDEO_2_ENDPOINTS,
+  MUSE_VIDEO_2_FAST_MODEL_ID,
   MUSE_VIDEO_2_MODEL_ID,
   resolvePixVerse,
   type VideoResolution,
@@ -32,6 +34,7 @@ const endpoints: Record<BuiltInVideoModel, string> = {
   "grok-imagine-video-1.5": "xai/grok-imagine-video/v1.5",
   "magi-2": "sand-ai/magi-2",
   [MUSE_VIDEO_2_MODEL_ID]: "meta/muse-video-2",
+  [MUSE_VIDEO_2_FAST_MODEL_ID]: "meta/muse-video-2",
   happywan: "alibaba/happy-wan",
   "happywan-prime": "alibaba/happy-wan/prime",
 };
@@ -52,7 +55,7 @@ for (const [model, endpoint] of Object.entries(endpoints)) {
     model.startsWith("seedance-2.0") ||
     model.startsWith("seedance-2.6") ||
     isHappyWanModel(model) ||
-    model === MUSE_VIDEO_2_MODEL_ID ||
+    isMuseVideo2Model(model) ||
     ["happy-horse", "minimax-h3", "grok-imagine-video-1.5", "magi-2"].includes(model)
   ) {
     FAL_VIDEO_R2V_MAP[model] = `${endpoint}/reference-to-video`;
@@ -188,7 +191,7 @@ export function buildFalVideoRequest(raw: FalVideoParams): {
     startImage: raw.startImageUrl ?? raw.startImage,
     endImage: raw.endImageUrl ?? raw.endImage,
   };
-  if (model === MUSE_VIDEO_2_MODEL_ID) {
+  if (isMuseVideo2Model(model)) {
     const { endpoint, input } = buildMuseVideo2FalRequest(params);
     const mode =
       endpoint === MUSE_VIDEO_2_ENDPOINTS.video

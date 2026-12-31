@@ -45,6 +45,7 @@ export const modelDescriptions = {
     grok_imagine_video_1_5: "1–15 秒有声短片，最高 1080p",
     magi_2: "1080p 有声短片，4–30 秒",
     muse_video_2: "4–30 秒 720p 视频，支持首帧或最多 20 张参考图",
+    muse_video_2_fast: "同样的 Muse Video 2，等待更短，通常 1–2 分钟",
     happywan: "2–45 秒原生有声视频，支持首尾帧与全模态参考",
     happywan_prime: "更快的 2–45 秒 HappyWan 极速档，支持首尾帧与全模态参考",
   },

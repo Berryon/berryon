@@ -816,6 +816,24 @@ export const VIDEO_MODEL_REGISTRY: Record<BuiltInVideoModel, VideoModelConfig> =
     maxReferenceTotalSeconds: MUSE_VIDEO_2_MAX_REFERENCE_TOTAL_SECONDS,
     promptMaxLength: MUSE_VIDEO_2_PROMPT_MAX_LENGTH,
   },
+  "muse-video-2-fast": {
+    id: "muse-video-2-fast",
+    name: "Muse Video 2 Fast",
+    provider: "fal",
+    supportedDurations: MUSE_VIDEO_2_DURATIONS,
+    defaultDuration: MUSE_VIDEO_2_DEFAULT_DURATION,
+    supportedAspectRatios: [...MUSE_VIDEO_2_ASPECT_RATIOS],
+    supportedResolutions: [MUSE_VIDEO_2_RESOLUTION],
+    supportsFirstFrame: true,
+    maxReferenceImages: MUSE_VIDEO_2_MAX_REFERENCE_IMAGES,
+    publicMaxReferenceImages: MUSE_VIDEO_2_MAX_REFERENCE_IMAGES,
+    maxReferenceVideos: MUSE_VIDEO_2_MAX_REFERENCE_VIDEOS,
+    maxReferenceAudios: MUSE_VIDEO_2_MAX_REFERENCE_AUDIOS,
+    minReferenceClipSeconds: MUSE_VIDEO_2_MIN_REFERENCE_VIDEO_SECONDS,
+    maxReferenceClipSeconds: MUSE_VIDEO_2_MAX_REFERENCE_TOTAL_SECONDS,
+    maxReferenceTotalSeconds: MUSE_VIDEO_2_MAX_REFERENCE_TOTAL_SECONDS,
+    promptMaxLength: MUSE_VIDEO_2_PROMPT_MAX_LENGTH,
+  },
 };
 
 export type PublicVideoInputTab = "text" | "image" | "reference";

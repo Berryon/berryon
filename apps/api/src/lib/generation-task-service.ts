@@ -9,11 +9,7 @@ import type {
   GenerationTaskMetadata,
   InpaintImage,
 } from "@repo/shared";
-import {
-  getActivePricingTariffs,
-  isCatalogVideoModelId,
-  MUSE_VIDEO_2_MODEL_ID,
-} from "@repo/shared";
+import { getActivePricingTariffs, isCatalogVideoModelId, isMuseVideo2Model } from "@repo/shared";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
 import { agentEvents, generationDispatchOutbox, generationTasks, projects } from "../db/schema";
@@ -299,8 +295,7 @@ async function submitGenerationTaskInternal(
     await refreshPricingTariffsIfStale();
     assertVideoGenerationParameters(input.request, getActivePricingTariffs());
   }
-  const prepareMuse =
-    input.type === "video_generate" && input.request.model === MUSE_VIDEO_2_MODEL_ID;
+  const prepareMuse = input.type === "video_generate" && isMuseVideo2Model(input.request.model);
   // Both moderation layers run in the same wave: the request pays the slower call (~3.5s), not the
   // sum of the two. Reference images are only checked when the submission actually carries any.
   await Promise.all([

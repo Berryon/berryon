@@ -15,10 +15,10 @@ import {
   isCatalogVideoModelId,
   isGenerationModelPaused,
   isHappyWanModel,
+  isMuseVideo2Model,
   isRetiredModel,
   MAGI_2_MODEL_ID,
   Magi2RequestError,
-  MUSE_VIDEO_2_MODEL_ID,
   MuseVideo2RequestError,
   mediaKeyRequiredMessage,
   NANO_BANANA_3_MODEL_ID,
@@ -350,7 +350,7 @@ export function assertVideoGenerationParameters(
       if (!(error instanceof Magi2RequestError)) throw error;
       reject(error.field, error.message);
     }
-  } else if (request.model === MUSE_VIDEO_2_MODEL_ID) {
+  } else if (isMuseVideo2Model(request.model)) {
     try {
       assertMuseVideo2Generation(request);
     } catch (error) {

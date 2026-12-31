@@ -68,7 +68,8 @@ it.each(Object.values(VIDEO_MODEL_REGISTRY))(
     const last = "https://example.com/last.png";
     const clip = "https://example.com/motion.mp4";
     const sound = "https://example.com/sound.mp3";
-    expect(canApimartExecuteVideoModel(model.id)).toBe(true);
+    const onApimart = model.id !== "muse-video-2-fast";
+    expect(canApimartExecuteVideoModel(model.id)).toBe(onApimart);
     expect(canFalExecuteVideoModel(model.id)).toBe(true);
     const check = (inputs: Partial<GenerateVideoParams>, expected: string[]) => {
       const params: GenerateVideoParams = {
@@ -79,11 +80,12 @@ it.each(Object.values(VIDEO_MODEL_REGISTRY))(
         ...inputs,
       };
       const fal = buildFalVideoRequest(params);
-      const bodies: object[] = [fal.input, buildApimartVideoGenerationBody(params)];
+      const bodies: object[] = [fal.input];
+      if (onApimart) bodies.push(buildApimartVideoGenerationBody(params));
       expect(fal.mode).toBe(
         !expected.length
           ? "text-to-video"
-          : model.id === "muse-video-2" && inputs.referenceVideos?.length
+          : model.id.startsWith("muse-video-2") && inputs.referenceVideos?.length
             ? "video-to-video"
             : inputs.videoInputMode === "reference"
               ? "reference-to-video"

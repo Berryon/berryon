@@ -121,6 +121,9 @@ export const VIDEO_MODEL_DISPLAY = {
   "muse-video-2": {
     descriptionKey: "modelDescriptions.video.muse_video_2",
   },
+  "muse-video-2-fast": {
+    descriptionKey: "modelDescriptions.video.muse_video_2_fast",
+  },
   happywan: {
     descriptionKey: "modelDescriptions.video.happywan",
   },

@@ -341,7 +341,7 @@ export function quoteVideoMicroUsd(
   const scalars = resolveEffectivePricingScalars(binding.profileId, tariffs);
   const duration = input.duration ?? 5;
 
-  if (base.id === "video-muse-video-2") {
+  if (base.id === "video-muse-video-2" || base.id === "video-muse-video-2-fast") {
     const seconds = input.referenceVideoSeconds ?? [];
     if (seconds.some((s) => !Number.isFinite(s) || s <= 0))
       throw new Error("Invalid Muse Video 2 input duration");

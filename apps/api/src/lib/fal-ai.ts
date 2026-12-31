@@ -6,10 +6,10 @@ import {
 } from "@repo/generation-core";
 import {
   ANGLE_MODEL_ID,
+  isMuseVideo2Model,
   KLING_V4_LONG_IMAGE_DELIVERY_MS,
   KLING_V4_LONG_IMAGE_MODEL_ID,
   MAX_UPLOAD_SIZE,
-  MUSE_VIDEO_2_MODEL_ID,
   mediaKeyFromUrl,
   mediaReferenceSchema,
 } from "@repo/shared";
@@ -452,7 +452,7 @@ export async function generateFalVideo(params: GenerateVideoParams): Promise<Gen
   const referenceAudios = await stageVideoReferences(
     params.referenceAudios,
     (url) => resolveAudioToUrl(url, modelId),
-    modelId === MUSE_VIDEO_2_MODEL_ID ? 1 : 2,
+    isMuseVideo2Model(modelId) ? 1 : 2,
   );
 
   const {

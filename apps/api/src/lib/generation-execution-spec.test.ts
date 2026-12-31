@@ -87,6 +87,10 @@ describe("compileGenerationExecutionSpec", () => {
         input,
       });
       expect(buildFalVideoRequest(request)).toEqual({ mode: `${mode}-to-video`, endpoint, input });
+      const fast = { ...request, model: "muse-video-2-fast" as const };
+      expect(
+        compileGenerationExecutionSpec({ type: "video_generate", request: fast }, "fal"),
+      ).toEqual(spec);
       expect(() => parseGenerationExecutionSpec({ ...spec, endpoint: "other/video" })).toThrow();
     }
   });

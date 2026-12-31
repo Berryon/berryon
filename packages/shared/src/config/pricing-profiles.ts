@@ -60,6 +60,7 @@ export type PricingProfileId =
   | "video-grok-imagine-1-5"
   | "video-magi-2"
   | "video-muse-video-2"
+  | "video-muse-video-2-fast"
   | "video-happywan"
   | "video-happywan-prime"
   | "image-edit"
@@ -598,6 +599,10 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
   "video-muse-video-2": {
     id: "video-muse-video-2",
     baseMicroUsd: listUsd(0.015),
+  },
+  "video-muse-video-2-fast": {
+    id: "video-muse-video-2-fast",
+    baseMicroUsd: listUsd(0.08),
   },
   // Inpaint runs APIMart GPT Image 2 at medium/1K. $0.08 is the profile's
   // historical USD anchor; no separate public list price is published for edits.

@@ -11,7 +11,7 @@ import {
   ANGLE_MODEL_ID,
   buildMuseVideo2FalRequest,
   isCatalogVideoModelId,
-  MUSE_VIDEO_2_MODEL_ID,
+  isMuseVideo2Model,
   NANO_BANANA_3_MODEL_ID,
   type PricingTariffSnapshot,
 } from "@repo/shared";
@@ -141,7 +141,7 @@ export function compileGenerationExecutionSpec(
   if (
     request.type === "video_generate" &&
     provider === "fal" &&
-    request.request.model === MUSE_VIDEO_2_MODEL_ID
+    isMuseVideo2Model(request.request.model)
   ) {
     const { endpoint, input } = buildMuseVideo2FalRequest(request.request);
     return spec("fal-video", endpoint, input);

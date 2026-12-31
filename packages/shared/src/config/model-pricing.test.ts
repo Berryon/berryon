@@ -400,6 +400,7 @@ describe("supplier and Cloud price matrix", () => {
       ["seedance-2.6-flash", "720p", 101_520],
       ["seedance-2.6-flash", "1080p", 204_080],
       ["muse-video-2", "720p", 15_000],
+      ["muse-video-2-fast", "720p", 80_000],
     ] as const) {
       for (let duration = 1; duration <= 31; duration++) {
         expect(quoteVideoMicroUsd({ modelId, resolution, duration })).toMatchObject(

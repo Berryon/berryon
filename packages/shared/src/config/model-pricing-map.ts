@@ -71,4 +71,5 @@ export const VIDEO_MODEL_PRICING_MAP: Partial<Record<VideoModel, ModelPricingBin
   // APIMart HappyWan Prime: 480p $0.068/s, 720p $0.14/s, 1080p $0.28/s (+ 0.6x input video s).
   "happywan-prime": { profileId: "video-happywan-prime" },
   "muse-video-2": { profileId: "video-muse-video-2" },
+  "muse-video-2-fast": { profileId: "video-muse-video-2-fast" },
 };

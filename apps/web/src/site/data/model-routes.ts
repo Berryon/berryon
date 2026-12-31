@@ -42,6 +42,7 @@ export const modelPageRoutes: Record<string, string> = {
   "grok-imagine-video-1.5": "/grok-imagine-video",
   "magi-2": "/magi-2",
   "muse-video-2": "/muse-video-2",
+  "muse-video-2-fast": "/muse-video-2",
   happywan: "/happywan",
   "happywan-prime": "/happywan",
 };

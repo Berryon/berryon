@@ -28,7 +28,7 @@ const TASK_TYPE_BY_OPERATION: Record<string, string> = {
 
 describe("Workflow capability registry", () => {
   it("contains one stable key for every reviewed operation/provider/model combination", () => {
-    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(60);
+    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(61);
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("generate:apimart:flux-3.1-image");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("generate:apimart:flux-3.1-image-fast");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("generate:apimart:muse-image-2");
@@ -36,6 +36,14 @@ describe("Workflow capability registry", () => {
       "angle:fal:fal-ai/qwen-image-edit-2511-multiple-angles",
     );
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:muse-video-2");
+    expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:fal:muse-video-2-fast");
+    for (const [providerModel, provider] of [
+      ["muse-video-2", "apimart"],
+      ["muse-video-2-fast", "fal"],
+    ] as const)
+      expect(getWorkflowCapabilityProvider({ taskType: "video_generate", providerModel })).toBe(
+        provider,
+      );
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:kling-v4.5-preview");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:seedance-2.6");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:pixverse-v7");

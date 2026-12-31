@@ -7,7 +7,7 @@ import {
   extractVideoEditTaskPayload,
   extractVideoTaskPayload,
   isCatalogVideoModelId,
-  MUSE_VIDEO_2_MODEL_ID,
+  isMuseVideo2Model,
   videoEditDuration,
 } from "@repo/shared";
 import sharp from "sharp";
@@ -898,7 +898,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       let generation: GenerateVideoResult;
 
       try {
-        if (!reader && request.model === MUSE_VIDEO_2_MODEL_ID) {
+        if (!reader && isMuseVideo2Model(request.model)) {
           const spec = readGenerationExecutionSpec(task.requestPayload);
           request = readMuseAssets(request, spec);
           if (request.referenceVideos?.length)
