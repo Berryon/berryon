@@ -93,6 +93,11 @@ routes ignore cookies. A desktop token is accepted only under this base path.
 | `POST /tasks/:id/cancel` | bearer | same rules as the web app |
 | `POST /llm/v1/chat/completions` | bearer | OpenAI-compatible, streaming; model `berryon-agent` |
 
+- The client asks `POST /media/relay` for an optional signed URL and upload ID, sends the original
+  input bytes over HTTPS without cookies, authentication headers or redirects, then obtains the
+  media URL from `POST /media/relay/confirm`. Older servers and recoverable failures use the existing
+  multipart upload. A failed PUT or ten seconds without progress disables the relay for ten minutes
+  in this process.
 - `request` is the existing shared generation payload, not a provider payload. Cloud selects the
   provider and applies its own pricing, approval, moderation, limits, refund and recovery rules
   through `submitGenerationTask` with `projectId: null`.

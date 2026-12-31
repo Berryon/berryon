@@ -162,6 +162,7 @@ export function createPutUpload(deps: {
         stallMs: RELAY_STALL_MS,
         replyMs: replyLimit(body.size),
       });
+      options.signal?.throwIfAborted();
       if (reply.ok) return { reply, failure: undefined };
       relayPausedUntil = deps.now() + RELAY_PAUSE_MS;
       return { reply: undefined, failure: "status" as const };
@@ -175,11 +176,11 @@ export function createPutUpload(deps: {
     }
   }
 
-  return async function putUpload(
-    { uploadUrl, relayUrl }: UploadTarget,
+  async function transfer(
+    { uploadUrl, relayUrl }: Partial<UploadTarget>,
     body: Blob,
     options: PutUploadOptions,
-  ): Promise<UploadReply> {
+  ): Promise<UploadReply | undefined> {
     let startedAt = deps.now();
     let relayFailure: RelayFailure | undefined;
     const report = (route: UploadTransfer["route"], ok: boolean) => {
@@ -204,18 +205,26 @@ export function createPutUpload(deps: {
         return reply;
       }
       relayFailure = failure;
-      options.onSent?.(0);
+      if (uploadUrl !== undefined) options.onSent?.(0);
     }
+    if (uploadUrl === undefined) return;
     try {
       const reply = await deps.send(uploadUrl, body, options);
       report("direct", reply.ok);
       return reply;
     } catch (error) {
+      if (options.signal?.aborted) throw error;
       if (relayFailure === "network" || relayFailure === "stalled") relayPausedUntil = 0;
-      if (!options.signal?.aborted) report("direct", false);
+      report("direct", false);
       throw error;
     }
-  };
+  }
+
+  const putUpload = (target: UploadTarget, body: Blob, options: PutUploadOptions) =>
+    transfer(target, body, options) as Promise<UploadReply>;
+  const putRelayOnly = async (relayUrl: string, body: Blob, options: PutUploadOptions) =>
+    Boolean(await transfer({ relayUrl }, body, options));
+  return Object.assign(putUpload, { putRelayOnly });
 }
 
 export const putUpload = createPutUpload({
@@ -228,3 +237,4 @@ export const putUpload = createPutUpload({
   },
   now: Date.now,
 });
+export const { putRelayOnly } = putUpload;

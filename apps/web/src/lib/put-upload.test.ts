@@ -168,6 +168,25 @@ test("being offline does not make the next upload skip the relay", async () => {
   assert.deepEqual(urls, ["relay.test", "direct.test", "relay.test"]);
 });
 
+test("cancelling the second attempt keeps skipping a broken relay", async () => {
+  const urls: string[] = [];
+  const controller = new AbortController();
+  const put = createPutUpload({
+    now: () => 0,
+    report: () => undefined,
+    send: async (url, _body, { signal }) => {
+      urls.push(new URL(url).hostname);
+      if (url === target.relayUrl) throw new TypeError("Failed to fetch");
+      if (signal) controller.abort();
+      signal?.throwIfAborted();
+      return { ok: true, status: 200 };
+    },
+  });
+  await assert.rejects(put(target, body, { contentType, signal: controller.signal }));
+  await put(target, body, { contentType });
+  assert.deepEqual(urls, ["relay.test", "direct.test", "direct.test"]);
+});
+
 test("without limits a slow upload is never cut off", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   const { result, request } = xhr();
@@ -195,7 +214,7 @@ function harness(relay: (attempt: number) => Promise<{ ok: boolean; status: numb
       return { ok: true, status: 200 };
     },
   });
-  return { put, urls, reports, clock };
+  return { put, putRelayOnly: put.putRelayOnly, urls, reports, clock };
 }
 const ok = { ok: true, status: 200 };
 
@@ -267,4 +286,59 @@ test("only four uploads use the relay at once and a cancelled one leaves the que
   assert.equal(urls.length, 5);
   for (const finish of running) finish();
   await Promise.all([...first, last]);
+});
+
+test("relay-only PUT shares the pause and reports only actual document transfers", async () => {
+  const { put, putRelayOnly, urls, reports, clock } = harness(async (attempt) =>
+    attempt === 1 ? { ok: false, status: 403 } : ok,
+  );
+  const pdf = { contentType: "application/pdf" };
+  assert.equal(await putRelayOnly(target.relayUrl, body, pdf), false);
+  assert.equal(await putRelayOnly(target.relayUrl, body, pdf), false);
+  assert.deepEqual(reports, []);
+  await put(target, body, { contentType });
+  assert.deepEqual(urls, ["relay.test", "direct.test"]);
+  clock.now += 600_000;
+  assert.equal(await putRelayOnly(target.relayUrl, body, pdf), true);
+  assert.deepEqual(reports.at(-1), {
+    kind: "document",
+    bytes: 6,
+    route: "relay",
+    outcome: "ok",
+    durationMs: 100,
+  });
+});
+
+test("a cancelled relay-only PUT leaves the shared queue without a transfer", async () => {
+  const releases: (() => void)[] = [];
+  const { put, putRelayOnly, urls, reports } = harness(
+    () => new Promise((resolve) => releases.push(() => resolve(ok))),
+  );
+  const controller = new AbortController();
+  const running = Array.from({ length: 4 }, () => put(target, body, { contentType }));
+  const queued = putRelayOnly(target.relayUrl, body, { contentType, signal: controller.signal });
+  await new Promise((resolve) => setImmediate(resolve));
+  controller.abort();
+  await assert.rejects(queued, { name: "AbortError" });
+  assert.equal(urls.length, 4);
+  assert.deepEqual(reports, []);
+  for (const release of releases) release();
+  await Promise.all(running);
+});
+
+test("a stalled PDF returns false without making or reporting a direct upload", async () => {
+  globalThis.XMLHttpRequest = FakeRequest as never;
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const reports: UploadTransfer[] = [];
+  const { putRelayOnly } = createPutUpload({
+    send: sendWithXhr,
+    now: Date.now,
+    report: (r) => reports.push(r),
+  });
+  const pending = putRelayOnly(target.relayUrl, body, { contentType: "application/pdf" });
+  await new Promise((resolve) => setImmediate(resolve));
+  mock.timers.tick(10_000);
+  assert.equal(await pending, false);
+  assert.equal(FakeRequest.last.aborted, true);
+  assert.deepEqual(reports, []);
 });

@@ -110,6 +110,7 @@ async function apiFetch(
     } else if (
       response.status !== 401 &&
       errorCode !== "UNAUTHORIZED" &&
+      errorCode !== "BRAND_MANUAL_UPLOAD_MISSING" &&
       errorCode !== "EMAIL_DOMAIN_NOT_ALLOWED" &&
       errorCode !== "GENERATION_CLEARANCE_REQUIRED" &&
       !(errorCode === "QUOTE_CHANGED" && typeof errorDetails?.microUsd === "number") &&
