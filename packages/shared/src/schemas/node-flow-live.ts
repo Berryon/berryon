@@ -13,6 +13,8 @@ export const nodeFlowFilmCommentSchema = z.strictObject({
 });
 export type NodeFlowFilmComment = z.infer<typeof nodeFlowFilmCommentSchema>;
 
+export const nodeFlowFilmTranslationsSchema = z.array(z.string().max(160)).max(12);
+
 export const nodeFlowFilmLiveSchema = z.strictObject({
   enabled: z.boolean(),
   host: z.string().max(24),

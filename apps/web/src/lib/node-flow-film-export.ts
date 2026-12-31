@@ -334,13 +334,15 @@ async function loadLiveLayer(
   return (context, seconds, width, height) => {
     drawFilmLive(context, track, seconds, width, height, avatar);
     const caption = filmCaptionAt(track, seconds);
-    if (caption) drawNodeFlowFilmSubtitle(context, caption, width, height, true);
+    if (caption)
+      drawNodeFlowFilmSubtitle(context, caption.text, width, height, true, caption.translation);
   };
 }
 
 const AVATAR_WAIT_MS = 8_000;
 const LIVE_SUBTITLE_BOTTOM = 0.37;
 const SUBTITLE_BOTTOM = 0.075;
+const TRANSLATION_SCALE = 0.58;
 const SUBTITLE_FONT_FAMILY = '"PingFang SC", "Songti SC", "Noto Sans SC", sans-serif';
 
 export function drawNodeFlowFilmSubtitle(
@@ -349,37 +351,35 @@ export function drawNodeFlowFilmSubtitle(
   width: number,
   height: number,
   aboveComments = false,
+  translation = "",
 ): void {
   context.save();
-  // Real text measurement (not a per-character budget): Latin is ~0.55em per glyph, CJK 1em.
-  const { fontSize, lines } = layoutNodeFlowSubtitle(
-    text,
-    width,
-    Math.max(18, Math.round(height * 0.046)),
-    (value, size) => {
-      context.font = `600 ${size}px ${SUBTITLE_FONT_FAMILY}`;
-      return context.measureText(value).width;
-    },
-  );
-  if (lines.length === 0) {
-    context.restore();
-    return;
-  }
-  context.font = `600 ${fontSize}px ${SUBTITLE_FONT_FAMILY}`;
   context.textAlign = "center";
   context.textBaseline = "alphabetic";
-  context.lineWidth = Math.max(2, Math.round(fontSize / 8));
   context.lineJoin = "round";
   context.strokeStyle = "rgba(0, 0, 0, 0.86)";
   context.fillStyle = "rgba(255, 255, 255, 0.97)";
-  const lineHeight = Math.round(fontSize * 1.35);
+  const baseSize = Math.max(18, Math.round(height * 0.046));
   const margin = aboveComments ? LIVE_SUBTITLE_BOTTOM : SUBTITLE_BOTTOM;
-  const bottom = height - Math.round(height * margin);
-  lines.forEach((line, index) => {
-    const y = bottom - (lines.length - 1 - index) * lineHeight;
-    context.strokeText(line, width / 2, y);
-    context.fillText(line, width / 2, y);
-  });
+  let bottom = height - Math.round(height * margin);
+  const rows = [
+    { text: translation, size: Math.max(14, Math.round(baseSize * TRANSLATION_SCALE)) },
+    { text, size: baseSize },
+  ];
+  for (const row of rows) {
+    const { fontSize, lines } = layoutNodeFlowSubtitle(row.text, width, row.size, (value, size) => {
+      context.font = `600 ${size}px ${SUBTITLE_FONT_FAMILY}`;
+      return context.measureText(value).width;
+    });
+    if (!lines.length) continue;
+    context.font = `600 ${fontSize}px ${SUBTITLE_FONT_FAMILY}`;
+    context.lineWidth = Math.max(2, Math.round(fontSize / 8));
+    for (const line of [...lines].reverse()) {
+      context.strokeText(line, width / 2, bottom);
+      context.fillText(line, width / 2, bottom);
+      bottom -= Math.round(fontSize * 1.35);
+    }
+  }
   context.restore();
 }
 

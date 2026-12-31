@@ -186,3 +186,24 @@ test("clip time and script time convert back and forth", () => {
       Math.abs(unfollowPerformance(followPerformance(at, phrases, 15), phrases, 15) - at) < 1e-9,
     );
 });
+
+test("a translation is shown sentence by sentence, or whole when the sentences do not match", () => {
+  const lines = readFilmLines('0-8s: "我不怕的。荆轲也说，我跑得最快。"');
+  const shown = (translation?: string) =>
+    alignFilmLines(lines, undefined, translation === undefined ? undefined : [translation]).map(
+      (phrase) => phrase.translation,
+    );
+  assert.deepEqual(shown("I was not scared. Even he says I am the fastest."), [
+    "I was not scared.",
+    "Even he says I am the fastest.",
+    "Even he says I am the fastest.",
+  ]);
+  assert.deepEqual(shown("Not scared, and fast"), new Array(3).fill("Not scared, and fast"));
+  assert.deepEqual(shown(), [undefined, undefined, undefined]);
+  const stuck = readFilmLines('0-8s: "你们不要一直……一直喊。"');
+  const whole = "Please stop just... just yelling.";
+  assert.deepEqual(
+    alignFilmLines(stuck, undefined, [whole]).map(({ translation }) => translation),
+    [whole, whole],
+  );
+});

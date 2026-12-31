@@ -112,6 +112,7 @@ export interface NodeFlowTimelineShotPlan {
   dialogue: string;
   comments?: readonly NodeFlowFilmComment[];
   lines?: readonly FilmLine[];
+  translations?: readonly string[];
   width?: number;
   height?: number;
 }
@@ -399,7 +400,8 @@ function planShotForNode(document: NodeFlowDocument, node: NodeFlowNode): NodeFl
     shotSize,
     dialogue,
   } = persistedOverrides(document, node.id, sourceDuration);
-  const comments = document.timeline?.shots.find((shot) => shot.nodeId === node.id)?.comments;
+  const { comments, translations } =
+    document.timeline?.shots.find((shot) => shot.nodeId === node.id) ?? {};
   const run = getNodeFlowRun(document, node.id) ?? null;
   const status = getNodeFlowRunLifecycle(document, node.id).kind;
   const media = node.media;
@@ -421,6 +423,7 @@ function planShotForNode(document: NodeFlowDocument, node: NodeFlowNode): NodeFl
     shotSize,
     dialogue,
     ...(comments?.length && { comments }),
+    ...(translations?.length && { translations }),
     ...(document.timeline?.live?.enabled && {
       lines: readFilmLines(filmClipPrompt(document, node, run)),
     }),
@@ -566,6 +569,7 @@ function persistedShot(shot: NodeFlowTimelineShotPlan): NodeFlowTimelineShot {
     record.comments = shot.comments.slice(0, MAX_NODE_FLOW_FILM_COMMENTS).map((item) => ({
       ...item,
     }));
+  if (shot.translations?.some(Boolean)) record.translations = [...shot.translations];
   return record;
 }
 

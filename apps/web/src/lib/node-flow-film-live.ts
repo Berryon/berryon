@@ -35,11 +35,18 @@ export interface FilmLiveTrack {
   viewers: string;
   avatarUrl: string | null;
   items: FilmLiveItem[];
-  captions: { start: number; end: number; text: string }[];
+  captions: FilmCaption[];
 }
 
-export function filmCaptionAt(track: FilmLiveTrack, seconds: number): string | undefined {
-  return track.captions.findLast(({ start, end }) => seconds >= start && seconds < end)?.text;
+export interface FilmCaption {
+  start: number;
+  end: number;
+  text: string;
+  translation?: string;
+}
+
+export function filmCaptionAt(track: FilmLiveTrack, seconds: number): FilmCaption | undefined {
+  return track.captions.findLast(({ start, end }) => seconds >= start && seconds < end);
 }
 
 export function filmClipClock(
@@ -70,12 +77,22 @@ export function planFilmLive(
   for (const shot of plan.shots) {
     const offset = shotStart - shot.trimStart;
     const shotEnd = shotStart + shot.duration;
-    const spoken = alignFilmLines(shot.lines ?? [], peaks.get(shot.mediaUrl ?? ""));
+    const spoken = alignFilmLines(
+      shot.lines ?? [],
+      peaks.get(shot.mediaUrl ?? ""),
+      shot.translations,
+    );
     if (plan.captions !== false && !shot.narration)
       for (const phrase of spoken) {
         const start = Math.max(shotStart, phrase.start + offset);
         const end = Math.min(shotEnd, phrase.end + offset);
-        if (end > start) captions.push({ start, end, text: phrase.text });
+        if (end > start)
+          captions.push({
+            start,
+            end,
+            text: phrase.text,
+            ...(phrase.translation && { translation: phrase.translation }),
+          });
       }
     for (const comment of shot.comments ?? []) {
       if (comment.at < shot.trimStart || comment.at >= shot.trimEnd) continue;
@@ -141,7 +158,19 @@ export function setFilmLine(
     ? replaceInParts(node.draft.promptParts, index, text)
     : undefined;
   const next = { ...node, draft: { ...draft, prompt, ...(promptParts && { promptParts }) } };
-  return { ...document, nodes: document.nodes.map((item) => (item === node ? next : item)) };
+  const edited = {
+    ...document,
+    nodes: document.nodes.map((item) => (item === node ? next : item)),
+  };
+  const plan = buildNodeFlowTimeline(document);
+  if (!plan.shots.some((shot) => shot.nodeId === nodeId && shot.translations?.[index]))
+    return edited;
+  const shots = plan.shots.map((shot) =>
+    shot.nodeId === nodeId
+      ? { ...shot, translations: shot.translations?.map((item, n) => (n === index ? "" : item)) }
+      : shot,
+  );
+  return withNodeFlowTimeline(edited, { ...plan, shots });
 }
 
 function replaceInParts(

@@ -32,6 +32,7 @@ import {
   MAX_NODE_FLOW_FILM_COMMENTS,
   nodeFlowFilmCommentSchema,
   nodeFlowFilmLiveSchema,
+  nodeFlowFilmTranslationsSchema,
 } from "./node-flow-live";
 import { nodeFlowShotTableSchema } from "./node-flow-shots";
 import { storedVideoModelSchema } from "./video-model-catalog";
@@ -171,6 +172,7 @@ export const nodeFlowTimelineShotSchema = z.strictObject({
   shotSize: z.enum(NODE_FLOW_SHOT_SIZES).optional(),
   dialogue: z.string().max(500).optional(),
   comments: z.array(nodeFlowFilmCommentSchema).max(MAX_NODE_FLOW_FILM_COMMENTS).optional(),
+  translations: nodeFlowFilmTranslationsSchema.optional(),
 });
 export type NodeFlowTimelineShot = z.infer<typeof nodeFlowTimelineShotSchema>;
 

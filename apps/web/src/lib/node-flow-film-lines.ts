@@ -14,6 +14,7 @@ export interface FilmLine {
 
 export interface FilmPhrase {
   text: string;
+  translation?: string;
   planned: number;
   start: number;
   end: number;
@@ -22,6 +23,8 @@ export interface FilmPhrase {
 const BEAT = /^\s*(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)\s*s\b/;
 const QUOTED = /"([^"\n]+)"|“([^”\n]+)”/g;
 const PHRASE = /[^，。？！；、.?!;…]+[，。？！；、.?!;…]*/g;
+const SENTENCE = /[^.?!…]+[.?!…]*["”'’]*/g;
+const SENTENCE_END = /[。？！?!]|[^.]\.$/;
 const WIDE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 const WORD = /[\p{Script=Latin}\p{Script=Cyrillic}\p{N}'’]+/gu;
 const STEPS_PER_SECOND = 10;
@@ -97,9 +100,23 @@ export function filmClipPrompt(
   return withConnectedText(document, node, own.join(""));
 }
 
-function splitPhrases(lines: readonly FilmLine[]) {
-  return lines.flatMap(({ text, from, to }) => {
+function translatePhrases(phrases: readonly string[], translation = ""): string[] {
+  const whole = translation.trim();
+  const sentences = whole.match(SENTENCE)?.map((part) => part.trim()) ?? [];
+  let sentence = 0;
+  const places = phrases.map((phrase) => {
+    const place = sentence;
+    if (SENTENCE_END.test(phrase)) sentence += 1;
+    return place;
+  });
+  const count = (places.at(-1) ?? -1) + 1;
+  return places.map((place) => (sentences.length === count ? sentences[place]! : whole));
+}
+
+function splitPhrases(lines: readonly FilmLine[], translations: readonly string[]) {
+  return lines.flatMap(({ text, from, to }, line) => {
     const parts = text.match(PHRASE) ?? [];
+    const translated = translatePhrases(parts, translations[line]);
     const spoken = parts.map(speechSeconds);
     const total = spoken.reduce((sum, seconds) => sum + seconds, 0) || 1;
     let done = 0;
@@ -109,7 +126,12 @@ function splitPhrases(lines: readonly FilmLine[]) {
       const pause = /[…]|\.{3}/.test(part);
       const label = part.replace(/[，。；、,.;…\s]+$/u, "").trim();
       const dots = WIDE.test(label) ? "……" : "...";
-      return { text: pause ? label + dots : label, planned, seconds: spoken[index]! };
+      return {
+        text: pause ? label + dots : label,
+        translation: translated[index],
+        planned,
+        seconds: spoken[index]!,
+      };
     });
   });
 }
@@ -128,16 +150,23 @@ function levelsPerStep({ values, seconds }: AudioPeaks): number[] {
 export function alignFilmLines(
   lines: readonly FilmLine[],
   peaks: AudioPeaks | undefined,
+  translations: readonly string[] = [],
 ): FilmPhrase[] {
-  const phrases = splitPhrases(lines);
+  const phrases = splitPhrases(lines, translations);
   if (!phrases.length) return [];
   const starts = (peaks && placePhrases(phrases, levelsPerStep(peaks))) ?? null;
-  return phrases.map(({ text, planned, seconds }, index) => {
+  return phrases.map(({ text, translation, planned, seconds }, index) => {
     const placed = starts?.[index];
     const start = placed ? Math.max(0, placed.start - READ_AHEAD_SECONDS) : planned;
     const next = starts?.[index + 1]?.start ?? phrases[index + 1]?.planned ?? Infinity;
     const end = (placed ? placed.end : planned + seconds) + LINGER_SECONDS;
-    return { text, planned, start, end: Math.max(start + 0.05, Math.min(end, next - 0.15)) };
+    return {
+      text,
+      ...(translation && { translation }),
+      planned,
+      start,
+      end: Math.max(start + 0.05, Math.min(end, next - 0.15)),
+    };
   });
 }
 

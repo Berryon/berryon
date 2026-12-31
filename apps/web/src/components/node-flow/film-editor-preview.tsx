@@ -108,7 +108,8 @@ export function FilmPreview({
   const subtitleSize = resolveNodeFlowFilmOutput(plan.exportQuality ?? "1080p", ratio);
   const liveAt = live && !trim ? time : null;
   const spoken = live ? filmCaptionAt(live, time) : undefined;
-  const narration = shot?.narration || spoken;
+  const narration = shot?.narration || spoken?.text;
+  const translation = shot?.narration ? undefined : spoken?.translation;
   const avatarUrl = live?.avatarUrl ?? null;
   const [avatar, setAvatar] = useState<HTMLImageElement | null>(null);
   useEffect(() => {
@@ -126,8 +127,8 @@ export function FilmPreview({
     const size = [subtitleSize.width, subtitleSize.height] as const;
     ctx.clearRect(0, 0, ...size);
     if (live && liveAt !== null) drawFilmLive(ctx, live, liveAt, ...size, avatar);
-    if (narration) drawNodeFlowFilmSubtitle(ctx, narration, ...size, !!live);
-  }, [narration, live, liveAt, avatar, subtitleSize.width, subtitleSize.height]);
+    if (narration) drawNodeFlowFilmSubtitle(ctx, narration, ...size, !!live, translation);
+  }, [narration, translation, live, liveAt, avatar, subtitleSize.width, subtitleSize.height]);
   const next = plan.shots[(frame?.index ?? 0) + 1];
   const position =
     trim && trim.nodeId === shot?.nodeId
