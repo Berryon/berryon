@@ -368,6 +368,7 @@ function NodeFlowEditor({
     accept: NODE_FLOW_UPLOAD_ACCEPT,
     queue: true,
     onSettled: uploads.settle,
+    shrinkImages: true,
     scopeKey: ownerId && !locked ? `${ownerId}:${projectId}` : null,
     onUploaded: async (asset, { file }) => {
       const live = uploadLive.current;

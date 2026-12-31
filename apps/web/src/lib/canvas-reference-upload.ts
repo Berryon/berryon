@@ -3,6 +3,7 @@ import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
 import { accountRequest } from "@/lib/auth-client";
 import { normalizeImageFile } from "@/lib/image-upload-file";
+import { shrinkImageForUpload } from "@/lib/image-upload-shrink";
 import { uploadErrorMessage } from "@/lib/upload-error-message";
 
 interface ImageDimensions {
@@ -38,8 +39,9 @@ export async function uploadCanvasReferenceFile(
   { ownerId, signal }: { ownerId: string; signal: AbortSignal },
 ): Promise<UploadedCanvasReference> {
   const account = accountRequest(ownerId, signal);
-  const file = await normalizeImageFile(input);
-  if (!file) throw new Error(i18n.t("canvas:errors.uploadUnsupportedType"));
+  const original = await normalizeImageFile(input);
+  if (!original) throw new Error(i18n.t("canvas:errors.uploadUnsupportedType"));
+  const file = await shrinkImageForUpload(original);
   const dimensions = await readReferenceDimensions(file);
   const contentType = file.type as AllowedAssetMediaType;
   const presignRes = await api.api.assets.presign.$post(
@@ -56,7 +58,7 @@ export async function uploadCanvasReferenceFile(
     method: "PUT",
     body: file,
     headers: { "Content-Type": file.type },
-    signal: AbortSignal.any([signal, AbortSignal.timeout(60_000)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(180_000)]),
   });
   if (!uploadRes.ok) {
     throw new Error(i18n.t("canvas:errors.uploadStorageFailed", { status: uploadRes.status }));

@@ -67,6 +67,8 @@ for (const type of ["image/jpeg", ""]) {
       await retry;
       assert.equal(store.getState().uploadTasks.size, 1);
       assert.equal(store.getState().getUploadTask(task.id)?.status, "completed");
+      const uploadedSize = store.getState().getUploadTask(task.id)?.uploadedSize;
+      assert.deepEqual(uploadedSize, { width: 320, height: 240 });
       assert.deepEqual(seenTypes, Array(5).fill("image/png"));
     } finally {
       globalThis.fetch = nativeFetch;

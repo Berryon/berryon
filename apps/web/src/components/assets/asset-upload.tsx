@@ -13,6 +13,7 @@ import { i18n } from "@/i18n";
 import { ApiError, api, quietApi } from "@/lib/api";
 import { hashAssetContent } from "@/lib/asset-content-hash";
 import { normalizeImageFile } from "@/lib/image-upload-file";
+import { shrinkImageForUpload } from "@/lib/image-upload-shrink";
 import { uploadErrorMessage } from "@/lib/upload-error-message";
 import {
   addUploadFailure,
@@ -48,6 +49,7 @@ interface UseAssetUploadOptions {
     meta: { deduplicated: boolean; file: File },
   ) => void | Promise<void>;
   queue?: boolean;
+  shrinkImages?: boolean;
   onSettled?: (file: File) => void;
   /** i18n fallback key used when a transport error has no server message. */
   fallbackErrorKey?: string;
@@ -164,7 +166,9 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
           try {
             const image = await normalizeImageFile(inputFile);
             if (!guard.isCurrent(batch)) return;
-            const file = image ?? inputFile;
+            const shrunk = image && options?.shrinkImages && (await shrinkImageForUpload(image));
+            if (!guard.isCurrent(batch)) return;
+            const file = shrunk || image || inputFile;
             if (!image && !file.type.startsWith("video/") && !file.type.startsWith("audio/")) {
               throw new Error(i18n.t("canvas:errors.uploadUnsupportedType"));
             }

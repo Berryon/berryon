@@ -22,6 +22,7 @@ export function useFlowAgentUploads({
   const files = useRef(new Map<string, File>());
   const { handleFiles } = useAssetUpload({
     accept: FLOW_AGENT_UPLOAD_ACCEPT,
+    shrinkImages: true,
     scopeKey: scope,
     onUploaded: (asset) => {
       const type = nodeFlowUploadType(asset.type);

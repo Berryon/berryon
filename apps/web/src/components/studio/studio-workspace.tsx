@@ -1234,7 +1234,7 @@ export function StudioWorkspace({
       try {
         const uploadedUrl = await uploadSchedulerRef.current.run(
           ({ signal, acquirePresignSlot }) =>
-            uploadStudioImageQuiet(file, userId, { signal, acquirePresignSlot }),
+            uploadStudioImageQuiet(file, userId, { signal, acquirePresignSlot, shrink: true }),
           controller.signal,
         );
         if (controller.signal.aborted || tokenRef.current !== token) {
@@ -1391,7 +1391,7 @@ export function StudioWorkspace({
       try {
         const uploadedUrl = await uploadSchedulerRef.current.run(
           ({ signal, acquirePresignSlot }) =>
-            uploadStudioImageQuiet(file, userId, { signal, acquirePresignSlot }),
+            uploadStudioImageQuiet(file, userId, { signal, acquirePresignSlot, shrink: true }),
           controller.signal,
         );
         if (

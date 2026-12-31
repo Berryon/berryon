@@ -2,6 +2,7 @@ import type { ConfirmUpload, ConfirmUploadResponse, PresignUploadResponse } from
 import { i18n } from "@/i18n";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
 import { normalizeImageFile } from "@/lib/image-upload-file";
+import { shrinkImageForUpload } from "@/lib/image-upload-shrink";
 import { klingLongImageFileIssue } from "@/lib/kling-long-image-request";
 import type { RefImage } from "./reference-image-stack";
 
@@ -30,6 +31,7 @@ interface UploadReferenceImageOptions {
   file: File;
   /** Reject files Kling Image 4.0 Long Image cannot use as references. */
   klingLongImage?: boolean;
+  shrink?: boolean;
 }
 
 interface UploadReferenceImageRefsOptions {
@@ -100,14 +102,14 @@ const defaultReferenceImageUploadDeps: UploadReferenceImageDeps = {
 };
 
 export async function uploadReferenceImageFile(
-  { projectId, file, klingLongImage = false }: UploadReferenceImageOptions,
+  { projectId, file, klingLongImage = false, shrink = false }: UploadReferenceImageOptions,
   deps: UploadReferenceImageDeps = defaultReferenceImageUploadDeps,
 ): Promise<ConfirmUploadResponse> {
   const normalizedFile = await normalizeImageFile(file);
   if (!normalizedFile) {
     throw new Error(i18n.t("canvas:errors.uploadUnsupportedType"));
   }
-  file = normalizedFile;
+  file = shrink && !klingLongImage ? await shrinkImageForUpload(normalizedFile) : normalizedFile;
   const dimensions = await deps.readDimensions(file);
   if (klingLongImage) {
     const message = klingLongImageFileIssue({
@@ -170,7 +172,7 @@ export function uploadReferenceImageRefs({
 }: UploadReferenceImageRefsOptions): void {
   for (const ref of refs) {
     if (!ref.file) continue;
-    void uploadReferenceImageFile({ projectId, file: ref.file, klingLongImage })
+    void uploadReferenceImageFile({ projectId, file: ref.file, klingLongImage, shrink: true })
       .then((uploaded) => {
         updateRefs((prev) =>
           prev.map((item) =>

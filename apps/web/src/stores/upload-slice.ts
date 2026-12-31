@@ -16,6 +16,7 @@ import type { StateCreator } from "zustand";
 import { i18n } from "@/i18n";
 import { ApiError, api } from "@/lib/api";
 import { normalizeImageFile } from "@/lib/image-upload-file";
+import { shrinkImageForUpload } from "@/lib/image-upload-shrink";
 import { uploadErrorMessage } from "@/lib/upload-error-message";
 
 // Maximum concurrent upload tasks (shared pool: image + video)
@@ -61,6 +62,7 @@ export interface UploadTask {
   // Result data (set on completion). Which id is populated depends on mediaType.
   r2Url?: string;
   imageId?: string; // mediaType === "image"
+  uploadedSize?: { width: number; height: number };
   videoId?: string; // mediaType === "video"
   duration?: number; // mediaType === "video"
   // Retry input: stored on task so retry doesn't re-read video metadata.
@@ -78,7 +80,12 @@ export interface UploadSlice {
     videoMeta?: VideoMetaInput,
   ) => void;
   updateUploadProgress: (taskId: string, progress: number) => void;
-  completeImageUpload: (taskId: string, r2Url: string, imageId: string) => void;
+  completeImageUpload: (
+    taskId: string,
+    r2Url: string,
+    imageId: string,
+    uploadedSize?: UploadTask["uploadedSize"],
+  ) => void;
   completeVideoUpload: (taskId: string, r2Url: string, videoId: string, duration: number) => void;
   failUpload: (taskId: string, error: string) => void;
   retryUpload: (taskId: string) => Promise<ConfirmUploadResponse | ConfirmVideoUploadResponse>;
@@ -134,10 +141,11 @@ async function runUploadPipeline(
     throw new Error(i18n.t("canvas:errors.projectIdMissing"));
   }
   try {
-    const file = await normalizeImageFile(task.file);
-    if (!file) {
+    const original = await normalizeImageFile(task.file);
+    if (!original) {
       throw new Error(i18n.t("canvas:errors.uploadUnsupportedType"));
     }
+    const file = await shrinkImageForUpload(original);
     const dimensions = await getImageDimensions(file);
     get().updateUploadProgress(taskId, 10);
 
@@ -202,7 +210,7 @@ async function runUploadPipeline(
     }
     const data = confirmJson.data as ConfirmUploadResponse;
 
-    get().completeImageUpload(taskId, data.r2Url, data.id);
+    get().completeImageUpload(taskId, data.r2Url, data.id, dimensions);
     return data;
   } catch (error) {
     const errorMessage =
@@ -351,7 +359,7 @@ export const createUploadSlice: StateCreator<UploadSlice & UploadSliceDeps, [], 
     });
   },
 
-  completeImageUpload: (taskId: string, r2Url: string, imageId: string) => {
+  completeImageUpload: (taskId, r2Url, imageId, uploadedSize) => {
     set((state) => {
       const task = state.uploadTasks.get(taskId);
       if (!task) return state;
@@ -363,6 +371,7 @@ export const createUploadSlice: StateCreator<UploadSlice & UploadSliceDeps, [], 
         progress: 100,
         r2Url,
         imageId,
+        uploadedSize,
       });
       return { uploadTasks: newTasks };
     });

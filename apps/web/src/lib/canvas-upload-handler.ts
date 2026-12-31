@@ -242,6 +242,7 @@ export async function placeAndUploadCanvasImage(
     mediaType: "image",
     r2Url: confirmed.r2Url,
     imageId: confirmed.id,
+    uploadedSize: { width: confirmed.width, height: confirmed.height },
   });
 
   return { shapeId, r2Url: confirmed.r2Url, imageId: confirmed.id };
@@ -294,6 +295,8 @@ function swapAssetSrc(
       props: {
         ...asset.props,
         src: task.r2Url!,
+        w: task.uploadedSize?.width ?? asset.props.w,
+        h: task.uploadedSize?.height ?? asset.props.h,
       },
     },
   ]);
@@ -311,8 +314,8 @@ function swapAssetSrc(
         // Name uploads after their file so the media label and Layers show a readable title.
         name: prevMeta?.name || prevMeta?.originalFileName?.replace(/\.[^./]+$/, "") || undefined,
         originalFileName: prevMeta?.originalFileName,
-        originalWidth: prevMeta?.originalWidth,
-        originalHeight: prevMeta?.originalHeight,
+        originalWidth: task.uploadedSize?.width ?? prevMeta?.originalWidth,
+        originalHeight: task.uploadedSize?.height ?? prevMeta?.originalHeight,
       } satisfies Partial<ImageMeta>),
     });
   }

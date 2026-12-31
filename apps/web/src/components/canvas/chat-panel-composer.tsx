@@ -381,6 +381,7 @@ export function ChatPanelComposer({
         void uploadReferenceImageFile({
           projectId,
           file,
+          shrink: true,
           klingLongImage:
             chatComposerMode === "generate-image" && directImageModel.longImage === true,
         })

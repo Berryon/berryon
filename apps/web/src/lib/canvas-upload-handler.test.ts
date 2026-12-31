@@ -99,7 +99,7 @@ for (const type of ["application/octet-stream", ""]) {
   });
 }
 
-test("placing an image normalizes preview and upload while preserving completion save", async () => {
+test("placing an image normalizes preview and upload and records the stored size", async () => {
   const { editor, assets, shapes, previews } = createEditor();
   const restoreImage = installImageStub();
   const originalUpload = useAIStore.getState().uploadImage;
@@ -120,8 +120,8 @@ test("placing an image normalizes preview and upload while preserving completion
       return {
         id: "image-1",
         r2Url: "https://img.example/reference",
-        width: 2048,
-        height: 1536,
+        width: 1024,
+        height: 768,
         fileSize: file.size,
         mimeType: file.type,
         originalFileName: file.name,
@@ -139,13 +139,13 @@ test("placing an image normalizes preview and upload while preserving completion
     const asset = [...assets.values()][0];
     assert.ok(asset.type === "image");
     assert.equal(asset.props.src, result.r2Url);
-    assert.equal(asset.props.w, 2048);
-    assert.equal(asset.props.h, 1536);
+    assert.equal(asset.props.w, 1024);
+    assert.equal(asset.props.h, 768);
     const shape = shapes.get(result.shapeId)!;
     assert.ok(shape.type === "image");
     assert.deepEqual(shape.props, { assetId: asset.id, w: 640, h: 480 });
-    assert.equal(shape.meta.originalWidth, 2048);
-    assert.equal(shape.meta.originalHeight, 1536);
+    assert.equal(shape.meta.originalWidth, 1024);
+    assert.equal(shape.meta.originalHeight, 768);
     assert.equal(shape.meta.source, "uploaded");
     assert.equal(shape.meta.imageId, "image-1");
     assert.equal(shape.meta.originalFileName, file.name);

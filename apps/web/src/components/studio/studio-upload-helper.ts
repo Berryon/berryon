@@ -3,6 +3,7 @@ import { ApiError, quietApi, unwrap } from "@/lib/api";
 import { getCurrentUserId } from "@/lib/auth-client";
 import { loadCdnImage } from "@/lib/cdn-image";
 import { normalizeImageFile } from "@/lib/image-upload-file";
+import { shrinkImageForUpload } from "@/lib/image-upload-shrink";
 import { isMarketingToolImageContentType } from "@/lib/marketing-tool-client";
 
 const MARKETING_UPLOAD_MARKER = "/marketing-tools/uploads/";
@@ -231,9 +232,15 @@ function assertMarketingOwner(owner?: string) {
 export async function uploadStudioImageQuiet(
   file: File,
   owner?: string,
-  options?: { signal?: AbortSignal; acquirePresignSlot?: () => Promise<void> },
+  options?: {
+    signal?: AbortSignal;
+    acquirePresignSlot?: () => Promise<void>;
+    shrink?: boolean;
+  },
 ): Promise<string> {
-  const normalizedFile = await normalizeImageFile(file);
+  const original = await normalizeImageFile(file);
+  const normalizedFile =
+    original && options?.shrink ? await shrinkImageForUpload(original) : original;
   if (!normalizedFile || !isMarketingToolImageContentType(normalizedFile.type)) {
     throw new Error("Unsupported image type");
   }

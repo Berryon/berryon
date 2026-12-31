@@ -65,6 +65,7 @@ function MoodboardWorkspace({
   const uploadOptions = useMemo(
     () => ({
       accept: IMAGE_ACCEPT,
+      shrinkImages: true,
       onUploaded: async (asset: { id: string; type: string }) => {
         if (asset.type !== "image") return;
         await addItems.mutateAsync({ moodboardId, assetIds: [asset.id] });

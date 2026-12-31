@@ -66,6 +66,7 @@ export function NodeFlowAssetPicker({
   };
   const { handleFiles, isUploading, openFilePicker, inputRef } = useAssetUpload({
     accept: "image/*",
+    shrinkImages: true,
     scopeKey: active && !disabled ? `${ownerId}:${selectionKey}` : null,
     onUploaded: (asset) => {
       if (!asset.r2Url) throw new Error(t("assets.uploadFailed"));
