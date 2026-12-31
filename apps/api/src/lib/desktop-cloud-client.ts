@@ -87,6 +87,7 @@ const relaySchema = z.object({
 const terminalConfirmErrors = new Set([
   "CLOUD_SIGN_IN_REQUIRED",
   "CLOUD_BALANCE_EMPTY",
+  "CLOUD_FEATURE_UNAVAILABLE",
   "DESKTOP_STORAGE_FULL",
   "GENERATION_INPUT_REUPLOAD_REQUIRED",
   "UNSUPPORTED_FILE",
@@ -186,7 +187,13 @@ export function desktopClient(accountId = desktopRoute().accountId, signal?: Abo
     }
     return response;
   }
-  async function request<T>(route: string, schema: z.ZodType<T>, body?: unknown, key?: string) {
+  async function request<T>(
+    route: string,
+    schema: z.ZodType<T>,
+    body?: unknown,
+    key?: string,
+    timeout?: number,
+  ) {
     const response = await send(
       route,
       body === undefined
@@ -199,6 +206,7 @@ export function desktopClient(accountId = desktopRoute().accountId, signal?: Abo
             },
             body: JSON.stringify(body),
           },
+      timeout,
     );
     const raw = await response.json().catch(() => null);
     const result = z.object({ success: z.literal(true), data: schema }).safeParse(raw);
@@ -244,11 +252,13 @@ export function desktopClient(accountId = desktopRoute().accountId, signal?: Abo
     }
     signal?.throwIfAborted();
     try {
-      const media = await request("/media/relay/confirm", mediaSchema, {
-        uploadId: target.uploadId,
-        name,
-        type,
-      });
+      const media = await request(
+        "/media/relay/confirm",
+        mediaSchema,
+        { uploadId: target.uploadId, name, type },
+        undefined,
+        UPLOAD_REPLY_MS,
+      );
       return secureCloudUrl(media.url).href;
     } catch (error) {
       if (error instanceof DesktopCloudError && terminalConfirmErrors.has(error.code)) throw error;
@@ -285,6 +295,7 @@ export function desktopClient(accountId = desktopRoute().accountId, signal?: Abo
     tariffs: () => request("/pricing-tariffs?catalog=1", tariffsSchema),
     async upload(data: Buffer, mime: string, name: string, onSent?: (fraction: number) => void) {
       signal?.throwIfAborted();
+      const pausedBefore = relayPausedUntil;
       const url = await uploadViaRelay(data, mime, name, onSent);
       signal?.throwIfAborted();
       if (url) return url;
@@ -305,6 +316,10 @@ export function desktopClient(accountId = desktopRoute().accountId, signal?: Abo
           .safeParse(await response.json().catch(() => null));
         if (!reply.success) throw unreachable();
         return secureCloudUrl(reply.data.data.url).href;
+      }).catch((error) => {
+        if (!signal?.aborted && error instanceof DesktopCloudError && error.status === 503)
+          relayPausedUntil = pausedBefore;
+        throw error;
       });
     },
     async submit(

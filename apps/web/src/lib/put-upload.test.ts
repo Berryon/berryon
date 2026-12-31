@@ -168,6 +168,25 @@ test("being offline does not make the next upload skip the relay", async () => {
   assert.deepEqual(urls, ["relay.test", "direct.test", "relay.test"]);
 });
 
+test("cancelling the second attempt keeps skipping a broken relay", async () => {
+  const urls: string[] = [];
+  const controller = new AbortController();
+  const put = createPutUpload({
+    now: () => 0,
+    report: () => undefined,
+    send: async (url, _body, { signal }) => {
+      urls.push(new URL(url).hostname);
+      if (url === target.relayUrl) throw new TypeError("Failed to fetch");
+      if (signal) controller.abort();
+      signal?.throwIfAborted();
+      return { ok: true, status: 200 };
+    },
+  });
+  await assert.rejects(put(target, body, { contentType, signal: controller.signal }));
+  await put(target, body, { contentType });
+  assert.deepEqual(urls, ["relay.test", "direct.test", "direct.test"]);
+});
+
 test("without limits a slow upload is never cut off", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   const { result, request } = xhr();

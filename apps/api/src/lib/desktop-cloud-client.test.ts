@@ -342,4 +342,26 @@ describe("desktop media relay", () => {
       expect(await upload().result).toBe(url);
     },
   );
+
+  it("uses the relay again once the network is back", async () => {
+    const offline = () => Promise.reject(new TypeError("offline"));
+    const { requests } = network({ [relayUrl]: offline, [base]: offline });
+    await expect(upload().result).rejects.toMatchObject({ code: "CLOUD_UNREACHABLE" });
+    expect(requests).toEqual([prepare, relayUrl, base]);
+    network();
+    expect(await upload().result).toBe(url);
+  });
+
+  it("waits for a slow confirmation instead of sending the file again", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    const { requests } = network({
+      [confirm]: async () => {
+        expect(timeout).toHaveBeenLastCalledWith(120_000);
+        return success({ url });
+      },
+    });
+    expect(await upload().result).toBe(url);
+    expect(requests).toEqual([prepare, relayUrl, confirm]);
+    timeout.mockRestore();
+  });
 });

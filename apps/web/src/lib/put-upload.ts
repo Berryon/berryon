@@ -213,8 +213,9 @@ export function createPutUpload(deps: {
       report("direct", reply.ok);
       return reply;
     } catch (error) {
+      if (options.signal?.aborted) throw error;
       if (relayFailure === "network" || relayFailure === "stalled") relayPausedUntil = 0;
-      if (!options.signal?.aborted) report("direct", false);
+      report("direct", false);
       throw error;
     }
   }
