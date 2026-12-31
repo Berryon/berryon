@@ -1,5 +1,6 @@
 import { MAX_ASSET_VIDEO_SIZE } from "@repo/shared";
 import { api } from "@/lib/api";
+import { putUpload } from "@/lib/put-upload";
 
 /**
  * Upload a locally produced video blob (e.g. a playlist export) into the user's asset library so it
@@ -46,11 +47,7 @@ export async function uploadNodeFlowVideoBlob(
   if (!presignJson.success) {
     throw new Error(presignJson.error?.message ?? "could not start the video upload");
   }
-  const uploadResponse = await fetch(presignJson.data.uploadUrl, {
-    method: "PUT",
-    body: blob,
-    headers: { "Content-Type": contentType },
-  });
+  const uploadResponse = await putUpload(presignJson.data, blob, { contentType });
   if (!uploadResponse.ok) throw new Error("video upload to storage failed");
   const confirmResponse = await api.api.assets.presign.confirm.$post({
     json: {

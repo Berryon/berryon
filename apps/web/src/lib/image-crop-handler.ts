@@ -14,6 +14,7 @@ import { loadCdnImage } from "@/lib/cdn-image";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import type { ImageMeta } from "@/lib/image-assets";
 import { createImageEditGuard } from "@/lib/image-edit-target";
+import { putUpload } from "@/lib/put-upload";
 import { uploadErrorMessage } from "@/lib/upload-error-message";
 import { useAIStore } from "@/stores/use-ai-store";
 import {
@@ -115,11 +116,7 @@ async function uploadCroppedImage(options: {
   }
   const presign = presignJson.data as PresignUploadResponse;
 
-  const putRes = await fetch(presign.uploadUrl, {
-    method: "PUT",
-    body: file,
-    headers: { "Content-Type": "image/png" },
-  });
+  const putRes = await putUpload(presign, file, { contentType: "image/png" });
   if (!putRes.ok) throw new Error(`R2 PUT failed: ${putRes.status}`);
 
   const confirmRes = await api.api["ai-images"].presign.confirm.$post({

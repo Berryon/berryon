@@ -134,6 +134,24 @@ const envSchema = z
       .string()
       .transform((v) => v === "true" || v === "1")
       .prefault("false"),
+    UPLOAD_RELAY_ENDPOINT: optionalUrlEnv,
+    UPLOAD_RELAY_READ_ENDPOINT: optionalUrlEnv,
+    UPLOAD_RELAY_REGION: optionalStringEnv,
+    UPLOAD_RELAY_BUCKET: optionalStringEnv,
+    UPLOAD_RELAY_ACCESS_KEY_ID: optionalStringEnv,
+    UPLOAD_RELAY_SECRET_ACCESS_KEY: optionalStringEnv,
+    UPLOAD_RELAY_AUDIENCE: z.preprocess(
+      (v) => v || undefined,
+      z.enum(["all", "zh", "off"]).default("all"),
+    ),
+    UPLOAD_RELAY_MAX_BYTES: z.preprocess(
+      (v) => v || undefined,
+      z.coerce
+        .number()
+        .int()
+        .positive()
+        .default(100 * 1024 * 1024),
+    ),
     S3_ENDPOINT: optionalUrlEnv,
     S3_PRESIGN_ENDPOINT: optionalUrlEnv,
     S3_PUBLIC_URL: optionalUrlEnv,

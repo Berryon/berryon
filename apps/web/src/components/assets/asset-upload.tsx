@@ -13,6 +13,7 @@ import { i18n } from "@/i18n";
 import { ApiError, api, quietApi } from "@/lib/api";
 import { hashAssetContent } from "@/lib/asset-content-hash";
 import { normalizeImageFile } from "@/lib/image-upload-file";
+import { putUpload } from "@/lib/put-upload";
 import { uploadErrorMessage } from "@/lib/upload-error-message";
 import {
   addUploadFailure,
@@ -26,7 +27,6 @@ import {
   type AssetUploadProgress,
   createAssetUploadGuard,
 } from "./asset-upload-guard";
-import { putAssetFile } from "./asset-upload-request";
 
 type UploadedAsset = {
   id: string;
@@ -220,7 +220,8 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
             const presignData = presignJson.data;
 
             if (!guard.isCurrent(batch)) return;
-            const uploadResponse = await putAssetFile(presignData.uploadUrl, file, {
+            const uploadResponse = await putUpload(presignData, file, {
+              contentType: file.type,
               signal: batch.controller.signal,
               onSent: (share) => {
                 const progress = guard.send(batch, share);

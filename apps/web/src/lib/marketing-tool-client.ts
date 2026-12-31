@@ -25,6 +25,7 @@ import { getCurrentUserId } from "@/lib/auth-client";
 import { isBillingEnabled } from "@/lib/billing-display";
 import { submitGenerationCommand } from "@/lib/generation-command-headers";
 import { normalizeImageFile } from "@/lib/image-upload-file";
+import { putUpload } from "@/lib/put-upload";
 
 export type MarketingToolImageContentType = "image/png" | "image/jpeg" | "image/webp";
 export type MarketingToolOperation = "remove-background" | "upscale";
@@ -80,11 +81,7 @@ export async function uploadMarketingToolSource(file: File, owner?: string) {
       },
     }),
   );
-  const upload = await fetch(presign.uploadUrl, {
-    method: "PUT",
-    body: normalizedFile,
-    headers: { "Content-Type": contentType },
-  });
+  const upload = await putUpload(presign, normalizedFile, { contentType });
   if (!upload.ok) throw new Error(`Upload failed with status ${upload.status}`);
 
   assertMarketingOwner(owner);
@@ -108,11 +105,7 @@ export async function uploadMarketingReferenceMedia(file: File) {
       json: { contentType: file.type as "video/mp4", fileSize: file.size, filename: file.name },
     }),
   );
-  const upload = await fetch(presign.uploadUrl, {
-    method: "PUT",
-    body: file,
-    headers: { "Content-Type": file.type },
-  });
+  const upload = await putUpload(presign, file, { contentType: file.type });
   if (!upload.ok) throw new Error(`Upload failed with status ${upload.status}`);
   const confirmed = await unwrap(
     api.api["marketing-tools"].upload.reference.confirm.$post({

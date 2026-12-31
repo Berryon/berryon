@@ -32,6 +32,7 @@ import { ensureSelfHostS3Bucket } from "./lib/s3-init";
 import { cleanupSecurityEvents } from "./lib/security-audit";
 import { getStripe } from "./lib/stripe";
 import { startStripeWebhookHealthMonitor } from "./lib/stripe-webhook-health";
+import { UploadRelayError } from "./lib/upload-relay";
 import { createAuthAdminGuard } from "./middleware/auth-admin";
 import { createCorsMiddleware } from "./middleware/cors";
 import { requireGenerationClearance } from "./middleware/generation-clearance";
@@ -76,6 +77,7 @@ import signupRewardsRoute from "./routes/signup-rewards";
 import { subjectsRoute } from "./routes/subjects";
 import { teamsRoute } from "./routes/teams";
 import ttsRoute from "./routes/tts";
+import uploadTransfersRoute from "./routes/upload-transfers";
 import userRoute from "./routes/user";
 import webhooksRoute from "./routes/webhooks";
 import { isSentryConfigured, Sentry } from "./sentry";
@@ -131,6 +133,12 @@ if (isSentryConfigured()) {
 baseApp.onError((err, c) => {
   if (err instanceof DesktopCloudError)
     return c.json({ success: false, error: { message: err.message, code: err.code } }, err.status);
+  if (err instanceof UploadRelayError) {
+    return c.json(
+      { success: false, error: { message: err.message, code: "UPLOAD_RELAY_UNAVAILABLE" } },
+      503,
+    );
+  }
   if (err instanceof PricingUnavailableError) {
     return c.json(
       { success: false, error: { message: err.message, code: "PRICING_UNAVAILABLE" } },
@@ -297,6 +305,7 @@ const routedApp = systemApp
   .route("/api/flow-templates", flowTemplatesRoute)
   .route("/api/flow-showcases", flowShowcasesRoute)
   .route("/api/ai-images", aiImagesRoute)
+  .route("/api/upload-transfers", uploadTransfersRoute)
   .route("/api/ai-videos", aiVideosRoute)
   .route("/api/marketing-tools", marketingToolsRoute)
   .route("/api/brand-briefs", brandBriefsRoute)
@@ -340,6 +349,7 @@ type AppSchema =
   | RouteSchema<typeof flowTemplatesRoute, "/api/flow-templates">
   | RouteSchema<typeof flowShowcasesRoute, "/api/flow-showcases">
   | RouteSchema<typeof aiImagesRoute, "/api/ai-images">
+  | RouteSchema<typeof uploadTransfersRoute, "/api/upload-transfers">
   | RouteSchema<typeof aiVideosRoute, "/api/ai-videos">
   | RouteSchema<typeof marketingToolsRoute, "/api/marketing-tools">
   | RouteSchema<typeof brandBriefsRoute, "/api/brand-briefs">

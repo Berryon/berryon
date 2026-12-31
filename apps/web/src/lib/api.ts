@@ -76,6 +76,8 @@ async function apiFetch(
     if (errorCode === "GENERATION_CONTENT_BLOCKED") {
       errorMessage = i18n.t("common:errors.generationNotAllowed");
     }
+    if (errorCode === "UPLOAD_RELAY_UNAVAILABLE")
+      errorMessage = i18n.t("canvas:errors.uploadFailed");
     const keyNeed = getApiKeyNeed(errorCode);
     if (keyNeed) errorMessage = getApiKeyCopy(keyNeed, errorDetails).message;
     if (quiet) {

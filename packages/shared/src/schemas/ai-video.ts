@@ -55,6 +55,7 @@ export type ConfirmVideoUpload = z.infer<typeof confirmVideoUploadSchema>;
 
 export interface PresignVideoUploadResponse {
   uploadUrl: string;
+  relayUrl?: string;
   cdnUrl: string;
   key: string;
   expiresIn: number;

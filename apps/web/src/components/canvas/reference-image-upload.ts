@@ -3,6 +3,7 @@ import { i18n } from "@/i18n";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
 import { normalizeImageFile } from "@/lib/image-upload-file";
 import { klingLongImageFileIssue } from "@/lib/kling-long-image-request";
+import { putUpload, type UploadTarget } from "@/lib/put-upload";
 import type { RefImage } from "./reference-image-stack";
 
 type ReferenceImageContentType = ConfirmUpload["contentType"];
@@ -43,7 +44,7 @@ interface UploadReferenceImageRefsOptions {
 export interface UploadReferenceImageDeps {
   readDimensions: (file: File) => Promise<ImageDimensions>;
   presign: (payload: PresignReferenceImageInput) => Promise<PresignUploadResponse>;
-  putFile: (uploadUrl: string, file: File) => Promise<void>;
+  putFile: (target: UploadTarget, file: File) => Promise<void>;
   confirm: (payload: ConfirmReferenceImageInput) => Promise<ConfirmUploadResponse>;
 }
 
@@ -76,12 +77,8 @@ const defaultReferenceImageUploadDeps: UploadReferenceImageDeps = {
     }
     return presignJson.data as PresignUploadResponse;
   },
-  putFile: async (uploadUrl, file) => {
-    const uploadRes = await fetch(uploadUrl, {
-      method: "PUT",
-      body: file,
-      headers: { "Content-Type": file.type },
-    });
+  putFile: async (target, file) => {
+    const uploadRes = await putUpload(target, file, { contentType: file.type });
     if (!uploadRes.ok) {
       throw new Error(i18n.t("canvas:errors.uploadStorageFailed", { status: uploadRes.status }));
     }
@@ -128,7 +125,7 @@ export async function uploadReferenceImageFile(
   };
   const presign = await deps.presign(uploadInput);
 
-  await deps.putFile(presign.uploadUrl, file);
+  await deps.putFile(presign, file);
 
   return deps.confirm({
     ...uploadInput,

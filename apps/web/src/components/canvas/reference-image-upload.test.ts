@@ -27,7 +27,7 @@ test("uploadReferenceImageFile uses the ai image CDN upload contract", async () 
           expiresIn: 900,
         };
       },
-      putFile: async (uploadUrl, nextFile) => {
+      putFile: async ({ uploadUrl }, nextFile) => {
         calls.push({
           name: "put",
           payload: { uploadUrl, fileName: nextFile.name, contentType: nextFile.type },

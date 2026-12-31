@@ -92,3 +92,46 @@ test("unrecognized image upload fails its synchronously registered task without 
     globalThis.fetch = nativeFetch;
   }
 });
+
+test("uploadImage tries the relay URL first, falls back and reports sending progress", async (t) => {
+  const store = createUploadStore();
+  const nativeImage = globalThis.Image;
+  globalThis.Image = class {
+    naturalWidth = 320;
+    naturalHeight = 240;
+    onload?: () => void;
+    set src(_url: string) {
+      queueMicrotask(() => this.onload?.());
+    }
+  } as unknown as typeof Image;
+  const puts: string[] = [];
+  const progress: number[] = [];
+  const unsubscribe = store.subscribe((state) => {
+    const task = [...state.uploadTasks.values()][0];
+    if (task && task.progress !== progress.at(-1)) progress.push(task.progress);
+  });
+  t.mock.method(globalThis, "fetch", async (input: string, init?: RequestInit) => {
+    const url = String(input);
+    if (init?.method === "PUT") {
+      puts.push(url);
+      return new Response(null, { status: url.includes("relay") ? 502 : 200 });
+    }
+    const data = url.endsWith("/confirm")
+      ? { id: "image-1", r2Url: "https://img.example/image" }
+      : {
+          uploadUrl: "https://r2.example/upload",
+          relayUrl: "https://relay.example/upload",
+          key: "image",
+        };
+    return Response.json({ success: true, data });
+  });
+  try {
+    const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    await store.getState().uploadImage(new File([bytes], "image.png"), "shape-1");
+    assert.deepEqual(puts, ["https://relay.example/upload", "https://r2.example/upload"]);
+    assert.deepEqual(progress, [0, 5, 90, 100]);
+  } finally {
+    unsubscribe();
+    globalThis.Image = nativeImage;
+  }
+});

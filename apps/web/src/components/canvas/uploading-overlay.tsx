@@ -35,7 +35,8 @@ function sameUploadingShapes(a: UploadingShapeInfo[], b: UploadingShapeInfo[]): 
 
 export function UploadingOverlay() {
   const editor = useEditor();
-  const { t } = useTranslation("canvas");
+  const { t, i18n } = useTranslation("canvas");
+  const percent = new Intl.NumberFormat(i18n.resolvedLanguage, { style: "percent" });
   const uploadTasks = useAIStore((s) => s.uploadTasks);
   const retryUpload = useAIStore((s) => s.retryUpload);
   const cancelUpload = useAIStore((s) => s.cancelUpload);
@@ -137,7 +138,14 @@ export function UploadingOverlay() {
             <div className="absolute inset-0 backdrop-blur-xs bg-background/40" />
 
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-              {isUploading && <BerryonLoader size="region" label={t("uploadOverlay.uploading")} />}
+              {isUploading && (
+                <>
+                  <BerryonLoader size="region" label={t("uploadOverlay.uploading")} />
+                  <span aria-hidden className="text-xs tabular-nums text-muted-foreground">
+                    {percent.format(task.progress / 100)}
+                  </span>
+                </>
+              )}
 
               {isFailed && task && (
                 <>

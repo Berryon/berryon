@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it, mock } from "node:test";
 import { klingLongImageReferenceIssue } from "@repo/shared";
 import { ApiError } from "@/lib/api";
 import {
@@ -9,9 +9,42 @@ import {
   isAbortUploadError,
   isMarketingUploadUrl,
   isRetryableStudioUploadError,
+  uploadStudioImageQuiet,
 } from "./studio-upload-helper";
 
 describe("studio-upload-helper", () => {
+  it("uploads through the relay URL from presign first and falls back to storage", async () => {
+    const puts: string[] = [];
+    const fetchMock = mock.method(
+      globalThis,
+      "fetch",
+      async (input: string, init?: RequestInit) => {
+        const url = String(input);
+        if (init?.method === "PUT") {
+          puts.push(url);
+          if (url.includes("relay")) throw new TypeError("Failed to fetch");
+          return new Response(null, { status: 200 });
+        }
+        const data = url.endsWith("/confirm")
+          ? { cdnUrl: "https://img.example/image" }
+          : {
+              uploadUrl: "https://r2.example/upload",
+              relayUrl: "https://relay.example/upload",
+              key: "image",
+            };
+        return Response.json({ success: true, data });
+      },
+    );
+    try {
+      const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const url = await uploadStudioImageQuiet(new File([bytes], "image.png"));
+      assert.equal(url, "https://img.example/image");
+      assert.deepEqual(puts, ["https://relay.example/upload", "https://r2.example/upload"]);
+    } finally {
+      fetchMock.mock.restore();
+    }
+  });
+
   it("detects marketing-tools upload URLs vs generation result URLs and enforces owner scope", () => {
     assert.equal(
       isMarketingUploadUrl("https://img.berryon.ai/users/u1/marketing-tools/uploads/abc.png"),

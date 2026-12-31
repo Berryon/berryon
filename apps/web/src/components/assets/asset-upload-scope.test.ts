@@ -10,6 +10,7 @@ import {
 } from "@repo/shared";
 import { transformSync } from "esbuild";
 import { normalizeImageFile } from "../../lib/image-upload-file";
+import type { PutUploadOptions } from "../../lib/put-upload";
 import { uploadErrorMessage } from "../../lib/upload-error-message";
 import {
   addUploadFailure,
@@ -19,7 +20,6 @@ import {
 } from "../../lib/upload-failures";
 import { fileMatchesAccept } from "./asset-upload";
 import { type AssetUploadProgress, createAssetUploadGuard } from "./asset-upload-guard";
-import type { putAssetFile } from "./asset-upload-request";
 
 const source = readFileSync(new URL("./asset-upload.tsx", import.meta.url), "utf8");
 const hook = transformSync(
@@ -80,7 +80,7 @@ function harness(
   const transports: string[] = [];
   const globalErrors: string[] = [];
   const progress: Array<AssetUploadProgress | null> = [];
-  const puts: ({ file: File } & Parameters<typeof putAssetFile>[2])[] = [];
+  const puts: ({ file: File } & Required<PutUploadOptions>)[] = [];
   const confirmations: Array<Record<string, unknown>> = [];
   const infos: string[] = [];
   const states: unknown[] = [];
@@ -199,7 +199,7 @@ function harness(
     MAX_ASSET_VIDEO_SIZE,
     api: client("api"),
     quietApi: client("quiet"),
-    putAssetFile: (_url: string, file: File, init: Parameters<typeof putAssetFile>[2]) => {
+    putUpload: (_target: unknown, file: File, init: Required<PutUploadOptions>) => {
       puts.push({ file, ...init });
       return stage("put", { ok: true });
     },

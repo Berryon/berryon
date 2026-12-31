@@ -107,7 +107,7 @@ export function isR2Configured(): boolean {
   return !!(config.endpoint && config.accessKeyId && config.secretAccessKey);
 }
 
-function createR2Client(endpointOverride?: string): S3Client {
+function createR2Client(endpointOverride?: string, streaming = false): S3Client {
   const config = getR2Config();
   const endpoint = endpointOverride || config.endpoint;
 
@@ -118,6 +118,7 @@ function createR2Client(endpointOverride?: string): S3Client {
   }
 
   return new S3Client({
+    ...(streaming ? { requestChecksumCalculation: "WHEN_REQUIRED" as const, maxAttempts: 1 } : {}),
     region: config.region,
     endpoint,
     ...(config.forcePathStyle ? { forcePathStyle: true } : {}),
@@ -239,6 +240,36 @@ export async function uploadToR2(options: UploadOptions): Promise<UploadResult> 
     size: options.data.length,
     created,
   };
+}
+
+export async function uploadStreamToR2(
+  key: string,
+  body: Readable,
+  contentType: string,
+  size: number,
+  abortSignal: AbortSignal,
+): Promise<boolean> {
+  const client = createR2Client(undefined, true);
+  try {
+    await client.send(
+      new PutObjectCommand({
+        Bucket: resolveR2Bucket(key),
+        Key: key,
+        Body: body,
+        ContentLength: size,
+        ContentType: contentType,
+        IfNoneMatch: "*",
+      }),
+      { abortSignal },
+    );
+    return true;
+  } catch (error) {
+    if ((error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 412)
+      return false;
+    throw error;
+  } finally {
+    client.destroy();
+  }
 }
 
 export async function deleteFromR2(key: string): Promise<void> {
@@ -659,6 +690,17 @@ export async function readR2Bytes(
     return localReadBytes(key, maxBytes, signal);
   }
   signal?.throwIfAborted();
+  return readS3Bytes(getR2Client(), resolveR2Bucket(key), key, maxBytes, signal);
+}
+
+export async function readS3Bytes(
+  client: S3Client,
+  bucket: string,
+  key: string,
+  maxBytes: number,
+  signal?: AbortSignal,
+): Promise<Buffer> {
+  signal?.throwIfAborted();
   const controller = new AbortController();
   const abort = () => controller.abort(signal?.reason);
   signal?.addEventListener("abort", abort, { once: true });
@@ -671,10 +713,9 @@ export async function readR2Bytes(
   const destroyBody = () => body?.destroy();
   controller.signal.addEventListener("abort", destroyBody, { once: true });
   try {
-    const result = await getR2Client().send(
-      new GetObjectCommand({ Bucket: resolveR2Bucket(key), Key: key }),
-      { abortSignal: controller.signal },
-    );
+    const result = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }), {
+      abortSignal: controller.signal,
+    });
     body = result.Body as Readable | undefined;
     if (controller.signal.aborted) destroyBody();
     controller.signal.throwIfAborted();

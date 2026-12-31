@@ -11,6 +11,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { getDb } from "../../db";
 import { assetFolderDeleteReceipts, assets, user } from "../../db/schema";
+import { confirmWithRelay } from "../../lib/confirm-relay-upload";
 import {
   assetOwnerValues,
   assetScopeWhere,
@@ -30,8 +31,17 @@ import {
 import { err, errors, ok } from "../../lib/response";
 import { checkWorkspaceStorageQuota, incrementAssetStorageUsage } from "../../lib/storage-service";
 import { isValidUploadKey } from "../../lib/upload-key";
+import { presignRelay } from "../../lib/upload-relay";
 import { generateUploadVideoCover } from "../../lib/upload-video-cover";
 import "../../services/types";
+
+function assetByteLimit(contentType: string) {
+  return contentType.startsWith("audio/")
+    ? MAX_ASSET_AUDIO_SIZE
+    : contentType.startsWith("video/")
+      ? MAX_ASSET_VIDEO_SIZE
+      : MAX_ASSET_IMAGE_SIZE;
+}
 
 function extFromMime(mime: string): string {
   const map: Record<string, string> = {
@@ -91,13 +101,7 @@ export const presignRoute = new Hono()
       return errors.tooManyRequests(c, "Hourly upload limit exceeded");
     }
 
-    const isVideo = contentType.startsWith("video/");
-    const isAudio = contentType.startsWith("audio/");
-    const maxSize = isAudio
-      ? MAX_ASSET_AUDIO_SIZE
-      : isVideo
-        ? MAX_ASSET_VIDEO_SIZE
-        : MAX_ASSET_IMAGE_SIZE;
+    const maxSize = assetByteLimit(contentType);
     if (fileSize > maxSize) {
       return errors.badRequest(
         c,
@@ -125,6 +129,7 @@ export const presignRoute = new Hono()
         cdnUrl: result.cdnUrl,
         key: result.key,
         expiresIn: result.expiresIn,
+        ...(await presignRelay(c.req.raw.headers, key, contentType, fileSize, result.expiresIn)),
       });
     } catch (error) {
       console.error("[Asset Presign] Failed:", error);
@@ -152,118 +157,142 @@ export const presignRoute = new Hono()
       : contentType.startsWith("audio/")
         ? "audio"
         : "image";
-    const result = await getDb().transaction(async (tx) => {
-      const [owner] = await tx
-        .select({ id: user.id })
-        .from(user)
-        .where(eq(user.id, session.user.id))
-        .for("update");
-      if (!owner) return errors.unauthorized(c);
+    const confirm = () =>
+      getDb().transaction(async (tx) => {
+        const [owner] = await tx
+          .select({ id: user.id })
+          .from(user)
+          .where(eq(user.id, session.user.id))
+          .for("update");
+        if (!owner) return errors.unauthorized(c);
 
-      // A confirmed folder deletion owns this key even while object cleanup is still pending.
-      // Team folder deletion is not implemented yet, so this receipt check is personal-only.
-      if (scope.kind === "personal") {
-        const [deletedUpload] = await tx
-          .select({ folderId: assetFolderDeleteReceipts.folderId })
-          .from(assetFolderDeleteReceipts)
-          .where(
-            and(
-              eq(assetFolderDeleteReceipts.userId, session.user.id),
-              sql`${assetFolderDeleteReceipts.objectKeys} @> ${JSON.stringify([key])}::jsonb`,
-            ),
-          )
-          .limit(1);
-        if (deletedUpload) return errors.conflict(c, "This upload was deleted; upload a new file");
-      }
-
-      const [existing] = await tx.select().from(assets).where(eq(assets.r2Key, key)).limit(1);
-      if (existing) {
-        const sameScope =
-          existing.teamId === (scope.kind === "team" ? scope.teamId : null) &&
-          existing.userId === session.user.id;
-        if (!sameScope || existing.type !== assetType) {
-          return errors.conflict(c, "Upload key is already in use");
+        // A confirmed folder deletion owns this key even while object cleanup is still pending.
+        // Team folder deletion is not implemented yet, so this receipt check is personal-only.
+        if (scope.kind === "personal") {
+          const [deletedUpload] = await tx
+            .select({ folderId: assetFolderDeleteReceipts.folderId })
+            .from(assetFolderDeleteReceipts)
+            .where(
+              and(
+                eq(assetFolderDeleteReceipts.userId, session.user.id),
+                sql`${assetFolderDeleteReceipts.objectKeys} @> ${JSON.stringify([key])}::jsonb`,
+              ),
+            )
+            .limit(1);
+          if (deletedUpload)
+            return errors.conflict(c, "This upload was deleted; upload a new file");
         }
-        return ok(c, {
-          id: existing.id,
-          r2Url: existing.r2Url ? resolveStoredMediaUrl(existing.r2Url) : existing.r2Url,
-          type: existing.type,
-          title: existing.title,
-        });
-      }
 
-      // Identical bytes already confirmed by this owner: reuse the stored asset instead of
-      // inserting a second row or counting the storage twice. The user row lock above serializes
-      // confirms per owner, so this check and the insert below cannot race within the API process.
-      if (contentHash) {
-        const [duplicate] = await tx
-          .select()
-          .from(assets)
-          .where(and(assetScopeWhere(scope), eq(assets.contentHash, contentHash)))
-          .limit(1);
-        if (duplicate) {
+        const [existing] = await tx.select().from(assets).where(eq(assets.r2Key, key)).limit(1);
+        if (existing) {
+          const sameScope =
+            existing.teamId === (scope.kind === "team" ? scope.teamId : null) &&
+            existing.userId === session.user.id;
+          if (!sameScope || existing.type !== assetType) {
+            return errors.conflict(c, "Upload key is already in use");
+          }
+          return ok(c, {
+            id: existing.id,
+            r2Url: existing.r2Url ? resolveStoredMediaUrl(existing.r2Url) : existing.r2Url,
+            type: existing.type,
+            title: existing.title,
+          });
+        }
+
+        // Identical bytes already confirmed by this owner: reuse the stored asset instead of
+        // inserting a second row or counting the storage twice. The user row lock above serializes
+        // confirms per owner, so this check and the insert below cannot race within the API process.
+        if (contentHash) {
+          const [duplicate] = await tx
+            .select()
+            .from(assets)
+            .where(and(assetScopeWhere(scope), eq(assets.contentHash, contentHash)))
+            .limit(1);
+          if (duplicate) {
+            try {
+              await r2Service.delete(key);
+            } catch (deleteErr) {
+              console.error(
+                "[Asset Presign Confirm] Failed to delete duplicate object:",
+                deleteErr,
+              );
+            }
+            return ok(c, {
+              id: duplicate.id,
+              r2Url: duplicate.r2Url ? resolveStoredMediaUrl(duplicate.r2Url) : duplicate.r2Url,
+              type: duplicate.type,
+              title: duplicate.title,
+              deduplicated: true,
+            });
+          }
+        }
+
+        // Keep HEAD and cleanup DELETE under the owner lock so admission and deletion never race.
+        const head = await r2Service.headObject(key);
+        if (!head) return errors.badRequest(c, "Uploaded object not found in storage");
+        if (head.size > fileSize) {
           try {
             await r2Service.delete(key);
           } catch (deleteErr) {
-            console.error("[Asset Presign Confirm] Failed to delete duplicate object:", deleteErr);
+            console.error("[Asset Presign Confirm] Failed to delete oversize object:", deleteErr);
           }
-          return ok(c, {
-            id: duplicate.id,
-            r2Url: duplicate.r2Url ? resolveStoredMediaUrl(duplicate.r2Url) : duplicate.r2Url,
-            type: duplicate.type,
-            title: duplicate.title,
-            deduplicated: true,
-          });
+          return err(
+            c,
+            400,
+            "Uploaded file size does not match declared size",
+            ERROR_CODES.UPLOAD_SIZE_MISMATCH,
+          );
         }
-      }
 
-      // Keep HEAD and cleanup DELETE under the owner lock so admission and deletion never race.
-      const head = await r2Service.headObject(key);
-      if (!head) return errors.badRequest(c, "Uploaded object not found in storage");
-      if (head.size > fileSize) {
-        try {
-          await r2Service.delete(key);
-        } catch (deleteErr) {
-          console.error("[Asset Presign Confirm] Failed to delete oversize object:", deleteErr);
+        const quota = await checkWorkspaceStorageQuota(session.user.id, head.size, tx);
+        if (!quota.allowed) {
+          try {
+            await r2Service.delete(key);
+          } catch (deleteErr) {
+            console.error("[Asset Presign Confirm] Failed to delete over-quota object:", deleteErr);
+          }
+          return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
         }
-        return err(
+
+        const [asset] = await tx
+          .insert(assets)
+          .values({
+            ...assetOwnerValues(scope),
+            type: assetType,
+            title: filename,
+            r2Key: key,
+            r2Url: mediaCdnUrl(key),
+            mimeType: contentType,
+            width,
+            height,
+            duration: duration ?? null,
+            fileSize: head.size,
+            contentHash: contentHash ?? null,
+          })
+          .returning();
+        await incrementAssetStorageUsage(session.user.id, assetType, head.size, tx);
+        return { created: asset };
+      });
+
+    const result = await confirmWithRelay(
+      {
+        table: assets,
+        userId: session.user.id,
+        key,
+        contentType,
+        fileSize,
+        maxBytes: assetByteLimit(contentType),
+        r2: r2Service,
+      },
+      confirm,
+      () =>
+        err(
           c,
           400,
           "Uploaded file size does not match declared size",
           ERROR_CODES.UPLOAD_SIZE_MISMATCH,
-        );
-      }
-
-      const quota = await checkWorkspaceStorageQuota(session.user.id, head.size, tx);
-      if (!quota.allowed) {
-        try {
-          await r2Service.delete(key);
-        } catch (deleteErr) {
-          console.error("[Asset Presign Confirm] Failed to delete over-quota object:", deleteErr);
-        }
-        return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
-      }
-
-      const [asset] = await tx
-        .insert(assets)
-        .values({
-          ...assetOwnerValues(scope),
-          type: assetType,
-          title: filename,
-          r2Key: key,
-          r2Url: mediaCdnUrl(key),
-          mimeType: contentType,
-          width,
-          height,
-          duration: duration ?? null,
-          fileSize: head.size,
-          contentHash: contentHash ?? null,
-        })
-        .returning();
-      await incrementAssetStorageUsage(session.user.id, assetType, head.size, tx);
-      return { created: asset };
-    });
-
+        ),
+    );
     if (result instanceof Response) return result;
 
     const created = result.created;

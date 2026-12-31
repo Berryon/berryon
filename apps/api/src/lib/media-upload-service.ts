@@ -12,6 +12,7 @@ import { aiImages, mediaUploads, user, userStorageUsage } from "../db/schema";
 import type { IR2Service } from "../services/types";
 import { isDesktopMode } from "./desktop-security";
 import { incrementCanvasUpload } from "./storage-service";
+import { deleteRelayObject, presignRelay, readRelayBytes } from "./upload-relay";
 
 export class MediaUploadError extends Error {
   constructor(
@@ -64,6 +65,7 @@ export async function createMediaUpload(
     fileSize: number;
   },
   r2: IR2Service,
+  headers: Headers = new Headers(),
 ) {
   const id = randomUUID();
   const extension =
@@ -92,7 +94,18 @@ export async function createMediaUpload(
     undefined,
     input.fileSize,
   );
-  return { ...signed, key: r2Key, cdnUrl: mediaCdnUrl(r2Key) };
+  return {
+    ...signed,
+    key: r2Key,
+    cdnUrl: mediaCdnUrl(r2Key),
+    ...(await presignRelay(
+      headers,
+      stagingKey,
+      input.contentType,
+      input.fileSize,
+      signed.expiresIn,
+    )),
+  };
 }
 
 type Upload = typeof mediaUploads.$inferSelect;
@@ -137,12 +150,19 @@ export async function confirmMediaUpload(
   // The browser can overwrite only staging. The first validated write fixes the final bytes.
   const referenceMediaLimit = magi2ReferenceMediaByteLimit(upload.mimeType);
   const byteLimit = referenceMediaLimit ?? MAX_UPLOAD_SIZE;
+  let fromRelay = false;
   let object = await r2.headObject(upload.r2Key);
   if (!object) {
     const staged = await r2.headObject(upload.stagingKey);
-    if (!staged || staged.size <= 0 || staged.size > Math.min(upload.declaredSize, byteLimit))
+    const limit = Math.min(upload.declaredSize, byteLimit);
+    fromRelay = !staged;
+    const bytes = !staged
+      ? await readRelayBytes(upload.stagingKey, limit)
+      : staged.size > 0 && staged.size <= limit
+        ? await r2.readBytes(upload.stagingKey, limit)
+        : null;
+    if (!bytes)
       throw new MediaUploadError("Uploaded object is missing or exceeds the declared size");
-    const bytes = await r2.readBytes(upload.stagingKey, Math.min(upload.declaredSize, byteLimit));
     if (referenceMediaLimit) {
       if (!referenceMediaMatchesDeclaredType(bytes, upload.mimeType))
         throw new MediaUploadError("Uploaded media format does not match upload type");
@@ -242,6 +262,7 @@ export async function confirmMediaUpload(
     return row!;
   });
   // Staging is disposable after confirmation; its lifecycle also covers interrupted cleanup.
-  await r2.delete(upload.stagingKey).catch(() => undefined);
+  if (fromRelay) await deleteRelayObject(upload.stagingKey);
+  else await r2.delete(upload.stagingKey).catch(() => undefined);
   return confirmedUpload(saved);
 }

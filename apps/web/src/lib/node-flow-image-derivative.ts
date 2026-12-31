@@ -15,6 +15,7 @@ import {
   type NodeFlowImageGridTile,
   planNodeFlowImageGridTiles,
 } from "@/lib/node-flow-image-grid";
+import { putUpload } from "@/lib/put-upload";
 import { uploadErrorMessage } from "@/lib/upload-error-message";
 
 /**
@@ -241,12 +242,10 @@ export async function uploadNodeFlowImageDerivative(
   if (!presignJson.success) {
     throw new Error(uploadErrorMessage(presignJson.error, INSERT_FAILED_KEY));
   }
-  const { uploadUrl, key } = presignJson.data;
+  const { key } = presignJson.data;
 
-  const uploadResponse = await fetch(uploadUrl, {
-    method: "PUT",
-    body: derivative.blob,
-    headers: { "Content-Type": contentType },
+  const uploadResponse = await putUpload(presignJson.data, derivative.blob, {
+    contentType,
   });
   if (!uploadResponse.ok) throw new Error(i18n.t(INSERT_FAILED_KEY));
 

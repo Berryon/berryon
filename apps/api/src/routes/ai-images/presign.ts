@@ -77,6 +77,7 @@ const presignRoute = new Hono()
     const result = await createMediaUpload(
       { ...c.req.valid("json"), userId: session.user.id },
       r2Service,
+      c.req.raw.headers,
     );
     return ok(c, result);
   })
