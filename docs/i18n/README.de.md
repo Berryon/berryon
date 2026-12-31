@@ -6,10 +6,11 @@
 
 Gestalte Markenauftritte auf einer unendlichen Leinwand. Produziere Kurzfilme und Serien auf der Video-Leinwand, Einstellung für Einstellung.
 
-**[Berryon Cloud ausprobieren](https://berryon.ai/)**　·　**[Lokal mit Docker starten](#lokal-mit-docker-starten)**　·　[5-Sekunden-Film ansehen](https://berryon.ai/home-v2/studio/ball.mp4)
+**[Berryon Cloud ausprobieren](https://berryon.ai/)**　·　**[Lokal mit Docker starten](#lokal-mit-docker-starten)**　·　**[Demo ansehen (1:41)](https://berryon.ai/home-v2/demo/berryon-demo-en.mp4)**
 
-<a href="https://berryon.ai/#design"><img src="../assets/oss/mono-silver.webp" width="49%" alt="MONO · Silver Collection" /></a>
-<a href="https://berryon.ai/home-v2/studio/ball.mp4"><img src="../assets/oss/summer-swing.webp" width="49%" alt="Summer Swing" /></a>
+<a href="https://berryon.ai/home-v2/demo/berryon-demo-en.mp4"><img src="../assets/oss/product-demo.webp" width="100%" alt="Berryon-Demo: Aus einem Hundefoto wird eine Kampagne auf der Design-Leinwand und ein Kurzfilm auf der Video-Leinwand" /></a>
+
+<sub>In der App aufgenommen, Wartezeiten sind herausgeschnitten. Studio und beide Leinwände sind in diesem Repository enthalten. Die Vorlagengalerie gehört zu Berryon Cloud.</sub>
 
 [English](../../README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | **Deutsch**
 

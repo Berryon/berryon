@@ -6,10 +6,11 @@
 
 Créez une campagne de marque sur une toile infinie. Réalisez des courts métrages et des séries plan par plan sur la toile vidéo.
 
-**[Essayer Berryon Cloud](https://berryon.ai/)**　·　**[Démarrer en local avec Docker](#démarrer-en-local-avec-docker)**　·　[Voir le film de 5 secondes](https://berryon.ai/home-v2/studio/ball.mp4)
+**[Essayer Berryon Cloud](https://berryon.ai/)**　·　**[Démarrer en local avec Docker](#démarrer-en-local-avec-docker)**　·　**[Voir la démo (1:41)](https://berryon.ai/home-v2/demo/berryon-demo-en.mp4)**
 
-<a href="https://berryon.ai/#design"><img src="../assets/oss/mono-silver.webp" width="49%" alt="MONO · Collection Silver" /></a>
-<a href="https://berryon.ai/home-v2/studio/ball.mp4"><img src="../assets/oss/summer-swing.webp" width="49%" alt="Summer Swing" /></a>
+<a href="https://berryon.ai/home-v2/demo/berryon-demo-en.mp4"><img src="../assets/oss/product-demo.webp" width="100%" alt="Démo de Berryon : la photo d’un chien devient une campagne sur la toile de design et un court métrage sur la toile vidéo" /></a>
+
+<sub>Enregistré dans l’application, temps d’attente coupés. Studio et les deux toiles sont dans ce dépôt. La galerie de modèles fait partie de Berryon Cloud.</sub>
 
 [English](../../README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | **Français** | [Deutsch](README.de.md)
 

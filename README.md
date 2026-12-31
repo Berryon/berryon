@@ -6,10 +6,11 @@
 
 Design a brand campaign on an infinite canvas. Build short films and series shot by shot on a video canvas.
 
-**[Try Berryon Cloud](https://berryon.ai/)**　·　**[Run locally with Docker](#run-locally-with-docker)**　·　[Watch the 5-second film](https://berryon.ai/home-v2/studio/ball.mp4)
+**[Try Berryon Cloud](https://berryon.ai/)**　·　**[Run locally with Docker](#run-locally-with-docker)**　·　**[Watch the demo (1:41)](https://berryon.ai/home-v2/demo/berryon-demo-en.mp4)**
 
-<a href="https://berryon.ai/#design"><img src="docs/assets/oss/mono-silver.webp" width="49%" alt="MONO · Silver collection" /></a>
-<a href="https://berryon.ai/home-v2/studio/ball.mp4"><img src="docs/assets/oss/summer-swing.webp" width="49%" alt="Summer Swing" /></a>
+<a href="https://berryon.ai/home-v2/demo/berryon-demo-en.mp4"><img src="docs/assets/oss/product-demo.webp" width="100%" alt="Berryon product demo: a dog photo becomes a launch campaign on the design canvas and a short film on the video canvas" /></a>
+
+<sub>Recorded in the app, with the waiting time cut. Studio and both canvases are in this repository. The template gallery is part of Berryon Cloud.</sub>
 
 **English** | [简体中文](docs/i18n/README.zh-CN.md) | [繁體中文](docs/i18n/README.zh-TW.md) | [日本語](docs/i18n/README.ja.md) | [한국어](docs/i18n/README.ko.md) | [Español](docs/i18n/README.es.md) | [Français](docs/i18n/README.fr.md) | [Deutsch](docs/i18n/README.de.md)
 

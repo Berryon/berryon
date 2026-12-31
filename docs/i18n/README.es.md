@@ -6,10 +6,11 @@
 
 Diseña la identidad visual de una marca en un lienzo infinito. Crea cortos y series plano a plano en el lienzo de vídeo.
 
-**[Probar Berryon Cloud](https://berryon.ai/)**　·　**[Ejecutar en local con Docker](#ejecutar-en-local-con-docker)**　·　[Ver el corto de 5 segundos](https://berryon.ai/home-v2/studio/ball.mp4)
+**[Probar Berryon Cloud](https://berryon.ai/)**　·　**[Ejecutar en local con Docker](#ejecutar-en-local-con-docker)**　·　**[Ver la demo (1:41)](https://berryon.ai/home-v2/demo/berryon-demo-en.mp4)**
 
-<a href="https://berryon.ai/#design"><img src="../assets/oss/mono-silver.webp" width="49%" alt="MONO · Colección Silver" /></a>
-<a href="https://berryon.ai/home-v2/studio/ball.mp4"><img src="../assets/oss/summer-swing.webp" width="49%" alt="Summer Swing" /></a>
+<a href="https://berryon.ai/home-v2/demo/berryon-demo-en.mp4"><img src="../assets/oss/product-demo.webp" width="100%" alt="Demo de Berryon: la foto de un perro se convierte en una campaña en el lienzo de diseño y en un corto en el lienzo de vídeo" /></a>
+
+<sub>Grabado en la aplicación, sin los tiempos de espera. Studio y los dos lienzos están en este repositorio. La galería de plantillas forma parte de Berryon Cloud.</sub>
 
 [English](../../README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | **Español** | [Français](README.fr.md) | [Deutsch](README.de.md)
 

@@ -6,10 +6,11 @@
 
 無限キャンバスでブランドビジュアルをデザインし、動画キャンバスで短編映画やショートドラマを一カットずつ制作できます。
 
-**[Berryon Cloud を試す](https://berryon.ai/ja)**　·　**[Docker でローカル実行](#docker-でローカル実行)**　·　[5 秒の短編を再生](https://berryon.ai/home-v2/studio/ball.mp4)
+**[Berryon Cloud を試す](https://berryon.ai/ja)**　·　**[Docker でローカル実行](#docker-でローカル実行)**　·　**[デモを見る（1:41）](https://berryon.ai/home-v2/demo/berryon-demo-ja.mp4)**
 
-<a href="https://berryon.ai/ja#design"><img src="../assets/oss/mono-silver.webp" width="49%" alt="MONO · シルバーコレクション" /></a>
-<a href="https://berryon.ai/home-v2/studio/ball.mp4"><img src="../assets/oss/summer-swing.webp" width="49%" alt="真夏の一打" /></a>
+<a href="https://berryon.ai/home-v2/demo/berryon-demo-ja.mp4"><img src="../assets/oss/product-demo.webp" width="100%" alt="Berryon 製品デモ：1 枚の犬の写真が、デザインキャンバスでキャンペーン一式に、動画キャンバスで短編映画になる" /></a>
+
+<sub>実際の製品を録画し、待ち時間だけをカットしています。スタジオと 2 つのキャンバスはこのリポジトリに含まれます。テンプレートギャラリーは Berryon Cloud の機能です。</sub>
 
 [English](../../README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | **日本語** | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
