@@ -6,10 +6,11 @@
 
 무한 캔버스에서 브랜드 비주얼을 디자인하고 영상 캔버스에서 단편 영화와 숏폼 드라마를 한 컷씩 만드세요.
 
-**[Berryon Cloud 사용해 보기](https://berryon.ai/ko)**　·　**[Docker로 로컬에서 실행하기](#docker로-로컬에서-실행하기)**　·　[5초 영상 재생](https://berryon.ai/home-v2/studio/ball.mp4)
+**[Berryon Cloud 사용해 보기](https://berryon.ai/ko)**　·　**[Docker로 로컬에서 실행하기](#docker로-로컬에서-실행하기)**　·　**[데모 보기 (1:41)](https://berryon.ai/home-v2/demo/berryon-demo-ko.mp4)**
 
-<a href="https://berryon.ai/ko#design"><img src="../assets/oss/mono-silver.webp" width="49%" alt="MONO · 실버 컬렉션" /></a>
-<a href="https://berryon.ai/home-v2/studio/ball.mp4"><img src="../assets/oss/summer-swing.webp" width="49%" alt="한여름의 한 방" /></a>
+<a href="https://berryon.ai/home-v2/demo/berryon-demo-ko.mp4"><img src="../assets/oss/product-demo.webp" width="100%" alt="Berryon 제품 데모: 강아지 사진 한 장이 디자인 캔버스에서 캠페인이 되고 영상 캔버스에서 단편 영화가 됩니다" /></a>
+
+<sub>실제 제품을 녹화하고 대기 시간만 잘라 냈습니다. 스튜디오와 두 캔버스는 이 저장소에 포함되어 있으며, 템플릿 갤러리는 Berryon Cloud 기능입니다.</sub>
 
 [English](../../README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | **한국어** | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 

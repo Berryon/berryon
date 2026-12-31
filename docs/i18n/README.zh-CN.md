@@ -6,10 +6,11 @@
 
 在无限画布上做品牌视觉，在视频画布上逐镜制作短片和短剧。
 
-**[体验 Berryon Cloud](https://berryon.ai/zh-CN)**　·　**[用 Docker 在本地运行](#用-docker-在本地运行)**　·　[播放 5 秒短片](https://berryon.ai/home-v2/studio/ball.mp4)
+**[体验 Berryon Cloud](https://berryon.ai/zh-CN)**　·　**[用 Docker 在本地运行](#用-docker-在本地运行)**　·　**[观看演示（1:41）](https://berryon.ai/home-v2/demo/berryon-demo-zh-CN.mp4)**
 
-<a href="https://berryon.ai/zh-CN#design"><img src="../assets/oss/mono-silver.webp" width="49%" alt="MONO · 银色系列" /></a>
-<a href="https://berryon.ai/home-v2/studio/ball.mp4"><img src="../assets/oss/summer-swing.webp" width="49%" alt="盛夏一击" /></a>
+<a href="https://berryon.ai/home-v2/demo/berryon-demo-zh-CN.mp4"><img src="../assets/oss/product-demo-zh-CN.webp" width="100%" alt="Berryon 产品演示：一张小狗照片，在设计画布上变成一套开业物料，在视频画布上变成一部短片" /></a>
+
+<sub>画面录自真实产品，剪掉了等待时间。创作台和两块画布都在这个仓库里，模板库属于 Berryon Cloud。</sub>
 
 [English](../../README.md) | **简体中文** | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
