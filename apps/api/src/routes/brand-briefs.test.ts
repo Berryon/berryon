@@ -161,11 +161,11 @@ it.each(["success", "absent", "oversize", "read error", "parse error", "delete e
     expect(send.mock.calls.at(-1)?.[0]).toBeInstanceOf(DeleteObjectCommand);
     for (const [command] of send.mock.calls)
       expect(command.input).toMatchObject({ Key: `uploads/${uploadKey}` });
-    if (scenario === "absent" || scenario === "oversize") {
+    if (["absent", "oversize", "read error"].includes(scenario)) {
       expect(result.status).toBe(400);
       expect(await result.json()).toMatchObject({ error: { code: "BRAND_MANUAL_UPLOAD_MISSING" } });
-      expect(send).toHaveBeenCalledTimes(2);
-    } else expect(result.status).toBe(["read error", "parse error"].includes(scenario) ? 500 : 200);
+      expect(send).toHaveBeenCalledTimes(scenario === "read error" ? 3 : 2);
+    } else expect(result.status).toBe(scenario === "parse error" ? 500 : 200);
     const parsed = ["success", "delete error", "parse error"].includes(scenario);
     expect(mocks.parse).toHaveBeenCalledTimes(Number(parsed));
     expect(mocks.charge).toHaveBeenCalledTimes(Number(parsed));
