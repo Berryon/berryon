@@ -16,6 +16,21 @@ type Relay = { bucket: string; read: S3Client; write: S3Client };
 let cached: { fingerprint: string; relay: Relay } | undefined;
 let warned = false;
 
+export class UploadRelayError extends Error {
+  constructor(stage: string, cause: unknown) {
+    super("The upload could not be saved. Try again.", { cause });
+    const error = cause as {
+      name?: string;
+      $metadata?: { httpStatusCode?: number };
+    } | null;
+    console.warn("Upload relay failed", {
+      stage,
+      reason: error?.name,
+      status: error?.$metadata?.httpStatusCode,
+    });
+  }
+}
+
 export function getUploadRelay(): Relay | undefined {
   if (isDesktopMode() || isLocalStorageDriver()) return;
   const endpoint = process.env.UPLOAD_RELAY_ENDPOINT?.trim();
@@ -105,16 +120,16 @@ export async function presignRelay(
   }
 }
 
-async function relaySize(relay: Relay, key: string) {
+async function relaySize(relay: Relay, key: string, signal?: AbortSignal) {
   try {
     const head = await relay.read.send(new HeadObjectCommand(target(relay, key)), {
-      abortSignal: AbortSignal.timeout(30_000),
+      abortSignal: AbortSignal.any([AbortSignal.timeout(8_000), ...(signal ? [signal] : [])]),
     });
     return head.ContentLength ?? 0;
   } catch (error) {
     if ((error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 404)
       return null;
-    throw new Error("Upload relay inspection failed");
+    throw new UploadRelayError("inspect", error);
   }
 }
 
@@ -138,17 +153,17 @@ export async function readRelayBytes(key: string, maxBytes: number) {
   try {
     const bytes = await readS3Bytes(relay.read, relay.bucket, target(relay, key).Key, maxBytes);
     return bytes.length === size ? bytes : null;
-  } catch {
-    throw new Error("Upload relay read failed");
+  } catch (error) {
+    throw new UploadRelayError("read", error);
   }
 }
 
 type Transfer = { key: string; contentType: string; size: number };
 
-async function importViaRuntime(relay: Relay, transfer: Transfer) {
+async function importViaRuntime(relay: Relay, transfer: Transfer, signal: AbortSignal) {
   const url = process.env.GENERATION_RUNTIME_URL?.trim();
   const token = process.env.GENERATION_RUNTIME_SERVICE_TOKEN?.trim();
-  if (!url || !token) return false;
+  if (!url || !token) return;
   try {
     const sourceUrl = await getSignedUrl(
       relay.read,
@@ -160,40 +175,67 @@ async function importViaRuntime(relay: Relay, transfer: Transfer) {
       redirect: "error",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
       body: JSON.stringify({ sourceUrl, ...transfer }),
-      signal: AbortSignal.timeout(45_000),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(35_000)]),
     });
     if (response.status !== 200) {
       await response.body?.cancel();
-      return false;
+      return response.status === 409 ? "existing" : undefined;
     }
-    const result = (await response.json()) as { ok?: unknown; size?: unknown };
-    return result.ok === true && result.size === transfer.size;
+    const result = (await response.json()) as { created?: unknown; size?: unknown };
+    if (result.size !== transfer.size) return;
+    return result.created === true ? "created" : "existing";
   } catch {
-    return false;
+    return;
   }
 }
 
 let available = 2;
-const waiting: Array<() => void> = [];
+const waiting = new Set<() => void>();
 
-async function streamToPrimary(relay: Relay, { key, contentType, size }: Transfer) {
-  if (available) available--;
-  else await new Promise<void>((resolve) => waiting.push(resolve));
+async function acquireStream(signal: AbortSignal) {
+  signal.throwIfAborted();
+  if (available) {
+    available--;
+    return;
+  }
+  await new Promise<void>((resolve, reject) => {
+    const start = () => {
+      signal.removeEventListener("abort", abort);
+      resolve();
+    };
+    const abort = () => {
+      waiting.delete(start);
+      reject(signal.reason);
+    };
+    waiting.add(start);
+    signal.addEventListener("abort", abort, { once: true });
+  });
+}
+
+function releaseStream() {
+  const [next] = waiting;
+  if (next) {
+    waiting.delete(next);
+    next();
+  } else available++;
+}
+
+async function streamToPrimary(
+  relay: Relay,
+  { key, contentType, size }: Transfer,
+  abortSignal: AbortSignal,
+) {
+  await acquireStream(abortSignal);
   let body: Readable | undefined;
   try {
-    const abortSignal = AbortSignal.timeout(180_000);
     const object = await relay.read.send(new GetObjectCommand(target(relay, key)), { abortSignal });
     body = object.Body as Readable | undefined;
     if (!body || object.ContentLength !== size) throw new Error("Upload relay size mismatch");
     addAbortSignal(abortSignal, body);
     return await uploadStreamToR2(key, body, contentType, size, abortSignal);
-  } catch {
-    throw new Error("Upload relay transfer failed");
   } finally {
     body?.destroy();
-    const next = waiting.shift();
-    if (next) next();
-    else available++;
+    releaseStream();
   }
 }
 
@@ -203,12 +245,17 @@ export async function moveRelayObject(
   contentType: string,
   fileSize: number,
   maxBytes: number,
+  deadline = AbortSignal.timeout(80_000),
 ) {
-  const size = await relaySize(relay, key);
+  const size = await relaySize(relay, key, deadline);
   if (size === null) return "missing";
   if (size <= 0 || size !== fileSize || size > maxBytes) return "invalid";
   const transfer = { key, contentType, size };
-  const created =
-    (await importViaRuntime(relay, transfer)) || (await streamToPrimary(relay, transfer));
-  return created ? "created" : "existing";
+  const imported = await importViaRuntime(relay, transfer, deadline);
+  if (imported) return imported;
+  try {
+    return (await streamToPrimary(relay, transfer, deadline)) ? "created" : "existing";
+  } catch (error) {
+    throw new UploadRelayError("move", error);
+  }
 }

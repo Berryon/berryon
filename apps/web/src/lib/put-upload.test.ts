@@ -102,6 +102,72 @@ test("progress keeps an upload alive and silence ends it", async () => {
   await outcome;
 });
 
+test("repeated progress without new bytes does not hide a stall, and the share stays within one", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const { result, request, shares } = xhr({ stallMs: 10_000 });
+  const outcome = assert.rejects(result, { message: "Failed to fetch" });
+  request.upload.onprogress?.({ lengthComputable: true, loaded: 6, total: 4 });
+  mock.timers.tick(6_000);
+  request.upload.onprogress?.({ lengthComputable: true, loaded: 6, total: 4 });
+  mock.timers.tick(4_000);
+  assert.equal(request.aborted, true);
+  assert.deepEqual(shares, [1]);
+  await outcome;
+});
+
+test("a request that cannot start rejects and leaves nothing running", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  mock.method(FakeRequest.prototype, "send", () => {
+    throw new TypeError("blocked");
+  });
+  const { controller, result, request } = xhr({ stallMs: 10_000 });
+  await assert.rejects(result, { message: "blocked" });
+  mock.restoreAll();
+  mock.timers.tick(10_000);
+  controller.abort();
+  assert.equal(request.aborted, false);
+});
+
+test("a silent relay is reported as stalled and the browser starts over on the main storage", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  globalThis.XMLHttpRequest = FakeRequest as never;
+  const reports: UploadTransfer[] = [];
+  const put = createPutUpload({
+    send: sendWithXhr,
+    now: () => 0,
+    report: (transfer) => reports.push(transfer),
+  });
+  const result = put(target, body, { contentType });
+  await Promise.resolve();
+  const relay = FakeRequest.last;
+  assert.equal(relay.opened[1], target.relayUrl);
+  mock.timers.tick(10_000);
+  while (FakeRequest.last === relay) await Promise.resolve();
+  assert.equal(relay.aborted, true);
+  assert.equal(FakeRequest.last.opened[1], target.uploadUrl);
+  FakeRequest.last.respond(200);
+  assert.deepEqual(await result, { ok: true, status: 200 });
+  assert.equal(reports[0]?.relayFailure, "stalled");
+});
+
+test("being offline does not make the next upload skip the relay", async () => {
+  const urls: string[] = [];
+  let online = false;
+  const put = createPutUpload({
+    now: () => 0,
+    report: () => undefined,
+    send: async (url) => {
+      urls.push(new URL(url).hostname);
+      if (!online) throw new TypeError("Failed to fetch");
+      return { ok: true, status: 200 };
+    },
+  });
+  await assert.rejects(put(target, body, { contentType }), { message: "Failed to fetch" });
+  online = true;
+  await put(target, body, { contentType });
+  assert.deepEqual(urls, ["relay.test", "direct.test", "relay.test"]);
+});
+
 test("without limits a slow upload is never cut off", async () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   const { result, request } = xhr();

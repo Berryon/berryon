@@ -13,7 +13,7 @@ import { R2Service } from "../services/r2.service";
 import { createTestProject, createTestUser } from "../test/setup";
 import { resetR2Clients } from "./r2";
 import { incrementCanvasUpload } from "./storage-service";
-import { getUploadRelay, moveRelayObject } from "./upload-relay";
+import { getUploadRelay, moveRelayObject, UploadRelayError } from "./upload-relay";
 
 const session = vi.hoisted(() => vi.fn());
 vi.mock("./mock-session", () => ({ getSessionOrMock: session }));
@@ -46,8 +46,12 @@ async function fixture(route: "assets" | "videos", runtimeStatus = 200) {
     if (path === "/internal/relay-import") {
       const body = JSON.parse((await buffer(req)).toString());
       calls.push({ body, authorization: req.headers.authorization });
-      if (runtimeStatus === 200) primary.set(body.key, bytes);
-      res.writeHead(runtimeStatus).end(JSON.stringify({ ok: true, size: bytes.length }));
+      const existing = primary.get(body.key);
+      if (runtimeStatus === 200 && !existing) primary.set(body.key, bytes);
+      const status = existing && existing.length !== bytes.length ? 409 : runtimeStatus;
+      res
+        .writeHead(status)
+        .end(JSON.stringify({ ok: status === 200, created: !existing, size: bytes.length }));
       return;
     }
     const source = path.startsWith("/relay/uploads/");
@@ -183,6 +187,43 @@ it("keeps at most two streams active and protects objects created during the mov
   f.primary.set(f.key, Buffer.from("direct"));
   expect(await move(f.key)).toBe("existing");
   expect(f.primary.get(f.key)?.toString()).toBe("direct");
+});
+
+it("never deletes or restreams an object that another confirmation stored first", async () => {
+  const f = await fixture("assets");
+  const database = getDb();
+  for (const stored of [bytes, Buffer.from("direct")]) {
+    f.primary.delete(f.key);
+    vi.spyOn(R2Service.prototype, "headObject").mockImplementationOnce(async () => {
+      f.primary.set(f.key, stored);
+      return null;
+    });
+    vi.spyOn(database, "transaction").mockRejectedValueOnce(new Error("Forced rollback"));
+    expect((await f.confirm()).status).toBe(500);
+    expect(f.primary.get(f.key)).toBe(stored);
+  }
+  expect(f.calls).toHaveLength(2);
+  expect(f.puts).toHaveLength(0);
+  expect(f.deleted).toHaveLength(0);
+});
+
+it("gives up at the deadline, also while waiting for a free stream, and frees every slot", async () => {
+  const f = await fixture("assets");
+  vi.stubEnv("GENERATION_RUNTIME_URL", "");
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  const relay = getUploadRelay()!;
+  const move = (key: string, deadline?: AbortSignal) =>
+    moveRelayObject(relay, f.key + key, "video/mp4", bytes.length, bytes.length, deadline);
+  const late = new AbortController();
+  const running = [move("a"), move("b")];
+  await vi.waitFor(() => expect(f.peak()).toBe(2));
+  const waiting = move("c", late.signal);
+  const refused = expect(waiting).rejects.toBeInstanceOf(UploadRelayError);
+  setTimeout(() => late.abort(), 5);
+  await refused;
+  expect(await Promise.all(running)).toEqual(["created", "created"]);
+  expect(await Promise.all([move("d"), move("e"), move("f")])).toEqual(Array(3).fill("created"));
+  expect(f.primary.has(`${f.key}c`)).toBe(false);
 });
 
 it("does not move foreign or mismatched data and preserves existing objects", async () => {

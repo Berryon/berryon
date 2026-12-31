@@ -53,6 +53,7 @@ export const sendWithXhr: Send = (url, body, { contentType, signal, onSent, stal
     signal?.throwIfAborted();
     const request = new XMLHttpRequest();
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let sent = 0;
     const expectWithin = (ms?: number) => {
       clearTimeout(timer);
       if (ms === undefined) return;
@@ -62,11 +63,17 @@ export const sendWithXhr: Send = (url, body, { contentType, signal, onSent, stal
       }, ms);
     };
     const abort = () => request.abort();
+    const cleanUp = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
+    };
     request.open("PUT", url);
     request.setRequestHeader("Content-Type", contentType);
     request.upload.onprogress = ({ lengthComputable, loaded, total }) => {
+      if (loaded <= sent) return;
+      sent = loaded;
       expectWithin(stallMs);
-      if (lengthComputable && total > 0) onSent?.(loaded / total);
+      if (lengthComputable && total > 0) onSent?.(Math.min(1, loaded / total));
     };
     request.upload.onload = () => {
       expectWithin(replyMs);
@@ -76,13 +83,15 @@ export const sendWithXhr: Send = (url, body, { contentType, signal, onSent, stal
       resolve({ ok: request.status >= 200 && request.status < 300, status: request.status });
     request.onerror = () => reject(new TypeError("Failed to fetch"));
     request.onabort = () => reject(new DOMException("Upload aborted", "AbortError"));
-    request.onloadend = () => {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", abort);
-    };
+    request.onloadend = cleanUp;
     signal?.addEventListener("abort", abort, { once: true });
     expectWithin(stallMs);
-    request.send(body);
+    try {
+      request.send(body);
+    } catch (error) {
+      cleanUp();
+      reject(error);
+    }
   });
 
 const sendWithFetch: Send = async (url, body, { contentType, signal, onSent }) => {
@@ -137,10 +146,16 @@ export function createPutUpload(deps: {
     });
   };
 
-  async function sendToRelay(url: string, body: Blob, options: PutUploadOptions) {
+  async function sendToRelay(
+    url: string,
+    body: Blob,
+    options: PutUploadOptions,
+    onStart: () => void,
+  ) {
     await acquire(options.signal);
     try {
       options.signal?.throwIfAborted();
+      onStart();
       if (deps.now() < relayPausedUntil) return { reply: undefined, failure: undefined };
       const reply = await deps.send(url, body, {
         ...options,
@@ -165,7 +180,7 @@ export function createPutUpload(deps: {
     body: Blob,
     options: PutUploadOptions,
   ): Promise<UploadReply> {
-    const startedAt = deps.now();
+    let startedAt = deps.now();
     let relayFailure: RelayFailure | undefined;
     const report = (route: UploadTransfer["route"], ok: boolean) => {
       if (!relayUrl) return;
@@ -181,7 +196,9 @@ export function createPutUpload(deps: {
 
     options.signal?.throwIfAborted();
     if (relayUrl && deps.now() >= relayPausedUntil) {
-      const { reply, failure } = await sendToRelay(relayUrl, body, options);
+      const { reply, failure } = await sendToRelay(relayUrl, body, options, () => {
+        startedAt = deps.now();
+      });
       if (reply) {
         report("relay", true);
         return reply;
@@ -194,6 +211,7 @@ export function createPutUpload(deps: {
       report("direct", reply.ok);
       return reply;
     } catch (error) {
+      if (relayFailure === "network" || relayFailure === "stalled") relayPausedUntil = 0;
       if (!options.signal?.aborted) report("direct", false);
       throw error;
     }

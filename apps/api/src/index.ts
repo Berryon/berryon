@@ -32,6 +32,7 @@ import { ensureSelfHostS3Bucket } from "./lib/s3-init";
 import { cleanupSecurityEvents } from "./lib/security-audit";
 import { getStripe } from "./lib/stripe";
 import { startStripeWebhookHealthMonitor } from "./lib/stripe-webhook-health";
+import { UploadRelayError } from "./lib/upload-relay";
 import { createAuthAdminGuard } from "./middleware/auth-admin";
 import { createCorsMiddleware } from "./middleware/cors";
 import { requireGenerationClearance } from "./middleware/generation-clearance";
@@ -132,6 +133,12 @@ if (isSentryConfigured()) {
 baseApp.onError((err, c) => {
   if (err instanceof DesktopCloudError)
     return c.json({ success: false, error: { message: err.message, code: err.code } }, err.status);
+  if (err instanceof UploadRelayError) {
+    return c.json(
+      { success: false, error: { message: err.message, code: "UPLOAD_RELAY_UNAVAILABLE" } },
+      503,
+    );
+  }
   if (err instanceof PricingUnavailableError) {
     return c.json(
       { success: false, error: { message: err.message, code: "PRICING_UNAVAILABLE" } },

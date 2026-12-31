@@ -30,6 +30,8 @@ export function uploadErrorMessage(error: ErrorBody | undefined, fallbackKey: st
       return i18n.t("canvas:errors.uploadStorageFull");
     case "UPLOAD_SIZE_MISMATCH":
       return i18n.t("canvas:errors.uploadSizeMismatch");
+    case "UPLOAD_RELAY_UNAVAILABLE":
+      return i18n.t("canvas:errors.uploadFailed");
     case "BAD_REQUEST":
       return error.message || i18n.t("canvas:errors.uploadFileTooLarge");
     default:
