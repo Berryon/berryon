@@ -224,7 +224,8 @@ export function desktopClient(accountId = desktopRoute().accountId, signal?: Abo
     try {
       const url = secureCloudUrl(target.relayUrl);
       if (url.protocol !== "https:") throw unreachable();
-      await streamUpload(data, onSent, RELAY_STALL_MS, RELAY_STALL_MS, async (init) => {
+      const replyMs = Math.min(90_000, 15_000 + data.length / 100);
+      await streamUpload(data, onSent, RELAY_STALL_MS, replyMs, async (init) => {
         const response = await fetch(url.href, {
           ...init,
           method: "PUT",
