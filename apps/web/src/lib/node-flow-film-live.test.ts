@@ -234,3 +234,22 @@ test("the Agent reads the comments and can rewrite them", () => {
   assert.equal(timeline?.shots[0]?.comments?.[0]?.text, "let me out");
   assert.equal(timeline?.shots[1]?.comments?.length, 1);
 });
+
+test("a translation follows each spoken phrase and is dropped with the old words", () => {
+  const document = film();
+  const [one, two] = document.timeline!.shots;
+  one!.translations = ["¿Nadie me llamó?"];
+  two!.translations = ["Gracias"];
+  const parsed = nodeFlowDocumentSchema.parse(document);
+  const shown = (value: NodeFlowDocument) =>
+    track(value)?.captions.map(({ text, translation }) => [text, translation]);
+  assert.deepEqual(shown(parsed), [
+    ["Did nobody call me?", "¿Nadie me llamó?"],
+    ["Thank you", "Gracias"],
+  ]);
+  const moved = moveNodeFlowTimelineShot(parsed, "two", -1);
+  assert.deepEqual(shown(moved)?.[0], ["Thank you", "Gracias"]);
+  const edited = nodeFlowDocumentSchema.parse(setFilmLine(parsed, "one", 0, "Is there no cake?"));
+  assert.equal(edited.timeline?.shots[0]?.translations, undefined);
+  assert.deepEqual(edited.timeline?.shots[1]?.translations, ["Gracias"]);
+});
