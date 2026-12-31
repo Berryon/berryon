@@ -69,6 +69,7 @@ const CLEANUP_TABLES = [
   "ai_usage_history",
   "ai_images",
   "media_uploads",
+  "upload_transfers",
   "payment_notifications",
   "stripe_webhook_events",
   "orders",

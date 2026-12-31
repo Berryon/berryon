@@ -1,4 +1,5 @@
 import { quietApi, unwrap } from "@/lib/api";
+import { putUpload, type UploadTarget } from "@/lib/put-upload";
 import { captureNodeFlowVideoFrame, createNodeFlowFrameFileName } from "./node-flow-frame";
 import { getNodeFlowRatioSize, type NodeFlowSize } from "./node-flow-node-size";
 
@@ -20,8 +21,8 @@ export interface NodeFlowFrameInsertDeps {
     filename: string;
     contentType: "image/png";
     fileSize: number;
-  }) => Promise<{ key: string; uploadUrl: string }>;
-  upload?: (url: string, blob: Blob) => Promise<Response>;
+  }) => Promise<UploadTarget & { key: string }>;
+  upload?: (target: UploadTarget, blob: Blob) => Promise<{ ok: boolean }>;
   confirm?: (input: {
     key: string;
     filename: string;
@@ -59,7 +60,7 @@ export async function insertNodeFlowCapturedFrame(
     contentType: FRAME_CONTENT_TYPE,
     fileSize: frame.blob.size,
   });
-  const uploadResponse = await upload(presignData.uploadUrl, frame.blob);
+  const uploadResponse = await upload(presignData, frame.blob);
   if (!uploadResponse.ok) throw new Error("Frame upload failed");
   const asset = await confirm({
     key: presignData.key,
@@ -89,17 +90,13 @@ async function presignFrame(input: {
   filename: string;
   contentType: "image/png";
   fileSize: number;
-}): Promise<{ key: string; uploadUrl: string }> {
+}): Promise<UploadTarget & { key: string }> {
   const data = await unwrap(quietApi.api.assets.presign.$post({ json: input }));
-  return { key: data.key, uploadUrl: data.uploadUrl };
+  return data;
 }
 
-async function uploadFrame(url: string, blob: Blob): Promise<Response> {
-  return fetch(url, {
-    method: "PUT",
-    body: blob,
-    headers: { "Content-Type": FRAME_CONTENT_TYPE },
-  });
+async function uploadFrame(target: UploadTarget, blob: Blob) {
+  return putUpload(target, blob, { contentType: FRAME_CONTENT_TYPE });
 }
 
 async function confirmFrame(input: {

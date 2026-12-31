@@ -4,11 +4,17 @@
  */
 
 import { zValidator } from "@hono/zod-validator";
-import { confirmVideoUploadSchema, ERROR_CODES, presignVideoUploadSchema } from "@repo/shared";
+import {
+  confirmVideoUploadSchema,
+  ERROR_CODES,
+  MAX_VIDEO_UPLOAD_SIZE,
+  presignVideoUploadSchema,
+} from "@repo/shared";
 import { and, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../../db";
 import { aiImages, projects, user } from "../../db/schema";
+import { confirmWithRelay } from "../../lib/confirm-relay-upload";
 import { mediaCdnUrl, resolveStoredMediaUrl } from "../../lib/media-url";
 import { getSessionOrMock } from "../../lib/mock-session";
 import {
@@ -21,6 +27,7 @@ import {
 import { err, errors, ok } from "../../lib/response";
 import { checkWorkspaceStorageQuota, incrementCanvasUpload } from "../../lib/storage-service";
 import { isValidUploadKey } from "../../lib/upload-key";
+import { presignRelay } from "../../lib/upload-relay";
 import { generateUploadVideoCover } from "../../lib/upload-video-cover";
 import "../../services/types";
 import { verifyProjectAccess } from "../ai-images/helpers";
@@ -91,6 +98,7 @@ const presignRoute = new Hono()
         cdnUrl: result.cdnUrl,
         key: result.key,
         expiresIn: result.expiresIn,
+        ...(await presignRelay(c.req.raw.headers, key, contentType, fileSize, result.expiresIn)),
       });
     } catch (error) {
       console.error("[Presign Video] Failed to generate presigned URL:", error);
@@ -129,84 +137,104 @@ const presignRoute = new Hono()
         console.error(`[Presign Confirm Video] Failed to delete ${reason}:`, deleteErr);
       }
     };
-    const result = await db.transaction(async (tx) => {
-      const [owner] = await tx
-        .select({ id: user.id })
-        .from(user)
-        .where(eq(user.id, session.user.id))
-        .for("update");
-      if (!owner) return errors.unauthorized(c);
+    const confirm = () =>
+      db.transaction(async (tx) => {
+        const [owner] = await tx
+          .select({ id: user.id })
+          .from(user)
+          .where(eq(user.id, session.user.id))
+          .for("update");
+        if (!owner) return errors.unauthorized(c);
 
-      const [project] = await tx
-        .select({ userId: projects.userId })
-        .from(projects)
-        .where(and(eq(projects.id, projectId), isNull(projects.deletedAt)))
-        .for("share");
-      if (!project) return errors.notFound(c, "Project not found");
-      if (project.userId !== session.user.id)
-        return errors.forbidden(c, "You don't have access to this project");
+        const [project] = await tx
+          .select({ userId: projects.userId })
+          .from(projects)
+          .where(and(eq(projects.id, projectId), isNull(projects.deletedAt)))
+          .for("share");
+        if (!project) return errors.notFound(c, "Project not found");
+        if (project.userId !== session.user.id)
+          return errors.forbidden(c, "You don't have access to this project");
 
-      const [existing] = await tx.select().from(aiImages).where(eq(aiImages.r2Key, key)).limit(1);
-      if (existing) {
-        if (
-          existing.userId !== session.user.id ||
-          existing.projectId !== projectId ||
-          existing.mediaType !== "video" ||
-          existing.source !== "upload"
-        ) {
-          return errors.conflict(c, "Upload key is already in use");
+        const [existing] = await tx.select().from(aiImages).where(eq(aiImages.r2Key, key)).limit(1);
+        if (existing) {
+          if (
+            existing.userId !== session.user.id ||
+            existing.projectId !== projectId ||
+            existing.mediaType !== "video" ||
+            existing.source !== "upload"
+          ) {
+            return errors.conflict(c, "Upload key is already in use");
+          }
+          return ok(c, {
+            id: existing.id,
+            r2Url: existing.r2Url ? resolveStoredMediaUrl(existing.r2Url) : existing.r2Url,
+            width: existing.width,
+            height: existing.height,
+            fileSize: existing.fileSize,
+            mimeType: existing.mimeType,
+            originalFileName: existing.originalFileName,
+            duration: existing.duration ?? Math.round(duration),
+          });
         }
-        return ok(c, {
-          id: existing.id,
-          r2Url: existing.r2Url ? resolveStoredMediaUrl(existing.r2Url) : existing.r2Url,
-          width: existing.width,
-          height: existing.height,
-          fileSize: existing.fileSize,
-          mimeType: existing.mimeType,
-          originalFileName: existing.originalFileName,
-          duration: existing.duration ?? Math.round(duration),
-        });
-      }
 
-      const head = await r2Service.headObject(key);
-      if (!head) return errors.badRequest(c, "Uploaded object not found in storage");
-      if (head.size > fileSize) {
-        await deleteRejectedWhileLocked(key, "oversize object");
-        return err(
+        const head = await r2Service.headObject(key);
+        if (!head) return errors.badRequest(c, "Uploaded object not found in storage");
+        if (head.size > fileSize) {
+          await deleteRejectedWhileLocked(key, "oversize object");
+          return err(
+            c,
+            400,
+            "Uploaded file size does not match declared size",
+            ERROR_CODES.UPLOAD_SIZE_MISMATCH,
+          );
+        }
+        const quota = await checkWorkspaceStorageQuota(session.user.id, head.size, tx);
+        if (!quota.allowed) {
+          await deleteRejectedWhileLocked(key, "over-quota object");
+          return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
+        }
+
+        const [videoRecord] = await tx
+          .insert(aiImages)
+          .values({
+            projectId,
+            userId: session.user.id,
+            source: "upload",
+            mediaType: "video",
+            originalFileName: filename,
+            r2Key: key,
+            r2Url: mediaCdnUrl(key),
+            width,
+            height,
+            fileSize: head.size,
+            mimeType: contentType,
+            duration: Math.round(duration),
+            status: "completed",
+          })
+          .returning();
+        await incrementCanvasUpload(session.user.id, head.size, tx);
+        return { created: videoRecord };
+      });
+
+    const result = await confirmWithRelay(
+      {
+        table: aiImages,
+        userId: session.user.id,
+        key,
+        contentType,
+        fileSize,
+        maxBytes: MAX_VIDEO_UPLOAD_SIZE,
+        r2: r2Service,
+      },
+      confirm,
+      () =>
+        err(
           c,
           400,
           "Uploaded file size does not match declared size",
           ERROR_CODES.UPLOAD_SIZE_MISMATCH,
-        );
-      }
-      const quota = await checkWorkspaceStorageQuota(session.user.id, head.size, tx);
-      if (!quota.allowed) {
-        await deleteRejectedWhileLocked(key, "over-quota object");
-        return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
-      }
-
-      const [videoRecord] = await tx
-        .insert(aiImages)
-        .values({
-          projectId,
-          userId: session.user.id,
-          source: "upload",
-          mediaType: "video",
-          originalFileName: filename,
-          r2Key: key,
-          r2Url: mediaCdnUrl(key),
-          width,
-          height,
-          fileSize: head.size,
-          mimeType: contentType,
-          duration: Math.round(duration),
-          status: "completed",
-        })
-        .returning();
-      await incrementCanvasUpload(session.user.id, head.size, tx);
-      return { created: videoRecord };
-    });
-
+        ),
+    );
     if (result instanceof Response) return result;
 
     const created = result.created;

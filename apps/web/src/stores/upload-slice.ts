@@ -16,6 +16,7 @@ import type { StateCreator } from "zustand";
 import { i18n } from "@/i18n";
 import { ApiError, api } from "@/lib/api";
 import { normalizeImageFile } from "@/lib/image-upload-file";
+import { putUpload, type UploadTarget } from "@/lib/put-upload";
 import { uploadErrorMessage } from "@/lib/upload-error-message";
 
 // Maximum concurrent upload tasks (shared pool: image + video)
@@ -118,6 +119,24 @@ export const selectHasFailedUploads = (state: { uploadTasks: Map<string, UploadT
 export const selectCanStartNewUpload = (state: { uploadTasks: Map<string, UploadTask> }) =>
   computeCanStartNewUpload(state.uploadTasks);
 
+async function putWithProgress(
+  get: () => UploadSlice,
+  taskId: string,
+  target: UploadTarget,
+  file: File,
+) {
+  let progress = 5;
+  return putUpload(target, file, {
+    contentType: file.type,
+    onSent: (share) => {
+      const next = Math.round(5 + share * 85);
+      if (next === progress) return;
+      progress = next;
+      get().updateUploadProgress(taskId, next);
+    },
+  });
+}
+
 /**
  * Image upload pipeline: presign → PUT R2 → confirm.
  */
@@ -139,7 +158,7 @@ async function runUploadPipeline(
       throw new Error(i18n.t("canvas:errors.uploadUnsupportedType"));
     }
     const dimensions = await getImageDimensions(file);
-    get().updateUploadProgress(taskId, 10);
+    get().updateUploadProgress(taskId, 5);
 
     const presignRes = await api.api["ai-images"].presign.$post({
       json: {
@@ -164,19 +183,11 @@ async function runUploadPipeline(
     }
     const presignData = presignJson.data as PresignUploadResponse;
 
-    get().updateUploadProgress(taskId, 30);
-
-    const uploadRes = await fetch(presignData.uploadUrl, {
-      method: "PUT",
-      body: file,
-      headers: { "Content-Type": file.type },
-    });
+    const uploadRes = await putWithProgress(get, taskId, presignData, file);
 
     if (!uploadRes.ok) {
       throw new Error(i18n.t("canvas:errors.uploadStorageFailed", { status: uploadRes.status }));
     }
-
-    get().updateUploadProgress(taskId, 80);
 
     const confirmRes = await api.api["ai-images"].presign.confirm.$post({
       json: {
@@ -237,7 +248,7 @@ async function runVideoUploadPipeline(
   const { file } = task;
 
   try {
-    get().updateUploadProgress(taskId, 10);
+    get().updateUploadProgress(taskId, 5);
 
     const presignRes = await api.api["ai-videos"].presign.$post({
       json: {
@@ -258,19 +269,11 @@ async function runVideoUploadPipeline(
     }
     const presignData = presignJson.data as PresignVideoUploadResponse;
 
-    get().updateUploadProgress(taskId, 30);
-
-    const uploadRes = await fetch(presignData.uploadUrl, {
-      method: "PUT",
-      body: file,
-      headers: { "Content-Type": file.type },
-    });
+    const uploadRes = await putWithProgress(get, taskId, presignData, file);
 
     if (!uploadRes.ok) {
       throw new Error(i18n.t("canvas:errors.uploadStorageFailed", { status: uploadRes.status }));
     }
-
-    get().updateUploadProgress(taskId, 80);
 
     const confirmRes = await api.api["ai-videos"].presign.confirm.$post({
       json: {

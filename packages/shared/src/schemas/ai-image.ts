@@ -927,6 +927,7 @@ export type ConfirmUpload = z.infer<typeof confirmUploadSchema>;
 
 export interface PresignUploadResponse {
   uploadUrl: string;
+  relayUrl?: string;
   cdnUrl: string;
   key: string;
   expiresIn: number;

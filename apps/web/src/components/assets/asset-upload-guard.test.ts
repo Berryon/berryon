@@ -44,6 +44,14 @@ test("updates that change nothing on screen are skipped and progress never goes 
   assert.equal(guard.progress(batch).fraction, 0.501);
 });
 
+test("a second attempt starts the file over", () => {
+  const { guard, batch } = started(item("clip.mp4", 1000));
+  guard.send(batch, 1);
+  const restarted = guard.send(batch, 0);
+  assert.equal(restarted?.fraction, 0);
+  assert.equal(restarted?.processing, false);
+});
+
 test("empty files count by number", () => {
   const { guard, batch } = started(item("a", 0), item("b", 0));
   assert.equal(guard.progress(batch).fraction, 0);

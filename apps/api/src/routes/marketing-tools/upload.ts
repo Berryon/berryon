@@ -193,6 +193,7 @@ export const marketingToolUploadRoute = new Hono()
       await createMediaUpload(
         { ...data, userId: session.user.id, purpose: "marketing" },
         r2Service,
+        c.req.raw.headers,
       ),
     );
   })
@@ -237,6 +238,7 @@ export const marketingToolUploadRoute = new Hono()
       await createMediaUpload(
         { ...data, userId: session.user.id, purpose: "marketing" },
         r2Service,
+        c.req.raw.headers,
       ),
     );
   })

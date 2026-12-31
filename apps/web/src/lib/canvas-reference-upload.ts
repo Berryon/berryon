@@ -3,6 +3,7 @@ import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
 import { accountRequest } from "@/lib/auth-client";
 import { normalizeImageFile } from "@/lib/image-upload-file";
+import { putUpload } from "@/lib/put-upload";
 import { uploadErrorMessage } from "@/lib/upload-error-message";
 
 interface ImageDimensions {
@@ -52,11 +53,9 @@ export async function uploadCanvasReferenceFile(
     throw new Error(uploadErrorMessage(error, "canvas:errors.presignUploadFailed"));
   }
 
-  const uploadRes = await fetch(presignJson.data.uploadUrl, {
-    method: "PUT",
-    body: file,
-    headers: { "Content-Type": file.type },
-    signal: AbortSignal.any([signal, AbortSignal.timeout(60_000)]),
+  const uploadRes = await putUpload(presignJson.data, file, {
+    contentType: file.type,
+    signal: AbortSignal.any([signal, AbortSignal.timeout(300_000)]),
   });
   if (!uploadRes.ok) {
     throw new Error(i18n.t("canvas:errors.uploadStorageFailed", { status: uploadRes.status }));

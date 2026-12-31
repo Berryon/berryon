@@ -1,0 +1,204 @@
+import assert from "node:assert/strict";
+import test, { afterEach, mock } from "node:test";
+import { createPutUpload, sendWithXhr, type UploadTransfer } from "./put-upload";
+
+class FakeRequest {
+  static last: FakeRequest;
+  opened: string[] = [];
+  headers: Record<string, string> = {};
+  body: unknown;
+  aborted = false;
+  status = 0;
+  upload: { onprogress?: (event: object) => void; onload?: () => void } = {};
+  onload?: () => void;
+  onerror?: () => void;
+  onabort?: () => void;
+  onloadend?: () => void;
+  constructor() {
+    FakeRequest.last = this;
+  }
+  open(...args: string[]) {
+    this.opened = args;
+  }
+  setRequestHeader(name: string, value: string) {
+    this.headers[name] = value;
+  }
+  send(body: unknown) {
+    this.body = body;
+  }
+  abort() {
+    this.aborted = true;
+    this.onabort?.();
+    this.onloadend?.();
+  }
+  respond(status: number) {
+    this.status = status;
+    this.onload?.();
+    this.onloadend?.();
+  }
+}
+
+const originalXhr = globalThis.XMLHttpRequest;
+afterEach(() => {
+  globalThis.XMLHttpRequest = originalXhr;
+  mock.timers.reset();
+});
+
+const body = new Blob(["binary"], { type: "image/png" });
+const target = { uploadUrl: "https://direct.test/a", relayUrl: "https://relay.test/a" };
+const contentType = "image/png";
+
+function xhr(limits: { stallMs?: number; replyMs?: number } = {}) {
+  globalThis.XMLHttpRequest = FakeRequest as never;
+  const controller = new AbortController();
+  const shares: number[] = [];
+  const result = sendWithXhr("https://storage.test/put", body, {
+    contentType,
+    signal: controller.signal,
+    onSent: (share) => shares.push(share),
+    ...limits,
+  });
+  return { controller, shares, result, request: FakeRequest.last };
+}
+
+test("the body is PUT with its type and reports the share of bytes sent", async () => {
+  const { shares, result, request } = xhr();
+  assert.deepEqual(request.opened, ["PUT", "https://storage.test/put"]);
+  assert.deepEqual(request.headers, { "Content-Type": contentType });
+  assert.equal(request.body, body);
+  request.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 4 });
+  request.upload.onprogress?.({ lengthComputable: false, loaded: 2, total: 0 });
+  request.upload.onload?.();
+  assert.deepEqual(shares, [0.25, 1]);
+  request.respond(200);
+  assert.deepEqual(await result, { ok: true, status: 200 });
+});
+
+test("a refusal resolves as not ok, a lost connection rejects like fetch, a cancel aborts", async () => {
+  const refused = xhr();
+  refused.request.respond(403);
+  assert.deepEqual(await refused.result, { ok: false, status: 403 });
+  const offline = xhr();
+  offline.request.onerror?.();
+  await assert.rejects(offline.result, { name: "TypeError", message: "Failed to fetch" });
+  const running = xhr();
+  running.controller.abort();
+  await assert.rejects(running.result, { name: "AbortError" });
+  assert.equal(running.request.aborted, true);
+});
+
+test("progress keeps an upload alive and silence ends it", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const { result, request } = xhr({ stallMs: 10_000, replyMs: 20_000 });
+  const outcome = assert.rejects(result, { name: "TypeError", message: "Failed to fetch" });
+  mock.timers.tick(9_000);
+  request.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 4 });
+  mock.timers.tick(9_000);
+  request.upload.onload?.();
+  mock.timers.tick(19_000);
+  assert.equal(request.aborted, false);
+  mock.timers.tick(1_000);
+  assert.equal(request.aborted, true);
+  await outcome;
+});
+
+test("without limits a slow upload is never cut off", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const { result, request } = xhr();
+  mock.timers.tick(60 * 60_000);
+  assert.equal(request.aborted, false);
+  request.respond(200);
+  assert.equal((await result).ok, true);
+});
+
+function harness(relay: (attempt: number) => Promise<{ ok: boolean; status: number }>) {
+  const urls: string[] = [];
+  const reports: UploadTransfer[] = [];
+  const clock = { now: 0 };
+  let attempts = 0;
+  const put = createPutUpload({
+    now: () => clock.now,
+    report: (transfer) => reports.push(transfer),
+    send: async (url) => {
+      urls.push(new URL(url).hostname);
+      clock.now += 100;
+      if (url === target.relayUrl) {
+        attempts += 1;
+        return relay(attempts);
+      }
+      return { ok: true, status: 200 };
+    },
+  });
+  return { put, urls, reports, clock };
+}
+const ok = { ok: true, status: 200 };
+
+test("the relay is used first and the main storage is left alone when it works", async () => {
+  const { put, urls, reports } = harness(async () => ok);
+  assert.deepEqual(await put(target, body, { contentType }), ok);
+  assert.deepEqual(urls, ["relay.test"]);
+  assert.deepEqual(reports, [
+    { kind: "image", bytes: 6, route: "relay", outcome: "ok", durationMs: 100 },
+  ]);
+});
+
+test("without a relay the upload goes straight to storage and nothing is reported", async () => {
+  const { put, urls, reports } = harness(async () => ok);
+  await put({ uploadUrl: target.uploadUrl }, body, { contentType });
+  assert.deepEqual(urls, ["direct.test"]);
+  assert.deepEqual(reports, []);
+});
+
+test("a failing relay falls back, restarts progress and is skipped for ten minutes", async () => {
+  for (const [relay, relayFailure] of [
+    [async () => ({ ok: false, status: 403 }), "status"],
+    [async () => Promise.reject(new TypeError("Failed to fetch")), "network"],
+  ] as const) {
+    const { put, urls, reports, clock } = harness(relay);
+    const shares: number[] = [];
+    const onSent = (share: number) => shares.push(share);
+    assert.equal((await put(target, body, { contentType, onSent })).ok, true);
+    assert.deepEqual(shares, [0]);
+    assert.equal(reports[0]?.relayFailure, relayFailure);
+    assert.equal(reports[0]?.route, "direct");
+    await put(target, body, { contentType });
+    assert.deepEqual(urls, ["relay.test", "direct.test", "direct.test"]);
+    clock.now += 10 * 60_000;
+    await put(target, body, { contentType });
+    assert.equal(urls.at(-2), "relay.test");
+  }
+});
+
+test("cancelling during the relay attempt does not start a second upload", async () => {
+  const controller = new AbortController();
+  const { put, urls, reports } = harness(async () => {
+    controller.abort();
+    throw new DOMException("Upload aborted", "AbortError");
+  });
+  await assert.rejects(put(target, body, { contentType, signal: controller.signal }), {
+    name: "AbortError",
+  });
+  assert.deepEqual(urls, ["relay.test"]);
+  assert.deepEqual(reports, []);
+});
+
+test("only four uploads use the relay at once and a cancelled one leaves the queue", async () => {
+  const running: (() => void)[] = [];
+  const { put, urls } = harness(
+    () => new Promise((resolve) => running.push(() => resolve({ ok: true, status: 200 }))),
+  );
+  const controller = new AbortController();
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const first = [1, 2, 3, 4].map(() => put(target, body, { contentType }));
+  const cancelled = put(target, body, { contentType, signal: controller.signal });
+  const last = put(target, body, { contentType });
+  await settle();
+  assert.equal(urls.length, 4);
+  controller.abort();
+  await assert.rejects(cancelled, { name: "AbortError" });
+  running.shift()?.();
+  await settle();
+  assert.equal(urls.length, 5);
+  for (const finish of running) finish();
+  await Promise.all([...first, last]);
+});

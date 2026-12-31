@@ -82,7 +82,7 @@ export function createAssetUploadGuard() {
     send(batch: AssetUploadBatch, share: number) {
       if (!isCurrent(batch)) return null;
       const before = progressOf(batch);
-      batch.sent = Math.min(1, Math.max(batch.sent, share));
+      batch.sent = share === 0 ? 0 : Math.min(1, Math.max(batch.sent, share));
       const after = progressOf(batch);
       return percent(after) !== percent(before) || after.processing !== before.processing
         ? after

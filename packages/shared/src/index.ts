@@ -82,6 +82,7 @@ export * from "./schemas/node-flow-audio";
 export * from "./schemas/node-flow-live";
 export * from "./schemas/node-flow-shots";
 export * from "./schemas/order";
+export * from "./schemas/upload-transfer";
 export const FLORENCE_OCR_ENDPOINT = "fal-ai/florence-2-large/ocr-with-region";
 
 export * from "./lib/flow-node-token";

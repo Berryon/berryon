@@ -20,6 +20,7 @@ import { fitPlacedSize } from "@/lib/canvas-placement-size";
 import { getImageExportMimeType, type ImageExportFormat } from "@/lib/download-utils";
 import { DEFAULT_MAX_IMAGE_SIZE, type ImageMeta, sanitizeMeta } from "@/lib/image-assets";
 import { getCompressBaseName, getCompressedFileName } from "@/lib/image-compress";
+import { putUpload } from "@/lib/put-upload";
 import { uploadErrorMessage } from "@/lib/upload-error-message";
 import { useAIStore } from "@/stores/use-ai-store";
 
@@ -62,11 +63,7 @@ async function uploadCompressedImage(options: {
   }
   const presign = presignJson.data as PresignUploadResponse;
 
-  const putRes = await fetch(presign.uploadUrl, {
-    method: "PUT",
-    body: file,
-    headers: { "Content-Type": contentType },
-  });
+  const putRes = await putUpload(presign, file, { contentType });
   if (!putRes.ok) throw new Error(`R2 PUT failed: ${putRes.status}`);
 
   const confirmRes = await api.api["ai-images"].presign.confirm.$post({

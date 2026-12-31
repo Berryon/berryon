@@ -44,6 +44,12 @@ sh scripts/setup-selfhost.sh --init-only
 
 Edit `.env.selfhost`, then run the usual setup command. Change `BERRYON_WEB_PORT`, `BERRYON_API_PORT` or `BERRYON_S3_PORT` to resolve conflicts. The generated browser, login and media URLs follow the web port. If upgrading from an older file with literal URLs, update `BETTER_AUTH_URL`, `FRONTEND_URL`, `S3_PRESIGN_ENDPOINT` and `S3_PUBLIC_URL` together. Keep the final `/media` on the public URL. Mixing localhost and 127.0.0.1 can break login or signed uploads.
 
+## Optional upload relay
+
+For a faster browser upload path, use a separate private S3-compatible bucket. Set `UPLOAD_RELAY_ENDPOINT` (browser-facing), `UPLOAD_RELAY_REGION`, `UPLOAD_RELAY_BUCKET`, `UPLOAD_RELAY_ACCESS_KEY_ID` and `UPLOAD_RELAY_SECRET_ACCESS_KEY` in `apps/api/.env`. Optionally set `UPLOAD_RELAY_READ_ENDPOINT` for server access. It defaults to the browser endpoint. From `apps/api`, run `pnpm exec tsx scripts/apply-upload-relay-bucket.ts --dry-run https://app.example.com` with your Web origins, then remove `--dry-run` to allow PUT and expire `uploads/` after one day. The script needs permission to read and update bucket CORS and lifecycle rules.
+
+`UPLOAD_RELAY_AUDIENCE` defaults to `all`. Set `zh` for a Chinese language preference or Cloudflare country CN, or `off` to stop new relay URLs while pending uploads finish. Files above `UPLOAD_RELAY_MAX_BYTES` (default 104857600) go directly to primary storage. Originals always end up in primary storage. Incomplete configuration, desktop mode and local filesystem storage disable the relay.
+
 ## Provider keys
 
 The setup script generates the four internal secrets for login, key encryption, PostgreSQL and storage. You only supply keys for the AI features you want. Local editing and export work with all provider keys empty.

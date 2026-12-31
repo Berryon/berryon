@@ -4,6 +4,7 @@ import {
   MAX_ASSET_AUDIO_SIZE,
 } from "@repo/shared";
 import { api } from "@/lib/api";
+import { putUpload } from "@/lib/put-upload";
 
 /**
  * Upload a music/voiceover file into the user's asset library (presign → PUT R2 → confirm) and
@@ -60,11 +61,7 @@ export async function uploadNodeFlowAudioAsset(file: File): Promise<NodeFlowAudi
     throw new Error(presignJson.error?.message ?? "could not start the audio upload");
   }
   const presignData = presignJson.data;
-  const uploadResponse = await fetch(presignData.uploadUrl, {
-    method: "PUT",
-    body: file,
-    headers: { "Content-Type": file.type },
-  });
+  const uploadResponse = await putUpload(presignData, file, { contentType: file.type });
   if (!uploadResponse.ok) throw new Error("audio upload to storage failed");
   const confirmResponse = await api.api.assets.presign.confirm.$post({
     json: {

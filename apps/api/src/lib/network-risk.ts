@@ -8,7 +8,7 @@ export type { NetworkSignals, SignupBonusNetworkBlockReason };
 
 const COUNTRY_CODE_PATTERN = /^[A-Z0-9]{2}$/;
 
-function parseCountry(headers: Headers): string | null {
+export function parseCountry(headers: Headers): string | null {
   const raw = headers.get("cf-ipcountry")?.trim().toUpperCase();
   if (!raw || raw === "XX" || !COUNTRY_CODE_PATTERN.test(raw)) return null;
   return raw;

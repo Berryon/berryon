@@ -45,7 +45,6 @@ test("merge preserves sources on upload failure or concurrent edits and suppress
       module,
       File,
       Blob,
-      fetch: async () => ({ ok: true }),
       require: (name: string) => {
         if (name === "tldraw")
           return {
@@ -53,6 +52,7 @@ test("merge preserves sources on upload failure or concurrent edits and suppress
             createShapeId: () => "shape:merged",
             AssetRecordType: { createId: () => "asset:merged" },
           };
+        if (name.endsWith("/put-upload")) return { putUpload: async () => ({ ok: true }) };
         if (name.endsWith("/i18n")) return { i18n: { t: (key: string) => key } };
         if (name.endsWith("/api"))
           return {

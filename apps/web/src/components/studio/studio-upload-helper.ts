@@ -4,6 +4,7 @@ import { getCurrentUserId } from "@/lib/auth-client";
 import { loadCdnImage } from "@/lib/cdn-image";
 import { normalizeImageFile } from "@/lib/image-upload-file";
 import { isMarketingToolImageContentType } from "@/lib/marketing-tool-client";
+import { putUpload } from "@/lib/put-upload";
 
 const MARKETING_UPLOAD_MARKER = "/marketing-tools/uploads/";
 
@@ -254,10 +255,8 @@ export async function uploadStudioImageQuiet(
       { headers: ownerHeaders, init: { signal: options?.signal } },
     ),
   );
-  const upload = await fetch(presign.uploadUrl, {
-    method: "PUT",
-    body: normalizedFile,
-    headers: { "Content-Type": contentType },
+  const upload = await putUpload(presign, normalizedFile, {
+    contentType,
     signal: options?.signal,
   });
   if (!upload.ok) {
@@ -308,10 +307,8 @@ export async function uploadStudioReferenceMediaQuiet(
       { headers: ownerHeaders, init: { signal: options?.signal } },
     ),
   );
-  const upload = await fetch(presign.uploadUrl, {
-    method: "PUT",
-    body: file,
-    headers: { "Content-Type": file.type },
+  const upload = await putUpload(presign, file, {
+    contentType: file.type,
     signal: options?.signal,
   });
   if (!upload.ok) {

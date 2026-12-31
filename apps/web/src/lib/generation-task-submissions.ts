@@ -20,6 +20,7 @@ import { api } from "@/lib/api";
 import { isBillingEnabled } from "@/lib/billing-display";
 import { submitGenerationCommand } from "@/lib/generation-command-headers";
 import { getGenerationSubmissionKey } from "@/lib/generation-submission-attempt";
+import { putUpload } from "@/lib/put-upload";
 
 async function readTask(
   response: Response,
@@ -275,11 +276,7 @@ export async function uploadInpaintMask(projectId: string, mask: Blob): Promise<
   };
   const presign = await (await api.api["ai-images"].presign.$post({ json: input })).json();
   if (!presign.success) throw new Error(presign.error.message);
-  const uploaded = await fetch(presign.data.uploadUrl, {
-    method: "PUT",
-    headers: { "Content-Type": "image/png" },
-    body: mask,
-  });
+  const uploaded = await putUpload(presign.data, mask, { contentType: "image/png" });
   if (!uploaded.ok) throw new Error(i18n.t("canvas:actionBar.inpaintFailed"));
   const confirmed = await (
     await api.api["ai-images"].presign.confirm.$post({ json: { ...input, key: presign.data.key } })
