@@ -12,9 +12,10 @@ import type {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { api, unwrap } from "@/lib/api";
+import { api, quietApi, unwrap } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { normalizeBrandBrief } from "@/lib/brand-brief";
+import { uploadBrandManual } from "@/lib/upload-brand-manual";
 
 export function brandBriefKeys(ownerId: string | undefined) {
   const all = ["brand-briefs", ownerId ?? null] as const;
@@ -188,7 +189,8 @@ export function useUnbindBrandKit() {
 
 export function useParseBrandManual() {
   return useMutation({
-    mutationFn: async ({
+    retry: false,
+    mutationFn: ({
       projectId,
       file,
       locale,
@@ -197,10 +199,16 @@ export function useParseBrandManual() {
       file: File;
       locale: "zh-CN" | "en";
     }) =>
-      unwrap(
-        api.api["brand-briefs"]["parse-manual"].$post({
-          form: projectId ? { projectId, file, locale } : { file, locale },
-        }),
-      ) as Promise<BrandManualParseResponse>,
+      uploadBrandManual(
+        file,
+        (fileSize) =>
+          unwrap(quietApi.api["brand-briefs"]["manual-upload"].$post({ json: { fileSize } })),
+        (source) =>
+          unwrap(
+            api.api["brand-briefs"]["parse-manual"].$post({
+              form: projectId ? { projectId, ...source, locale } : { ...source, locale },
+            }),
+          ) as Promise<BrandManualParseResponse>,
+      ),
   });
 }

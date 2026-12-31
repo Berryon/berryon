@@ -120,6 +120,12 @@ export async function presignRelay(
   }
 }
 
+function missingRelayObject(error: unknown) {
+  return (
+    (error as { $metadata?: { httpStatusCode?: number } } | null)?.$metadata?.httpStatusCode === 404
+  );
+}
+
 async function relaySize(relay: Relay, key: string, signal?: AbortSignal) {
   try {
     const head = await relay.read.send(new HeadObjectCommand(target(relay, key)), {
@@ -127,8 +133,7 @@ async function relaySize(relay: Relay, key: string, signal?: AbortSignal) {
     });
     return head.ContentLength ?? 0;
   } catch (error) {
-    if ((error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 404)
-      return null;
+    if (missingRelayObject(error)) return null;
     throw new UploadRelayError("inspect", error);
   }
 }
@@ -154,6 +159,7 @@ export async function readRelayBytes(key: string, maxBytes: number) {
     const bytes = await readS3Bytes(relay.read, relay.bucket, target(relay, key).Key, maxBytes);
     return bytes.length === size ? bytes : null;
   } catch (error) {
+    if (missingRelayObject(error)) return null;
     throw new UploadRelayError("read", error);
   }
 }

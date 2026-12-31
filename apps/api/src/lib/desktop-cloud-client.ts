@@ -77,7 +77,62 @@ function credentials(accountId: string | null) {
 const UPLOAD_CHUNK_BYTES = 64 * 1024;
 const UPLOAD_STALL_MS = 60_000;
 const UPLOAD_REPLY_MS = 120_000;
-const mediaSchema = z.object({ success: z.literal(true), data: z.object({ url: z.url() }) });
+const RELAY_STALL_MS = 10_000;
+let relayPausedUntil = 0;
+const mediaSchema = z.object({ url: z.url() });
+const relaySchema = z.object({
+  relayUrl: z.string().optional(),
+  uploadId: z.string().min(1).optional(),
+});
+const terminalConfirmErrors = new Set([
+  "CLOUD_SIGN_IN_REQUIRED",
+  "CLOUD_BALANCE_EMPTY",
+  "DESKTOP_STORAGE_FULL",
+  "GENERATION_INPUT_REUPLOAD_REQUIRED",
+  "UNSUPPORTED_FILE",
+  "UNSUPPORTED_FILE_TYPE",
+  "UNSUPPORTED_MEDIA_TYPE",
+]);
+
+async function streamUpload<T>(
+  bytes: Uint8Array,
+  onSent: ((fraction: number) => void) | undefined,
+  stallMs: number,
+  replyMs: number,
+  transfer: (init: {
+    body: ReadableStream<Uint8Array>;
+    duplex: "half";
+    signal: AbortSignal;
+  }) => Promise<T>,
+) {
+  const stalled = new AbortController();
+  let timer = setTimeout(() => stalled.abort(), stallMs);
+  let sent = 0;
+  let finished = false;
+  const body = new ReadableStream<Uint8Array>(
+    {
+      pull(controller) {
+        clearTimeout(timer);
+        if (finished) return controller.close();
+        const done = sent >= bytes.length;
+        if (sent > 0 || done) onSent?.(done ? 1 : sent / bytes.length);
+        timer = setTimeout(() => stalled.abort(), done ? replyMs : stallMs);
+        if (done) return controller.close();
+        const chunk = bytes.subarray(sent, sent + UPLOAD_CHUNK_BYTES);
+        controller.enqueue(chunk);
+        sent += chunk.length;
+      },
+    },
+    { highWaterMark: 0 },
+  );
+  try {
+    onSent?.(0);
+    return await transfer({ body, duplex: "half", signal: stalled.signal });
+  } finally {
+    finished = true;
+    clearTimeout(timer);
+  }
+}
 
 const outputSchema = generationTaskResultSchema.partial({ mediaId: true, mediaType: true }).extend({
   duration: z.number().nullish(),
@@ -150,6 +205,54 @@ export function desktopClient(accountId = desktopRoute().accountId, signal?: Abo
     if (!result.success) throw cloudError(failureSchema.safeParse(raw).data?.error.code ?? "");
     return result.data.data as T;
   }
+  async function uploadViaRelay(
+    data: Buffer,
+    type: string,
+    name: string,
+    onSent?: (fraction: number) => void,
+  ) {
+    if (Date.now() < relayPausedUntil) return;
+    const target = await request("/media/relay", relaySchema, {
+      name,
+      type,
+      size: data.length,
+    }).catch((error) => {
+      if (error instanceof DesktopCloudError && error.status === 401) throw error;
+    });
+    signal?.throwIfAborted();
+    if (!target?.relayUrl || !target.uploadId) return;
+    try {
+      const url = secureCloudUrl(target.relayUrl);
+      if (url.protocol !== "https:") throw unreachable();
+      await streamUpload(data, onSent, RELAY_STALL_MS, RELAY_STALL_MS, async (init) => {
+        const response = await fetch(url.href, {
+          ...init,
+          method: "PUT",
+          headers: { "Content-Type": type, "Content-Length": String(data.length) },
+          redirect: "error",
+          credentials: "omit",
+          signal: signal ? AbortSignal.any([signal, init.signal]) : init.signal,
+        });
+        await response.body?.cancel();
+        if (!response.ok) throw unreachable();
+      });
+    } catch {
+      signal?.throwIfAborted();
+      relayPausedUntil = Date.now() + 10 * 60_000;
+      return;
+    }
+    signal?.throwIfAborted();
+    try {
+      const media = await request("/media/relay/confirm", mediaSchema, {
+        uploadId: target.uploadId,
+        name,
+        type,
+      });
+      return secureCloudUrl(media.url).href;
+    } catch (error) {
+      if (error instanceof DesktopCloudError && terminalConfirmErrors.has(error.code)) throw error;
+    }
+  }
   const llmFetch: typeof fetch = async (_input, init) => {
     try {
       const response = await send(
@@ -180,45 +283,28 @@ export function desktopClient(accountId = desktopRoute().accountId, signal?: Abo
     llmBase: `${base}/llm/v1`,
     tariffs: () => request("/pricing-tariffs?catalog=1", tariffsSchema),
     async upload(data: Buffer, mime: string, name: string, onSent?: (fraction: number) => void) {
+      signal?.throwIfAborted();
+      const url = await uploadViaRelay(data, mime, name, onSent);
+      signal?.throwIfAborted();
+      if (url) return url;
       const form = new FormData();
       form.append("file", new Blob([new Uint8Array(data)], { type: mime }), name);
       const encoded = new Response(form);
       const type = encoded.headers.get("content-type") ?? "";
       const bytes = new Uint8Array(await encoded.arrayBuffer());
-      const stalled = new AbortController();
-      let timer = setTimeout(() => stalled.abort(), UPLOAD_STALL_MS);
-      let sent = 0;
-      let finished = false;
-      const body = new ReadableStream<Uint8Array>(
-        {
-          pull(controller) {
-            clearTimeout(timer);
-            if (finished) return controller.close();
-            onSent?.(sent / bytes.length);
-            const done = sent >= bytes.length;
-            timer = setTimeout(() => stalled.abort(), done ? UPLOAD_REPLY_MS : UPLOAD_STALL_MS);
-            if (done) return controller.close();
-            controller.enqueue(bytes.slice(sent, sent + UPLOAD_CHUNK_BYTES));
-            sent += UPLOAD_CHUNK_BYTES;
-          },
-        },
-        { highWaterMark: 0 },
-      );
-      try {
-        const init: RequestInit & { duplex: "half" } = {
-          method: "POST",
-          headers: { "Content-Type": type },
-          body,
-          duplex: "half",
-        };
-        const response = await send("/media", { ...init, signal: stalled.signal }, null);
-        const reply = mediaSchema.safeParse(await response.json().catch(() => null));
+      signal?.throwIfAborted();
+      return streamUpload(bytes, onSent, UPLOAD_STALL_MS, UPLOAD_REPLY_MS, async (init) => {
+        const response = await send(
+          "/media",
+          { ...init, method: "POST", headers: { "Content-Type": type } },
+          null,
+        );
+        const reply = z
+          .object({ success: z.literal(true), data: mediaSchema })
+          .safeParse(await response.json().catch(() => null));
         if (!reply.success) throw unreachable();
         return secureCloudUrl(reply.data.data.url).href;
-      } finally {
-        finished = true;
-        clearTimeout(timer);
-      }
+      });
     },
     async submit(
       body: { type: string; request: unknown; metadata?: unknown; approvedMicroUsd: number },

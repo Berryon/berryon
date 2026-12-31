@@ -58,6 +58,11 @@ it("replays a lost reply once with the same payer, then recovers from the stored
     )
       violations.push("wrong session");
     const send = (data: unknown) => res.end(JSON.stringify({ success: true, data }));
+    if (url === "/media/relay") {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
     if (url === "/media") {
       if (holdUpload) {
         holdUpload();

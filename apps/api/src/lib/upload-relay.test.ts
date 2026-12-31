@@ -20,7 +20,7 @@ import { marketingToolUploadRoute as marketing } from "../routes/marketing-tools
 import { createMockServices } from "../test/mocks";
 import { createTestProject, createTestUser } from "../test/setup";
 import { confirmMediaUpload, createMediaUpload } from "./media-upload-service";
-import { getUploadRelay, presignRelay } from "./upload-relay";
+import { getUploadRelay, presignRelay, readRelayBytes } from "./upload-relay";
 
 const session = vi.hoisted(() => vi.fn());
 vi.mock("./mock-session", () => ({ getSessionOrMock: session }));
@@ -114,6 +114,15 @@ it("gates by language or country, size, switch, storage mode and signing errors"
   expect(await sign()).toEqual({});
   expect(await sign()).toEqual({});
   expect(warning).toHaveBeenCalledTimes(1);
+});
+
+it("treats an object disappearing between HEAD and GET as missing", async () => {
+  const send = vi.spyOn(getUploadRelay()!.read, "send").mockImplementation(async (command) => {
+    if (command instanceof HeadObjectCommand) return { ContentLength: 8 };
+    throw Object.assign(new Error(), { $metadata: { httpStatusCode: 404 } });
+  });
+  await expect(readRelayBytes("manual.pdf", 8)).resolves.toBeNull();
+  expect(send).toHaveBeenCalledTimes(2);
 });
 
 it.each(["primary", "relay", "missing", "oversize", "wrong-format", "reference"])(

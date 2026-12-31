@@ -17,11 +17,14 @@ export const brandKitExtractionSchema = z.object({
   guidelineText: z.string(),
 });
 
-export const parseBrandManualSchema = z.object({
+const manualFields = {
   projectId: z.guid().optional(),
   locale: z.enum(["zh-CN", "en"]).optional(),
-  file: z.any(),
-});
+};
+export const parseBrandManualSchema = z.union([
+  z.object({ ...manualFields, file: z.file(), uploadKey: z.never().optional() }),
+  z.object({ ...manualFields, file: z.never().optional(), uploadKey: z.string().min(1) }),
+]);
 
 export const brandManualParseResponseSchema = z.object({
   brandKit: brandKitExtractionSchema,

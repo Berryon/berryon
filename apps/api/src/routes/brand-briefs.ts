@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { zValidator } from "@hono/zod-validator";
 import {
   bindBrandKitSchema,
@@ -14,6 +15,7 @@ import {
 } from "@repo/shared";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { z } from "zod";
 import { chargeBrandManualExtraction, isAgentRunBalanceBlocked } from "../lib/agent-run-billing";
 import {
   BrandKitNotFoundError,
@@ -33,6 +35,7 @@ import { desktopModelError } from "../lib/desktop-cloud-client";
 import { getSessionOrMock } from "../lib/mock-session";
 import { checkRateLimit } from "../lib/rate-limit";
 import { err, errors, ok } from "../lib/response";
+import { deleteRelayObject, presignRelay, readRelayBytes } from "../lib/upload-relay";
 import { verifyProjectAccess } from "./ai-images/helpers";
 
 const BRAND_MANUAL_BODY_BYTES = MAX_BRAND_MANUAL_BYTES + 64 * 1024;
@@ -40,6 +43,9 @@ const BRAND_MANUAL_PARSE_LIMIT = {
   windowMs: 60 * 60 * 1000,
   maxRequests: 5,
 };
+
+const manualUploadSchema = z.object({ fileSize: z.int().positive().max(MAX_BRAND_MANUAL_BYTES) });
+const manualPrefix = (userId: string) => `users/${userId}/brand-manuals/`;
 
 const brandBriefsRoute = new Hono()
   .post("/list", zValidator("json", listBrandKitsSchema), async (c) => {
@@ -149,6 +155,27 @@ const brandBriefsRoute = new Hono()
       return errors.internal(c, "Failed to read brand brief");
     }
   })
+  .post("/manual-upload", zValidator("json", manualUploadSchema), async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) return errors.unauthorized(c);
+    const limit = checkRateLimit(
+      `brand-manual-upload:${session.user.id}`,
+      BRAND_MANUAL_PARSE_LIMIT,
+    );
+    if (limit.limited) {
+      c.header("Retry-After", Math.ceil(limit.resetMs / 1000).toString());
+      return errors.tooManyRequests(c);
+    }
+    const uploadKey = `${manualPrefix(session.user.id)}${randomUUID()}.pdf`;
+    const { relayUrl } = await presignRelay(
+      c.req.raw.headers,
+      uploadKey,
+      "application/pdf",
+      c.req.valid("json").fileSize,
+      600,
+    );
+    return ok(c, relayUrl ? { relayUrl, uploadKey } : {});
+  })
   .post(
     "/parse-manual",
     bodyLimit({
@@ -171,35 +198,52 @@ const brandBriefsRoute = new Hono()
       } catch {
         return errors.badRequest(c, "Invalid multipart form");
       }
+      if (rawForm.getAll("file").length + rawForm.getAll("uploadKey").length !== 1) {
+        return errors.badRequest(c, "Provide exactly one PDF file or uploadKey");
+      }
       const parsed = parseBrandManualSchema.safeParse({
         projectId: rawForm.get("projectId") || undefined,
         locale: rawForm.get("locale") || undefined,
-        file: rawForm.get("file"),
+        file: rawForm.get("file") ?? undefined,
+        uploadKey: rawForm.get("uploadKey") ?? undefined,
       });
       if (!parsed.success) {
         return errors.badRequest(c, "Invalid form data", parsed.error.issues);
       }
 
-      const { projectId, locale = "zh-CN", file } = parsed.data;
-      if (projectId) {
-        const { error } = await verifyProjectAccess(c, projectId, session.user.id);
-        if (error) return error;
-      }
-
-      if (!(file instanceof File)) return errors.badRequest(c, "PDF file is required");
-      if (await isAgentRunBalanceBlocked(session.user.id)) {
-        return err(c, 402, "Insufficient balance", ERROR_CODES.INSUFFICIENT_BALANCE);
-      }
-      if (file.size > MAX_BRAND_MANUAL_BYTES) {
-        return errors.badRequest(c, "PDF exceeds the 50 MiB limit");
+      const { projectId, locale = "zh-CN", file, uploadKey } = parsed.data;
+      const prefix = manualPrefix(session.user.id);
+      if (
+        uploadKey &&
+        (!uploadKey.startsWith(prefix) ||
+          !uploadKey.endsWith(".pdf") ||
+          !z.uuid().safeParse(uploadKey.slice(prefix.length, -4)).success)
+      ) {
+        return errors.badRequest(c, "Invalid brand manual upload key");
       }
 
       try {
+        if (projectId) {
+          const { error } = await verifyProjectAccess(c, projectId, session.user.id);
+          if (error) return error;
+        }
+        if (await isAgentRunBalanceBlocked(session.user.id)) {
+          return err(c, 402, "Insufficient balance", ERROR_CODES.INSUFFICIENT_BALANCE);
+        }
+        if (file && file.size > MAX_BRAND_MANUAL_BYTES) {
+          return errors.badRequest(c, "PDF exceeds the 50 MiB limit");
+        }
+        const bytes = file
+          ? new Uint8Array(await file.arrayBuffer())
+          : await readRelayBytes(uploadKey, MAX_BRAND_MANUAL_BYTES).catch(() => null);
+        if (!bytes) {
+          return err(c, 400, "Uploaded PDF is missing or invalid", "BRAND_MANUAL_UPLOAD_MISSING");
+        }
         // ponytail: synchronous for the private-beta smoke; move to a durable job before public use.
         // The extraction model call is billed as soon as it returns, even if parsing then fails.
         // PaddleOCR is not billed: it has no authoritative public list price.
         const result = await parseBrandManualBytes(
-          new Uint8Array(await file.arrayBuffer()),
+          bytes,
           locale,
           async (identity, usage) => {
             try {
@@ -225,6 +269,8 @@ const brandBriefsRoute = new Hono()
         }
         console.error("[Brand Kit] PDF parsing failed", parseError);
         return errors.internal(c, "Failed to parse brand manual");
+      } finally {
+        if (uploadKey) await deleteRelayObject(uploadKey);
       }
     },
   )
