@@ -14,6 +14,7 @@ import {
   type ImageQuality,
   type ImageSize,
   isGenerationModelPaused,
+  isMuseVideo2Model,
   type KlingLongImageLength,
   type KlingLongImageOptions,
   type KlingLongImageRole,
@@ -22,7 +23,6 @@ import {
   klingWebpageRoles,
   MAGI_2_MODEL_ID,
   type MidjourneyOptions,
-  MUSE_VIDEO_2_MODEL_ID,
   magi2AspectRatios,
   type marketingVideoGenerateSchema,
   NANO_BANANA_3_MODEL_ID,
@@ -203,6 +203,21 @@ export const VIDEO_MODEL_META: Record<StudioBuiltInVideoModel, StudioVideoModelM
     tagline: {
       en: "Phone-shot realism, native speech, up to 20 refs & video/audio",
       "zh-CN": "手机实拍级真实感 · 原生口播 · 支持图/视频/音频参考",
+    },
+    defaultDuration: 8,
+    defaultResolution: "720p",
+    defaultRatio: "9:16",
+    alwaysHasAudio: true,
+  },
+  "muse-video-2-fast": {
+    shortName: "Muse 2 Fast",
+    accent: "peach",
+    group: "motion",
+    order: 20,
+    badge: { en: "Short wait", "zh-CN": "极速出片" },
+    tagline: {
+      en: "The same Muse Video 2, usually ready in 1–2 minutes",
+      "zh-CN": "同样的 Muse Video 2 · 通常 1–2 分钟出片",
     },
     defaultDuration: 8,
     defaultResolution: "720p",
@@ -967,7 +982,7 @@ export function clipsFitStudioModelBudget(
       },
     };
   }
-  if (model.id === MUSE_VIDEO_2_MODEL_ID && mediaKind === "audio") {
+  if (isMuseVideo2Model(model.id) && mediaKind === "audio") {
     return { ok: true };
   }
   const min = model.minReferenceClipSeconds;
@@ -1497,7 +1512,7 @@ export function buildStudioVideoPayload(input: {
     ...(referenceVideoSeconds ? { referenceVideoSeconds } : {}),
     ...(referenceAudios ? { referenceAudios } : {}),
     ...(referenceAudioSeconds ? { referenceAudioSeconds } : {}),
-    ...(input.model.supportsAudioToggle && input.model.id !== MUSE_VIDEO_2_MODEL_ID
+    ...(input.model.supportsAudioToggle && !isMuseVideo2Model(input.model.id)
       ? { generateAudio: input.generateAudio }
       : {}),
   };

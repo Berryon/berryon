@@ -1,11 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { type GenerationExecutionSpec, readGenerationExecutionSpec } from "@repo/generation-core";
-import {
-  extractImageTaskPayload,
-  extractVideoTaskPayload,
-  MUSE_VIDEO_2_MODEL_ID,
-} from "@repo/shared";
+import { extractImageTaskPayload, extractVideoTaskPayload, isMuseVideo2Model } from "@repo/shared";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db";
 import {
@@ -235,7 +231,7 @@ async function retryGenerationTasksInternal(input: {
     if (
       !isDesktopCloud() &&
       task.type === "video_generate" &&
-      task.providerModel === MUSE_VIDEO_2_MODEL_ID &&
+      isMuseVideo2Model(task.providerModel) &&
       !existingRetryKeys.has(`retry:${input.retryRequestId}:${task.id}`)
     ) {
       const refreshed = await refreshMuseVideoSnapshots(input.userId, task.requestPayload);

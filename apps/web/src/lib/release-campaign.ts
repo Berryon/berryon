@@ -182,6 +182,7 @@ export const RELEASE_CAMPAIGNS: ReleaseCampaign[] = [
   {
     id: "2026-12-muse-video-2",
     modelId: "muse-video-2",
+    modelIds: ["muse-video-2", "muse-video-2-fast"],
     label: {
       en: "Meta Muse Video 2",
       "zh-CN": "Meta Muse Video 2",

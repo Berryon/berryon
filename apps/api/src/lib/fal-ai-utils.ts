@@ -3,7 +3,7 @@ import {
   FAL_ORDINARY_IMAGE_MODEL_CONFIGS,
   type FalOrdinaryImageRequest,
 } from "@repo/generation-core";
-import { MUSE_VIDEO_2_MODEL_ID, mediaReferenceSchema } from "@repo/shared";
+import { isMuseVideo2Model, mediaReferenceSchema } from "@repo/shared";
 import { EnvHttpProxyAgent, fetch as undiciFetch } from "undici";
 import { resolveUpstreamFalMediaUrl } from "./resolve-upstream-media-url";
 
@@ -131,7 +131,7 @@ export async function resolveToUrl(image: string): Promise<string> {
 export async function resolveAudioToUrl(audio: string, model?: string): Promise<string> {
   return resolveUpstreamFalMediaUrl(
     mediaReferenceSchema.parse(audio),
-    model === MUSE_VIDEO_2_MODEL_ID ? "muse-audio" : "audio",
+    isMuseVideo2Model(model) ? "muse-audio" : "audio",
   );
 }
 export async function resolveVideoToUrl(video: string): Promise<string> {

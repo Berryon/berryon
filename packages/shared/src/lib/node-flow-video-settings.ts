@@ -17,7 +17,7 @@ import {
   HAPPYWAN_MIN_REFERENCE_CLIP_SECONDS,
 } from "./happywan";
 import { MAGI_2_MODEL_ID, magi2AspectRatios } from "./magi-2";
-import { MUSE_VIDEO_2_MODEL_ID } from "./muse-video-2";
+import { isMuseVideo2Model } from "./muse-video-2";
 import { countVideoReferenceImages, quoteVideoMicroUsd } from "./quote";
 
 export const DEFAULT_NODE_FLOW_VIDEO_SETTINGS: NodeFlowVideoDraft = {
@@ -375,7 +375,7 @@ export function validateNodeFlowVideoInputCount(
   if (settings.mode === "start-end" && (inputCount < 1 || inputCount > 2))
     throw new Error(inputCount < 1 ? "missingVideoInput" : "videoTooManyFrames");
   if (settings.mode !== "reference") return;
-  const muse = settings.model === MUSE_VIDEO_2_MODEL_ID;
+  const muse = isMuseVideo2Model(settings.model);
   if (inputCount + videoCount + audioCount < 1 || inputCount > (model.maxReferenceImages ?? 1))
     throw new Error(muse ? "museReferenceLimit" : "videoReferenceLimit");
   if (videoCount > (model.maxReferenceVideos ?? 0) || audioCount > (model.maxReferenceAudios ?? 0))
@@ -388,7 +388,7 @@ export function validateNodeFlowVideoClipDurations(
   audioDurations: readonly (number | undefined)[],
 ): { videoSeconds: number[]; audioSeconds: number[] } {
   if (!isAvailableVideoModel(modelId)) throw new Error("invalidVideoParameters");
-  const muse = modelId === MUSE_VIDEO_2_MODEL_ID;
+  const muse = isMuseVideo2Model(modelId);
   const config = getVideoModelConfig(modelId);
   const min = config.minReferenceClipSeconds ?? HAPPYWAN_MIN_REFERENCE_CLIP_SECONDS;
   const max = config.maxReferenceTotalSeconds ?? HAPPYWAN_MAX_REFERENCE_TOTAL_SECONDS;

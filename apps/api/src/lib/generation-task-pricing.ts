@@ -23,8 +23,8 @@ import {
   angleOutputSize,
   countVideoReferenceImages,
   getImageModelConfig,
+  isMuseVideo2Model,
   isValidNanoBanana3MaskAspectRatio,
-  MUSE_VIDEO_2_MODEL_ID,
   NANO_BANANA_3_MODEL_ID,
   NANO_BANANA_3_UPSCALE_8K_MIN_PIXELS,
   quoteExpandMicroUsd,
@@ -406,7 +406,7 @@ export function buildRequestPayload(
   }
   if (
     input.type === "video_generate" &&
-    (input.metadata || needsPrep || input.request.model === MUSE_VIDEO_2_MODEL_ID)
+    (input.metadata || needsPrep || isMuseVideo2Model(input.request.model))
   ) {
     return {
       operation: "video_generate",

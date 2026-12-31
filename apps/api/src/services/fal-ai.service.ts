@@ -6,7 +6,7 @@
 import type { AIModel, AspectRatio, ImageSize, VideoModel } from "@repo/shared";
 import {
   findProviderForModel,
-  MUSE_VIDEO_2_MODEL_ID,
+  isMuseVideo2Model,
   quoteFixedOperationMicroUsd,
   quoteImageMicroUsd,
   quoteVideoMicroUsd,
@@ -144,7 +144,7 @@ export class FalAIService implements IAIService {
       resolution: params.resolution,
       referenceVideoSeconds: params.referenceVideoSeconds,
     });
-    return params.model === MUSE_VIDEO_2_MODEL_ID && isSelfHostMode()
+    return isMuseVideo2Model(params.model) && isSelfHostMode()
       ? quote.supplierMicroUsd
       : quote.microUsd;
   }

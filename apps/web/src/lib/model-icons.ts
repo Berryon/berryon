@@ -90,6 +90,7 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "veo-3.1-generate-preview": { Mono: Google, Color: Google.Color },
   "happy-horse": { Mono: Alibaba, Color: Alibaba.Color },
   "muse-video-2": { Mono: Meta, Color: Meta.Color },
+  "muse-video-2-fast": { Mono: Meta, Color: Meta.Color },
   happywan: { Mono: Alibaba, Color: Alibaba.Color },
   "happywan-prime": { Mono: Alibaba, Color: Alibaba.Color },
   "minimax-h3": { Mono: Minimax, Color: Minimax.Color },

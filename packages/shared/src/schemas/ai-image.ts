@@ -25,7 +25,7 @@ import {
 } from "../lib/magi-2";
 import {
   assertMuseVideo2Generation,
-  MUSE_VIDEO_2_MODEL_ID,
+  isMuseVideo2Model,
   type MuseVideo2GenerationInput,
   MuseVideo2RequestError,
 } from "../lib/muse-video-2";
@@ -422,7 +422,7 @@ const generateVideoObjectSchema = z.object({
 });
 
 function validateMuseVideo2(value: MuseVideo2GenerationInput, ctx: z.RefinementCtx) {
-  if (value.model !== MUSE_VIDEO_2_MODEL_ID) return;
+  if (!isMuseVideo2Model(value.model)) return;
   try {
     assertMuseVideo2Generation(value);
   } catch (error) {
@@ -711,7 +711,7 @@ export const marketingVideoGenerateSchema = z
   )
   .superRefine((value, ctx) => {
     if (value.model === "pixverse-v7") return validatePixVerse(value, ctx);
-    if (value.model === MUSE_VIDEO_2_MODEL_ID) return validateMuseVideo2(value, ctx);
+    if (isMuseVideo2Model(value.model)) return validateMuseVideo2(value, ctx);
     if (!isVideoDurationInRange(value.model, value.duration)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

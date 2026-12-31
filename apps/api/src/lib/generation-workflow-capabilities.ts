@@ -2,6 +2,7 @@ import {
   type AIProvider,
   ANGLE_MODEL_ID,
   isCatalogVideoModelId,
+  MUSE_VIDEO_2_FAST_MODEL_ID,
   MUSE_VIDEO_2_MODEL_ID,
   type PricingTariffSnapshot,
   SEEDANCE_2_5_WORKFLOW_VIDEO_MODELS,
@@ -91,6 +92,7 @@ export const WORKFLOW_CAPABILITY_KEYS = [
   capabilityKey("decompose", "apimart", "seedream-5-pro"),
   capabilityKey("decompose", "fal", "bria-ad-delayer"),
   ...APIMART_VIDEO_MODELS.map((model) => capabilityKey("video_generate", "apimart", model)),
+  capabilityKey("video_generate", "fal", MUSE_VIDEO_2_FAST_MODEL_ID),
   capabilityKey("video_edit", "fal", "fal-ai/seedvr/upscale/video"),
   ...APIMART_VIDEO_EDIT_MODELS.map((model) => capabilityKey("video_edit", "apimart", model)),
 ] as const;
@@ -132,6 +134,8 @@ export function getWorkflowCapabilityProvider(input: {
     if (input.taskType !== "video_generate" || (input.mediaInputCount ?? 0) > 0) return null;
     return getValidatedCatalogVideoModel(input.providerModel, input.tariffs) ? "apimart" : null;
   }
+  if (input.taskType === "video_generate" && input.providerModel === MUSE_VIDEO_2_FAST_MODEL_ID)
+    return "fal";
   if (input.taskType === "video_generate" || input.taskType === "video_edit") {
     if (
       !apimartVideoModels.has(input.providerModel as VideoModel) ||

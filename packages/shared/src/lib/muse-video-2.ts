@@ -1,4 +1,5 @@
 export const MUSE_VIDEO_2_MODEL_ID = "muse-video-2";
+export const MUSE_VIDEO_2_FAST_MODEL_ID = "muse-video-2-fast";
 export const MUSE_VIDEO_2_APIMART_MODEL = "muse-video-2-ext";
 export const MUSE_VIDEO_2_DELIVERY_MS = 20 * 60 * 1000;
 
@@ -8,6 +9,11 @@ export const MUSE_VIDEO_2_ENDPOINTS = {
   reference: "meta/muse-video-2/reference-to-video",
   video: "meta/muse-video-2/video-to-video",
 } as const;
+export function isMuseVideo2Model(
+  modelId: string | undefined,
+): modelId is typeof MUSE_VIDEO_2_MODEL_ID | typeof MUSE_VIDEO_2_FAST_MODEL_ID {
+  return modelId === MUSE_VIDEO_2_MODEL_ID || modelId === MUSE_VIDEO_2_FAST_MODEL_ID;
+}
 export type MuseVideo2Mode = keyof typeof MUSE_VIDEO_2_ENDPOINTS;
 
 export const MUSE_VIDEO_2_ASPECT_RATIOS = ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"] as const;
@@ -56,7 +62,7 @@ function reject(field: string, message: string): never {
 
 export function assertMuseVideo2Generation(request: MuseVideo2GenerationInput): MuseVideo2Mode {
   const prompt = request.prompt?.trim();
-  if (request.model !== undefined && request.model !== MUSE_VIDEO_2_MODEL_ID)
+  if (request.model !== undefined && !isMuseVideo2Model(request.model))
     reject("model", "Expected Muse Video 2");
   if (!prompt || prompt.length > MUSE_VIDEO_2_PROMPT_MAX_LENGTH)
     reject("prompt", "Muse Video 2 requires a prompt of 1 to 20,000 characters");

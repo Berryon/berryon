@@ -10,6 +10,7 @@ import {
   isHappyWanModel,
   MAGI_2_MODEL_ID,
   MUSE_VIDEO_2_APIMART_MODEL,
+  type MUSE_VIDEO_2_FAST_MODEL_ID,
   MUSE_VIDEO_2_MODEL_ID,
   type PricingTariffSnapshot,
   SEEDANCE_2_5_APIMART_MODEL_CONFIGS,
@@ -40,7 +41,10 @@ interface ApimartVideoModelConfig {
   firstFrameField?: "first_frame_image";
 }
 
-const APIMART_VIDEO_MODEL_CONFIGS: Record<BuiltInVideoModel, ApimartVideoModelConfig> = {
+const APIMART_VIDEO_MODEL_CONFIGS: Record<
+  Exclude<BuiltInVideoModel, typeof MUSE_VIDEO_2_FAST_MODEL_ID>,
+  ApimartVideoModelConfig
+> = {
   "veo-3.1-fast-generate-preview": {
     model: "veo3.1-fast-official",
     frameOnly: true,
